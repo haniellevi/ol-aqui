@@ -6,7 +6,7 @@ import { auth } from "@clerk/nextjs/server";
 import { ArrowDownWideNarrow, Clock, Heart, MapPin, Tag } from "lucide-react";
 import { listarCategorias, totaisCategorias } from "@/lib/dados/categorias";
 import { arvoreComAnuncios, enxugarArvore } from "@/lib/categorias-arvore";
-import { MenuCategoriasInicio } from "@/components/categorias/menu-categorias-inicio";
+import { FaixaCategorias } from "@/components/categorias/faixa-categorias";
 import { anunciosCatalogo } from "@/lib/dados/catalogo";
 import { buscarAnuncios } from "@/lib/dados/anuncios";
 import { favoritosEntre } from "@/lib/dados/favoritos";
@@ -137,17 +137,12 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
               Encontre o que precisa por perto ou peça e receba ofertas das lojas da sua região.
             </p>
           </div>
-          {/* A busca fica sozinha na linha, em todas as larguras; Categorias e "Criar anúncio" vêm na linha de baixo.
-              Assim a ordem na tela é a mesma do teclado, e o menu de categorias abre a partir da esquerda. */}
-          <div className="flex flex-col gap-2">
-            <div className={`min-w-0 ${estilos.busca}`}>
-              <CampoBusca id="busca-inicio" placeholder="Ex.: geladeira, sofá, trator" sugestoes regiao={regiao?.slug} />
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <MenuCategoriasInicio categorias={categorias.map(({ id, slug, nome, icone }) => ({ id, slug, nome, icone }))} />
-              <CriarAnuncioInicio />
-            </div>
+          {/* A busca fica sozinha na linha, em todas as larguras; os atalhos de categoria vêm logo abaixo
+              (a única lista de categorias da tela). "Criar anúncio" fica na linha do título dos anúncios. */}
+          <div className={`min-w-0 ${estilos.busca}`}>
+            <CampoBusca id="busca-inicio" placeholder="Ex.: geladeira, sofá, trator" sugestoes regiao={regiao?.slug} />
           </div>
+          <FaixaCategorias arvore={categorias} soComAnuncios={!!totais} />
         </div>
       </div>
 
@@ -162,11 +157,14 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
 
         <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-2">
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <h2 id="titulo-inicio" className="text-titulo font-semibold text-balance text-beringela">
-                Anúncios em {lugar}
-              </h2>
-              {total > 0 && <p className="text-legenda text-texto-suave">{total.toLocaleString("pt-BR")} {total === 1 ? "anúncio" : "anúncios"}</p>}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <h2 id="titulo-inicio" className="text-titulo font-semibold text-balance text-beringela [overflow-wrap:anywhere]">
+                  Anúncios em {lugar}
+                </h2>
+                {total > 0 && <p className="text-legenda text-texto-suave">{total.toLocaleString("pt-BR")} {total === 1 ? "anúncio" : "anúncios"}</p>}
+              </div>
+              <CriarAnuncioInicio />
             </div>
             <div role="group" aria-label="Filtros rápidos" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap">
               {cidade && (

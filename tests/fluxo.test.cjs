@@ -9,7 +9,7 @@ const CATEGORIAS = [
   { id: 'c1', slug: 'veiculos', nome: 'Veículos', icone: 'car', filhas: [] },
   { id: 'c2', slug: 'pet', nome: 'Pet', icone: 'paw-print', filhas: [{ id: 'c21', slug: 'racao', nome: 'Ração', icone: 'bone', filhas: [] }] },
 ];
-function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul' }, anuncios = [], total = anuncios.length, destaques = [], blocos, lojas = [], categoriasLojas = new Map(), erro = false } = {}) {
+function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul' }, anuncios = [], total = anuncios.length, destaques = [], blocos, lojas = [], categoriasLojas = new Map(), erro = false, categorias = CATEGORIAS } = {}) {
   return carregar('src/app/(publico)/page.tsx', {
     './inicio.module.css': { default: { fundo: 'inicio-fundo', categoria: 'inicio-categoria', vazio: 'inicio-vazio' } },
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
@@ -20,7 +20,7 @@ function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul
     '@/components/busca/campo-busca': { CampoBusca: ({ id, placeholder }) => React.createElement('form', { role: 'search', action: '/busca', method: 'get' }, React.createElement('input', { id, type: 'search', name: 'q', placeholder })) },
     '@/components/vitrine/avatar-vitrine': { AvatarVitrine: ({ nome }) => React.createElement('span', null, nome[0]) },
     '@/lib/dados/regiao': { regiaoAtual: async () => regiao },
-    '@/lib/dados/categorias': { listarCategorias: async () => CATEGORIAS, totaisCategorias: async () => null },
+    '@/lib/dados/categorias': { listarCategorias: async () => categorias, totaisCategorias: async () => null },
     '@/lib/dados/catalogo': {
       lojasCatalogo: async () => lojas,
       categoriasDasLojas: async () => categoriasLojas,
@@ -55,14 +55,23 @@ test('início abre com a pergunta: um h1 só, frase de apoio e a busca logo abai
   assert.match(html, /Encontre o que precisa por perto ou peça e receba ofertas das lojas da sua região\./);
   assert.match(html, /placeholder="Ex\.: geladeira, sofá, trator"/);
   assert.ok(html.indexOf('<h1') < html.indexOf('action="/busca"'));
-  assert.ok(html.indexOf('action="/busca"') < html.indexOf('aria-label="Categorias de anúncios"'));
+  assert.ok(html.indexOf('action="/busca"') < html.indexOf('<nav aria-label="Categorias"'));
+  assert.ok(html.indexOf('<nav aria-label="Categorias"') < html.indexOf('id="titulo-inicio"'));
 });
 test('início apresenta região, busca GET acessível e destinos das categorias', async () => {
   const html = await htmlInicio();
   assert.match(html, /<h2 id="titulo-inicio"[^>]*>Anúncios em (<!-- -->)?Corrente e região<\/h2>/);
   assert.match(html, /<form[^>]*role="search"[^>]*action="\/busca"/);
-  assert.match(html, /<details[^>]*>.*<summary[^>]*>.*Categorias.*aria-label="Categorias de anúncios"/);
-  for (const href of ['/c/veiculos', '/c/pet', '/categorias']) assert.ok(html.includes(`href="${href}"`));
+  assert.equal((html.match(/<nav aria-label="Categorias"/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /aria-label="Categorias de anúncios"/);
+  for (const href of ['/c/veiculos', '/c/pet']) assert.ok(html.includes(`href="${href}"`));
+  assert.match(html, />Todas</);
+});
+test('início sem categorias não mostra a fileira e mantém pergunta e busca', async () => {
+  const html = await htmlInicio({ categorias: [] });
+  assert.doesNotMatch(html, /<nav aria-label="Categorias"/);
+  assert.match(html, /<h1[^>]*>O que você procura\?<\/h1>/);
+  assert.match(html, /<form[^>]*role="search"[^>]*action="\/busca"/);
 });
 test('início mantém os destaques regionais no feed, com tipo de loja e um só "Ver todas"', async () => {
   const html = await htmlInicio({ lojas: LOJAS, categoriasLojas: new Map([['l1', ['c21', 'c21']], ['l2', ['c1']]]), anuncios: [{ id: 'a1', titulo: 'Mesa' }] });
@@ -109,6 +118,8 @@ test('início mantém Criar anúncio na barra e guarda a explicação do Radar e
     assert.match(html, />Criar anúncio</);
     assert.doesNotMatch(html, /titulo-vender|>Anunciar<|>Exemplo<|Anunciar grátis|Tem algo parado em casa/);
     assert.ok(html.indexOf('action="/busca"') < html.indexOf('href="/anunciar"'));
+    // "Criar anúncio" fica na mesma linha do título: é o irmão seguinte do bloco que tem o h2 (e a contagem).
+    assert.match(html, /<h2 id="titulo-inicio"[^>]*>.*?<\/h2>(<p[^>]*>.*?<\/p>)?<\/div><a[^>]*href="\/anunciar"/);
     assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('titulo-lojas'));
     assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('aria-label="Filtros rápidos"'));
     assert.ok(html.indexOf('aria-label="Filtros rápidos"') < html.indexOf('titulo-recentes'));

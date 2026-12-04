@@ -72,7 +72,7 @@ A bancada é um Início simplificado. O de verdade ([page.tsx](../../src/app/(pu
 | Parte | O que entra | Risco |
 |---|---|---|
 | 1a | A pergunta no topo do Início, com a busca oficial na largura toda. Plano: [2026-12-04-inicio-pergunta-1a.md](../superpowers/plans/2026-12-04-inicio-pergunta-1a.md) | Baixo |
-| 1b | Atalhos de categoria no lugar do menu "Categorias"; Radar sai da lateral | Baixo |
+| 1b | Atalhos de categoria (peça oficial `FaixaCategorias`) no lugar do menu "Categorias"; "Criar anúncio" vai para a linha do título dos anúncios. **O Radar fica onde está**: a chamada dele no Início é um bloco que o painel admin liga e escreve; tirar é decisão de negócio, não de desenho. Plano: [2026-12-04-inicio-atalhos-1b.md](../superpowers/plans/2026-12-04-inicio-atalhos-1b.md) | Baixo |
 | 1c | Menu de cinco destinos no topo, no tablet e no computador; "Anunciar" do topo some no celular | Médio (o cabeçalho é de todas as telas) |
 | 1d | Detalhe do anúncio ao lado, só no computador | Médio |
 
