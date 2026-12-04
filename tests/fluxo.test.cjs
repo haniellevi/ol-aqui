@@ -17,7 +17,7 @@ function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul
     '@/lib/dados/anuncios': { buscarAnuncios: async () => ({ anuncios: [] }) },
     '@/components/anuncio/salvar-ao-voltar': { SalvarAoVoltar: () => null },
     '@/components/anuncio/vistos-recentemente': { VistosRecentemente: () => null },
-    '@/components/busca/campo-busca': { CampoBusca: ({ id }) => React.createElement('form', { role: 'search', action: '/busca', method: 'get' }, React.createElement('input', { id, type: 'search', name: 'q' })) },
+    '@/components/busca/campo-busca': { CampoBusca: ({ id, placeholder }) => React.createElement('form', { role: 'search', action: '/busca', method: 'get' }, React.createElement('input', { id, type: 'search', name: 'q', placeholder })) },
     '@/components/vitrine/avatar-vitrine': { AvatarVitrine: ({ nome }) => React.createElement('span', null, nome[0]) },
     '@/lib/dados/regiao': { regiaoAtual: async () => regiao },
     '@/lib/dados/categorias': { listarCategorias: async () => CATEGORIAS, totaisCategorias: async () => null },
@@ -48,9 +48,18 @@ const LOJAS = [
   { id: 'l1', slug: 'multi', nome: 'Multi', cidade: 'Corrente', logo_url: null, verificada: true },
   { id: 'l2', slug: 'rvs', nome: 'RVS TECNOLOGIA E COMUNICAÇÃO DO EXTREMO SUL', cidade: 'Corrente', logo_url: null, verificada: false },
 ];
+test('início abre com a pergunta: um h1 só, frase de apoio e a busca logo abaixo', async () => {
+  const html = await htmlInicio();
+  assert.equal((html.match(/<h1/g) ?? []).length, 1);
+  assert.match(html, /<h1[^>]*text-vitrine[^>]*>O que você procura\?<\/h1>/);
+  assert.match(html, /Encontre o que precisa por perto ou peça e receba ofertas das lojas da sua região\./);
+  assert.match(html, /placeholder="Ex\.: geladeira, sofá, trator"/);
+  assert.ok(html.indexOf('<h1') < html.indexOf('action="/busca"'));
+  assert.ok(html.indexOf('action="/busca"') < html.indexOf('aria-label="Categorias de anúncios"'));
+});
 test('início apresenta região, busca GET acessível e destinos das categorias', async () => {
   const html = await htmlInicio();
-  assert.match(html, /<h1[^>]*>Anúncios em (<!-- -->)?Corrente e região<\/h1>/);
+  assert.match(html, /<h2 id="titulo-inicio"[^>]*>Anúncios em (<!-- -->)?Corrente e região<\/h2>/);
   assert.match(html, /<form[^>]*role="search"[^>]*action="\/busca"/);
   assert.match(html, /<details[^>]*>.*<summary[^>]*>.*Categorias.*aria-label="Categorias de anúncios"/);
   for (const href of ['/c/veiculos', '/c/pet', '/categorias']) assert.ok(html.includes(`href="${href}"`));
@@ -83,7 +92,7 @@ test('início esconde o filtro de tipo quando as lojas não têm tipos diferente
 });
 test('início com o bloco de lojas desligado mantém um acesso ao catálogo', async () => {
   const html = await htmlInicio({ regiao: { id: 'r', cidade: 'Bom Jesus', cidadeSede: 'Corrente', nome: 'Extremo Sul' }, blocos: [{ chave: 'recentes', ativo: true }, { chave: 'lojas_regiao', ativo: false }], lojas: LOJAS });
-  assert.match(html, /<h1[^>]*>Anúncios em (<!-- -->)?Bom Jesus e região<\/h1>/);
+  assert.match(html, /<h2 id="titulo-inicio"[^>]*>Anúncios em (<!-- -->)?Bom Jesus e região<\/h2>/);
   assert.equal((html.match(/href="\/lojas"/g) ?? []).length, 1);
   assert.match(html, /Ver todas as lojas/);
   assert.doesNotMatch(html, /id="titulo-lojas"|href="\/loja\/multi"/);

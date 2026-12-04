@@ -31,7 +31,8 @@ import type { AnuncioCard } from "@/lib/tipos";
 import type { BlocoHome } from "@/lib/tipos-paginas";
 import estilos from "./inicio.module.css";
 
-// As categorias ficam na busca. O Radar explica o pedido na lateral ou acima dos filtros no celular.
+// A página abre com a pergunta "O que você procura?" (DESIGN.md, seção 9): h1, frase de apoio e a busca
+// na largura toda. O Radar explica o pedido na lateral ou acima dos filtros no celular.
 const POR_VEZ = 24;
 const ATE_CENTAVOS = 10000; // "Até R$ 100"
 
@@ -129,12 +130,24 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   return (
     <div data-comprador data-inicio className={estilos.fundo}>
       <div className="border-b border-borda bg-cartao">
-        <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-4 py-2 sm:gap-3">
-          <MenuCategoriasInicio categorias={categorias.map(({ id, slug, nome, icone }) => ({ id, slug, nome, icone }))} />
-          <div className={`min-w-0 flex-1 ${estilos.busca}`}>
-            <CampoBusca id="busca-inicio" placeholder="Buscar" sugestoes regiao={regiao?.slug} />
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-4 md:py-6">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-vitrine font-bold text-balance text-beringela">O que você procura?</h1>
+            <p className="text-base text-texto-suave">
+              Encontre o que precisa por perto ou peça e receba ofertas das lojas da sua região.
+            </p>
           </div>
-          <CriarAnuncioInicio />
+          {/* A busca fica sozinha na linha, em todas as larguras; Categorias e "Criar anúncio" vêm na linha de baixo.
+              Assim a ordem na tela é a mesma do teclado, e o menu de categorias abre a partir da esquerda. */}
+          <div className="flex flex-col gap-2">
+            <div className={`min-w-0 ${estilos.busca}`}>
+              <CampoBusca id="busca-inicio" placeholder="Ex.: geladeira, sofá, trator" sugestoes regiao={regiao?.slug} />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <MenuCategoriasInicio categorias={categorias.map(({ id, slug, nome, icone }) => ({ id, slug, nome, icone }))} />
+              <CriarAnuncioInicio />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -150,9 +163,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
         <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-2">
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <h1 id="titulo-inicio" className="text-titulo font-semibold text-balance text-beringela">
+              <h2 id="titulo-inicio" className="text-titulo font-semibold text-balance text-beringela">
                 Anúncios em {lugar}
-              </h1>
+              </h2>
               {total > 0 && <p className="text-legenda text-texto-suave">{total.toLocaleString("pt-BR")} {total === 1 ? "anúncio" : "anúncios"}</p>}
             </div>
             <div role="group" aria-label="Filtros rápidos" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap">
