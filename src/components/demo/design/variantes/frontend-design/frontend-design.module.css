@@ -1,0 +1,30 @@
+/* Faixa da pergunta: o "toldo" da feira. A borda de baixo é uma fileira de meias-luas na cor da marca,
+   desenhada com a própria cor beringela do tema (sem cor solta). Estática: nenhum movimento. */
+.toldo {
+  position: relative;
+  isolation: isolate;
+}
+
+.toldo::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.75rem;
+  height: 0.75rem;
+  z-index: -1;
+  background: radial-gradient(circle at 50% 0, var(--color-beringela) 0.75rem, transparent 0.76rem) 0 0 / 1.5rem 0.75rem repeat-x;
+}
+
+/* Colunas do computador: navegação (14 rem), conteúdo e coluna de lojas ou detalhe (22 rem). Abaixo de 1024 px, uma coluna. */
+.grade {
+  display: block;
+}
+
+@media (min-width: 64rem) {
+  .grade {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr) 22rem;
+    align-items: start;
+  }
+}
