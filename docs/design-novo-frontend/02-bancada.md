@@ -48,9 +48,9 @@ O arquivo `.env.local` daqui tem **só valores fictícios** (endereços `.invali
 
 O pedido único dado às skills está em [03-pedido-das-variantes.md](03-pedido-das-variantes.md); as medidas e a comparação, em [04-notas-das-variantes.md](04-notas-das-variantes.md).
 
-## Retrato do topo do Início (partes 1a e 1b)
+## Retrato do topo do Início (partes 1a, 1b e 1c)
 
-`/demo/design/inicio-topo` mostra só a região de cima do Início de verdade (a pergunta, a busca, os atalhos de categoria e a linha do título com "Criar anúncio"), com as mesmas peças. Serve para ver a mudança nesta worktree, onde o Início não abre. Não tem cabeçalho nem sugestões de busca (as duas coisas pedem o banco). Se a faixa do Início mudar, o retrato precisa mudar junto.
+`/demo/design/inicio-topo` mostra só a região de cima do Início de verdade (a pergunta, a busca, os atalhos de categoria, o assistente de primeiros passos e a linha do título com "Criar anúncio"), com as mesmas peças. Serve para ver a mudança nesta worktree, onde o Início não abre. Não tem cabeçalho nem sugestões de busca (as duas coisas pedem o banco). Se a faixa do Início mudar, o retrato precisa mudar junto.
 
 ## Arquivos
 

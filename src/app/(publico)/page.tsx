@@ -147,7 +147,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
       </div>
 
       <div className="mx-auto w-full max-w-7xl px-4 [&:not(:empty)]:pt-2">
-        <EntradaAssistente dono={userId} />
+        <EntradaAssistente dono={userId} destacarContinuar={false} />
       </div>
 
       <main className="mx-auto grid w-full max-w-7xl items-start gap-3 px-4 py-3 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-4">

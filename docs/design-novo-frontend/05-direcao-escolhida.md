@@ -73,7 +73,7 @@ A bancada é um Início simplificado. O de verdade ([page.tsx](../../src/app/(pu
 |---|---|---|
 | 1a | A pergunta no topo do Início, com a busca oficial na largura toda. Plano: [2026-12-04-inicio-pergunta-1a.md](../superpowers/plans/2026-12-04-inicio-pergunta-1a.md) | Baixo |
 | 1b | Atalhos de categoria (peça oficial `FaixaCategorias`) no lugar do menu "Categorias"; "Criar anúncio" vai para a linha do título dos anúncios. **O Radar fica onde está**: a chamada dele no Início é um bloco que o painel admin liga e escreve; tirar é decisão de negócio, não de desenho. Plano: [2026-12-04-inicio-atalhos-1b.md](../superpowers/plans/2026-12-04-inicio-atalhos-1b.md) | Baixo |
-| 1c | Menu de cinco destinos no topo, no tablet e no computador; "Anunciar" do topo some no celular | Médio (o cabeçalho é de todas as telas) |
+| 1c | Um laranja no Início do tablet para cima: fica o atalho do cabeçalho; "Criar anúncio" vira botão branco (decisão do Raniel em 04/12/2026: "Só o do cabeçalho"). O cabeçalho não mudou: lendo o código, ele já tem logo (Início), busca, Radar, Anunciar e Conta de 768 px para cima, e o "Anunciar" do topo já some no celular. Plano: [2026-12-04-inicio-um-laranja-1c.md](../superpowers/plans/2026-12-04-inicio-um-laranja-1c.md) | Baixo |
 | 1d | Detalhe do anúncio ao lado, só no computador | Médio |
 
 Cada parte passa por `npm run lint`, `npm run typecheck`, `npm run design:conferir`, pela revisão de um segundo agente (`ui-consistency:verifying`) e pelo checklist de 360 px. Nada vai para o site no ar sem o seu "sim" em cada publicação.

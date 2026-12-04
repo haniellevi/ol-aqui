@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import estilos from "@/app/(publico)/inicio.module.css";
+import { EntradaAssistente } from "@/components/assistente/entrada";
 import { CampoBusca } from "@/components/busca/campo-busca";
 import { FaixaCategorias } from "@/components/categorias/faixa-categorias";
 import { dadosDemo } from "@/components/demo/design/dados";
@@ -41,6 +42,11 @@ export default function RetratoTopoInicio() {
           </div>
           <FaixaCategorias arvore={categorias} soComAnuncios />
         </div>
+      </div>
+
+      {/* Assistente de primeiros passos, como no Início: o "Continuar" (só aparece com progresso salvo) é secundário. */}
+      <div className="mx-auto w-full max-w-7xl px-4 [&:not(:empty)]:pt-2">
+        <EntradaAssistente dono={null} destacarContinuar={false} />
       </div>
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3">

@@ -15,6 +15,7 @@ function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
     '@/lib/dados/favoritos': { favoritosEntre: async () => new Set() },
     '@/lib/dados/anuncios': { buscarAnuncios: async () => ({ anuncios: [] }) },
+    '@/components/assistente/entrada': { EntradaAssistente: ({ destacarContinuar }) => React.createElement('section', { 'aria-label': 'Assistente de primeiros passos', 'data-destacar-continuar': String(destacarContinuar) }) },
     '@/components/anuncio/salvar-ao-voltar': { SalvarAoVoltar: () => null },
     '@/components/anuncio/vistos-recentemente': { VistosRecentemente: () => null },
     '@/components/busca/campo-busca': { CampoBusca: ({ id, placeholder }) => React.createElement('form', { role: 'search', action: '/busca', method: 'get' }, React.createElement('input', { id, type: 'search', name: 'q', placeholder })) },
@@ -120,6 +121,17 @@ test('início mantém Criar anúncio na barra e guarda a explicação do Radar e
     assert.ok(html.indexOf('action="/busca"') < html.indexOf('href="/anunciar"'));
     // "Criar anúncio" fica na mesma linha do título: é o irmão seguinte do bloco que tem o h2 (e a contagem).
     assert.match(html, /<h2 id="titulo-inicio"[^>]*>.*?<\/h2>(<p[^>]*>.*?<\/p>)?<\/div><a[^>]*href="\/anunciar"/);
+    // Um laranja por tela: no celular é este botão; do tablet para cima ele é secundário (o laranja é o atalho do cabeçalho).
+    const criar = (html.match(/<a\b[^>]*>(?=(?:(?!<\/a>).)*Criar anúncio)/g) ?? []).filter(a => a.includes('href="/anunciar"'));
+    assert.equal(criar.length, 2);
+    assert.match(criar[0], /bg-laranja/);
+    assert.match(criar[0], /md:hidden/);
+    assert.doesNotMatch(criar[1], /bg-laranja/);
+    assert.match(criar[1], /border-beringela/);
+    assert.match(criar[1], /(^|[\s"])hidden[\s"]/);
+    assert.match(criar[1], /md:inline-flex/);
+    // O "Continuar" do assistente não disputa o laranja no Início.
+    assert.match(html, /<section aria-label="Assistente de primeiros passos" data-destacar-continuar="false"/);
     assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('titulo-lojas'));
     assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('aria-label="Filtros rápidos"'));
     assert.ok(html.indexOf('aria-label="Filtros rápidos"') < html.indexOf('titulo-recentes'));
