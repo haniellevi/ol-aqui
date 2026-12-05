@@ -23,14 +23,23 @@ export function VazioBusca({
 }) {
   const t = (termo ?? "").trim();
   const pedido = linkPedirRadar(t, filtros);
+  // Um laranja por tela (DESIGN.md, "Um Laranja" e "Tela vazia"). No celular o laranja é "Pedir no Radar";
+  // do tablet para cima o laranja é o atalho do cabeçalho e este vira secundário. São dois botões oficiais,
+  // um por largura (como em CriarAnuncioInicio): o escondido fica com `display: none`.
+  const porLargura = [
+    { variante: "primario", className: "md:hidden" },
+    { variante: "secundario", className: "hidden md:inline-flex" },
+  ] as const;
   return (
     <Vazio
       titulo={t ? `Nenhum resultado para “${t}”` : "Ainda não há anúncios aqui"}
       texto="Peça no Radar para receber propostas de lojas da região."
     >
-      {dono === undefined ? (
-        <Botao href={pedido} tamanho="toque" larguraTotal icone={<Radar />}>Pedir no Radar</Botao>
-      ) : <AbrirRadarAssistido busca={{ ...filtros, q: t }} dono={dono} texto="Pedir no Radar" tamanho="toque" />}
+      {porLargura.map(({ variante, className }) => dono === undefined ? (
+        <Botao key={variante} href={pedido} variante={variante} tamanho="toque" larguraTotal icone={<Radar />} className={className}>Pedir no Radar</Botao>
+      ) : (
+        <AbrirRadarAssistido key={variante} busca={{ ...filtros, q: t }} dono={dono} texto="Pedir no Radar" tamanho="toque" variante={variante} className={className} />
+      ))}
       <BotaoAbrirAki tamanho="toque" pedido={{ texto: t ? `Procuro ${t}` : "" }}>Perguntar ao Merc</BotaoAbrirAki>
       {limparHref ? (
         <Botao href={limparHref} variante="secundario" tamanho="toque" larguraTotal>

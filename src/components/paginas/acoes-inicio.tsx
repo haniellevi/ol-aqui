@@ -2,12 +2,22 @@ import { Info, Plus, Radar } from "lucide-react";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { LINK_RADAR, linkPedirRadar } from "@/lib/rotas";
 
+// Um laranja por tela (DESIGN.md, "Um Laranja" e "Pergunta do Início"). No celular o laranja é este botão
+// (o "+ Anunciar" da barra de baixo fica sem laranja); do tablet para cima o laranja é o atalho do cabeçalho
+// e este vira secundário. São dois botões oficiais, um por largura: o escondido fica com `display: none`,
+// fora da tela, do teclado e do leitor de tela.
 export function CriarAnuncioInicio() {
   return (
-    <Botao href="/anunciar" tamanho="toque" className="shrink-0 whitespace-nowrap max-sm:px-2!">
-      <Plus className="hidden size-4 shrink-0 sm:block" aria-hidden />
-      Criar anúncio
-    </Botao>
+    <>
+      <Botao href="/anunciar" tamanho="toque" className="shrink-0 whitespace-nowrap max-sm:px-2! md:hidden">
+        <Plus className="hidden size-4 shrink-0 sm:block" aria-hidden />
+        Criar anúncio
+      </Botao>
+      <Botao href="/anunciar" variante="secundario" tamanho="toque" className="hidden shrink-0 whitespace-nowrap md:inline-flex">
+        <Plus className="size-4 shrink-0" aria-hidden />
+        Criar anúncio
+      </Botao>
+    </>
   );
 }
 

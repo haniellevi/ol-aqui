@@ -6,7 +6,7 @@ import { auth } from "@clerk/nextjs/server";
 import { ArrowDownWideNarrow, Clock, Heart, MapPin, Tag } from "lucide-react";
 import { listarCategorias, totaisCategorias } from "@/lib/dados/categorias";
 import { arvoreComAnuncios, enxugarArvore } from "@/lib/categorias-arvore";
-import { MenuCategoriasInicio } from "@/components/categorias/menu-categorias-inicio";
+import { FaixaCategorias } from "@/components/categorias/faixa-categorias";
 import { anunciosCatalogo } from "@/lib/dados/catalogo";
 import { buscarAnuncios } from "@/lib/dados/anuncios";
 import { favoritosEntre } from "@/lib/dados/favoritos";
@@ -31,7 +31,8 @@ import type { AnuncioCard } from "@/lib/tipos";
 import type { BlocoHome } from "@/lib/tipos-paginas";
 import estilos from "./inicio.module.css";
 
-// As categorias ficam na busca. O Radar explica o pedido na lateral ou acima dos filtros no celular.
+// A página abre com a pergunta "O que você procura?" (DESIGN.md, seção 9): h1, frase de apoio e a busca
+// na largura toda. O Radar explica o pedido na lateral ou acima dos filtros no celular.
 const POR_VEZ = 24;
 const ATE_CENTAVOS = 10000; // "Até R$ 100"
 
@@ -129,17 +130,24 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   return (
     <div data-comprador data-inicio className={estilos.fundo}>
       <div className="border-b border-borda bg-cartao">
-        <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-4 py-2 sm:gap-3">
-          <MenuCategoriasInicio categorias={categorias.map(({ id, slug, nome, icone }) => ({ id, slug, nome, icone }))} />
-          <div className={`min-w-0 flex-1 ${estilos.busca}`}>
-            <CampoBusca id="busca-inicio" placeholder="Buscar" sugestoes regiao={regiao?.slug} />
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-4 md:py-6">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-vitrine font-bold text-balance text-beringela">O que você procura?</h1>
+            <p className="text-base text-texto-suave">
+              Encontre o que precisa por perto ou peça e receba ofertas das lojas da sua região.
+            </p>
           </div>
-          <CriarAnuncioInicio />
+          {/* A busca fica sozinha na linha, em todas as larguras; os atalhos de categoria vêm logo abaixo
+              (a única lista de categorias da tela). "Criar anúncio" fica na linha do título dos anúncios. */}
+          <div className={`min-w-0 ${estilos.busca}`}>
+            <CampoBusca id="busca-inicio" placeholder="Ex.: geladeira, sofá, trator" sugestoes regiao={regiao?.slug} />
+          </div>
+          <FaixaCategorias arvore={categorias} soComAnuncios={!!totais} />
         </div>
       </div>
 
       <div className="mx-auto w-full max-w-7xl px-4 [&:not(:empty)]:pt-2">
-        <EntradaAssistente dono={userId} />
+        <EntradaAssistente dono={userId} destacarContinuar={false} />
       </div>
 
       <main className="mx-auto grid w-full max-w-7xl items-start gap-3 px-4 py-3 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-4">
@@ -149,11 +157,14 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
 
         <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-2">
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <h1 id="titulo-inicio" className="text-titulo font-semibold text-balance text-beringela">
-                Anúncios em {lugar}
-              </h1>
-              {total > 0 && <p className="text-legenda text-texto-suave">{total.toLocaleString("pt-BR")} {total === 1 ? "anúncio" : "anúncios"}</p>}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <h2 id="titulo-inicio" className="text-titulo font-semibold text-balance text-beringela [overflow-wrap:anywhere]">
+                  Anúncios em {lugar}
+                </h2>
+                {total > 0 && <p className="text-legenda text-texto-suave">{total.toLocaleString("pt-BR")} {total === 1 ? "anúncio" : "anúncios"}</p>}
+              </div>
+              <CriarAnuncioInicio />
             </div>
             <div role="group" aria-label="Filtros rápidos" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap">
               {cidade && (
@@ -224,7 +235,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                               texto="Tire um filtro para ver mais anúncios."
                             >
                               <Botao href="/" variante="secundario" tamanho="toque" larguraTotal>Limpar filtros</Botao>
-                              {radar && <Botao href={linkPedirRadar()} tamanho="toque" larguraTotal>Pedir no Radar</Botao>}
+                              {/* Secundário: o laranja do Início é "Criar anúncio" (celular) ou o atalho do cabeçalho. */}
+                              {radar && <Botao href={linkPedirRadar()} variante="secundario" tamanho="toque" larguraTotal>Pedir no Radar</Botao>}
                             </Vazio>
                           ) : (
                             <Vazio

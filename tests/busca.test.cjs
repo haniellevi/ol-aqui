@@ -221,3 +221,28 @@ test('busca interpretada sem resultados leva o termo original e filtros ao Radar
   assert.equal(voltar.searchParams.get('q'), termoDigitado);
   assert.equal(voltar.searchParams.get('sem_ia'), '1');
 });
+
+test('busca sem resultado: "Pedir no Radar" é o laranja só no celular; do tablet para cima vira secundário', () => {
+  const { VazioBusca } = carregar('src/components/busca/vazio-busca.tsx', {
+    '@/components/aki/botao-abrir-aki': { BotaoAbrirAki: () => null },
+  });
+  // dono indefinido = tela com erro (link simples); dono nulo ou preenchido = botão que abre o Radar assistido.
+  for (const dono of [undefined, null, 'usuario-1']) {
+    const html = render(React.createElement(VazioBusca, { dono, termo: 'geladeira', limparHref: '/busca?q=geladeira' }));
+    const pedir = html.match(/<a\b[^>]*>(?=(?:(?!<\/a>).)*Pedir no Radar)/g) ?? [];
+    assert.equal(pedir.length, 2, String(dono));
+    assert.match(pedir[0], /bg-laranja/);
+    assert.match(pedir[0], /md:hidden/);
+    assert.doesNotMatch(pedir[1], /bg-laranja/);
+    assert.match(pedir[1], /border-beringela/);
+    assert.match(pedir[1], /(^|[\s"])hidden[\s"]/);
+    assert.match(pedir[1], /md:inline-flex/);
+    // O `inline-flex` da base do botão não pode sobrar: ele desfaria o `hidden` no celular.
+    assert.doesNotMatch(pedir[1], /(^|[\s"])inline-flex[\s"]/);
+    // Os dois levam ao mesmo pedido, já preenchido com a busca.
+    assert.equal(pedir[0].match(/href="[^"]*"/)[0], pedir[1].match(/href="[^"]*"/)[0]);
+    assert.match(pedir[0], /href="\/radar\/pedir\?[^"]*geladeira/);
+    // Nenhum outro botão da tela vazia disputa o laranja.
+    assert.equal((html.match(/<a\b[^>]*bg-laranja/g) ?? []).length, 1);
+  }
+});

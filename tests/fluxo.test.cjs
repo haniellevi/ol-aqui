@@ -9,18 +9,19 @@ const CATEGORIAS = [
   { id: 'c1', slug: 'veiculos', nome: 'Veículos', icone: 'car', filhas: [] },
   { id: 'c2', slug: 'pet', nome: 'Pet', icone: 'paw-print', filhas: [{ id: 'c21', slug: 'racao', nome: 'Ração', icone: 'bone', filhas: [] }] },
 ];
-function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul' }, anuncios = [], total = anuncios.length, destaques = [], blocos, lojas = [], categoriasLojas = new Map(), erro = false } = {}) {
+function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul' }, anuncios = [], total = anuncios.length, destaques = [], blocos, lojas = [], categoriasLojas = new Map(), erro = false, categorias = CATEGORIAS } = {}) {
   return carregar('src/app/(publico)/page.tsx', {
     './inicio.module.css': { default: { fundo: 'inicio-fundo', categoria: 'inicio-categoria', vazio: 'inicio-vazio' } },
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
     '@/lib/dados/favoritos': { favoritosEntre: async () => new Set() },
     '@/lib/dados/anuncios': { buscarAnuncios: async () => ({ anuncios: [] }) },
+    '@/components/assistente/entrada': { EntradaAssistente: ({ destacarContinuar }) => React.createElement('section', { 'aria-label': 'Assistente de primeiros passos', 'data-destacar-continuar': String(destacarContinuar) }) },
     '@/components/anuncio/salvar-ao-voltar': { SalvarAoVoltar: () => null },
     '@/components/anuncio/vistos-recentemente': { VistosRecentemente: () => null },
-    '@/components/busca/campo-busca': { CampoBusca: ({ id }) => React.createElement('form', { role: 'search', action: '/busca', method: 'get' }, React.createElement('input', { id, type: 'search', name: 'q' })) },
+    '@/components/busca/campo-busca': { CampoBusca: ({ id, placeholder }) => React.createElement('form', { role: 'search', action: '/busca', method: 'get' }, React.createElement('input', { id, type: 'search', name: 'q', placeholder })) },
     '@/components/vitrine/avatar-vitrine': { AvatarVitrine: ({ nome }) => React.createElement('span', null, nome[0]) },
     '@/lib/dados/regiao': { regiaoAtual: async () => regiao },
-    '@/lib/dados/categorias': { listarCategorias: async () => CATEGORIAS, totaisCategorias: async () => null },
+    '@/lib/dados/categorias': { listarCategorias: async () => categorias, totaisCategorias: async () => null },
     '@/lib/dados/catalogo': {
       lojasCatalogo: async () => lojas,
       categoriasDasLojas: async () => categoriasLojas,
@@ -48,12 +49,30 @@ const LOJAS = [
   { id: 'l1', slug: 'multi', nome: 'Multi', cidade: 'Corrente', logo_url: null, verificada: true },
   { id: 'l2', slug: 'rvs', nome: 'RVS TECNOLOGIA E COMUNICAÇÃO DO EXTREMO SUL', cidade: 'Corrente', logo_url: null, verificada: false },
 ];
+test('início abre com a pergunta: um h1 só, frase de apoio e a busca logo abaixo', async () => {
+  const html = await htmlInicio();
+  assert.equal((html.match(/<h1/g) ?? []).length, 1);
+  assert.match(html, /<h1[^>]*text-vitrine[^>]*>O que você procura\?<\/h1>/);
+  assert.match(html, /Encontre o que precisa por perto ou peça e receba ofertas das lojas da sua região\./);
+  assert.match(html, /placeholder="Ex\.: geladeira, sofá, trator"/);
+  assert.ok(html.indexOf('<h1') < html.indexOf('action="/busca"'));
+  assert.ok(html.indexOf('action="/busca"') < html.indexOf('<nav aria-label="Categorias"'));
+  assert.ok(html.indexOf('<nav aria-label="Categorias"') < html.indexOf('id="titulo-inicio"'));
+});
 test('início apresenta região, busca GET acessível e destinos das categorias', async () => {
   const html = await htmlInicio();
-  assert.match(html, /<h1[^>]*>Anúncios em (<!-- -->)?Corrente e região<\/h1>/);
+  assert.match(html, /<h2 id="titulo-inicio"[^>]*>Anúncios em (<!-- -->)?Corrente e região<\/h2>/);
   assert.match(html, /<form[^>]*role="search"[^>]*action="\/busca"/);
-  assert.match(html, /<details[^>]*>.*<summary[^>]*>.*Categorias.*aria-label="Categorias de anúncios"/);
-  for (const href of ['/c/veiculos', '/c/pet', '/categorias']) assert.ok(html.includes(`href="${href}"`));
+  assert.equal((html.match(/<nav aria-label="Categorias"/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /aria-label="Categorias de anúncios"/);
+  for (const href of ['/c/veiculos', '/c/pet']) assert.ok(html.includes(`href="${href}"`));
+  assert.match(html, />Todas</);
+});
+test('início sem categorias não mostra a fileira e mantém pergunta e busca', async () => {
+  const html = await htmlInicio({ categorias: [] });
+  assert.doesNotMatch(html, /<nav aria-label="Categorias"/);
+  assert.match(html, /<h1[^>]*>O que você procura\?<\/h1>/);
+  assert.match(html, /<form[^>]*role="search"[^>]*action="\/busca"/);
 });
 test('início mantém os destaques regionais no feed, com tipo de loja e um só "Ver todas"', async () => {
   const html = await htmlInicio({ lojas: LOJAS, categoriasLojas: new Map([['l1', ['c21', 'c21']], ['l2', ['c1']]]), anuncios: [{ id: 'a1', titulo: 'Mesa' }] });
@@ -83,7 +102,7 @@ test('início esconde o filtro de tipo quando as lojas não têm tipos diferente
 });
 test('início com o bloco de lojas desligado mantém um acesso ao catálogo', async () => {
   const html = await htmlInicio({ regiao: { id: 'r', cidade: 'Bom Jesus', cidadeSede: 'Corrente', nome: 'Extremo Sul' }, blocos: [{ chave: 'recentes', ativo: true }, { chave: 'lojas_regiao', ativo: false }], lojas: LOJAS });
-  assert.match(html, /<h1[^>]*>Anúncios em (<!-- -->)?Bom Jesus e região<\/h1>/);
+  assert.match(html, /<h2 id="titulo-inicio"[^>]*>Anúncios em (<!-- -->)?Bom Jesus e região<\/h2>/);
   assert.equal((html.match(/href="\/lojas"/g) ?? []).length, 1);
   assert.match(html, /Ver todas as lojas/);
   assert.doesNotMatch(html, /id="titulo-lojas"|href="\/loja\/multi"/);
@@ -100,6 +119,19 @@ test('início mantém Criar anúncio na barra e guarda a explicação do Radar e
     assert.match(html, />Criar anúncio</);
     assert.doesNotMatch(html, /titulo-vender|>Anunciar<|>Exemplo<|Anunciar grátis|Tem algo parado em casa/);
     assert.ok(html.indexOf('action="/busca"') < html.indexOf('href="/anunciar"'));
+    // "Criar anúncio" fica na mesma linha do título: é o irmão seguinte do bloco que tem o h2 (e a contagem).
+    assert.match(html, /<h2 id="titulo-inicio"[^>]*>.*?<\/h2>(<p[^>]*>.*?<\/p>)?<\/div><a[^>]*href="\/anunciar"/);
+    // Um laranja por tela: no celular é este botão; do tablet para cima ele é secundário (o laranja é o atalho do cabeçalho).
+    const criar = (html.match(/<a\b[^>]*>(?=(?:(?!<\/a>).)*Criar anúncio)/g) ?? []).filter(a => a.includes('href="/anunciar"'));
+    assert.equal(criar.length, 2);
+    assert.match(criar[0], /bg-laranja/);
+    assert.match(criar[0], /md:hidden/);
+    assert.doesNotMatch(criar[1], /bg-laranja/);
+    assert.match(criar[1], /border-beringela/);
+    assert.match(criar[1], /(^|[\s"])hidden[\s"]/);
+    assert.match(criar[1], /md:inline-flex/);
+    // O "Continuar" do assistente não disputa o laranja no Início.
+    assert.match(html, /<section aria-label="Assistente de primeiros passos" data-destacar-continuar="false"/);
     assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('titulo-lojas'));
     assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('aria-label="Filtros rápidos"'));
     assert.ok(html.indexOf('aria-label="Filtros rápidos"') < html.indexOf('titulo-recentes'));
@@ -110,6 +142,15 @@ test('início vazio mostra a grade vazia com saída para anunciar', async () => 
   assert.match(html, /Seu anúncio pode ser o primeiro/);
   assert.match(html, /id="titulo-recentes"/);
   assert.doesNotMatch(html, /<article/);
+});
+test('início filtrado sem resultado oferece o Radar sem um segundo laranja', async () => {
+  const html = await htmlInicio({}, { ate: '100' });
+  assert.match(html, /Nada com esses filtros/);
+  const pedir = html.match(/<a\b[^>]*>(?=(?:(?!<\/a>).)*Pedir no Radar)/g) ?? [];
+  // Um no bloco do Radar e outro na tela vazia; o laranja da página continua sendo só o "Criar anúncio" do celular.
+  assert.equal(pedir.length, 2);
+  for (const a of pedir) assert.doesNotMatch(a, /bg-laranja/);
+  assert.equal((html.match(/<a\b[^>]*bg-laranja/g) ?? []).length, 1);
 });
 test('início com anúncios mantém destaques e paginação sem mostrar estado vazio', async () => {
   const anuncios = [{ id: 'a1', titulo: 'Mesa da região' }, { id: 'a2', titulo: 'Bicicleta da região' }];

@@ -52,7 +52,7 @@ export function TodasCategorias({
             placeholder="Procurar categoria: moto, sofá, ração"
             autoComplete="off"
             enterKeyHint="search"
-            className={`${classesCampo} h-10 pl-10`}
+            className={`${classesCampo} h-toque! pl-10`}
           />
         </div>
         <ArvoreCategorias

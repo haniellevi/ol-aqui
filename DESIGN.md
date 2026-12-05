@@ -368,11 +368,13 @@ Rótulo longo quebra linha e o botão cresce; nunca cortar o texto para caber.
 
 Página para ver as peças: `/admin/pecas`.
 
+**Exceção da bancada (aprovada pelo Raniel em 05/12/2026):** os arquivos de `src/components/demo/design/variantes/` são desenhos de comparação e podem montar a própria busca e os próprios atalhos de categoria, para testar formatos diferentes de `CampoBusca` e de `FaixaCategorias`. Vale só para essa pasta e só para essas duas peças. Tokens, régua, 44 px de toque, um laranja por tela e as outras peças do negócio continuam valendo ali. Nenhuma tela do site usa essa exceção: o formato que ganhar na bancada entra no site pela peça oficial, nunca copiando o código da variante.
+
 ### Como cada peça do negócio deve ser
 
 - **`CardAnuncio`:** foto 4:3; coração no canto da foto (alvo de 44 px); **preço 16 px em 700**; título 14 px em até 2 linhas; cidade e data em 12 px `texto-suave`; no máximo um selo; "Patrocinado" escrito; card inteiro tocável. Duas colunas no celular, 4 a 5 no computador.
 - **`CampoBusca`:** uma só por tela, 44 px, texto "O que você procura?". Fundo branco com `borda-campo`; não é laranja. O botão de buscar é a lupa à direita (44 px). Página com `CampoBusca` próprio esconde a busca do cabeçalho (`globals.css`).
-- **Barra de busca do Início:** Categorias à esquerda, busca com largura flexível (lupa em `selecao`) e "Criar anúncio" em laranja à direita. O texto de orientação da busca é "Buscar", para caber no celular; o rótulo acessível continua "O que você procura?". Abaixo de 360 px, o controle de categorias mostra só o ícone e mantém o nome acessível.
+- **Pergunta do Início:** o h1 é "O que você procura?" em `text-vitrine`, com uma frase de apoio e a busca na largura toda (lupa em `selecao`). O texto de orientação da busca é "Ex.: geladeira, sofá, trator"; o rótulo acessível continua "O que você procura?". Logo abaixo da busca fica a `FaixaCategorias`, a única lista de categorias da tela. "Criar anúncio" fica à direita do título "Anúncios em {lugar}": laranja no celular (ali o "+ Anunciar" da barra de baixo fica sem laranja) e secundário do tablet para cima, onde o laranja da tela é o atalho do cabeçalho. O "Continuar" do assistente de primeiros passos, quando aparece no Início, é secundário (ele só é laranja na página do assistente). A ordem na tela é a mesma do teclado.
 - **`FaixaCategorias`:** uma só lista de categorias por tela, rolável na horizontal com `scroll-snap`, ícone com nome, estado ativo em `selecao` com texto beringela.
 - **Filtros rápidos:** uma linha rolável de `Chip` logo abaixo da busca.
 - **`LojasDaRegiao`:** um só bloco de lojas por tela, com logo redondo, nome, selo "Loja verificada" **com a palavra escrita**, quantidade de anúncios e acesso à vitrine.
@@ -380,7 +382,7 @@ Página para ver as peças: `/admin/pecas`.
 - **Radar no Início:** botão de pedido e ícone de informação. O ícone abre a explicação no próprio Início.
 - **`BarraContato`:** fixa no rodapé da página do anúncio, **um** botão "Chamar no WhatsApp" de 48 px. Uma chamada de WhatsApp por tela.
 - **`BarraInferior`:** Início · Buscar · [+ Anunciar] · Radar · Conta. Ícone com nome em 12 px. Some a partir de 768 px.
-- **Tela vazia:** `Vazio` com uma frase e uma saída ("Pedir no Radar", "Anunciar").
+- **Tela vazia:** `Vazio` com uma frase e uma saída ("Pedir no Radar", "Anunciar"). A saída também obedece ao "Um Laranja": na busca sem resultado, "Pedir no Radar" é laranja no celular e secundário do tablet para cima, onde o laranja da tela é o atalho do cabeçalho. No Início filtrado sem resultado ele é sempre secundário (ali o laranja é "Criar anúncio" no celular e o atalho do cabeçalho do tablet para cima).
 - **Carregando:** esqueleto no formato final da tela.
 
 ## 10. Movimento
@@ -424,4 +426,5 @@ Cada onda é uma tarefa própria, pequena e testável. Nunca "refazer o site int
 
 - Não há pesquisa com usuários reais nem números de uso. As decisões vêm de fontes públicas e da comparação com OLX e Mercado Livre (o Facebook Marketplace exige login e não foi medido).
 - O tamanho de 14 px foi escolha do Raniel entre três opções; a pesquisa de público recomendava 16 px. **Validar com as cinco pessoas do teste de corredor** (docs/USABILIDADE.md), em especial as de mais de 50 anos. Se travarem na leitura, subir a régua um degrau.
+- Página de categoria (`/c/...`) sem resultado, no celular: ainda há dois laranjas ("Pedir no Radar" e o "+ Anunciar" da barra de baixo), porque essa página não é marcada como tela de comprador (`data-comprador`). Marcar muda também o cabeçalho dela no celular; fica para decisão do Raniel. Do tablet para cima, a mesma página tem outro par: "Ver anúncios" da lateral de filtros e o atalho do cabeçalho.
 - Custo medido da letra maior num celular de 360 px: 3,6 anúncios visíveis sem rolar (eram 3,9 no compacto; seriam 3,3 com 16 px).

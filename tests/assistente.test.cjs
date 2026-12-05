@@ -163,6 +163,29 @@ test('retomar anúncio com pagamento pendente aponta para o checkout existente',
   assert.equal(chegou, true);
 });
 
+test('"Continuar" do assistente é laranja por padrão e secundário quando a tela já tem o seu laranja', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const htmlEntrada = (props) => {
+    // Ordem dos useState da peça: aberto, estado (o progresso salvo).
+    const valores = [false, { atual: { dono: null, objetivo: 'item', tentativa } }];
+    let indice = 0;
+    const { EntradaAssistente } = carregar('src/components/assistente/entrada.tsx', {
+      react: { ...React, useState: () => [valores[indice++], () => {}], useEffect: () => {}, useRef: (v) => ({ current: v }) },
+      './progresso': { EVENTO_ASSISTENTE: 'x', marcarConviteVisto() {}, progressoAtual: () => null, salvarProgresso() {} },
+    });
+    return renderToStaticMarkup(EntradaAssistente({ dono: null, ...props }));
+  };
+  const continuar = (html) => (html.match(/<a\b[^>]*>(?=(?:(?!<\/a>).)*Continuar)/) ?? [''])[0];
+  const padrao = continuar(htmlEntrada());
+  assert.ok(padrao.includes('href="/assistente?objetivo=item&amp;tentativa=' + tentativa + '"'));
+  assert.match(padrao, /bg-laranja/);
+  const semDestaque = continuar(htmlEntrada({ destacarContinuar: false }));
+  assert.ok(semDestaque.includes('href="/assistente?objetivo=item&amp;tentativa=' + tentativa + '"'));
+  assert.doesNotMatch(semDestaque, /bg-laranja/);
+  assert.match(semDestaque, /border-beringela/);
+});
+
 test('atalho de revisão preserva a origem e a tentativa ao trocar de etapa', () => {
   const { renderToStaticMarkup } = require('react-dom/server');
   const { CabecalhoPasso } = carregar('src/components/anunciar/cabecalho-passo.tsx');

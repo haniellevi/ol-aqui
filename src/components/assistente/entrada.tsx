@@ -6,7 +6,9 @@ import { Botao } from "@/components/ui/botao";
 import { OBJETIVOS, linkAssistente, type ObjetivoAssistente, type ProgressoAssistente } from "@/lib/assistente";
 import { EVENTO_ASSISTENTE, marcarConviteVisto, progressoAtual, salvarProgresso } from "./progresso";
 
-export function EntradaAssistente({ dono }: { dono: string | null }) {
+// `destacarContinuar`: "Continuar" é o botão laranja da tela, salvo onde a tela já tem o seu laranja
+// (o Início; DESIGN.md, "Um Laranja" e "Pergunta do Início"). Ali ele vira secundário.
+export function EntradaAssistente({ dono, destacarContinuar = true }: { dono: string | null; destacarContinuar?: boolean }) {
   const titulo = useRef<HTMLHeadingElement>(null);
   const [aberto, setAberto] = useState(false);
   const [estado, setEstado] = useState<{ atual: ProgressoAssistente | null } | null>(null);
@@ -59,7 +61,7 @@ export function EntradaAssistente({ dono }: { dono: string | null }) {
         </div>
       ) : (
         <>
-          {estado?.atual && <Botao tamanho="toque" href={linkAssistente(estado.atual.objetivo, estado.atual.tentativa) + (estado.atual.radar ? "&radar=1" : "")}>Continuar</Botao>}
+          {estado?.atual && <Botao variante={destacarContinuar ? "primario" : "secundario"} tamanho="toque" href={linkAssistente(estado.atual.objetivo, estado.atual.tentativa) + (estado.atual.radar ? "&radar=1" : "")}>Continuar</Botao>}
           <Botao variante="texto" tamanho="toque" disabled={!estado} onClick={() => { viuConvite(); setAberto(true); }}>Preciso de ajuda</Botao>
         </>
       )}
