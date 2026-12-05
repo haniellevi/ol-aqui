@@ -71,7 +71,7 @@ O pedido único dado às skills está em [03-pedido-das-variantes.md](03-pedido-
 Regras para toda variante (para a comparação ser justa):
 
 - usar só os dados de `dadosDemo`; não inventar anúncio, loja nem número;
-- usar as peças oficiais e os tokens do `DESIGN.md`; nada de cor em hexadecimal nem tamanho à mão;
+- usar as peças oficiais e os tokens do `DESIGN.md`; nada de cor em hexadecimal nem tamanho à mão. **Exceção, aprovada pelo Raniel em 05/12/2026:** a busca e os atalhos de categoria podem ser montados na própria variante, fora de `CampoBusca` e de `FaixaCategorias`, porque é justamente esse formato que a bancada compara (`DESIGN.md`, seção 9, "Exceção da bancada"). Vale só para `src/components/demo/design/variantes/`;
 - sem animação de entrada, sem modo escuro, sem biblioteca nova;
 - fazer sentido no cenário vazio.
 

@@ -368,6 +368,8 @@ Rótulo longo quebra linha e o botão cresce; nunca cortar o texto para caber.
 
 Página para ver as peças: `/admin/pecas`.
 
+**Exceção da bancada (aprovada pelo Raniel em 05/12/2026):** os arquivos de `src/components/demo/design/variantes/` são desenhos de comparação e podem montar a própria busca e os próprios atalhos de categoria, para testar formatos diferentes de `CampoBusca` e de `FaixaCategorias`. Vale só para essa pasta e só para essas duas peças. Tokens, régua, 44 px de toque, um laranja por tela e as outras peças do negócio continuam valendo ali. Nenhuma tela do site usa essa exceção: o formato que ganhar na bancada entra no site pela peça oficial, nunca copiando o código da variante.
+
 ### Como cada peça do negócio deve ser
 
 - **`CardAnuncio`:** foto 4:3; coração no canto da foto (alvo de 44 px); **preço 16 px em 700**; título 14 px em até 2 linhas; cidade e data em 12 px `texto-suave`; no máximo um selo; "Patrocinado" escrito; card inteiro tocável. Duas colunas no celular, 4 a 5 no computador.

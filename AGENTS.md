@@ -14,7 +14,7 @@ Projeto: **Mercado da Região** (classificados regionais). Dono: Raniel, que nã
 - Nunca escreva tamanho à mão (`text-[13px]`, `h-[42px]`). Use a régua.
 - Nunca use letra abaixo de 12 px nem alvo de toque abaixo de 44 px.
 - Nunca use texto branco sobre laranja, nem laranja `#ff6a13` como cor de letra.
-- Nunca crie um card de anúncio fora de `<CardAnuncio />`, uma busca fora de `<CampoBusca />`, uma lista de categorias fora de `<FaixaCategorias />`, uma tela vazia fora de `<Vazio />`.
+- Nunca crie um card de anúncio fora de `<CardAnuncio />`, uma busca fora de `<CampoBusca />`, uma lista de categorias fora de `<FaixaCategorias />`, uma tela vazia fora de `<Vazio />`. Única exceção: as variantes da bancada, em `src/components/demo/design/variantes/`, podem montar a própria busca e os próprios atalhos de categoria (`DESIGN.md`, seção 9, "Exceção da bancada"). Nenhuma tela do site entra nessa exceção.
 - Nunca coloque na mesma tela duas buscas, duas listas de categorias, dois blocos de lojas ou dois botões laranja.
 - Nunca escreva "Carregando…" solto: use `Skeleton` / `carregando.tsx`.
 - Nunca use `window.confirm`: use `useConfirmar`.
