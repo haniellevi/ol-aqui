@@ -52,6 +52,10 @@ O pedido único dado às skills está em [03-pedido-das-variantes.md](03-pedido-
 
 `/demo/design/inicio-topo` mostra só a região de cima do Início de verdade (a pergunta, a busca, os atalhos de categoria, o assistente de primeiros passos e a linha do título com "Criar anúncio"), com as mesmas peças. Serve para ver a mudança nesta worktree, onde o Início não abre. Não tem cabeçalho nem sugestões de busca (as duas coisas pedem o banco). Se a faixa do Início mudar, o retrato precisa mudar junto.
 
+## Retrato do painel do anúncio (parte 1d)
+
+`/demo/design/inicio-painel` mostra o miolo do Início de verdade (as três colunas, os destaques e "Mais recentes") com o painel do anúncio, usando as mesmas peças (`EscolhaAnuncio`, `GradeAnuncios`, `PainelAnuncio`). Os anúncios são de exemplo e o resumo vem de `src/components/demo/design/acoes-demo.ts`, que não lê o banco. De 1024 px para cima, clicar num card abre o resumo ao lado. Alguns cards respondem de propósito de outro jeito, para ver cada estado: a geladeira demora, o conserto de ar-condicionado dá erro, o carrinho de bebê saiu do ar e os vestidos de festa são "seu anúncio". O "Chamar no WhatsApp" do exemplo não tem número. Se o miolo do Início mudar, o retrato precisa mudar junto.
+
 ## Arquivos
 
 | Arquivo | Papel |
