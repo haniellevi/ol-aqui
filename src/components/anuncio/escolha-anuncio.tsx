@@ -20,6 +20,16 @@ export function ehCliqueDeEscolha(e: Clique, href: string | null | undefined): b
   return typeof href === "string" && href.startsWith("/anuncio/");
 }
 
+const CAMADAS = 'dialog[open], [role="dialog"], [role="menu"], [role="listbox"]';
+
+/**
+ * Há uma lista, um menu ou uma janela na tela agora? Só conta o que está à vista: a lista de sugestões
+ * da busca fica sempre na página, escondida (`hidden`), e não pode segurar o Esc do painel.
+ */
+export function haCamadaAberta(pagina: Pick<Document, "querySelectorAll">): boolean {
+  return Array.from(pagina.querySelectorAll(CAMADAS)).some((el) => el.getClientRects().length > 0);
+}
+
 export type Escolha = {
   id: string;
   /** Endereço do card que abriu o painel (leva a volta para a lista). */
@@ -92,7 +102,7 @@ export function EscolhaAnuncio({ carregar, chave, className, children }: {
 
   // Esc fecha o painel, menos quando há uma janela por cima (ex.: fotos em tela cheia).
   // Também não fecha quando a tecla foi dada num campo (a busca usa Esc para as sugestões) nem com um
-  // menu aberto. A janela ficou com menos de 1024 px: o painel já some pelo CSS e a escolha é desfeita.
+  // menu aberto e à vista. A janela ficou com menos de 1024 px: o painel já some pelo CSS e a escolha é desfeita.
   const aberto = escolha != null;
   useEffect(() => {
     if (!aberto) return;
@@ -100,7 +110,7 @@ export function EscolhaAnuncio({ carregar, chave, className, children }: {
     const tecla = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || !largura.matches) return;
       if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;
-      if (document.querySelector('dialog[open], [role="dialog"], [role="menu"], [role="listbox"]')) return;
+      if (haCamadaAberta(document)) return;
       fechar();
     };
     const encolheu = () => {

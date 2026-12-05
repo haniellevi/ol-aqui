@@ -62,6 +62,21 @@ test('só o clique simples no link do anúncio escolhe o card', () => {
   assert.equal(ehCliqueDeEscolha({ ...simples, button: 1 }, '/anuncio/mesa-1'), false);
 });
 
+test('Esc só é barrado por lista, menu ou janela que está na tela; a lista escondida da busca não conta', () => {
+  const { haCamadaAberta } = escolhaMod;
+  const pagina = (...itens) => ({
+    seletor: null,
+    querySelectorAll(seletor) { this.seletor = seletor; return itens; },
+  });
+  const escondida = { getClientRects: () => [] }; // <ul role="listbox" hidden> das sugestões
+  const naTela = { getClientRects: () => [{}] };
+  const inicio = pagina(escondida);
+  assert.equal(haCamadaAberta(inicio), false);
+  for (const pedaco of ['dialog[open]', '[role="dialog"]', '[role="menu"]', '[role="listbox"]']) assert.ok(inicio.seletor.includes(pedaco), pedaco);
+  assert.equal(haCamadaAberta(pagina()), false);
+  assert.equal(haCamadaAberta(pagina(escondida, naTela)), true);
+});
+
 test('grade escolhível põe uma casca por card e mantém um link por card; sem a opção nada muda', () => {
   const comOpcao = render(React.createElement(GradeAnuncios, { anuncios: CARDS, escolhivel: true }));
   const semOpcao = render(React.createElement(GradeAnuncios, { anuncios: CARDS }));
