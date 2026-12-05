@@ -12,6 +12,9 @@ const CATEGORIAS = [
 function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul' }, anuncios = [], total = anuncios.length, destaques = [], blocos, lojas = [], categoriasLojas = new Map(), erro = false, categorias = CATEGORIAS } = {}) {
   return carregar('src/app/(publico)/page.tsx', {
     './inicio.module.css': { default: { fundo: 'inicio-fundo', categoria: 'inicio-categoria', vazio: 'inicio-vazio' } },
+    // Parte 1d: a página passa a ação do resumo ao painel; o painel em si é testado em painel-anuncio.test.cjs.
+    './actions': { resumoDoAnuncio: async () => ({ ok: false, motivo: 'erro' }) },
+    '@/components/anuncio/painel-anuncio': { PainelAnuncio: ({ className }) => React.createElement('span', { 'data-painel-anuncio': '', className }) },
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
     '@/lib/dados/favoritos': { favoritosEntre: async () => new Set() },
     '@/lib/dados/anuncios': { buscarAnuncios: async () => ({ anuncios: [] }) },
@@ -161,6 +164,44 @@ test('início com anúncios mantém destaques e paginação sem mostrar estado v
     assert.equal(html.includes('/?pagina=2#anuncios'), total > 24);
     assert.doesNotMatch(html, /Seu anúncio pode ser o primeiro/);
   }
+});
+test('início no computador: recentes e destaques são escolhíveis, a grade abre espaço e o painel começa fechado', async () => {
+  const html = await htmlInicio({ anuncios: [{ id: 'a1', titulo: 'Mesa da região' }, { id: 'a2', titulo: 'Bicicleta da região' }], destaques: [{ id: 'd1', titulo: 'Destaque da região' }] });
+  assert.equal((html.match(/data-escolhivel/g) ?? []).length, 3);
+  assert.equal((html.match(/<main/g) ?? []).length, 1);
+  const principal = html.match(/<main[^>]*class="([^"]*)"/)[1].split(' ');
+  for (const c of ['group/escolha', 'lg:grid-cols-[14rem_minmax(0,1fr)]', 'lg:data-[painel=aberto]:grid-cols-[14rem_minmax(0,1fr)_22rem]']) assert.ok(principal.includes(c), c);
+  assert.doesNotMatch(html, /<main[^>]*data-painel/); // fechado até alguém clicar num card
+  // Com o painel aberto, a grade de recentes fica com 2 colunas (1024 px) ou 3 (1280 px ou mais).
+  const recentes = html.match(/<ul class="([^"]*)"[^>]*>(?=(?:(?!<\/ul>).)*Mesa da região)/)[1].split(' ');
+  for (const c of ['xl:grid-cols-4', 'lg:group-data-[painel=aberto]/escolha:grid-cols-2', 'xl:group-data-[painel=aberto]/escolha:grid-cols-3']) assert.ok(recentes.includes(c), c);
+  // O painel entra na terceira coluna, por último na ordem da página.
+  const painel = html.match(/<span data-painel-anuncio="" class="([^"]*)"/)[1].split(' ');
+  for (const c of ['lg:col-start-3', 'lg:row-start-1', 'lg:row-span-3']) assert.ok(painel.includes(c), c);
+  assert.ok(html.indexOf('data-painel-anuncio') > html.lastIndexOf('data-escolhivel'));
+});
+test('início: a lista muda de chave com filtro e página, para o painel fechar', async () => {
+  const chaves = [];
+  const pagina = (params) => carregar('src/app/(publico)/page.tsx', {
+    './inicio.module.css': { default: {} }, './actions': { resumoDoAnuncio: async () => null },
+    '@/components/anuncio/painel-anuncio': { PainelAnuncio: () => null },
+    '@/components/anuncio/escolha-anuncio': { EscolhaAnuncio: ({ chave, carregar: acao }) => { chaves.push([chave, typeof acao]); return null; }, CardEscolhivel: () => null },
+    '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
+    '@/lib/dados/favoritos': { favoritosEntre: async () => new Set() },
+    '@/lib/dados/anuncios': { buscarAnuncios: async () => ({ anuncios: [] }) },
+    '@/components/assistente/entrada': { EntradaAssistente: () => null },
+    '@/components/anuncio/salvar-ao-voltar': { SalvarAoVoltar: () => null },
+    '@/components/anuncio/vistos-recentemente': { VistosRecentemente: () => null },
+    '@/components/busca/campo-busca': { CampoBusca: () => null },
+    '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul' }) },
+    '@/lib/dados/categorias': { listarCategorias: async () => CATEGORIAS, totaisCategorias: async () => null },
+    '@/lib/dados/catalogo': { lojasCatalogo: async () => [], categoriasDasLojas: async () => new Map(), anunciosCatalogo: async () => [] },
+    '@/lib/dados/paginas': { blocosHome: async () => [{ chave: 'recentes', ativo: true, titulo: null, texto: null, botao: null }] },
+    '@/components/destaques/lojas-em-destaque': { LojasEmDestaque: () => null },
+  }).default({ searchParams: Promise.resolve(params) });
+  for (const params of [{}, { ate: '100' }, { ate: '100', pagina: '2' }, { pagina: '2' }]) renderToStaticMarkup(await pagina(params));
+  assert.equal(new Set(chaves.map(([chave]) => chave)).size, 4);
+  for (const [, tipo] of chaves) assert.equal(tipo, 'function');
 });
 test('início respeita textos, ordem e visibilidade definidos no painel', async () => {
   const blocos = [

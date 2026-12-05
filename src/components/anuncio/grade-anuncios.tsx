@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CardAnuncio, type CardAnuncioProps } from "@/components/anuncio/card-anuncio";
+import { CardEscolhivel } from "@/components/anuncio/escolha-anuncio";
 import { MedirAparicoes } from "@/components/anuncio/medir-aparicoes";
 import type { PaginaAparicao } from "@/lib/metricas/aparicoes";
 
@@ -14,6 +15,7 @@ export function GradeAnuncios({
   compacto = false,
   horizontal = false,
   voltarHref,
+  escolhivel = false,
 }: {
   anuncios: CardAnuncioProps["anuncio"][];
   /** O que mostrar quando não há anúncios (ex.: <Vazio ...>). */
@@ -28,6 +30,8 @@ export function GradeAnuncios({
   compacto?: boolean;
   horizontal?: boolean;
   voltarHref?: string;
+  /** Início no computador: o clique no card abre o painel ao lado (precisa estar dentro de `EscolhaAnuncio`). */
+  escolhivel?: boolean;
 }) {
   if (anuncios.length === 0) return <>{vazio ?? null}</>;
   const colunas = horizontal ? "grid-cols-1 gap-2 md:gap-3" : compacto
@@ -40,9 +44,15 @@ export function GradeAnuncios({
       <ul className={`grid ${colunas} ${className}`}>
         {anuncios.map((a, i) => (
           <li key={a.id} className="flex">
-            <div className="flex w-full flex-col [&>article]:flex-1">
-              <CardAnuncio anuncio={a} prioridade={i < prioridade} acao={acao?.(a)} compacto={compacto} horizontal={horizontal} voltarHref={voltarHref} />
-            </div>
+            {escolhivel ? (
+              <CardEscolhivel id={a.id}>
+                <CardAnuncio anuncio={a} prioridade={i < prioridade} acao={acao?.(a)} compacto={compacto} horizontal={horizontal} voltarHref={voltarHref} />
+              </CardEscolhivel>
+            ) : (
+              <div className="flex w-full flex-col [&>article]:flex-1">
+                <CardAnuncio anuncio={a} prioridade={i < prioridade} acao={acao?.(a)} compacto={compacto} horizontal={horizontal} voltarHref={voltarHref} />
+              </div>
+            )}
           </li>
         ))}
       </ul>

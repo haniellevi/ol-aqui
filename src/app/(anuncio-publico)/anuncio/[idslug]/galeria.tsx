@@ -10,7 +10,12 @@ const BOTAO_REDONDO =
   "grid size-11 place-items-center rounded-full bg-cartao/90 text-beringela shadow-1 hover:bg-cartao active:brightness-90 " +
   "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro disabled:opacity-60";
 
-export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) {
+export function Galeria({ fotos, titulo, proporcao = "quadrada" }: {
+  fotos: string[];
+  titulo: string;
+  /** "4:3" mantém 4:3 também do tablet para cima (painel do Início). Padrão: quadrada do tablet para cima. */
+  proporcao?: "quadrada" | "4:3";
+}) {
   const trilho = useRef<HTMLUListElement>(null);
   const trilhoCheio = useRef<HTMLUListElement>(null);
   const janela = useRef<HTMLDialogElement>(null);
@@ -98,7 +103,7 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
       <ul
         ref={trilho}
         onScroll={(e) => aoRolar(e.currentTarget)}
-        className="flex aspect-[4/3] max-h-60 w-full snap-x snap-mandatory overflow-x-auto rounded-card bg-cartao [scrollbar-width:none] md:aspect-square md:max-h-none"
+        className={`flex aspect-[4/3] max-h-60 w-full snap-x snap-mandatory overflow-x-auto rounded-card bg-cartao [scrollbar-width:none] md:max-h-none ${proporcao === "4:3" ? "" : "md:aspect-square"}`}
       >
         {fotos.map((f, i) => (
           <li key={f + i} className="relative h-full w-full shrink-0 snap-center">

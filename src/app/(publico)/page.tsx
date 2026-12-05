@@ -15,7 +15,9 @@ import { EntradaAssistente } from "@/components/assistente/entrada";
 import { CampoBusca } from "@/components/busca/campo-busca";
 import { lugarDaRegiao } from "@/components/busca/parametros";
 import { CoracaoCard } from "@/components/anuncio/coracao-card";
+import { EscolhaAnuncio } from "@/components/anuncio/escolha-anuncio";
 import { GradeAnuncios } from "@/components/anuncio/grade-anuncios";
+import { PainelAnuncio } from "@/components/anuncio/painel-anuncio";
 import { SalvarAoVoltar } from "@/components/anuncio/salvar-ao-voltar";
 import { VistosRecentemente } from "@/components/anuncio/vistos-recentemente";
 import { Botao } from "@/components/ui/botao";
@@ -29,6 +31,7 @@ import { RodapeInicio } from "@/components/paginas/rodape-inicio";
 import { linkPedirRadar } from "@/lib/rotas";
 import type { AnuncioCard } from "@/lib/tipos";
 import type { BlocoHome } from "@/lib/tipos-paginas";
+import { resumoDoAnuncio } from "./actions";
 import estilos from "./inicio.module.css";
 
 // A página abre com a pergunta "O que você procura?" (DESIGN.md, seção 9): h1, frase de apoio e a busca
@@ -150,7 +153,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
         <EntradaAssistente dono={userId} destacarContinuar={false} />
       </div>
 
-      <main className="mx-auto grid w-full max-w-7xl items-start gap-3 px-4 py-3 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-4">
+      {/* No computador, clicar num card abre o painel do anúncio na terceira coluna (DESIGN.md, seção 9).
+          `chave` identifica a lista: mudou o filtro ou a página, o painel fecha. */}
+      <EscolhaAnuncio
+        carregar={resumoDoAnuncio}
+        chave={voltarHref}
+        className="mx-auto grid w-full max-w-7xl items-start gap-3 px-4 py-3 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-4 lg:data-[painel=aberto]:grid-cols-[14rem_minmax(0,1fr)_22rem]"
+      >
         <Suspense fallback={null}>
           <SalvarAoVoltar logado={logado} />
         </Suspense>
@@ -194,7 +203,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                     <h2 id="titulo-destaques" className="text-lg font-semibold">
                       {textoDe(bloco.titulo, "Destaques perto de você", lugar)}
                     </h2>
-                    <GradeAnuncios anuncios={destaques} acao={coracao} voltarHref={voltarHref} className={estilos.trilhoDestaques} />
+                    <GradeAnuncios anuncios={destaques} acao={coracao} voltarHref={voltarHref} className={estilos.trilhoDestaques} escolhivel />
                   </section>
                 ) : null;
 
@@ -226,7 +235,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                         acao={coracao}
                         medirEm="inicio"
                         voltarHref={voltarHref}
-                        className="xl:grid-cols-4"
+                        escolhivel
+                        // Com o painel aberto sobra menos largura: 2 colunas em 1024 px, 3 de 1280 px para cima.
+                        className="xl:grid-cols-4 lg:group-data-[painel=aberto]/escolha:grid-cols-2 xl:group-data-[painel=aberto]/escolha:grid-cols-3"
                         vazio={
                           filtrando ? (
                             <Vazio
@@ -291,7 +302,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
         </aside>
 
         <div className="lg:col-start-2"><RodapeInicio /></div>
-      </main>
+
+        <PainelAnuncio className="lg:col-start-3 lg:row-span-3 lg:row-start-1" />
+      </EscolhaAnuncio>
     </div>
   );
 }
