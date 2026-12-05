@@ -235,7 +235,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                               texto="Tire um filtro para ver mais anúncios."
                             >
                               <Botao href="/" variante="secundario" tamanho="toque" larguraTotal>Limpar filtros</Botao>
-                              {radar && <Botao href={linkPedirRadar()} tamanho="toque" larguraTotal>Pedir no Radar</Botao>}
+                              {/* Secundário: o laranja do Início é "Criar anúncio" (celular) ou o atalho do cabeçalho. */}
+                              {radar && <Botao href={linkPedirRadar()} variante="secundario" tamanho="toque" larguraTotal>Pedir no Radar</Botao>}
                             </Vazio>
                           ) : (
                             <Vazio

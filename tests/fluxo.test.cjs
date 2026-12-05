@@ -143,6 +143,15 @@ test('início vazio mostra a grade vazia com saída para anunciar', async () => 
   assert.match(html, /id="titulo-recentes"/);
   assert.doesNotMatch(html, /<article/);
 });
+test('início filtrado sem resultado oferece o Radar sem um segundo laranja', async () => {
+  const html = await htmlInicio({}, { ate: '100' });
+  assert.match(html, /Nada com esses filtros/);
+  const pedir = html.match(/<a\b[^>]*>(?=(?:(?!<\/a>).)*Pedir no Radar)/g) ?? [];
+  // Um no bloco do Radar e outro na tela vazia; o laranja da página continua sendo só o "Criar anúncio" do celular.
+  assert.equal(pedir.length, 2);
+  for (const a of pedir) assert.doesNotMatch(a, /bg-laranja/);
+  assert.equal((html.match(/<a\b[^>]*bg-laranja/g) ?? []).length, 1);
+});
 test('início com anúncios mantém destaques e paginação sem mostrar estado vazio', async () => {
   const anuncios = [{ id: 'a1', titulo: 'Mesa da região' }, { id: 'a2', titulo: 'Bicicleta da região' }];
   for (const total of [8, 25]) {

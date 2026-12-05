@@ -382,7 +382,7 @@ Página para ver as peças: `/admin/pecas`.
 - **Radar no Início:** botão de pedido e ícone de informação. O ícone abre a explicação no próprio Início.
 - **`BarraContato`:** fixa no rodapé da página do anúncio, **um** botão "Chamar no WhatsApp" de 48 px. Uma chamada de WhatsApp por tela.
 - **`BarraInferior`:** Início · Buscar · [+ Anunciar] · Radar · Conta. Ícone com nome em 12 px. Some a partir de 768 px.
-- **Tela vazia:** `Vazio` com uma frase e uma saída ("Pedir no Radar", "Anunciar").
+- **Tela vazia:** `Vazio` com uma frase e uma saída ("Pedir no Radar", "Anunciar"). A saída também obedece ao "Um Laranja": na busca sem resultado, "Pedir no Radar" é laranja no celular e secundário do tablet para cima, onde o laranja da tela é o atalho do cabeçalho. No Início filtrado sem resultado ele é sempre secundário (ali o laranja é "Criar anúncio" no celular e o atalho do cabeçalho do tablet para cima).
 - **Carregando:** esqueleto no formato final da tela.
 
 ## 10. Movimento
@@ -426,4 +426,5 @@ Cada onda é uma tarefa própria, pequena e testável. Nunca "refazer o site int
 
 - Não há pesquisa com usuários reais nem números de uso. As decisões vêm de fontes públicas e da comparação com OLX e Mercado Livre (o Facebook Marketplace exige login e não foi medido).
 - O tamanho de 14 px foi escolha do Raniel entre três opções; a pesquisa de público recomendava 16 px. **Validar com as cinco pessoas do teste de corredor** (docs/USABILIDADE.md), em especial as de mais de 50 anos. Se travarem na leitura, subir a régua um degrau.
+- Página de categoria (`/c/...`) sem resultado, no celular: ainda há dois laranjas ("Pedir no Radar" e o "+ Anunciar" da barra de baixo), porque essa página não é marcada como tela de comprador (`data-comprador`). Marcar muda também o cabeçalho dela no celular; fica para decisão do Raniel. Do tablet para cima, a mesma página tem outro par: "Ver anúncios" da lateral de filtros e o atalho do cabeçalho.
 - Custo medido da letra maior num celular de 360 px: 3,6 anúncios visíveis sem rolar (eram 3,9 no compacto; seriam 3,3 com 16 px).
