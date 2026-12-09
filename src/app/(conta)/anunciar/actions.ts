@@ -105,6 +105,7 @@ export async function novoRascunho(opcoes?: {
   avulso?: boolean;
   chave?: string;
   assistente?: string;
+  parecidoDe?: string;
   sugestao?: { vitrineId: string; titulo: string; categoriaId?: string };
 }): Promise<EstadoForm> {
   const conta = await contaDaLoja();
@@ -128,6 +129,13 @@ export async function novoRascunho(opcoes?: {
     }
     // Busca pode estar filtrada por uma categoria principal. Só folhas recebem anúncios.
     preenchimento = { titulo, ...(categoria && categoria.filhas.length === 0 ? { categoria_id: sugestao.categoriaId } : {}) };
+  }
+  if (opcoes?.parecidoDe) {
+    const original = ehUuid(opcoes.parecidoDe) && !conta.ajudante && !conta.equipe ? await abrir(opcoes.parecidoDe) : null;
+    if (!original || original.vitrine_id !== conta.vitrine.id || !original.titulo?.trim()) return { erro: { mensagem: NAO_ACHOU } };
+    // Pré-preenchimento mínimo. Fotos, localização, preço e condições precisam ser revistos para o novo produto.
+    const categoria = original.categoria_id ? await categoriaPorId(original.categoria_id) : null;
+    preenchimento = { titulo: original.titulo.trim().slice(0, 90), ...(categoria && categoria.filhas.length === 0 ? { categoria_id: original.categoria_id! } : {}) };
   }
   const db = await createClient();
   const { data, error } = await db
@@ -210,7 +218,7 @@ export async function salvarFotos(id: string, fotos: string[], fotosAntes?: stri
   const fotosAtuais = (atual.data.fotos ?? []) as string[];
   // Uma resposta perdida pode ter sido gravada. Repetir a mesma lista é seguro.
   if (JSON.stringify(fotosAtuais) === JSON.stringify(fotos)) return { ok: true, dados: undefined };
-  return { ok: false, fotosAtuais, erro: { mensagem: "As fotos mudaram em outra janela ou pelo Merc. A lista salva foi atualizada nesta tela. Confira e tente novamente." } };
+  return { ok: false, fotosAtuais, erro: { mensagem: "As fotos mudaram em outra janela ou pela Lia. A lista salva foi atualizada nesta tela. Confira e tente novamente." } };
 }
 
 /* ----------------------------- Categoria ----------------------------- */

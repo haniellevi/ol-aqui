@@ -1,6 +1,6 @@
 "use client";
 
-import { linkAssistente } from "@/lib/assistente";
+import { LojaPronta } from "./loja-pronta";
 import { useState } from "react";
 import type { EstadoLoja } from "@/app/(conta)/quero-vender/actions";
 import { dadosLojaIa, type CamposRascunho, type FonteLoja, type RascunhoLoja, type RespostaLojaIa } from "@/lib/loja-ia/tipos";
@@ -43,15 +43,7 @@ export function formularioRevisao(valores: Valores): FormData {
 }
 
 export function LojaIaConcluida({ slug, assistente }: { slug: string; assistente?: string }) {
-  return (
-    <section className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-4 sm:p-5" aria-live="polite">
-      <h1 className="text-titulo font-semibold text-beringela">Sua loja foi criada</h1>
-      <div className="flex flex-wrap gap-2 [&>*]:grow">
-        <Botao href={assistente ? linkAssistente("loja", assistente) : "/anunciar"} tamanho="toque">Criar primeiro anúncio</Botao>
-        <Botao href={`/loja/${encodeURIComponent(slug)}`} variante="secundario" tamanho="toque">Ver minha loja</Botao>
-      </div>
-    </section>
-  );
+  return <LojaPronta slug={slug} assistente={assistente} />;
 }
 
 export function RevisaoLojaIa({ assistente, rascunho: inicial, cidades, whatsappInicial, avisoTeste, salvar, retentar, confirmar, imagens, linkMaps, gerarCapa, revogarWhatsapp }: Props) {
@@ -151,7 +143,7 @@ export function RevisaoLojaIa({ assistente, rascunho: inicial, cidades, whatsapp
           <img src={imagensDisponiveis[valores[campo]]} alt={`Prévia ${campo === "logo" ? "do logo" : "da capa"} da loja`} className="h-32 max-w-full object-contain" />
         </a>}
         {detalhes(campo)}
-        {campo === "capa" && gerarCapa && <Botao type="button" tamanho="toque" variante="secundario" onClick={() => void executar("gerarCapa")}>Criar modelo de capa do Merc</Botao>}
+        {campo === "capa" && gerarCapa && <Botao type="button" tamanho="toque" variante="secundario" onClick={() => void executar("gerarCapa")}>Criar modelo de capa da Lia</Botao>}
         {erroCampo(campo) && <p role="alert" className="text-sm text-perigo">{erroCampo(campo)}</p>}
       </div>)}
       <Botao href={linkMaps} target="_blank" rel="noreferrer" variante="texto" tamanho="toque" className="self-start">Conferir no Google Maps</Botao>

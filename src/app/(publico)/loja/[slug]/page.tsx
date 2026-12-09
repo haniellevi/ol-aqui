@@ -1,9 +1,12 @@
+import { CampoBusca } from "@/components/busca/campo-busca";
+import { buscarProdutosVitrine } from "@/lib/dados/busca-vitrine";
+import { StoreDetails } from "@/components/ui/store-details";
 import { formatarNome } from "@/lib/formatar-nome";
 import { Voltar } from "@/components/ui/voltar";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
-import { Clock, MapPin, MessageCircle, Pencil, Plus } from "lucide-react";
+import { MessageCircle, Pencil, Plus } from "lucide-react";
 import { anunciosPorPaginaVitrine, anunciosVitrine, vitrineNovaAtiva, vitrinePublica } from "@/lib/dados/vitrine-completa";
 import { favoritosEntre } from "@/lib/dados/favoritos";
 import { GradeAnuncios } from "@/components/anuncio/grade-anuncios";
@@ -35,7 +38,7 @@ import { ehTelefoneGuardado } from "@/lib/telefone";
 // → "Ver mais produtos" (?pagina=2...) → informações da loja.
 // O que o plano mostra (foto, seções, fixados) já vem decidido pelo banco.
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ ordem?: string | string[]; pagina?: string | string[]; nova?: string | string[] }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ ordem?: string | string[]; pagina?: string | string[]; q?: string | string[]; nova?: string | string[] }> };
 export const dynamic = "force-dynamic";
 const grade = "lg:grid-cols-3! xl:grid-cols-3!";
 
@@ -49,8 +52,9 @@ function lerPagina(v: string | string[] | undefined): number {
 }
 
 /** Endereço da vitrine com ordem e página (página 1 e ordem padrão ficam de fora). previa = ?nova=1 do dono. */
-function linkPagina(base: string, ordem: OrdemVitrine, pagina: number, previa = false) {
+function linkPagina(base: string, ordem: OrdemVitrine, pagina: number, previa = false, busca = "") {
   const q = new URLSearchParams();
+  if (busca) q.set("q", busca);
   if (previa) q.set("nova", "1");
   if (ordem === "menor_preco") q.set("ordem", ordem);
   if (pagina > 1) q.set("pagina", String(pagina));
@@ -125,11 +129,12 @@ function agrupar(anuncios: AnuncioVitrine[]) {
 export default async function PaginaLoja({ params, searchParams }: Props) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const v = await vitrinePublica(slug).catch(() => undefined);
-  if (v === undefined) return <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-8"><Voltar /><h1 className="text-titulo font-semibold text-balance">Não conseguimos carregar a loja</h1><p className="text-texto-suave">Tente novamente em instantes.</p><Botao href={linkPagina(linkLoja(slug), lerOrdem(sp.ordem), lerPagina(sp.pagina))} tamanho="toque" larguraTotal>Tentar novamente</Botao></main>;
+  if (v === undefined) return <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-8"><Voltar /><h1 className="line-clamp-2 text-titulo font-semibold text-balance">Não conseguimos carregar a loja</h1><p className="text-texto-suave">Tente novamente em instantes.</p><Botao href={linkPagina(linkLoja(slug), lerOrdem(sp.ordem), lerPagina(sp.pagina))} tamanho="toque" larguraTotal>Tentar novamente</Botao></main>;
   if (!v) notFound();
   const ordem = lerOrdem(sp.ordem);
   const pagina = lerPagina(sp.pagina);
-  const produtos = await Promise.all([anunciosVitrine(v.id, ordem, pagina), anunciosPorPaginaVitrine(v.microrregiao_id)]).catch(() => null);
+  const busca = v.total_anuncios >= 8 && typeof sp.q === "string" ? sp.q.trim().replace(/\s+/g, " ").slice(0, 120) : "";
+  const produtos = await Promise.all([busca ? buscarProdutosVitrine(v.id, busca, ordem, pagina) : anunciosVitrine(v.id, ordem, pagina), anunciosPorPaginaVitrine(v.microrregiao_id)]).catch(() => null);
   const [todos, porPagina] = produtos ?? [[], 120];
   // na_pagina = false: o produto veio só porque está numa seção (fora desta página)
   const anuncios = todos.filter((a) => a.na_pagina);
@@ -141,7 +146,7 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
     : null;
 
   const porId = new Map(todos.map((a) => [a.id, a]));
-  const primeira = pagina === 1;
+  const primeira = pagina === 1 && !busca;
   // Produtos fixados: bloco próprio no topo da loja (só na 1ª página e na ordem "Mais novos")
   const fixados = primeira && ordem === "recentes" ? anuncios.filter((a) => a.fixado != null) : [];
   const secoes = (primeira && ordem === "recentes" ? v.secoes : [])
@@ -152,7 +157,7 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
     .filter((s) => s.itens.length > 0);
   const grupos = agrupar(fixados.length > 0 ? anuncios.filter((a) => a.fixado == null) : anuncios);
   const inicio = (pagina - 1) * porPagina;
-  const temMais = inicio + anuncios.length < v.total_anuncios;
+  const temMais = busca ? anuncios.length >= porPagina : inicio + anuncios.length < v.total_anuncios;
   const desdeTexto = desde(v.criado_em);
   const base = linkLoja(v.slug);
 
@@ -162,7 +167,7 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
   const { userId } = nova ? await auth() : { userId: null };
   // Todos os produtos mostrados (inclusive os de seções fora desta página).
   const favoritos = nova && v.status === "ativa" && userId ? await favoritosEntre(todos.map((a) => a.id), userId) : new Set<string>();
-  const entrarHref = `/entrar?redirect_url=${encodeURIComponent(linkPagina(base, ordem, pagina, previa))}`;
+  const entrarHref = `/entrar?redirect_url=${encodeURIComponent(linkPagina(base, ordem, pagina, previa, busca))}`;
   const acao = nova && v.status === "ativa"
     ? (a: CardAnuncioProps["anuncio"]) => (
         <FavoritoCard anuncioId={a.id} titulo={formatarNome(a.titulo)} inicial={favoritos ? favoritos.has(a.id) : null} logado={!!userId} entrarHref={entrarHref} />
@@ -171,7 +176,7 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
   const pino = coordenadasValidas(v.lat, v.lng);
   const mapaHref = !nova || v.status !== "ativa" ? null : pino ? "#mapa-loja" : linkComoChegar({ lat: v.lat, lng: v.lng, endereco: v.endereco, cidade: v.cidade });
   const capaComLogo = v.banner_tipo === "foto" && !!v.banner_url && v.banner_aki_posicao != null && !!v.logo_url;
-  const temBarra = nova && (!!whatsapp || !!mapaHref);
+  const temBarra = !!whatsapp || !!mapaHref;
   const informacoes = v.status === "ativa" ? v : {
     ...v, instagram: null, endereco: null, lat: null, lng: null, site_url: null, telefone_publico: null,
   };
@@ -183,103 +188,48 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
   ];
 
   return (
-    <main className={`mx-auto flex w-full max-w-6xl flex-col gap-4 md:px-4 md:pt-4 ${temBarra ? "pb-18 md:pb-8" : "pb-8"}`}>
-      <div className="px-4 pt-3 md:px-0 md:pt-0"><Voltar /></div>
+    <main data-vitrine-loja className={`mx-auto flex w-full max-w-6xl flex-col md:px-4 md:pt-3 ${temBarra ? "pb-18 md:pb-8" : "pb-8"}`}>
       {v.status !== "ativa" && (
-        <Alert variant="warning" role="status" className="mx-4 mt-3 md:mx-0 md:mt-0">
+        <Alert variant="warning" role="status" className="mx-4 md:mx-0">
           Prévia da vitrine fora do ar ({v.status === "suspensa" ? "suspensa" : v.status === "montagem" ? "em montagem" : "plano vencido"}). Visível apenas para o responsável e a equipe Mercado da Região.
         </Alert>
       )}
-
-      {/* Topo */}
-      <header className="overflow-hidden bg-cartao shadow-1 md:rounded-card">
-        <BannerLoja tipo={v.banner_tipo} url={v.banner_url} modelo={v.banner_modelo} cor={v.banner_cor} nome={formatarNome(v.nome)} logo={v.logo_url} posicaoAki={v.banner_aki_posicao ?? null} modeloCompacto mostrarLogoModelo={capaComLogo} prioridade className={v.banner_aki_posicao == null ? "max-h-72" : undefined} />
-        <div className={`flex min-w-0 flex-col gap-2 px-4 pb-3 ${capaComLogo ? "pt-3" : ""}`}>
-          <div className={`grid min-w-0 items-start gap-2 ${capaComLogo ? "" : "grid-cols-[auto_minmax(0,1fr)]"}`}>
-            {!capaComLogo && (
-              <span className="relative z-10 -mt-5 rounded-full border-3 border-cartao bg-cartao">
-                <AvatarVitrine nome={v.nome} logo={v.logo_url} tamanho="lg" />
-              </span>
-            )}
-            <div className="flex min-w-0 flex-col gap-1 pt-1 [overflow-wrap:anywhere]">
-              <h1 className="text-titulo leading-tight font-semibold text-beringela">{formatarNome(v.nome)}</h1>
-              <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave">
-                <span className="inline-flex min-w-0 items-start gap-1">
-                  <MapPin className="size-4 shrink-0" aria-hidden />
-                  <span className="min-w-0">{[v.bairro, v.cidade].filter(Boolean).join(", ")}</span>
-                </span>
-                {v.categoria_loja && <span>{v.categoria_loja}</span>}
-              </p>
-              {(v.selo || situacao || desdeTexto) && (
-                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-texto-suave">
-                  {v.selo && <SeloLoja />}
-                  {situacao && (
-                    <p className={`inline-flex min-w-0 items-center gap-1 font-semibold ${situacao.aberto ? "text-verde-escuro" : "text-perigo"}`} suppressHydrationWarning>
-                      <Clock className="size-4 shrink-0" aria-hidden />
-                      {situacao.texto}
-                    </p>
-                  )}
-                  {desdeTexto && <span>{desdeTexto}</span>}
-                </div>
-              )}
-            </div>
+      <header className="overflow-hidden bg-cartao md:rounded-card">
+        <BannerLoja tipo={v.banner_tipo} url={v.banner_url} modelo={v.banner_modelo} cor={v.banner_cor} nome={formatarNome(v.nome)} logo={v.logo_url} posicaoAki={v.banner_aki_posicao ?? null} modeloCompacto compacto mostrarLogoModelo={capaComLogo} prioridade />
+        <div className="flex min-w-0 items-center gap-2 px-4 py-1">
+          {!capaComLogo && <AvatarVitrine nome={v.nome} logo={v.logo_url} tamanho="md" />}
+          <div className="flex min-w-0 flex-1 flex-col gap-1 [overflow-wrap:anywhere]">
+            <h1 className="line-clamp-2 text-titulo leading-tight font-semibold text-beringela">{formatarNome(v.nome)}</h1>
+            <p className="flex flex-wrap items-center gap-x-2 text-sm text-texto-suave">
+              <span>{v.cidade}</span>
+              {situacao && <span className={situacao.aberto ? "text-verde-escuro" : "text-perigo"} suppressHydrationWarning>{situacao.aberto ? "Aberto agora" : "Fechado agora"}</span>}
+              {v.selo && <SeloLoja />}
+            </p>
           </div>
-          <div className="flex min-w-0 flex-wrap items-start gap-2">
-            {whatsapp && (
-              <a href={whatsapp} data-medir="whatsapp" target="_blank" rel="noopener noreferrer" aria-label="Chamar a loja no WhatsApp (abre em nova aba)" className={classesBotao("whatsapp", false, "min-w-0 flex-1 px-3 sm:flex-none", "toque")}>
-                <MessageCircle className="size-4 shrink-0" aria-hidden />
-                Chamar no WhatsApp
-              </a>
-            )}
-            {!whatsapp && <p className="flex min-h-11 items-center text-sm text-texto-suave">Contato por WhatsApp indisponível nesta vitrine.</p>}
-            {v.status === "ativa" && <CopiarLinkLoja url={urlAbsoluta(linkLoja(v.slug))} tamanho="toque" />}
-            {v.e_dono && (
-              <Botao href={LINK_MINHA_LOJA} variante="secundario" tamanho="toque" icone={<Pencil />}>
-                Editar minha vitrine
-              </Botao>
-            )}
-          </div>
-          {!nova && (
-            <nav aria-label="Nesta loja" className="flex flex-wrap gap-2">
-              <Chip href="#produtos-loja" tamanho="toque">Ver anúncios ({inteiro(v.total_anuncios)})</Chip>
-              <Chip href="#informacoes-loja" tamanho="toque">Informações da loja</Chip>
-            </nav>
-          )}
+          {whatsapp && <a href={whatsapp} data-medir="whatsapp" target="_blank" rel="noopener noreferrer" aria-label="Chamar a loja no WhatsApp (abre em nova aba)" className={classesBotao("whatsapp", false, "hidden shrink-0 md:inline-flex", "acao")}><MessageCircle className="size-5" aria-hidden />Chamar no WhatsApp</a>}
         </div>
       </header>
 
-      {nova && (
-        <nav aria-label="Categorias desta loja" className="olaki-material sticky top-13 z-20 -mt-4 md:top-14 md:mt-0 md:rounded-card">
-          <ul className="flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
-            {abas.map((a) => (
-              <li key={a.href} className="flex">
-                <Chip href={a.href} tamanho="toque" className="max-w-[75vw]">{a.nome}</Chip>
-              </li>
-            ))}
-            <li className="flex">
-              <Chip href="#informacoes-loja" tamanho="toque">Informações</Chip>
-            </li>
-          </ul>
-        </nav>
-      )}
+      <nav aria-label={nova ? "Categorias desta loja" : "Nesta loja"} className="olaki-material sticky top-13 z-20 min-w-0 md:top-14 md:rounded-card">
+        <ul className="flex gap-2 overflow-x-auto px-4 py-2 md:px-0">
+          <li className="flex shrink-0"><Voltar /></li>
+          <li className="flex shrink-0"><Chip href="/busca" tamanho="toque" className="whitespace-nowrap">Ver região</Chip></li>
+          <li className="flex shrink-0"><Chip href="#informacoes-loja" tamanho="toque" className="whitespace-nowrap">Informações</Chip></li>
+          {!nova && <li className="flex shrink-0"><Chip href="#produtos-loja" tamanho="toque" className="whitespace-nowrap">Ver anúncios ({inteiro(v.total_anuncios)})</Chip></li>}
+          {v.total_anuncios > 1 && <>
+            <li className="flex shrink-0"><Chip href={linkPagina(base, "recentes", 1, previa, busca)} tamanho="toque" ativo={ordem === "recentes"} scroll={false} replace className="whitespace-nowrap">Vitrine da loja</Chip></li>
+            <li className="flex shrink-0"><Chip href={linkPagina(base, "menor_preco", 1, previa, busca)} tamanho="toque" ativo={ordem === "menor_preco"} scroll={false} replace className="whitespace-nowrap">Menor preço</Chip></li>
+          </>}
+          {abas.map((a) => <li key={a.href} className="flex shrink-0"><Chip href={a.href} tamanho="toque" className="whitespace-nowrap">{a.nome}</Chip></li>)}
+        </ul>
+      </nav>
 
-      <div className="flex flex-col gap-4 px-4 md:px-0 lg:grid lg:grid-cols-[1fr_20rem] lg:items-start">
-        <div id="produtos-loja" className="flex min-w-0 scroll-mt-28 flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <h2 className="text-lg font-semibold tabular-nums">{inteiro(v.total_anuncios)} {v.total_anuncios === 1 ? "anúncio" : "anúncios"} {v.status === "ativa" ? "no ar" : "nesta vitrine"}</h2>
-            {v.total_anuncios > 1 && (
-              <nav aria-label="Ordem dos produtos" className="flex flex-wrap items-center gap-2">
-                <Chip href={linkPagina(base, "recentes", 1, previa)} tamanho="toque" ativo={ordem === "recentes"} scroll={false} replace>
-                  Vitrine da loja
-                </Chip>
-                <Chip href={linkPagina(base, "menor_preco", 1, previa)} tamanho="toque" ativo={ordem === "menor_preco"} scroll={false} replace>
-                  Menor preço
-                </Chip>
-              </nav>
-            )}
-          </div>
-
-          {!produtos ? <Vazio titulo="Não conseguimos carregar os anúncios" texto="As informações da loja continuam disponíveis. Tente carregar os produtos novamente."><Botao href={linkPagina(base, ordem, pagina, previa)} tamanho="toque" larguraTotal>Tentar novamente</Botao></Vazio> : anuncios.length === 0 && pagina > 1 ? (
+      <div className="flex min-w-0 flex-col gap-4 px-4 md:px-0 lg:grid lg:grid-cols-[1fr_20rem] lg:items-start">
+        <div id="produtos-loja" className="flex min-w-0 scroll-mt-28 flex-col gap-3">
+          {v.total_anuncios >= 8 && <CampoBusca caminho={base} valor={busca} placeholder="Buscar nesta loja" manter={{ ordem }} camposOcultos={previa ? { nova: "1" } : {}} />}
+          {busca && anuncios.length > 0 && <Botao href={linkPagina(base, ordem, 1, previa)} variante="texto">Ver todos os produtos</Botao>}
+          <h2 className="sr-only">{inteiro(v.total_anuncios)} anúncios nesta vitrine</h2>
+          {!produtos ? <Vazio titulo="Não conseguimos carregar os anúncios" texto="As informações da loja continuam disponíveis. Tente carregar os produtos novamente."><Botao href={linkPagina(base, ordem, pagina, previa, busca)} tamanho="toque" larguraTotal>Tentar novamente</Botao></Vazio> : busca && anuncios.length === 0 ? <Vazio titulo="Nenhum produto encontrado" texto="Tente outro nome ou volte à vitrine completa."><Botao href={linkPagina(base, ordem, 1, previa)} variante="secundario">Ver todos os produtos</Botao></Vazio> : anuncios.length === 0 && pagina > 1 ? (
             <Vazio titulo="Não tem mais produtos aqui." texto="Volte para o começo da loja.">
               <Botao href={linkPagina(base, ordem, 1, previa)} variante="primario" tamanho="toque" larguraTotal>
                 Ver o começo da loja
@@ -296,13 +246,7 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
               </Vazio>
             ) : (
             <Vazio titulo="Esta loja ainda não tem anúncio no ar." texto="Volte daqui a pouco ou veja outros anúncios da região.">
-              {whatsapp && (
-                <a href={whatsapp} data-medir="whatsapp" target="_blank" rel="noopener noreferrer" className={classesBotao("whatsapp", true, "", "toque")}>
-                  <MessageCircle className="size-5" aria-hidden />
-                  Perguntar no WhatsApp
-                </a>
-              )}
-              <Botao href="/busca" variante={whatsapp ? "secundario" : "primario"} tamanho="toque" larguraTotal>
+              <Botao href="/busca" variante="secundario" tamanho="toque" larguraTotal>
                 Ver anúncios da região
               </Botao>
             </Vazio>
@@ -310,42 +254,42 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
           ) : (
             <>
               {fixados.length > 0 && (
-                <section aria-labelledby="destaques-loja" className="flex flex-col gap-3">
+                <section aria-labelledby="destaques-loja" className="flex flex-col gap-2">
                   <h2 id="destaques-loja" className="scroll-mt-32 text-lg font-semibold [overflow-wrap:anywhere]">
                     Destaques da loja
                   </h2>
-                  <GradeAnuncios medirEm="loja" className={grade} anuncios={fixados.map((a) => paraCard(a, v))} prioridade={2} acao={acao} />
+                  <GradeAnuncios mostrarVendedor={false} medirEm="loja" className={grade} anuncios={fixados.map((a) => paraCard(a, v))} prioridade={2} acao={acao} />
                 </section>
               )}
               {secoes.map((s) => (
-                <section key={s.id} aria-labelledby={`secao-${s.id}`} className="flex flex-col gap-3">
+                <section key={s.id} aria-labelledby={`secao-${s.id}`} className="flex flex-col gap-2">
                   <h2 id={`secao-${s.id}`} className="scroll-mt-32 text-lg font-semibold [overflow-wrap:anywhere]">
                     {s.nome}
                   </h2>
-                  <GradeAnuncios medirEm="loja" className={grade} anuncios={s.itens.map((a) => paraCard(a, v))} acao={acao} />
+                  <GradeAnuncios mostrarVendedor={false} medirEm="loja" className={grade} anuncios={s.itens.map((a) => paraCard(a, v))} acao={acao} />
                 </section>
               ))}
-              {ordem === "menor_preco" ? <section aria-labelledby="ordem-preco" className="flex flex-col gap-3"><h2 id="ordem-preco" className="text-lg font-semibold">Do menor para o maior preço</h2><GradeAnuncios medirEm="loja" className={grade} anuncios={anuncios.map((a) => paraCard(a, v))} acao={acao} /></section> : grupos.map((g, i) => (
-                <section key={g.nome} aria-labelledby={`grupo-${i}`} className="flex flex-col gap-3">
+              {ordem === "menor_preco" ? <section aria-labelledby="ordem-preco" className="flex flex-col gap-2"><h2 id="ordem-preco" className="text-lg font-semibold">Do menor para o maior preço</h2><GradeAnuncios mostrarVendedor={false} medirEm="loja" className={grade} anuncios={anuncios.map((a) => paraCard(a, v))} acao={acao} /></section> : grupos.map((g, i) => (
+                <section key={g.nome} aria-labelledby={`grupo-${i}`} className="flex flex-col gap-2">
                   <h2 id={`grupo-${i}`} className="scroll-mt-32 text-lg font-semibold [overflow-wrap:anywhere]">
                     {g.nome} <span className="text-base font-normal text-texto-suave">({inteiro(g.itens.length)})</span>
                   </h2>
-                  <GradeAnuncios medirEm="loja" className={grade} anuncios={g.itens.map((a) => paraCard(a, v))} prioridade={i === 0 && secoes.length === 0 && fixados.length === 0 ? 2 : 0} acao={acao} />
+                  <GradeAnuncios mostrarVendedor={false} medirEm="loja" className={grade} anuncios={g.itens.map((a) => paraCard(a, v))} prioridade={i === 0 && secoes.length === 0 && fixados.length === 0 ? 2 : 0} acao={acao} />
                 </section>
               ))}
               {(temMais || pagina > 1) && (
                 <nav aria-label="Páginas de produtos" className="flex flex-col gap-3">
                   <p className="text-base text-texto-suave tabular-nums">
-                    Produtos {inteiro(inicio + 1)} a {inteiro(inicio + anuncios.length)} de {inteiro(v.total_anuncios)}.
+                    {busca ? `Resultados ${inteiro(inicio + 1)} a ${inteiro(inicio + anuncios.length)}` : `Produtos ${inteiro(inicio + 1)} a ${inteiro(inicio + anuncios.length)} de ${inteiro(v.total_anuncios)}.`}
                   </p>
                   <div className="flex flex-col gap-2 sm:flex-row">
                     {temMais && (
-                      <Botao href={linkPagina(base, ordem, pagina + 1, previa)} variante="secundario" tamanho="toque" larguraTotal className="sm:w-auto">
+                      <Botao href={linkPagina(base, ordem, pagina + 1, previa, busca)} variante="secundario" tamanho="toque" larguraTotal className="sm:w-auto">
                         Ver mais produtos
                       </Botao>
                     )}
                     {pagina > 1 && (
-                      <Botao href={linkPagina(base, ordem, pagina - 1, previa)} variante="secundario" tamanho="toque" larguraTotal className="sm:w-auto">
+                      <Botao href={linkPagina(base, ordem, pagina - 1, previa, busca)} variante="secundario" tamanho="toque" larguraTotal className="sm:w-auto">
                         Página anterior
                       </Botao>
                     )}
@@ -356,8 +300,17 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
           )}
         </div>
 
-        <aside id="informacoes-loja" className="flex min-w-0 scroll-mt-32 flex-col gap-4">
-          <InformacoesLoja v={informacoes} agora={agora} mapa={nova} />
+        <aside className="min-w-0">
+          <StoreDetails>
+            <div className="flex min-w-0 flex-col gap-3">
+              <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{formatarNome(v.nome)}</h2>
+              <p className="text-sm text-texto-suave [overflow-wrap:anywhere]">{[v.categoria_loja, v.bairro, desdeTexto].filter(Boolean).join(" · ")}</p>
+              {!whatsapp && <p className="text-sm text-texto-suave">Contato por WhatsApp indisponível nesta vitrine.</p>}
+              {v.status === "ativa" && <CopiarLinkLoja url={urlAbsoluta(linkLoja(v.slug))} tamanho="toque" />}
+              {v.e_dono && <Botao href={LINK_MINHA_LOJA} variante="secundario" tamanho="toque" icone={<Pencil />}>Editar minha vitrine</Botao>}
+              <InformacoesLoja v={informacoes} agora={agora} mapa={nova} />
+            </div>
+          </StoreDetails>
         </aside>
       </div>
       {temBarra && <BarraLoja whatsappHref={whatsapp} mapaHref={mapaHref} />}
