@@ -38,11 +38,16 @@ export function validarAparicoes(
   return itens.length ? { pagina: pagina as PaginaAparicao, itens } : null;
 }
 
-/** Parte uma lista grande em envios de até 60, guardando onde cada parte começa na tela. */
-export function lotesDeAparicoes(ids: string[]): { inicio: number; ids: string[] }[] {
+/**
+ * Parte uma lista grande em envios de até 60, guardando onde cada parte começa na tela.
+ * `desde` = quantos cards já vieram antes desta lista na mesma tela (ex.: a 2ª grade do Início começa depois dos 6 primeiros).
+ */
+export function lotesDeAparicoes(ids: string[], desde = 0): { inicio: number; ids: string[] }[] {
+  const base = Number.isSafeInteger(desde) && desde > 0 ? desde : 0;
   const lotes: { inicio: number; ids: string[] }[] = [];
-  for (let inicio = 0; inicio < ids.length && inicio < POSICAO_MAXIMA; inicio += MAXIMO_APARICOES_POR_ENVIO) {
-    lotes.push({ inicio, ids: ids.slice(inicio, inicio + MAXIMO_APARICOES_POR_ENVIO) });
+  for (let i = 0; i < ids.length && base + i < POSICAO_MAXIMA; i += MAXIMO_APARICOES_POR_ENVIO) {
+    const inicio = base + i;
+    lotes.push({ inicio, ids: ids.slice(i, i + Math.min(MAXIMO_APARICOES_POR_ENVIO, POSICAO_MAXIMA - inicio)) });
   }
   return lotes;
 }

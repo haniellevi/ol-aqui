@@ -7,7 +7,8 @@ export function rotaNeutra(valor: unknown): string | null {
   if (["/", "/busca", "/lojas", "/categorias"].includes(p)) return p;
   if (/^\/anuncio\/[^/]+$/.test(p)) return "/anuncio/:item";
   if (/^\/loja\/[^/]+$/.test(p)) return "/loja/:loja";
-  if (/^\/categoria\/[^/]+$/.test(p)) return "/categoria/:categoria";
+  // Páginas de categoria do site: /c/[categoria] e /c/[categoria]/[sub] (linkCategoria). O banco guarda as duas como uma só.
+  if (/^\/c\/[^/]+(\/[^/]+)?$/.test(p)) return "/categoria/:categoria";
   return null;
 }
 const ORIGENS = new Set(["instagram", "whatsapp", "google", "radio", "qr_loja", "facebook", "panfleto", "indicacao", "outro_site", "direto"]);

@@ -14,6 +14,11 @@ test('rotas neutras descartam parâmetros; desconhecidas e sensíveis bloqueadas
   assert.equal(contrato.rotaNeutra('/loja/nome-privado'), '/loja/:loja');
   for (const rota of ['/minha-conta', '/admin', '/entrar', '/convite/token', '/api/x', '//site/busca', '/desconhecido']) assert.equal(contrato.rotaNeutra(rota), null);
 });
+test('páginas de categoria reais (/c/...) são medidas, no formato que o banco aceita', () => {
+  assert.equal(contrato.rotaNeutra('/c/veiculos'), '/categoria/:categoria');
+  assert.equal(contrato.rotaNeutra('/c/veiculos/motos?ordem=preco#topo'), '/categoria/:categoria');
+  for (const rota of ['/c', '/c/', '/c/a/b/c', '/c//motos']) assert.equal(contrato.rotaNeutra(rota), null);
+});
 test('UTM usa catálogo fechado e mantém prioridade do gerador legado', () => {
   assert.deepEqual(contrato.origemPermitida('?origem=radio&utm_source=instagram&campanha=telefone-89999999999'), { origem:'radio', campanha:null });
   assert.equal(contrato.origemPermitida('?utm_source=pessoa%40teste.invalid&utm_term=segredo').origem, null);

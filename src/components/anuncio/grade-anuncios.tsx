@@ -11,6 +11,7 @@ export function GradeAnuncios({
   acao,
   className = "",
   medirEm,
+  medirDesde = 0,
   compacto = false,
   horizontal = false,
   voltarHref,
@@ -26,6 +27,8 @@ export function GradeAnuncios({
   className?: string;
   /** Onde a lista aparece (conta as aparições no painel do dono e do administrador). */
   medirEm?: PaginaAparicao;
+  /** Quantos cards já vieram antes desta grade na mesma tela (a 2ª grade do Início usa 6). */
+  medirDesde?: number;
   compacto?: boolean;
   horizontal?: boolean;
   voltarHref?: string;
@@ -38,7 +41,7 @@ export function GradeAnuncios({
     : "grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
   return (
     <>
-      {medirEm && <MedirAparicoes pagina={medirEm} ids={anuncios.map((a) => a.id)} />}
+      {medirEm && <MedirAparicoes pagina={medirEm} ids={anuncios.map((a) => a.id)} desde={medirDesde} />}
       <ul className={`grid ${colunas} ${className}`}>
         {anuncios.map((a, i) => (
           <li key={a.id} className="flex">
