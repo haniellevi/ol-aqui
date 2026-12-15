@@ -1,5 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { chavesDaInstancia } from "@/lib/chaves-clerk";
 import { COOKIE_MANUTENCAO, PAGINA_MANUTENCAO, decidirManutencao, liberacaoValida, manutencaoLigada } from "@/lib/manutencao";
 import { permitePrevia } from "@/lib/supabase/leitura";
 
@@ -18,13 +19,14 @@ const exigeLogin = createRouteMatcher([
 ]);
 const pedidoAberto = createRouteMatcher(["/radar/pedir"]);
 
-const comClerk = clerkMiddleware(
+const verificarComClerk = (jwtKey?: string[]) => clerkMiddleware(
   async (auth, req) => {
     if (exigeLogin(req) && !pedidoAberto(req)) await auth.protect();
   },
   // padrão no código: a integração do Clerk não cria NEXT_PUBLIC_CLERK_SIGN_IN_URL
-  { signInUrl: "/entrar", signUpUrl: "/entrar" },
+  { signInUrl: "/entrar", signUpUrl: "/entrar", ...(jwtKey && { jwtKey }) },
 );
+const comClerk = verificarComClerk();
 
 // Em manutenção (MANUTENCAO=1) ninguém entra nem cria perfil: a checagem vem antes do Clerk
 // (nem o "handshake" do Clerk acontece). Só quem tem o cookie da equipe segue para o site.
@@ -60,7 +62,8 @@ export default async function middleware(req: NextRequest, evento: NextFetchEven
     // Uma falha transitória na verificação não deve encerrar uma sessão válida.
     // O próprio Clerk refaz todas as verificações. Nunca repetir uma ação de escrita.
     if (motivo === "jwk-remote-failed-to-load" || motivo === "unexpected-error") {
-      resposta = await comClerk(req, evento);
+      const chaves = await chavesDaInstancia();
+      if (chaves) resposta = await verificarComClerk(chaves)(req, evento);
     }
     if (motivo && motivo !== "session-token-and-uat-missing") {
       const causas = ["jwk-remote-failed-to-load", "unexpected-error", "session-token-missing",

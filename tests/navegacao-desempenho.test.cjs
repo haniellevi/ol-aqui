@@ -126,6 +126,7 @@ test('a conta repete uma verificação transitória, sem liberar acessos ou repe
         return new Response(null, { status: 307, headers: { 'x-clerk-auth-reason': motivo } });
       },
     },
+    '@/lib/chaves-clerk': { chavesDaInstancia: async () => ['publica'] },
     'next/server': {},
     '@/lib/manutencao': { manutencaoLigada: () => false },
     '@/lib/supabase/leitura': {},
@@ -144,4 +145,37 @@ test('a conta repete uma verificação transitória, sem liberar acessos ou repe
     assert.equal(chamadas, n);
     assert.equal(resposta.status, 307);
   }
+});
+
+test('a segunda verificação usa apenas as chaves públicas da instância certa, com validade limitada', async t => {
+  const { chavesDaInstancia } = carregar('src/lib/chaves-clerk.ts');
+  const original = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+  t.after(() => {
+    if (original === undefined) delete process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+    else process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = original;
+  });
+  const { publicKey } = require('node:crypto').generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const chave = { ...publicKey.export({ format: 'jwk' }), use: 'sig', alg: 'RS256' };
+  let agora = Date.now();
+  t.mock.method(Date, 'now', () => agora);
+  let status = 200;
+  const pedidos = t.mock.method(global, 'fetch', async () => Response.json({
+    keys: [chave, { ...chave, use: 'enc' }, { ...chave, alg: 'RS512' }],
+  }, { status }));
+  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = 'pk_test_exemplo';
+  assert.equal(await chavesDaInstancia(), undefined);
+  assert.equal(pedidos.mock.callCount(), 0);
+  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = 'pk_live_' + Buffer.from('clerk.mercadodaregiao.com.br$').toString('base64url');
+  const esperado = [publicKey.export({ format: 'der', type: 'spki' }).toString('base64')];
+  assert.deepEqual(await chavesDaInstancia(), esperado);
+  assert.deepEqual(await chavesDaInstancia(), esperado);
+  assert.equal(pedidos.mock.callCount(), 1);
+  const [url, opcoes] = pedidos.mock.calls[0].arguments;
+  assert.equal(url, 'https://clerk.mercadodaregiao.com.br/.well-known/jwks.json');
+  assert.equal(opcoes.redirect, 'error');
+  assert.equal(opcoes.credentials, 'omit');
+  agora += 61000;
+  status = 503;
+  assert.equal(await chavesDaInstancia(), undefined);
+  assert.equal(pedidos.mock.callCount(), 2);
 });
