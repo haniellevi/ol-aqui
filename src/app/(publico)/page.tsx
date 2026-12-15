@@ -117,7 +117,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   const tituloAnterior = blocoLojas?.titulo ?? null;
   const tituloLojas = textoDe(
     ["LOJAS DESTAQUE DA REGIÃO", "Lojas de {lugar}", "Lojas da região"].includes(tituloAnterior ?? "") ? null : tituloAnterior,
-    "DESTAQUES DA REGIÃO",
+    "Destaques da Região",
     lugar,
   );
   const base = linkFiltros(filtros);
@@ -126,6 +126,16 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
     if (n <= 1) return `${base}#anuncios`;
     return `${base}${base.includes("?") ? "&" : "?"}pagina=${n}#anuncios`;
   };
+
+  const blocoVitrines = (
+    <div className="flex min-w-0 flex-col gap-3">
+      {regiao && blocoLojas ? (
+        <LojasDaRegiao regiao={regiao} arvore={enxugarArvore(todasCategorias)} titulo={tituloLojas} />
+      ) : (
+        <Botao href="/lojas" variante="secundario" tamanho="toque" className="self-start">Ver todas as lojas</Botao>
+      )}
+    </div>
+  );
 
   return (
     <div data-comprador data-inicio className={estilos.fundo}>
@@ -155,7 +165,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
           <SalvarAoVoltar logado={logado} />
         </Suspense>
 
-        <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-2">
+        <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-1">
           <div className="flex flex-col gap-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -166,23 +176,29 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
               </div>
               <CriarAnuncioInicio />
             </div>
-            <div role="group" aria-label="Filtros rápidos" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap">
-              {cidade && (
-                <Chip href={linkFiltros({ ...filtros, minha: !filtros.minha })} ativo={filtros.minha} tamanho="toque" icone={<MapPin />} scroll={false}>
-                  Só em {formatarNome(cidade)}
-                </Chip>
-              )}
-              <Chip href={linkFiltros({ ...filtros, ate: !filtros.ate })} ativo={filtros.ate} tamanho="toque" scroll={false}>
-                Até R$ 100
-              </Chip>
-              <Chip href={linkFiltros({ ...filtros, menorPreco: !filtros.menorPreco })} ativo={filtros.menorPreco} tamanho="toque" icone={<ArrowDownWideNarrow />} scroll={false}>
-                Menor preço
-              </Chip>
-              {filtrando && (
-                <Link href="/" scroll={false} className="inline-flex min-h-toque shrink-0 items-center rounded-campo px-2 text-rotulo font-semibold text-laranja-escuro underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-laranja-escuro">
-                  Limpar filtros
-                </Link>
-              )}
+            {/* Categorias ficam só na faixa abaixo da busca e o Radar no bloco dele: aqui, só os filtros. */}
+            <div className="flex items-center gap-2">
+              {(total > 0 || filtrando) && <details className="group min-w-0">
+                <summary className="flex min-h-toque min-w-toque cursor-pointer items-center justify-center rounded-campo px-2 text-rotulo font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">Filtros{filtrando ? " ativos" : ""}</summary>
+                  <div role="group" aria-label="Filtros rápidos" className="absolute inset-x-4 z-20 flex flex-wrap gap-2 rounded-card border border-borda bg-cartao p-3 shadow-2">
+                    {cidade && (
+                      <Chip href={linkFiltros({ ...filtros, minha: !filtros.minha })} ativo={filtros.minha} tamanho="toque" icone={<MapPin />} scroll={false}>
+                        Só em {formatarNome(cidade)}
+                      </Chip>
+                    )}
+                    <Chip href={linkFiltros({ ...filtros, ate: !filtros.ate })} ativo={filtros.ate} tamanho="toque" scroll={false}>
+                      Até R$ 100
+                    </Chip>
+                    <Chip href={linkFiltros({ ...filtros, menorPreco: !filtros.menorPreco })} ativo={filtros.menorPreco} tamanho="toque" icone={<ArrowDownWideNarrow />} scroll={false}>
+                      Menor preço
+                    </Chip>
+                    {filtrando && (
+                      <Link href="/" scroll={false} className="inline-flex min-h-toque shrink-0 items-center rounded-campo px-2 text-rotulo font-semibold text-laranja-escuro underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-laranja-escuro">
+                        Limpar filtros
+                      </Link>
+                    )}
+                  </div>
+              </details>}
             </div>
           </div>
 
@@ -221,7 +237,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                           : textoDe(bloco.titulo, "Mais recentes em {lugar}", lugar)}
                       </h2>
                       <GradeAnuncios
-                        anuncios={normais}
+                        anuncios={normais.slice(0, 6)}
                         prioridade={destaques.length ? 0 : 2}
                         acao={coracao}
                         medirEm="inicio"
@@ -251,6 +267,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                           )
                         }
                       />
+                      {blocoVitrines}
+                      {normais.length > 6 && <GradeAnuncios anuncios={normais.slice(6)} prioridade={0} acao={coracao} medirEm="inicio" voltarHref={voltarHref} className="xl:grid-cols-4" />}
                       <div className="flex flex-wrap justify-center gap-3">
                         {pagina > 1 && <Botao href={linkPagina(pagina - 1)} variante="secundario">Anterior</Botao>}
                         {total > pagina * POR_VEZ && pagina < 9999 && (
@@ -269,18 +287,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
 
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-1">
-          {regiao && blocoLojas ? (
-            <LojasDaRegiao regiao={regiao} arvore={enxugarArvore(todasCategorias)} titulo={tituloLojas} />
-          ) : (
-            <Botao href="/lojas" variante="secundario" tamanho="toque" className="self-start">Ver todas as lojas</Botao>
-          )}
-        </div>
+        {!ativos.some((bloco) => bloco.chave === "recentes") && blocoVitrines}
 
+        {/* O assistente de primeiros passos fica logo abaixo da busca (topo do Início), não aqui também. */}
         <aside className={`${chamadaRadar ? "flex" : "hidden lg:flex"} min-w-0 flex-col gap-3 lg:sticky lg:top-20 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start`}>
           {chamadaRadar && <RadarInicio {...chamadaRadar} />}
           <nav aria-labelledby="titulo-atalhos" className="hidden rounded-card border border-borda bg-cartao p-2 lg:block">
-            <h2 id="titulo-atalhos" className="px-2 pt-1 pb-1 text-legenda font-semibold tracking-wide text-texto-suave uppercase">Para você</h2>
+            <h2 id="titulo-atalhos" className="px-2 pt-1 pb-1 text-legenda font-semibold text-texto-suave">Para você</h2>
             <ul className="flex flex-col">
               <li><Link href="/minha-conta/favoritos" className={estilos.itemLado}><Heart className="size-5 shrink-0 text-beringela" aria-hidden />Favoritos</Link></li>
               <li><a href="#vistos" className={estilos.itemLado}><Clock className="size-5 shrink-0 text-beringela" aria-hidden />Vistos há pouco</a></li>

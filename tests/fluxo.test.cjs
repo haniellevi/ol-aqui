@@ -76,7 +76,7 @@ test('início sem categorias não mostra a fileira e mantém pergunta e busca', 
 });
 test('início mantém os destaques regionais no feed, com tipo de loja e um só "Ver todas"', async () => {
   const html = await htmlInicio({ lojas: LOJAS, categoriasLojas: new Map([['l1', ['c21', 'c21']], ['l2', ['c1']]]), anuncios: [{ id: 'a1', titulo: 'Mesa' }] });
-  assert.match(html, /id="titulo-lojas"[^>]*>DESTAQUES DA REGIÃO<\/h2><a\b[^>]*href="\/lojas"[^>]*>(<span[^>]*>)?Ver todas<\//);
+  assert.match(html, /id="titulo-lojas"[^>]*>Destaques da Região<\/h2><a\b[^>]*href="\/lojas"[^>]*>(<span[^>]*>)?Ver todas<\//);
   assert.equal((html.match(/href="\/lojas"/g) ?? []).length, 1);
   assert.doesNotMatch(html, /busca-loja|Buscar loja/);
   assert.match(html, /role="group" aria-label="Tipo de loja"/);
@@ -133,8 +133,15 @@ test('início mantém Criar anúncio na barra e guarda a explicação do Radar e
     // O "Continuar" do assistente não disputa o laranja no Início.
     assert.match(html, /<section aria-label="Assistente de primeiros passos" data-destacar-continuar="false"/);
     assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('titulo-lojas'));
-    assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('aria-label="Filtros rápidos"'));
-    assert.ok(html.indexOf('aria-label="Filtros rápidos"') < html.indexOf('titulo-recentes'));
+    // Filtros só quando há anúncios (ou filtro ligado): sem anúncios não há o que filtrar.
+    if (anuncios.length) {
+      assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('aria-label="Filtros rápidos"'));
+      assert.ok(html.indexOf('aria-label="Filtros rápidos"') < html.indexOf('titulo-recentes'));
+    } else {
+      assert.doesNotMatch(html, /aria-label="Filtros rápidos"/);
+    }
+    // Uma lista de categorias só: a faixa abaixo da busca (sem o menu "Categorias" da versão anterior).
+    assert.doesNotMatch(html, /<summary[^>]*title="Categorias"/);
   }
 });
 test('início vazio mostra a grade vazia com saída para anunciar', async () => {
@@ -174,9 +181,11 @@ test('início respeita textos, ordem e visibilidade definidos no painel', async 
   assert.match(html, /Anuncie em Corrente e região\./);
   assert.match(html, /Pedido em Corrente e região\?/);
   assert.match(html, /Criar &lt;pedido&gt;/);
-  assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('href="/radar/pedir"'));
+  // O Radar tem um lugar só no Início (o bloco dele); não volta a ser um botão no topo.
+  assert.equal((html.match(/href="\/radar\/pedir"/g) ?? []).length, 1);
   const oculto = await htmlInicio({ blocos: blocos.map(b => ({ ...b, ativo: b.chave !== 'radar' })) });
   assert.doesNotMatch(oculto, /href="\/radar\/pedir"|Pedido em/);
+  // "Criar anúncio" fica no Início mesmo com o Radar desligado (topo do PR 211; DESIGN.md, "Pergunta do Início").
   assert.match(oculto, />Criar anúncio</);
 });
 test('início sem região mantém busca e não inventa localização', async () => {

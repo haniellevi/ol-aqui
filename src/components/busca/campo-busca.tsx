@@ -20,7 +20,9 @@ export function CampoBusca({
   sugestoes = false,
   regiao = "",
   placeholder,
+  camposOcultos = {},
 }: {
+  camposOcultos?: Record<string, string>;
   valor?: string;
   /** Mostra o rótulo como título acima (Início). Senão fica só para o leitor de tela. */
   rotuloVisivel?: boolean;
@@ -43,6 +45,7 @@ export function CampoBusca({
       {Object.entries(manterFiltros(manter)).flatMap(([k, v]) =>
         (Array.isArray(v) ? v : v ? [v] : []).filter(Boolean).map((valor, i) => <input key={`${k}-${i}`} type="hidden" name={k} value={valor} />),
       )}
+      {Object.entries(camposOcultos).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       <div className={classesGrupoCampo}>
         {sugestoes ? (
           <EntradaComSugestoes key={`${regiao}|${valor}`} id={id} valor={valor} autoFocus={autoFocus} className={classesEntradaGrupo} placeholder={placeholder ?? "O que você procura?"} />
@@ -63,7 +66,7 @@ export function CampoBusca({
         <button
           type="submit"
           aria-label="Buscar"
-          className={cn(buttonVariants({ variant: "ghost", size: "icon-lg" }), "size-auto h-full aspect-square")}
+          className={cn(buttonVariants({ variant: "ghost", size: "icon-lg" }), "size-toque shrink-0")}
         >
           <Search className="size-5" aria-hidden />
         </button>

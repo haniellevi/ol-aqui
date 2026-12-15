@@ -6,7 +6,7 @@ import { BotaoAbrirAki } from "@/components/aki/botao-abrir-aki";
 import { linkPedirRadar, type FiltrosPedido } from "@/lib/rotas";
 
 // Busca sem resultado: nunca beco sem saída (USABILIDADE.md, regra 10).
-// Oferece o Radar já preenchido com o que a pessoa procurou e o Merc (quando ligado).
+// Oferece o Radar já preenchido com o que a pessoa procurou e a Lia (quando ligada).
 export function VazioBusca({
   dono,
   termo,
@@ -40,7 +40,7 @@ export function VazioBusca({
       ) : (
         <AbrirRadarAssistido key={variante} busca={{ ...filtros, q: t }} dono={dono} texto="Pedir no Radar" tamanho="toque" variante={variante} className={className} />
       ))}
-      <BotaoAbrirAki tamanho="toque" pedido={{ texto: t ? `Procuro ${t}` : "" }}>Perguntar ao Merc</BotaoAbrirAki>
+      <BotaoAbrirAki tamanho="toque" pedido={{ texto: t ? `Procuro ${t}` : "" }}>Fale com a Lia</BotaoAbrirAki>
       {limparHref ? (
         <Botao href={limparHref} variante="secundario" tamanho="toque" larguraTotal>
           Tirar os filtros

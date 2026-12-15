@@ -299,7 +299,7 @@ Rótulo longo quebra linha e o botão cresce; nunca cortar o texto para caber.
 
 - **Símbolo:** o M beringela segurando o pin laranja. Não muda.
 - **Nome escrito:** "Mercado da Região" em **uma linha, tudo beringela**, Figtree Bold. Em fundo escuro, tudo branco. O laranja fica só no pin.
-- No cabeçalho do celular: logo com 32 px de altura (símbolo com cerca de 24 px e nome com cerca de 15 px; com 30/17 px o logo passaria de 180 px e a cidade não caberia em 360 px). Com a conta aberta (conversas, avisos e conta à direita), só o símbolo.
+- No cabeçalho abaixo de 640 px: símbolo com 32 px, preservando cidade, entrada/conta e avisos legíveis; o link mantém o nome acessível completo. A partir de 640 px: logo com 32 px de altura (símbolo com cerca de 24 px e nome com cerca de 15 px; com 30/17 px o logo passaria de 180 px e a cidade não caberia em 360 px). Com a conta aberta (conversas, avisos e conta à direita), só o símbolo.
 - Abaixo de 24 px de altura, só o símbolo.
 - Não esticar, inclinar, recolorir, sombrear nem tirar o pin.
 - Demais regras (área livre, franquia por cidade, grafia): [docs/MARCA.md](docs/MARCA.md).
@@ -372,7 +372,7 @@ Página para ver as peças: `/admin/pecas`.
 
 ### Como cada peça do negócio deve ser
 
-- **`CardAnuncio`:** foto 4:3; coração no canto da foto (alvo de 44 px); **preço 16 px em 700**; título 14 px em até 2 linhas; cidade e data em 12 px `texto-suave`; no máximo um selo; "Patrocinado" escrito; card inteiro tocável. Duas colunas no celular, 4 a 5 no computador.
+- **`CardAnuncio`:** foto 4:3; preço antes do título; coração no canto da foto (alvo de 44 px); **preço 16 px em 700**; título 14 px em até 2 linhas; cidade em 12 px `texto-suave`; data visível no computador e disponível ao leitor de tela no celular; no máximo um selo; "Patrocinado" escrito; card inteiro tocável. Duas colunas no celular, 4 a 5 no computador.
 - **`CampoBusca`:** uma só por tela, 44 px, texto "O que você procura?". Fundo branco com `borda-campo`; não é laranja. O botão de buscar é a lupa à direita (44 px). Página com `CampoBusca` próprio esconde a busca do cabeçalho (`globals.css`).
 - **Pergunta do Início:** o h1 é "O que você procura?" em `text-vitrine`, com uma frase de apoio e a busca na largura toda (lupa em `selecao`). O texto de orientação da busca é "Ex.: geladeira, sofá, trator"; o rótulo acessível continua "O que você procura?". Logo abaixo da busca fica a `FaixaCategorias`, a única lista de categorias da tela. "Criar anúncio" fica à direita do título "Anúncios em {lugar}": laranja no celular (ali o "+ Anunciar" da barra de baixo fica sem laranja) e secundário do tablet para cima, onde o laranja da tela é o atalho do cabeçalho. O "Continuar" do assistente de primeiros passos, quando aparece no Início, é secundário (ele só é laranja na página do assistente). A ordem na tela é a mesma do teclado.
 - **`FaixaCategorias`:** uma só lista de categorias por tela, rolável na horizontal com `scroll-snap`, ícone com nome, estado ativo em `selecao` com texto beringela.
@@ -428,3 +428,9 @@ Cada onda é uma tarefa própria, pequena e testável. Nunca "refazer o site int
 - O tamanho de 14 px foi escolha do Raniel entre três opções; a pesquisa de público recomendava 16 px. **Validar com as cinco pessoas do teste de corredor** (docs/USABILIDADE.md), em especial as de mais de 50 anos. Se travarem na leitura, subir a régua um degrau.
 - Página de categoria (`/c/...`) sem resultado, no celular: ainda há dois laranjas ("Pedir no Radar" e o "+ Anunciar" da barra de baixo), porque essa página não é marcada como tela de comprador (`data-comprador`). Marcar muda também o cabeçalho dela no celular; fica para decisão do Raniel. Do tablet para cima, a mesma página tem outro par: "Ver anúncios" da lateral de filtros e o atalho do cabeçalho.
 - Custo medido da letra maior num celular de 360 px: 3,6 anúncios visíveis sem rolar (eram 3,9 no compacto; seriam 3,3 com 16 px).
+
+### Vitrine comercial pública (Item 32)
+
+A vitrine usa faixa de identidade de 64 px, nome completo, cidade, selo e situação atual. Uma faixa horizontal mantém retorno, descoberta, informações, ordem e seções, com itens sem encolhimento. Dados secundários e compartilhamento ficam em detalhes expansíveis; no desktop, os detalhes abrem ao lado da grade. Só quando houver barra comercial, a navegação inferior global e sua reserva somem no mobile. A barra comercial ocupa o fundo com área segura e a página reserva seu espaço. BannerLoja recebe modo compacto optativo, sem mudar as prévias da conta. Cards oficiais permanecem 4:3, duas colunas no mobile.
+
+Na vitrine, CardAnuncio/GradeAnuncios aceitam `mostrarVendedor={false}` (padrão `true` em qualquer outra tela), pois a loja já está identificada no topo. O título do topo ocupa até duas linhas e o nome completo também está nos detalhes.
