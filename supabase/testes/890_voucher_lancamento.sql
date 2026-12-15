@@ -59,7 +59,16 @@ from public.vitrines_lojas v cross join public.voucher_campanhas c where v.dono_
 insert into public.pagamentos(vitrine_id,microrregiao_id,tipo,plano_codigo,valor_centavos,status,meses,asaas_cobranca_id)
 select id,microrregiao_id,'assinatura','slim',2990,'pendente',6,'pay_voucher890'
 from public.vitrines_lojas where dono_id='user_pagovoucher890';
-select public.confirmar_pagamento('pay_voucher890');
+-- Expiração seguida de confirmação tardia. Reenvio não prorroga o benefício.
+select public.cancelar_pagamento('pay_voucher890','vencido');
+do $$ declare prazo timestamptz; begin
+  assert (select status = 'vencido' from public.pagamentos where asaas_cobranca_id = 'pay_voucher890');
+  perform public.confirmar_pagamento('pay_voucher890');
+  select plano_expira_em into prazo from public.vitrines_lojas where dono_id='user_pagovoucher890';
+  perform public.confirmar_pagamento('pay_voucher890');
+  assert (select status='pago' from public.pagamentos where asaas_cobranca_id = 'pay_voucher890');
+  assert (select plano_expira_em=prazo from public.vitrines_lojas where dono_id='user_pagovoucher890');
+end $$;
 set local role authenticated;
 do $$ begin
  begin perform public.resgatar_voucher('TESTE890'); raise exception 'cupom consumido durante plano pago';
@@ -78,6 +87,11 @@ end $$;
 
 -- Após estorno, pode ativar sem perder uma atribuição nem mudar pagamentos.
 select public.cancelar_pagamento('pay_voucher890','estornado');
+select public.cancelar_pagamento('pay_voucher890','estornado');
+select public.confirmar_pagamento('pay_voucher890');
+do $$ begin
+  assert (select status='estornado' from public.pagamentos where asaas_cobranca_id='pay_voucher890');
+end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','user_pagovoucher890',true);
 select public.resgatar_voucher('TESTE890');

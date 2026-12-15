@@ -59,23 +59,23 @@ export function RastreioVisitas() {
       <Folha open={aberto} onOpenChange={(abrir) => { if (abrir) setRascunho(preferenciaAtual()); setAberto(abrir); }}>
         <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-2">
           <p className="text-sm text-texto-suave">Estatísticas e marketing só com sua autorização.</p>
-          <FolhaTrigger render={<Botao variante="secundario" tamanho="toque">Preferências de privacidade</Botao>} />
+          <FolhaTrigger render={<Botao className="max-w-full" variante="secundario" tamanho="toque">Preferências de privacidade</Botao>} />
         </div>
         <FolhaContent>
         <FolhaTitle>Você escolhe o que compartilhar</FolhaTitle>
         <FolhaDescription>Estatísticas ajudam a entender as visitas. Marketing permite medir campanhas futuras. Você pode recusar e continuar usando o site.</FolhaDescription>
         <div className="flex flex-wrap gap-2">
-          <Botao variante="secundario" onClick={() => escolher({ v: 1, estatistica: true, marketing: true })}>Aceitar opcionais</Botao>
-          <Botao variante="secundario" onClick={() => escolher(NEGADO)}>Recusar opcionais</Botao>
+          <Botao className="max-w-full" variante="secundario" onClick={() => escolher({ v: 1, estatistica: true, marketing: true })}>Aceitar opcionais</Botao>
+          <Botao className="max-w-full" variante="secundario" onClick={() => escolher(NEGADO)}>Recusar opcionais</Botao>
         </div>
         <details>
           <summary className="min-h-toque cursor-pointer py-3 font-semibold text-beringela">Personalizar</summary>
           <label className="flex min-h-toque items-center gap-3"><input type="checkbox" checked={rascunho.estatistica} onChange={(e) => setRascunho({ ...rascunho, estatistica: e.target.checked })} />Estatísticas</label>
           <label className="flex min-h-toque items-center gap-3"><input type="checkbox" checked={rascunho.marketing} onChange={(e) => setRascunho({ ...rascunho, marketing: e.target.checked })} />Marketing</label>
-          <Botao variante="secundario" onClick={() => escolher(rascunho)}>Salvar escolhas</Botao>
+          <Botao className="max-w-full" variante="secundario" onClick={() => escolher(rascunho)}>Salvar escolhas</Botao>
         </details>
         <p>A retirada encerra novas medições neste navegador. Dados necessários à conta e aos avisos do Radar têm escolhas próprias.</p>
-        <Botao href="/privacidade" variante="texto" onClick={() => setAberto(false)}>Ler política de privacidade</Botao>
+        <Botao className="max-w-full" href="/privacidade" variante="texto" onClick={() => setAberto(false)}>Ler política de privacidade</Botao>
         </FolhaContent>
       </Folha>
     </section>

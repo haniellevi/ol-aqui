@@ -4,7 +4,7 @@
 
 Shopping digital e classificados regionais, com o Radar de Negócios: o comprador descreve uma necessidade e as lojas enviam propostas.
 
-O domínio de produção é `mercadodaregiao.com.br`, vinculado e verificado no projeto Vercel `ol-aqui`. O nome exibido é Mercado da Região. Consulte `docs/GESTAO-USUARIOS-LOJAS.md` para a gestão administrativa.
+O domínio de produção é `mercadodaregiao.com.br`, atendido pelo Worker `mercado-regiao-producao`. O nome exibido é Mercado da Região. Consulte `docs/GESTAO-USUARIOS-LOJAS.md` para a gestão administrativa.
 
 O ponto de entrada para a abertura acompanhada é [Liberação do piloto](docs/preparacao-piloto/liberacao.md). O documento distingue verificações locais, inspeção do ambiente publicado e ensaios com contas autorizadas. Os arquivos `QA-*` e `VALIDACAO-*` são registros históricos das respectivas versões.
 
@@ -16,9 +16,9 @@ O ponto de entrada para a abertura acompanhada é [Liberação do piloto](docs/p
 | Identidade | Clerk; o `sub` do token identifica `perfis.id` e os vínculos da conta |
 | Confirmação de contato | Código pelo WhatsApp via Evolution API, com Turnstile, cotas e consumo único; separada do login Clerk |
 | Dados e arquivos | Supabase Postgres com RLS e Storage; cliente autenticado usa o token Clerk |
-| Publicação | Vercel |
+| Publicação | Cloudflare Workers com OpenNext |
 | Cobrança | Integração Asaas implementada; ambiente, chave, webhook e fluxo real precisam ser validados antes de cobrar |
-| Aki e moderação | Recursos distintos; triagem de anúncios usa a mesma reserva de orçamento do Aki, conforme [operação da moderação](docs/MODERACAO-IA.md) |
+| Lia e moderação | A triagem de anúncios usa a mesma reserva de orçamento da Lia, conforme [operação da moderação](docs/MODERACAO-IA.md) |
 
 ## Desenvolvimento local
 
@@ -60,7 +60,7 @@ Na verificação integrada desta preparação, 209 testes Node e a suíte SQL co
 
 ## Banco, integrações e publicação
 
-As migrações versionadas estão em `supabase/migrations`. A ordem é o prefixo numérico crescente de **todos** os arquivos `.sql`; a aplicação atual depende de migrações posteriores às quatro iniciais. O [manifesto do recorte](docs/preparacao-piloto/migracoes.csv) registra hashes locais e situação de aplicação observada: 27 nomes/versões da base conferidos no projeto, mais três migrações aplicadas nesta preparação e conferidas por igualdade de conteúdo via MD5. Para as 27 anteriores, o conteúdo remoto não foi comparado por hash.
+As migrações versionadas estão em `supabase/migrations`. A ordem é o prefixo numérico crescente de **todos** os arquivos `.sql`; a aplicação atual depende de migrações posteriores às quatro iniciais. Para comparar o histórico atual, siga [Produto e operação](docs/PRODUTO-OPERACAO.md). O [manifesto histórico do recorte](docs/preparacao-piloto/migracoes.csv) registra hashes locais e situação de aplicação observada: 27 nomes/versões da base conferidos no projeto, mais três migrações aplicadas nesta preparação e conferidas por igualdade de conteúdo via MD5. Para as 27 anteriores, o conteúdo remoto não foi comparado por hash.
 
 Antes de aplicar alterações em um ambiente existente, compare o histórico efetivamente aplicado com o manifesto da versão escolhida. Interrompa se houver uma versão ausente ou conteúdo divergente. Preserve migrações já aplicadas; faça novas mudanças por migrações adicionais. Nunca execute o simulador de testes contra o projeto publicado.
 

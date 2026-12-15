@@ -60,8 +60,12 @@ As sugestões por digitação e a verificação de quantidade dispensam o preço
 
 ### Compilação e acesso
 
-O aviso sobre a serialização de 192 KiB veio do código do backend do Clerk. A aplicação usa o middleware Node.js e deixa o Node carregar o backend do Clerk. A compilação limpa e a recompilação mantêm o cache do Webpack habilitado. Em ambiente local, verificamos as páginas públicas e o redirecionamento de visitantes sem sessão em `/admin`, `/minha-conta` e `/anunciar`. Antes de publicar, validar o ambiente de hospedagem, a sessão autenticada e o custo de inicialização a frio.
+**Teste histórico em Node.js.** O aviso sobre a serialização de 192 KiB veio do código do backend do Clerk. A aplicação usa o middleware Node.js e deixa o Node carregar o backend do Clerk. A compilação limpa e a recompilação mantêm o cache do Webpack habilitado. Em ambiente local, verificamos as páginas públicas e o redirecionamento de visitantes sem sessão em `/admin`, `/minha-conta` e `/anunciar`. Antes de publicar, validar o ambiente de hospedagem, a sessão autenticada e o custo de inicialização a frio.
 
 ### O que medir em seguida
 
 Na página inicial, as listas de anúncios comuns e patrocinados ainda pedem os complementos separadamente. O bloco de lojas também busca as categorias depois de carregar as vitrines. Vale medir o tempo dessas consultas com um catálogo representativo antes de alterar as funções do Início. A busca com contagem por filtro continua usando o caminho próprio de facetas.
+
+## Publicação no Cloudflare Workers em 14/12/2026
+
+O pacote publicado usa o middleware compatível com o Worker. A compilação fria registrou novamente o aviso do cache do Webpack sobre 192 KiB. Há também avisos em dependências geradas, sobre a comparação com zero negativo e o carregamento de módulos do Node. O build terminou e os fluxos autenticados foram conferidos em produção. O tempo de serialização no build não mede o tempo de abertura de um anúncio.

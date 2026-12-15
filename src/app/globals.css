@@ -347,6 +347,17 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
 }
 
 @container comprador (width < 19rem) {
+  /* Em duas linhas, a barra fixa tapava os controles de fim de página. */
+  .publico .navegacao-inferior, .publico .cabecalho-publico { position: static; }
+  .publico .linha-cabecalho { flex-wrap: wrap; }
+  .barra-busca-inicio > details > summary span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    clip: auto;
+    margin: 0;
+  }
   .linha-cabecalho .logo-nome { display: none; }
   .linha-cabecalho .logo-simbolo { display: block; }
   .barra-busca-inicio { flex-wrap: wrap; }
@@ -377,7 +388,7 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
   .cartao-vendedor { flex-wrap: wrap; }
   .cartao-vendedor > span:nth-child(2) { flex-basis: 100%; }
   .cartao-vendedor > :first-child { display: none; }
-  .publico > #conteudo { padding-bottom: calc(8rem + env(safe-area-inset-bottom)); }
+  .publico > #conteudo { padding-bottom: 1rem; }
 }
 
 /* O kit imprime somente a identidade e o QR local, sem navegação da conta. */
