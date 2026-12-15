@@ -4,7 +4,7 @@ const React = require("react");
 const { renderToStaticMarkup: render } = require("react-dom/server");
 const { carregar } = require("./carregar.cjs");
 const h = React.createElement;
-const mocks = { "next/link": { __esModule: true, default: ({children, ...p}) => h("a", p, children) } };
+const mocks = { "next/link": { __esModule: true, default: ({children, prefetch, ...p}) => h("a", p, children) } };
 
 test("cupom da URL valida formato e recusa parâmetros repetidos", () => {
   const { cupomDoLink } = carregar("src/lib/cupons.ts");

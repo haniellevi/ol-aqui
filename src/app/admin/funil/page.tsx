@@ -85,7 +85,7 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
         <Botao href="/admin/funil/novo" icone={<Plus className="size-4" aria-hidden />}>Novo contato</Botao>
       </div>
 
-      <nav aria-label="Etapas" className="mb-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+      <nav aria-label="Etapas" className="mb-3 flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1">
         {[{ codigo: "", nome: "Em andamento", n: total - etapas.filter((e) => e.tipo === "perdido").reduce((s, e) => s + (porEtapa.get(e.codigo) ?? 0), 0) },
           ...etapas.filter((e) => e.ativa || (porEtapa.get(e.codigo) ?? 0) > 0).map((e) => ({ codigo: e.codigo, nome: e.nome, n: porEtapa.get(e.codigo) ?? 0 }))].map((t) => (
           <Link
@@ -126,7 +126,7 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
             return (
               <li key={l.id} className="flex flex-col gap-2 p-3 md:flex-row md:items-center md:gap-4">
                 <div className="min-w-0 flex-1">
-                  <Link href={`/admin/funil/${l.id}`} className="text-lg font-medium text-beringela hover:underline [overflow-wrap:anywhere]">{l.nome_loja}</Link>
+                  <Link href={`/admin/funil/${l.id}`} className="text-lg font-medium [overflow-wrap:anywhere] text-beringela hover:underline">{l.nome_loja}</Link>
                   <p className="text-sm text-texto-suave">
                     {[l.contato_nome, l.cidades?.nome, e ? `${e.nome} há ${diasDesde(l.etapa_desde)} ${diasDesde(l.etapa_desde) === 1 ? "dia" : "dias"}` : null].filter(Boolean).join(" · ")}
                   </p>
@@ -160,7 +160,7 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
       </details>
       {total > 0 && <Cartao className="mt-4">
         <h2 className="text-lg font-semibold text-beringela">Trazer lojas do site</h2>
-        <p className="mb-3 mt-1 text-sm text-texto-suave">As novas lojas entram automaticamente. Importe aqui as que já existiam.</p>
+        <p className="mt-1 mb-3 text-sm text-texto-suave">As novas lojas entram automaticamente. Importe aqui as que já existiam.</p>
         <BotaoImportar />
       </Cartao>}
     </>

@@ -23,7 +23,7 @@ export function CartaoVendedor({ v }: { v: Dados }) {
     <Link
       prefetch={false}
       href={href}
-      className="cartao-vendedor max-md:px-2 max-md:py-1.5 flex min-h-acao items-center gap-2 rounded-card border border-borda bg-cartao px-3 py-2 hover:bg-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro"
+      className="cartao-vendedor flex min-h-acao items-center gap-2 rounded-card border border-borda bg-cartao px-3 py-2 hover:bg-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro max-md:px-2 max-md:py-1.5"
     >
       <AvatarVitrine nome={nome} logo={loja ? v.vitrine_logo_url : null} tamanho="sm" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

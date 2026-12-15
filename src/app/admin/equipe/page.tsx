@@ -53,7 +53,7 @@ function Membro({ m, eu, regioes }: { m: MembroEquipe; eu: boolean; regioes: Reg
             <summary className="flex min-h-10 cursor-pointer items-center font-semibold text-laranja-escuro">
               {m.ativo ? "Trocar o papel" : "Pôr de volta na equipe"}
             </summary>
-            <div className="pb-2 pt-2">
+            <div className="pt-2 pb-2">
               <FormPapel
                 usuarioId={m.usuario_id}
                 papelAtual={m.ativo ? m.papel : null}
@@ -66,7 +66,7 @@ function Membro({ m, eu, regioes }: { m: MembroEquipe; eu: boolean; regioes: Reg
           {m.ativo && (
             <details className="border-t border-borda pt-1">
               <summary className="flex min-h-10 cursor-pointer items-center font-semibold text-perigo">Tirar da equipe</summary>
-              <div className="pb-2 pt-2">
+              <div className="pt-2 pb-2">
                 <FormDesativar usuarioId={m.usuario_id} nome={m.nome.split(" ")[0] ?? m.nome} />
               </div>
             </details>
@@ -95,7 +95,7 @@ export default async function EquipePage() {
       </Cartao>
 
       <section aria-labelledby="na-equipe" className="mb-6">
-        <h2 id="na-equipe" className="mb-3 text-sm font-semibold uppercase tracking-wide text-texto-suave">
+        <h2 id="na-equipe" className="mb-3 text-sm font-semibold tracking-wide text-texto-suave uppercase">
           Na equipe agora ({ativos.length})
         </h2>
         {membros === null ? (
@@ -114,7 +114,7 @@ export default async function EquipePage() {
 
       {sairam.length > 0 && (
         <details className="mb-6">
-          <summary className="flex min-h-10 cursor-pointer items-center text-sm font-semibold uppercase tracking-wide text-texto-suave">
+          <summary className="flex min-h-10 cursor-pointer items-center text-sm font-semibold tracking-wide text-texto-suave uppercase">
             Saíram da equipe ({sairam.length})
           </summary>
           <ul className="mt-2 flex flex-col gap-3">

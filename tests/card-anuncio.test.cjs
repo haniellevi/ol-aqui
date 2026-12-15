@@ -37,7 +37,7 @@ test('precoAntesValido: só risca quando o antes é maior que o atual', () => {
 
 const mocks = {
   'next/image': { __esModule: true, default: (p) => React.createElement('img', { src: p.src, alt: p.alt, className: p.className }) },
-  'next/link': { __esModule: true, default: ({ href, children, ...r }) => React.createElement('a', { href, ...r }, children) },
+  'next/link': { __esModule: true, default: ({ href, children, prefetch, ...r }) => React.createElement('a', { href, ...r }, children) },
 };
 const { CardAnuncio } = carregar('src/components/anuncio/card-anuncio.tsx', mocks);
 const base = { id: '60000000-0000-4000-a000-000000000001', slug: 'moto-titan', titulo: 'Moto Titan 160', preco_centavos: 1450000, cidade: 'Corrente', capa: null, criado_em: new Date().toISOString(), destaque: false, vitrine_nome: 'Moto Peças', vitrine_selo: false, vitrine_tipo: 'loja' };

@@ -22,7 +22,7 @@ export function VistosRecentemente({ voltarHref }: { voltarHref?: string } = {})
           Limpar
         </button>
       </div>
-      <ul className="grid grid-cols-2 gap-3 md:-mx-4 md:flex md:flex-row md:snap-x md:snap-mandatory md:gap-3 md:overflow-x-auto md:px-4 md:pb-1 md:[scrollbar-width:none] lg:mx-0 lg:px-0">
+      <ul className="grid grid-cols-2 gap-3 md:-mx-4 md:flex md:snap-x md:snap-mandatory md:[scrollbar-width:none] md:flex-row md:gap-3 md:overflow-x-auto md:px-4 md:pb-1 lg:mx-0 lg:px-0">
         {vistos.map((a) => (
           <li key={a.id} className="flex md:w-44 md:shrink-0 md:snap-start">
             <div className="flex w-full flex-col [&>article]:flex-1">

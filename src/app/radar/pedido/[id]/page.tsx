@@ -115,8 +115,8 @@ export default async function MeuPedidoPage({
           </span>
           {pedido.categoria_nome && <span className="[overflow-wrap:anywhere]">· {pedido.categoria_nome}</span>}
         </div>
-        <h1 id="titulo-pedido" className="text-xl font-semibold text-beringela [overflow-wrap:anywhere] sm:text-2xl">{formatarNome(pedido.titulo)}</h1>
-        {pedido.detalhes && <p className="text-base whitespace-pre-line text-texto [overflow-wrap:anywhere]">{pedido.detalhes}</p>}
+        <h1 id="titulo-pedido" className="text-xl font-semibold [overflow-wrap:anywhere] text-beringela sm:text-2xl">{formatarNome(pedido.titulo)}</h1>
+        {pedido.detalhes && <p className="text-base [overflow-wrap:anywhere] whitespace-pre-line text-texto">{pedido.detalhes}</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
           <p className="font-semibold text-beringela">{faixaPreco(pedido.preco_min_centavos, pedido.preco_max_centavos)}</p>
           {modoPrazo && pedido.propostas_ate && aberto && (
@@ -143,7 +143,7 @@ export default async function MeuPedidoPage({
             <li>Publicado {tempoRelativo(pedido.criado_em)}</li>
           </ul>
         </details>
-        {pedido.moderado_motivo && <p className="text-lg font-semibold text-aviso [overflow-wrap:anywhere]">Motivo da equipe: {pedido.moderado_motivo}</p>}
+        {pedido.moderado_motivo && <p className="text-lg font-semibold [overflow-wrap:anywhere] text-aviso">Motivo da equipe: {pedido.moderado_motivo}</p>}
       </section>
 
       {fechado && (pedido.fechado_motivo === "resolvido" || pedido.fechado_motivo === "cancelado") && (

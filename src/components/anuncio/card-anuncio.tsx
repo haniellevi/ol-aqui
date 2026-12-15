@@ -71,7 +71,7 @@ export function CardAnuncio({ anuncio: a, prioridade = false, acao, compacto = f
               {preco(antes)}
             </s>
           )}
-          <span className="text-lg leading-5 font-bold md:leading-6 text-beringela tabular-nums [overflow-wrap:anywhere]">
+          <span className="text-lg leading-5 font-bold [overflow-wrap:anywhere] text-beringela tabular-nums md:leading-6">
             {antes != null && <span className="sr-only">Agora: </span>}
             {preco(a.preco_centavos)}
           </span>
@@ -112,7 +112,7 @@ export function CardAnuncio({ anuncio: a, prioridade = false, acao, compacto = f
   const layout = `flex flex-1 ${horizontal ? "min-h-20 flex-row md:min-h-36" : compacto ? "flex-col max-md:min-h-24 max-md:flex-row" : "flex-col"}`;
 
   return (
-    <article className="olaki-toque relative flex flex-col overflow-hidden rounded-campo border border-borda bg-cartao md:rounded-card md:shadow-1 transition-colors hover:border-borda-campo">
+    <article className="olaki-toque relative flex flex-col overflow-hidden rounded-campo border border-borda bg-cartao transition-colors hover:border-borda-campo md:rounded-card md:shadow-1">
       {semLink ? <div className={layout}>{conteudo}</div> : (
         <Link href={href} prefetch={false} className={`${layout} focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro`}>
           {conteudo}

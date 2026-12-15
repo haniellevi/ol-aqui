@@ -92,7 +92,7 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
 
       <Cartao className="mb-6">
         <p className="text-sm text-texto-suave">Consulta aberta · vale até {quando(consulta.vence_em)}</p>
-        <p className="mt-1 break-words text-base font-semibold text-beringela">Motivo: {consulta.motivo}</p>
+        <p className="mt-1 text-base font-semibold break-words text-beringela">Motivo: {consulta.motivo}</p>
         <Link href={LINK_ADMIN_COMPLIANCE} prefetch={false} className="mt-2 inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline underline-offset-4">
           Começar outra consulta (outro motivo)
         </Link>
@@ -130,14 +130,14 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
       )}
       {resultados?.ok && resultados.dados.length > 0 && (
         <section aria-labelledby="resultados" className="mb-6">
-          <h2 id="resultados" className="mb-3 text-sm font-semibold uppercase tracking-wide text-texto-suave">
+          <h2 id="resultados" className="mb-3 text-sm font-semibold tracking-wide text-texto-suave uppercase">
             Encontrados ({resultados.dados.length})
           </h2>
           <ul className="flex flex-col gap-3">
             {resultados.dados.map((r) => (
               <li key={`${r.tipo}-${r.id}`} className="rounded-card border border-borda bg-cartao p-4 shadow-1">
-                <p className="text-legenda font-bold uppercase tracking-wide text-texto-suave">{NOME_TIPO[r.tipo]}</p>
-                <p className="break-words text-base font-semibold text-beringela">{r.titulo ?? "Sem nome"}</p>
+                <p className="text-legenda font-bold tracking-wide text-texto-suave uppercase">{NOME_TIPO[r.tipo]}</p>
+                <p className="text-base font-semibold break-words text-beringela">{r.titulo ?? "Sem nome"}</p>
                 {r.detalhe && <p className="text-sm text-texto-suave">{r.detalhe}</p>}
                 <p className="font-mono text-legenda text-texto-suave">{r.id}</p>
                 {r.usuario_id ? (

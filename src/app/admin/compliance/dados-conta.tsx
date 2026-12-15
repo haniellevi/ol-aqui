@@ -46,7 +46,7 @@ function Linha({ rotulo, children }: { rotulo: string; children: React.ReactNode
   return (
     <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-1 py-2 @xl/dados:grid-cols-[12rem_minmax(0,1fr)]">
       <dt className="text-sm text-texto-suave">{rotulo}</dt>
-      <dd className="min-w-0 text-sm text-texto [overflow-wrap:anywhere]">{children}</dd>
+      <dd className="min-w-0 text-sm [overflow-wrap:anywhere] text-texto">{children}</dd>
     </div>
   );
 }
@@ -248,7 +248,7 @@ export function DadosConta({ d, relatorio = false, emails }: { d: DadosComplianc
                 <p className="text-sm text-texto-suave">
                   IP gravado* {h.ip ?? "—"} · quem fez: {h.quem ? (h.quem === d.usuario_id ? "a própria pessoa" : h.quem) : "sistema"}
                 </p>
-                {h.user_agent && <p className="break-words text-legenda text-texto-suave">Navegador gravado*: {h.user_agent}</p>}
+                {h.user_agent && <p className="text-legenda break-words text-texto-suave">Navegador gravado*: {h.user_agent}</p>}
                 <p className="font-mono text-legenda text-texto-suave">Registro {h.registro_id}</p>
                 {h.campos && Object.keys(h.campos).length > 0 && (
                   relatorio ? (

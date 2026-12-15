@@ -102,7 +102,7 @@ export default async function PaginaDesempenhoLoja({ searchParams }: Props) {
                   <span className="inline-flex shrink-0 text-beringela [&>svg]:size-4" aria-hidden>{c.icone}</span>
                   <span>{c.titulo}</span>
                 </span>
-                <span className="row-span-2 text-right text-2xl font-bold tabular-nums text-beringela">{inteiro(d.atual[c.chave])}</span>
+                <span className="row-span-2 text-right text-2xl font-bold text-beringela tabular-nums">{inteiro(d.atual[c.chave])}</span>
                 <span className="pl-6 text-sm text-texto-suave">{comparacao(d.atual[c.chave], d.anterior[c.chave], d.dias)}</span>
               </li>
             ))}

@@ -49,7 +49,7 @@ function EscolhaIcone({ id, inicial }: { id: string; inicial: string | null }) {
             >
               <IconeCategoria nome={nome} className="size-6" />
               {escolhido && (
-                <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-laranja-escuro text-white" aria-hidden>
+                <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-laranja-escuro text-white" aria-hidden>
                   <Check className="size-3.5" />
                 </span>
               )}

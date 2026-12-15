@@ -59,7 +59,7 @@ export function NavAdmin({ pendencias, papel, inicio, aberta = true }: { pendenc
                       <span>{rotulo}</span>
                     </SidebarMenuButton>
                     {href === "/admin/moderacao" && pendencias > 0 && (
-                      <SidebarMenuBadge className="right-2 top-2 rounded-full bg-perigo px-1.5 text-legenda font-bold text-white peer-hover/menu-button:text-white peer-data-active/menu-button:text-white">
+                      <SidebarMenuBadge className="top-2 right-2 rounded-full bg-perigo px-1.5 text-legenda font-bold text-white peer-hover/menu-button:text-white peer-data-active/menu-button:text-white">
                         {pendencias}
                       </SidebarMenuBadge>
                     )}
@@ -89,7 +89,7 @@ export function NavAdmin({ pendencias, papel, inicio, aberta = true }: { pendenc
     <nav
       ref={barra}
       aria-label="Painel administrativo"
-      className="flex min-w-0 flex-1 overflow-x-auto overscroll-x-contain admin-nav-rolagem gap-2"
+      className="admin-nav-rolagem flex min-w-0 flex-1 gap-2 overflow-x-auto overscroll-x-contain"
     >
       {itens.map(({ href, rotulo, curto, icone: Icone }: (typeof ITENS)[number] & { curto?: string }) => {
         const ativo = ehAtivo(href);
@@ -115,7 +115,7 @@ export function NavAdmin({ pendencias, papel, inicio, aberta = true }: { pendenc
               <span className="max-w-full truncate px-0.5">{rotulo}</span>
             )}
             {href === "/admin/moderacao" && pendencias > 0 && (
-              <span className="absolute right-[22%] top-1 rounded-full bg-perigo px-1.5 text-legenda font-bold leading-5 text-white">
+              <span className="absolute top-1 right-[22%] rounded-full bg-perigo px-1.5 text-legenda leading-5 font-bold text-white">
                 {pendencias}
               </span>
             )}
@@ -124,7 +124,7 @@ export function NavAdmin({ pendencias, papel, inicio, aberta = true }: { pendenc
       })}
     </nav>
     <SignOutButton redirectUrl="/">
-      <button type="button" className="flex min-h-14 w-16 shrink-0 flex-col items-center justify-center gap-1 border-l border-borda text-legenda font-semibold leading-4 text-beringela hover:bg-fundo focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-laranja-escuro">
+      <button type="button" className="flex min-h-14 w-16 shrink-0 flex-col items-center justify-center gap-1 border-l border-borda text-legenda leading-4 font-semibold text-beringela hover:bg-fundo focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-laranja-escuro">
         <LogOut className="size-5" aria-hidden />
         Sair
       </button>

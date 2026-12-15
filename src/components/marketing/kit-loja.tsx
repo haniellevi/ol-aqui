@@ -45,7 +45,7 @@ export function KitLoja({ nome, slug, cidade, logo, capa, modelo = "liso", cor =
         <BannerLoja tipo={capa ? "foto" : "modelo"} url={capa} modelo={modelo} cor={cor} nome={titulo} logo={logo} compacto />
         <div className="flex flex-col items-start gap-3 p-4">
           <AvatarVitrine nome={titulo} logo={logo} tamanho="md" />
-          <h3 className="text-titulo font-semibold text-beringela [overflow-wrap:anywhere]">{titulo}</h3>
+          <h3 className="text-titulo font-semibold [overflow-wrap:anywhere] text-beringela">{titulo}</h3>
           <p className="text-base">{cidade}</p>
           <p className="text-lg font-semibold text-beringela">Conheça nossa vitrine</p>
           {qr ? <img src={qr} alt={`QR Code da vitrine ${titulo}`} width={160} height={160} className="size-40" /> : erroQr ? <p role="alert" className="text-sm text-perigo">Não conseguimos gerar o QR. Tente novamente.</p> : <Skeleton className="size-40" aria-label="Preparando QR Code" />}

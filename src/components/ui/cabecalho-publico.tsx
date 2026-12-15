@@ -1,9 +1,8 @@
 import Image from "next/image";
-import { SinoAvisos } from "@/components/conta/sino-avisos";
-import { IconeConversas } from "@/components/conversas/icone-conversas";
+import { AvisosConta } from "@/components/conta/avisos-conta";
 import { conversasLigadas } from "@/lib/dados/conversas";
 import Link from "next/link";
-import { SignedIn, SignedOut } from "@clerk/nextjs";
+import { Show } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import { Plus, Radar, Store, UserRound } from "lucide-react";
 import { CampoBusca } from "@/components/busca/campo-busca";
@@ -92,18 +91,17 @@ export async function CabecalhoPublico({ destacarAtalho = true }: { destacarAtal
             </Link>
           ) : (
             <>
-              <SignedOut>
+              <Show when="signed-out">
                 <Link href="/entrar" prefetch={false} aria-label="Entrar" className={LINK}>
                   <UserRound className="size-5 shrink-0" aria-hidden /> <span className="hidden min-[360px]:inline">Entrar</span>
                 </Link>
-              </SignedOut>
-              <SignedIn>
-                {comConversas && <IconeConversas />}
-                <SinoAvisos />
+              </Show>
+              <Show when="signed-in">
+                <AvisosConta comConversas={comConversas} />
                 <Link prefetch={false} href="/minha-conta" aria-label="Minha conta" className={LINK}>
                   <UserRound className="size-5" aria-hidden /> <span className="hidden sm:max-md:inline lg:inline">Conta</span>
                 </Link>
-              </SignedIn>
+              </Show>
             </>
           )}
         </div>

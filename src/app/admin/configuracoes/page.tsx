@@ -41,7 +41,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
     <div className="grid gap-3 sm:grid-cols-2">
       {AREAS.map(area => <Cartao key={area.nome}>
         <h2 className="text-lg font-semibold text-beringela">{area.nome}</h2>
-        <p className="mb-3 mt-1 text-sm text-texto-suave">{area.texto}</p>
+        <p className="mt-1 mb-3 text-sm text-texto-suave">{area.texto}</p>
         <div className="flex flex-wrap gap-3">{area.links.map(([nome, href]) => <Link key={href} href={href} className="inline-flex min-h-toque min-w-toque items-center text-sm font-semibold text-laranja-escuro hover:underline">{nome}</Link>)}</div>
       </Cartao>)}
     </div>
@@ -78,7 +78,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
       {grupoAtual === "ia" && <p className="mb-4 text-sm text-texto-suave">Cada recurso usa o modelo escolhido aqui. Sem escolha, usa o GPT-6 Luna. Se o modelo falhar, o recurso segue como antes da IA: o anúncio ou a loja vai para a revisão da equipe e o Radar funciona sem IA.</p>}
       {grupoAtual === "radar" && <p className="mb-4 text-sm text-texto-suave">Os textos dos avisos ficam em <Link href="/admin/mensagens" className="font-semibold underline">Mensagens automáticas</Link>.</p>}
 
-      <nav aria-label="Seções do painel" className="admin-abas -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+      <nav aria-label="Seções do painel" className="admin-abas -mx-4 mb-6 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4">
         {grupos.map((g) => (
           <Link
             key={g}
@@ -101,7 +101,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
             <Cartao key={c.id} id={c.chave}>
               <div className="mb-3">
                 <h2 className="font-semibold text-beringela">{c.chave === "moderacao.palavras_bloqueadas" ? "Palavras bloqueadas no Radar" : c.chave === "moderacao.ia_ativa" ? "Análise automática de pendências antigas" : c.descricao ?? c.chave}</h2>
-                <details className="text-legenda text-texto-suave [overflow-wrap:anywhere]"><summary className="cursor-pointer">Detalhes do ajuste</summary>
+                <details className="text-legenda [overflow-wrap:anywhere] text-texto-suave"><summary className="cursor-pointer">Detalhes do ajuste</summary>
                   {c.chave} · {c.publico ? "visível no site" : "só no sistema"} · alterado em {quando(c.atualizado_em)}
                 </details>
               </div>
@@ -110,7 +110,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
               {permiteExcecaoRegional(c.chave) && excecoes.length > 0 && (
                 <ul className="mt-4 space-y-2">
                   {excecoes.map((e) => (
-                    <li key={e.id} className="flex min-h-toque flex-wrap items-center gap-3 rounded-card bg-selecao pl-3 pr-1 text-sm text-beringela">
+                    <li key={e.id} className="flex min-h-toque flex-wrap items-center gap-3 rounded-card bg-selecao pr-1 pl-3 text-sm text-beringela">
                       <span className="font-semibold">{nomesRegiao.get(e.microrregiao_id!) ?? "Região"}:</span>
                       <span className="truncate font-mono text-legenda">{nomeValor(tipoDe(e.valor), e.valor, opcoesDe(c.chave))}</span>
                       <form action={removerExcecao} className="ml-auto">
@@ -131,7 +131,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
         })}
         {grupoAtual === "ia" && <Cartao id="modelos-fixos">
           <h2 className="font-semibold text-beringela">Recursos com modelo fixo</h2>
-          <p className="mb-3 mt-1 text-sm text-texto-suave">Estes recursos não trocam de modelo aqui.</p>
+          <p className="mt-1 mb-3 text-sm text-texto-suave">Estes recursos não trocam de modelo aqui.</p>
           <ul className="space-y-3">
             {MODELOS_FIXOS_IA.map((f) => <li key={f.nome} className="text-sm text-beringela">
               <p className="font-semibold">{f.nome}: <span className="font-normal">{f.modelo}</span></p>

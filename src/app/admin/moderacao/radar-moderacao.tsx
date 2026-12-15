@@ -82,7 +82,7 @@ export async function RadarModeracao({ erro, ok }: { erro?: string; ok?: string 
         })}
       </div>
 
-      <h2 className="mb-3 mt-8 text-sm font-semibold text-texto-suave">Radar: propostas mais novas</h2>
+      <h2 className="mt-8 mb-3 text-sm font-semibold text-texto-suave">Radar: propostas mais novas</h2>
       {propostasR.error && <Aviso tipo="erro">Não foi possível carregar as propostas. <Link href="/admin/moderacao#radar" className={classesBotao("secundario")}>Tentar de novo</Link></Aviso>}
       {!propostasR.error && propostas.length === 0 && <Vazio titulo="Nenhuma proposta ainda"><Link href="/admin/moderacao" className={classesBotao("secundario")}>Voltar à fila</Link></Vazio>}
       <div className="space-y-4">

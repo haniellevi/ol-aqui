@@ -38,7 +38,7 @@ export default async function TextosPage({ searchParams }: { searchParams: Promi
         Página inicial e textos
       </Titulo>
 
-      <nav aria-label="Seções do painel" className="admin-abas -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+      <nav aria-label="Seções do painel" className="admin-abas -mx-4 mb-6 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4">
         {ABAS.map((a) => (
           <Link
             key={a.id}

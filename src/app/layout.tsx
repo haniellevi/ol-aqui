@@ -26,6 +26,7 @@ export const viewport: Viewport = { themeColor: "#ff6a13", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <ClerkProvider
+      prefetchUI={false}
       localization={{
         ...ptBR,
         formFieldInputPlaceholder__firstName: "Seu nome",
@@ -50,7 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         variables: {
           colorPrimary: "#ff6a13",
           colorPrimaryForeground: "#4b1248", // contraste acessível (texto beringela no laranja)
-          colorText: "#4b1248",
+          colorForeground: "#4b1248",
           colorMutedForeground: "#5e5266", // texto-suave
           colorDanger: "#b91c1c", // perigo
           colorSuccess: "#0e7a3d", // verde-escuro

@@ -60,7 +60,7 @@ export default async function GerenciarAnuncioPage({ params, searchParams }: {
         <p className="font-semibold">{preco(a.preco_centavos)}</p>
         {(a.status === "ativo" || a.status === "vendido") && <Botao href={linkAnuncio(id, a.titulo, a.slug)} variante="texto" prefetch={false}>Ver no site</Botao>}
       </div>
-      {a.descricao && <p className="whitespace-pre-wrap text-sm">{a.descricao}</p>}
+      {a.descricao && <p className="text-sm whitespace-pre-wrap">{a.descricao}</p>}
       {fotos.length > 0 && <ul aria-label="Fotos do anúncio" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {fotos.map((src, i) => <li key={`${i}-${src}`}>
           <a href={src} target="_blank" rel="noopener noreferrer" className="block rounded-card focus-visible:outline-2 focus-visible:outline-laranja-escuro">

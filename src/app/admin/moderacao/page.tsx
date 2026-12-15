@@ -141,7 +141,7 @@ export default async function ModeracaoPage({
         })}
       </div>
 
-      {pedidos.length > 0 && <h2 className="mb-3 mt-8 text-sm font-semibold text-texto-suave">Pedidos do Radar em análise</h2>}
+      {pedidos.length > 0 && <h2 className="mt-8 mb-3 text-sm font-semibold text-texto-suave">Pedidos do Radar em análise</h2>}
       <div className="space-y-4">
         {pedidos.map((p) => (
           <Cartao key={p.id}>
@@ -164,7 +164,7 @@ export default async function ModeracaoPage({
       <RadarModeracao erro={erro} ok={ok} />
 
       {banners.length > 0 && (
-        <h2 className="mb-3 mt-8 text-sm font-semibold text-texto-suave">Fotos de banner das lojas (mais novas)</h2>
+        <h2 className="mt-8 mb-3 text-sm font-semibold text-texto-suave">Fotos de banner das lojas (mais novas)</h2>
       )}
       <div className="space-y-4">
         {banners.map((b) => (
@@ -189,7 +189,7 @@ export default async function ModeracaoPage({
       </div>
 
       {denunciasSoltas.length > 0 && (
-        <h2 className="mb-3 mt-8 text-sm font-semibold text-texto-suave">Denúncias de itens ainda no ar</h2>
+        <h2 className="mt-8 mb-3 text-sm font-semibold text-texto-suave">Denúncias de itens ainda no ar</h2>
       )}
       <div className="space-y-3">
         {denunciasSoltas.map((d) => (

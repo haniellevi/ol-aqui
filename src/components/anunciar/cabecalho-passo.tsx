@@ -85,8 +85,8 @@ export function CabecalhoPasso({
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-titulo font-semibold text-beringela [overflow-wrap:anywhere]">{titulo}</h1>
-        {subtitulo && <p className="text-sm text-texto-suave [overflow-wrap:anywhere]">{subtitulo}</p>}
+        <h1 className="text-titulo font-semibold [overflow-wrap:anywhere] text-beringela">{titulo}</h1>
+        {subtitulo && <p className="text-sm [overflow-wrap:anywhere] text-texto-suave">{subtitulo}</p>}
       </div>
       <p className="mt-2 text-sm text-texto-suave">
         Passo {n} de {TOTAL_PASSOS} · {nome}

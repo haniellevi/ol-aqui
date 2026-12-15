@@ -12,7 +12,7 @@ const ROTULOS: Record<AbaRadar, string> = {
 export function AbasRadar({ atual, abas }: { atual: AbaRadar; abas: AbaRadar[] }) {
   if (abas.length < 2) return null;
   return (
-    <nav aria-label="Partes do Radar" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+    <nav aria-label="Partes do Radar" className="-mx-4 mt-3 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4">
       {abas.map((a) => (
         <Chip key={a} href={`/radar?aba=${a}`} ativo={a === atual}>
           {ROTULOS[a]}

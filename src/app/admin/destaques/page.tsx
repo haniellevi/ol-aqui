@@ -239,7 +239,7 @@ export default async function DestaquesAdminPage() {
                     </p>
                     {r.motivo && <p className="text-legenda text-texto-suave">Motivo: {r.motivo}</p>}
                   </div>
-                  <p className="text-sm font-semibold tabular-nums text-beringela">
+                  <p className="text-sm font-semibold text-beringela tabular-nums">
                     {inteiro(r.visualizacoes)} visualizações · {inteiro(r.cliques_whatsapp)} cliques no WhatsApp
                   </p>
                 </div>

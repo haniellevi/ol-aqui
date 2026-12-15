@@ -20,7 +20,7 @@ export function LojaPronta({ slug, assistente, recebida = false, testeAte }: { s
       <details>
         <summary className="flex min-h-toque cursor-pointer items-center text-base font-semibold text-laranja-escuro">Compartilhar minha vitrine</summary>
         <div className="flex flex-col gap-3 pt-3">
-          <p className="break-all text-sm">{url}</p>
+          <p className="text-sm break-all">{url}</p>
           <CopiarLinkLoja url={url} />
           <Botao href={`https://wa.me/?text=${encodeURIComponent(`Conheça minha loja no Mercado da Região: ${url}`)}`} variante="secundario" target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp</Botao>
         </div>

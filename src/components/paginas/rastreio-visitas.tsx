@@ -1,17 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Folha, FolhaContent, FolhaDescription, FolhaTitle, FolhaTrigger } from "@/components/ui/folha";
 import { Botao } from "@/components/ui/botao";
 import { CHAVE_CONSENTIMENTO, EVENTO_CONSENTIMENTO, NEGADO, type Preferencia } from "@/lib/metricas/consentimento";
-import { limparIdentificadores, podeMedir, preferenciaAtual, prepararIdentidadeMedicao, salvarPreferencia, sessaoPageviews } from "@/lib/metricas/cliente";
+import { limparIdentificadores, podeMedir, preferenciaAtual, prepararIdentidadeMedicao, sessaoPageviews } from "@/lib/metricas/cliente";
 import { rotaNeutra } from "@/lib/metricas/contrato";
 
 export function RastreioVisitas() {
   const caminho = usePathname();
   const [preferencia, setPreferencia] = useState<Preferencia>(NEGADO);
-  const [aberto, setAberto] = useState(false);
-  const [rascunho, setRascunho] = useState<Preferencia>(NEGADO);
+  const [aberto, setAberto] = useState<boolean | null>(false);
+  const [Painel, setPainel] = useState<typeof import("./preferencias-privacidade").PreferenciasPrivacidade | null>(null);
   const ultima = useRef<string | null>(null);
   useEffect(() => {
     const atualizar = () => {
@@ -52,32 +51,30 @@ export function RastreioVisitas() {
     document.addEventListener("visibilitychange", enviar);
     return () => { clearTimeout(timer); controller.abort(); document.removeEventListener("visibilitychange", enviar); };
   }, [caminho, preferencia.estatistica]);
-  const escolher = (p: Preferencia) => { salvarPreferencia(p); setAberto(false); };
   if (!rotaNeutra(caminho) && caminho !== "/privacidade") return null;
+
+  async function abrirPreferencias() {
+    setAberto(true);
+    try {
+      const { PreferenciasPrivacidade } = await import("./preferencias-privacidade");
+      setPainel(() => PreferenciasPrivacidade);
+    } catch {
+      setAberto(null);
+    }
+  }
+  const gatilho = (
+    <Botao className="max-w-full" variante="secundario" tamanho="toque" aria-haspopup="dialog"
+      carregando={!Painel && aberto === true} onClick={Painel ? undefined : abrirPreferencias}>
+      Preferências de privacidade
+    </Botao>
+  );
   return (
     <section aria-label="Preferências de privacidade" className="border-b border-borda bg-cartao p-4 pb-reserva-nav text-base text-texto md:pb-4">
-      <Folha open={aberto} onOpenChange={(abrir) => { if (abrir) setRascunho(preferenciaAtual()); setAberto(abrir); }}>
-        <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-2">
-          <p className="text-sm text-texto-suave">Estatísticas e marketing só com sua autorização.</p>
-          <FolhaTrigger render={<Botao className="max-w-full" variante="secundario" tamanho="toque">Preferências de privacidade</Botao>} />
-        </div>
-        <FolhaContent>
-        <FolhaTitle>Você escolhe o que compartilhar</FolhaTitle>
-        <FolhaDescription>Estatísticas ajudam a entender as visitas. Marketing permite medir campanhas futuras. Você pode recusar e continuar usando o site.</FolhaDescription>
-        <div className="flex flex-wrap gap-2">
-          <Botao className="max-w-full" variante="secundario" onClick={() => escolher({ v: 1, estatistica: true, marketing: true })}>Aceitar opcionais</Botao>
-          <Botao className="max-w-full" variante="secundario" onClick={() => escolher(NEGADO)}>Recusar opcionais</Botao>
-        </div>
-        <details>
-          <summary className="min-h-toque cursor-pointer py-3 font-semibold text-beringela">Personalizar</summary>
-          <label className="flex min-h-toque items-center gap-3"><input type="checkbox" checked={rascunho.estatistica} onChange={(e) => setRascunho({ ...rascunho, estatistica: e.target.checked })} />Estatísticas</label>
-          <label className="flex min-h-toque items-center gap-3"><input type="checkbox" checked={rascunho.marketing} onChange={(e) => setRascunho({ ...rascunho, marketing: e.target.checked })} />Marketing</label>
-          <Botao className="max-w-full" variante="secundario" onClick={() => escolher(rascunho)}>Salvar escolhas</Botao>
-        </details>
-        <p>A retirada encerra novas medições neste navegador. Dados necessários à conta e aos avisos do Radar têm escolhas próprias.</p>
-        <Botao className="max-w-full" href="/privacidade" variante="texto" onClick={() => setAberto(false)}>Ler política de privacidade</Botao>
-        </FolhaContent>
-      </Folha>
+      <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-2">
+        <p className="text-sm text-texto-suave">Estatísticas e marketing só com sua autorização.</p>
+        {Painel ? <Painel aberto={aberto === true} setAberto={setAberto} gatilho={gatilho} /> : gatilho}
+        {aberto === null && <p role="alert">Não foi possível abrir as preferências. Tente de novo.</p>}
+      </div>
     </section>
   );
 }

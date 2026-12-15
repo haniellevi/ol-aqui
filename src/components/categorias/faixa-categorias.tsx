@@ -16,12 +16,12 @@ export function FaixaCategorias({ arvore, soComAnuncios, className = "" }: { arv
   if (!arvore.length) return null;
   return (
     <nav aria-label="Categorias" className={className}>
-      <ul className="-mx-4 flex snap-x gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      <ul className="-mx-4 flex snap-x [scrollbar-width:none] gap-1 overflow-x-auto px-4 pb-1">
         {arvore.map((c) => (
           <li key={c.id} className="shrink-0 snap-start">
             <Link prefetch={false} href={linkCategoria(c.slug)} className={ITEM}>
               <CirculoCategoria nome={c.icone} className="size-12 border border-borda" />
-              <span className="line-clamp-2 max-w-full hyphens-auto break-words">{c.nome}</span>
+              <span className="line-clamp-2 max-w-full break-words hyphens-auto">{c.nome}</span>
             </Link>
           </li>
         ))}

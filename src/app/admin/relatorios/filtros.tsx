@@ -37,7 +37,7 @@ export function FiltrosRelatorio({
         Até
         <input type="date" name="ate" defaultValue={ate} required className={estiloCampo} />
       </label>
-      <label className="col-span-full @3xl/painel:col-span-2 text-sm font-medium text-beringela">
+      <label className="col-span-full text-sm font-medium text-beringela @3xl/painel:col-span-2">
         Região
         <NativeSelect name="regiao" defaultValue={regiao ?? ""} className="mt-1">
           <option value="">Todas as regiões</option>

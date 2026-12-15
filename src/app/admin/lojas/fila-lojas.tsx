@@ -66,7 +66,7 @@ function Parecer({ itens }: { itens: ItemParecer[] }) {
 export function FilaLojas({ pedidos, erro }: { pedidos: PedidoVerificacaoLoja[]; erro: boolean }) {
   return (
     <section id="fila-lojas" aria-labelledby="fila-lojas-titulo" className="mb-6 space-y-3">
-      <h2 id="fila-lojas-titulo" className="text-sm font-semibold uppercase tracking-wide text-texto-suave">Verificação de lojas (CNPJ)</h2>
+      <h2 id="fila-lojas-titulo" className="text-sm font-semibold tracking-wide text-texto-suave uppercase">Verificação de lojas (CNPJ)</h2>
       {erro ? <Aviso tipo="erro">Não foi possível carregar a fila de verificação de lojas.</Aviso>
         : !pedidos.length ? <p className="text-sm text-texto-suave">Nenhuma loja aguardando conferência.</p>
           : <ul className="grid gap-3">
@@ -106,7 +106,7 @@ export function FilaLojas({ pedidos, erro }: { pedidos: PedidoVerificacaoLoja[];
 export function AvisosLojas({ avisos, erro }: { avisos: AvisoVerificacaoLoja[]; erro: boolean }) {
   return (
     <section aria-labelledby="avisos-lojas-titulo" className="mb-6 space-y-3">
-      <h2 id="avisos-lojas-titulo" className="text-sm font-semibold uppercase tracking-wide text-texto-suave">Avisos sobre lojas verificadas</h2>
+      <h2 id="avisos-lojas-titulo" className="text-sm font-semibold tracking-wide text-texto-suave uppercase">Avisos sobre lojas verificadas</h2>
       {erro ? <Aviso tipo="erro">Não foi possível carregar os avisos de verificação.</Aviso>
         : !avisos.length ? <p className="text-sm text-texto-suave">Nenhum aviso aberto.</p>
           : <ul className="grid gap-3">

@@ -166,7 +166,7 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
       )}
       {!resumoR.error && resumo.length > 0 && (
         <Cartao className="mb-6 px-0 pb-0">
-          <h2 className="mb-1 px-3 text-sm font-semibold uppercase tracking-wide text-texto-suave">Por tipo</h2>
+          <h2 className="mb-1 px-3 text-sm font-semibold tracking-wide text-texto-suave uppercase">Por tipo</h2>
           <Table rotulo="Resumo de pagamentos por tipo" className="min-w-[420px]">
             <TableCaption className="sr-only">Totais de pagamentos por tipo e situação</TableCaption>
             <TableHeader>
@@ -196,7 +196,7 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
         <div className="mb-6"><Aviso tipo="erro">Fila de devoluções indisponível. <a href={recarregar} className="underline">Tentar novamente</a></Aviso></div>
       ) : devolver.length > 0 && (
         <section aria-labelledby="devolver" className="mb-6">
-          <h2 id="devolver" className="mb-3 text-sm font-semibold uppercase tracking-wide text-perigo">
+          <h2 id="devolver" className="mb-3 text-sm font-semibold tracking-wide text-perigo uppercase">
             Devoluções a fazer ({devolver.length})
           </h2>
           <p className="mb-3 text-sm text-texto-suave">
@@ -212,7 +212,7 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
 
       {/* Lista */}
       <section aria-labelledby="lista">
-        <h2 id="lista" className="mb-3 text-sm font-semibold uppercase tracking-wide text-texto-suave">
+        <h2 id="lista" className="mb-3 text-sm font-semibold tracking-wide text-texto-suave uppercase">
           {lista && lista.length >= LIMITE ? `Os ${LIMITE} mais recentes` : "Pagamentos"}
         </h2>
         {lista === null ? (
@@ -261,7 +261,7 @@ function LinhaPagamento({ p, nomePlano, nomeRegiao }: { p: PagamentoAdmin; nomeP
     <li className="rounded-card border border-borda bg-cartao p-4 shadow-1">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-base font-semibold text-beringela [overflow-wrap:anywhere]">{oQue}</p>
+          <p className="text-base font-semibold [overflow-wrap:anywhere] text-beringela">{oQue}</p>
           <p className="text-sm text-texto-suave">
             {NOME_AMBIENTE[p.ambiente]} · {p.vitrine_nome ? (
               <Link href={`${LINK_ADMIN_PAGAMENTOS}?loja=${p.vitrine_id}&ambiente=${p.ambiente}`} className="underline underline-offset-2">
@@ -275,7 +275,7 @@ function LinhaPagamento({ p, nomePlano, nomeRegiao }: { p: PagamentoAdmin; nomeP
           </p>
         </div>
         <div className="text-right">
-          <p className="text-lg font-bold tabular-nums text-beringela">{reais(p.valor_centavos)}</p>
+          <p className="text-lg font-bold text-beringela tabular-nums">{reais(p.valor_centavos)}</p>
           <Badge variant={COR_STATUS[p.status]}>{NOME_STATUS[p.status]}</Badge>
         </div>
       </div>

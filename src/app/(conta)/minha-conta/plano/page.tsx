@@ -194,7 +194,7 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
       <section aria-labelledby="plano-atual" className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4">
         <div className="space-y-1">
           <h2 id="plano-atual" className="text-sm font-semibold text-texto-suave">Plano atual</h2>
-          <p className="text-lg font-semibold leading-tight text-beringela [overflow-wrap:anywhere]">{resumo.nome ?? planoRpc?.nome ?? "Sem plano ativo"}</p>
+          <p className="text-lg leading-tight font-semibold [overflow-wrap:anywhere] text-beringela">{resumo.nome ?? planoRpc?.nome ?? "Sem plano ativo"}</p>
           {conta.plano?.descricao && <p className="text-sm text-texto-suave">{conta.plano.descricao}</p>}
         </div>
 

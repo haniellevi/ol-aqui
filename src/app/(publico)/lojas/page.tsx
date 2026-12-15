@@ -55,7 +55,7 @@ export default async function CatalogoLojas({ searchParams }: {
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-4">
       <header>
         <Botao href="/" variante="texto" tamanho="toque" className="-ml-2 px-2" icone={<ChevronLeft />}>Voltar ao início</Botao>
-        <h1 className="text-titulo font-semibold text-beringela [overflow-wrap:anywhere]">Lojas de {lugarDaRegiao(regiao)}</h1>
+        <h1 className="text-titulo font-semibold [overflow-wrap:anywhere] text-beringela">Lojas de {lugarDaRegiao(regiao)}</h1>
       </header>
       <form method="get" action="/lojas" role="search" aria-label="Buscar lojas" className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
         <Campo id="busca-loja" name="q" type="search" rotulo="Nome da loja" placeholder="Digite o nome" tamanho="toque" defaultValue={busca} maxLength={80} className="col-span-2 min-w-0 sm:col-span-1" />

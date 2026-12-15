@@ -54,7 +54,7 @@ export function FaixaLojas({ titulo, lojas, tipos }: { titulo: string; lojas: Lo
   return (
     <section aria-labelledby="titulo-lojas" className="flex min-w-0 flex-col gap-1 rounded-card border border-borda bg-cartao p-2 md:px-3 md:py-2">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="titulo-lojas" className="min-w-0 text-lg font-semibold text-beringela [overflow-wrap:anywhere]">{titulo}</h2>
+        <h2 id="titulo-lojas" className="min-w-0 text-lg font-semibold [overflow-wrap:anywhere] text-beringela">{titulo}</h2>
         <Botao href="/lojas" variante="texto" tamanho="toque" className="shrink-0 px-2">Ver todas</Botao>
       </div>
       {lojas.length > 0 && (
@@ -62,7 +62,7 @@ export function FaixaLojas({ titulo, lojas, tipos }: { titulo: string; lojas: Lo
           <div className="flex min-w-0 items-center gap-1.5 md:gap-3">
             {visiveis.length > 0 ? (
               <div className="relative min-w-0 flex-1">
-                <ul ref={fila} id="lojas-da-regiao" aria-label="Lojas da região" className="flex min-w-0 snap-x gap-2 overflow-x-auto py-1 [scrollbar-width:none]">
+                <ul ref={fila} id="lojas-da-regiao" aria-label="Lojas da região" className="flex min-w-0 snap-x [scrollbar-width:none] gap-2 overflow-x-auto py-1">
                   {visiveis.map((l) => {
                     const nome = formatarNome(l.nome);
                     return (
@@ -102,7 +102,7 @@ export function FaixaLojas({ titulo, lojas, tipos }: { titulo: string; lojas: Lo
           </div>
 
           {tipos.length > 1 && (
-            <div role="group" aria-label="Tipo de loja" className="flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+            <div role="group" aria-label="Tipo de loja" className="flex [scrollbar-width:none] gap-2 overflow-x-auto px-1 py-1">
               <Chip tamanho="toque" ativo={!tipo} onClick={() => setTipo(null)}>Todos os tipos</Chip>
               {tipos.map((t) => (
                 <Chip tamanho="toque" key={t.slug} ativo={tipo === t.slug} icone={<IconeCategoria nome={t.icone} />} onClick={() => setTipo(tipo === t.slug ? null : t.slug)}>

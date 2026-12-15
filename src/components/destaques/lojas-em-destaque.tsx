@@ -21,7 +21,7 @@ export async function LojasEmDestaque({ regiao, titulo = "Lojas em destaque" }: 
         {titulo}
         <Badge variant="featured" className="font-semibold">Patrocinado</Badge>
       </h2>
-      <ul className="flex md:-mx-4 snap-x gap-3 overflow-x-auto md:px-4 pb-1 [scrollbar-width:none]">
+      <ul className="flex snap-x [scrollbar-width:none] gap-3 overflow-x-auto pb-1 md:-mx-4 md:px-4">
         {lojas.map((l) => (
           <li key={l.id} className="w-28 shrink-0 snap-start">
             <Link

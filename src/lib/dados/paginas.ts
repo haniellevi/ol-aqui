@@ -64,10 +64,14 @@ export const termosPendentes = cache(
  * Configurações públicas lidas pela tabela (visitante não chama config()): região primeiro,
  * depois a global. Uma ida ao banco para várias chaves.
  */
-async function configsPublicas(chaves: string[], microrregiaoId: string | null): Promise<Map<string, unknown>> {
+async function configsPublicas(chaves: string[], regiao: string | null | Promise<string | null>): Promise<Map<string, unknown>> {
   return seguro(async () => {
     const db = await createClient();
-    const { data, error } = await db.from("configuracoes").select("chave, valor, microrregiao_id").in("chave", chaves);
+    // A região só é necessária para escolher o valor entre as linhas já recebidas.
+    const [{ data, error }, microrregiaoId] = await Promise.all([
+      db.from("configuracoes").select("chave, valor, microrregiao_id").in("chave", chaves),
+      regiao,
+    ]);
     const mapa = new Map<string, unknown>();
     if (error || !data) return mapa;
     const linhas = data as { chave: string; valor: unknown; microrregiao_id: string | null }[];
@@ -81,8 +85,8 @@ async function configsPublicas(chaves: string[], microrregiaoId: string | null):
   }, new Map());
 }
 
-export async function atalhoPrecoInicio(regiao?: string): Promise<number | null> {
-  const valor = (await configsPublicas(["busca.atalho_centavos"], regiao ?? null)).get("busca.atalho_centavos");
+export async function atalhoPrecoInicio(regiao: Promise<string | null>): Promise<number | null> {
+  const valor = (await configsPublicas(["busca.atalho_centavos"], regiao)).get("busca.atalho_centavos");
   return typeof valor === "number" && Number.isSafeInteger(valor) && valor > 0 ? valor : null;
 }
 

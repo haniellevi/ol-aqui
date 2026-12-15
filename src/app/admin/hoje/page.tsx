@@ -39,7 +39,7 @@ export default async function HojePage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={t.urgente ? "destructive" : "secondary"}>{NOME_TIPO[t.tipo]}</Badge>
                 </div>
-                <p className="mt-1 text-lg font-medium text-beringela [overflow-wrap:anywhere]">{t.titulo}</p>
+                <p className="mt-1 text-lg font-medium [overflow-wrap:anywhere] text-beringela">{t.titulo}</p>
                 <p className="text-sm text-texto-suave">{t.detalhe}</p>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">

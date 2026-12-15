@@ -30,5 +30,5 @@ export function BotaoPasso({ editar, daRevisao, salvando, disabled, enviandoFoto
 
 /** Embrulho do conteúdo do passo: largura de leitura e espaço para a barra fixa não cobrir nada. */
 export function CorpoPasso({ children }: { children: ReactNode }) {
-  return <main data-passo-anuncio className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-3 px-4 pt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:gap-4 md:pt-4">{children}</main>;
+  return <main data-passo-anuncio className="mx-auto flex w-full max-w-xl min-w-0 flex-col gap-3 px-4 pt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:gap-4 md:pt-4">{children}</main>;
 }

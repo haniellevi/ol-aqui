@@ -304,7 +304,7 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
           <StoreDetails>
             <div className="flex min-w-0 flex-col gap-3">
               <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{formatarNome(v.nome)}</h2>
-              <p className="text-sm text-texto-suave [overflow-wrap:anywhere]">{[v.categoria_loja, v.bairro, desdeTexto].filter(Boolean).join(" · ")}</p>
+              <p className="text-sm [overflow-wrap:anywhere] text-texto-suave">{[v.categoria_loja, v.bairro, desdeTexto].filter(Boolean).join(" · ")}</p>
               {!whatsapp && <p className="text-sm text-texto-suave">Contato por WhatsApp indisponível nesta vitrine.</p>}
               {v.status === "ativa" && <CopiarLinkLoja url={urlAbsoluta(linkLoja(v.slug))} tamanho="toque" />}
               {v.e_dono && <Botao href={LINK_MINHA_LOJA} variante="secundario" tamanho="toque" icone={<Pencil />}>Editar minha vitrine</Botao>}

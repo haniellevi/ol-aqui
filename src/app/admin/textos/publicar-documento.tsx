@@ -142,8 +142,8 @@ export function PublicarDocumento({ tipo, atual }: { tipo: TipoDocumento; atual:
       )}
       {ver === "previa" && (
         <div className="rounded-card border border-borda bg-fundo p-4">
-          <p className="mb-2 text-legenda font-semibold uppercase text-texto-suave">Prévia</p>
-          <h3 className="mb-2 text-2xl font-semibold leading-7">{titulo}</h3>
+          <p className="mb-2 text-legenda font-semibold text-texto-suave uppercase">Prévia</p>
+          <h3 className="mb-2 text-2xl leading-7 font-semibold">{titulo}</h3>
           <Markdown texto={conteudo || "(vazio)"} />
         </div>
       )}

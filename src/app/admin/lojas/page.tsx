@@ -252,7 +252,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
 
       {!franqueado && (
         <section aria-labelledby="fila-pf" className="mb-6 space-y-3">
-          <h2 id="fila-pf" className="text-sm font-semibold uppercase tracking-wide text-texto-suave">Documentos de vendedores individuais</h2>
+          <h2 id="fila-pf" className="text-sm font-semibold tracking-wide text-texto-suave uppercase">Documentos de vendedores individuais</h2>
           {filaPf.error ? <Aviso tipo="erro">Não foi possível carregar a fila de documentos.</Aviso>
             : !filaPf.data?.length ? <p className="text-sm text-texto-suave">Nenhum envio aguardando conferência.</p>
               : <ul className="grid gap-3 md:grid-cols-2">
@@ -282,7 +282,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
 
       {verificacoes.length > 0 && (
         <section aria-labelledby="verificacoes" className="mb-6">
-          <h2 id="verificacoes" className="mb-3 text-sm font-semibold uppercase tracking-wide text-texto-suave">
+          <h2 id="verificacoes" className="mb-3 text-sm font-semibold tracking-wide text-texto-suave uppercase">
             Verificações pendentes ({verificacoes.length})
           </h2>
           <ul className="grid gap-3 md:grid-cols-2">
@@ -316,7 +316,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
       )}
 
       <section aria-labelledby="lista-lojas">
-        <h2 id="lista-lojas" className="mb-3 text-sm font-semibold uppercase tracking-wide text-texto-suave">
+        <h2 id="lista-lojas" className="mb-3 text-sm font-semibold tracking-wide text-texto-suave uppercase">
           {inteiro(total)} {total === 1 ? "vendedor" : "vendedores"}
         </h2>
         {revisoesR.error && <Aviso tipo="erro">Não deu para carregar a verificação das lojas. Atualize a página.</Aviso>}
@@ -454,21 +454,21 @@ function PainelRevisaoLoja({ revisao }: { revisao: RevisaoLoja }) {
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm md:grid-cols-4">
         <div className="min-w-0">
           <dt className="text-texto-suave">Nome comercial</dt>
-          <dd className="break-words font-semibold">{revisao.nome || "Não informado"}</dd>
+          <dd className="font-semibold break-words">{revisao.nome || "Não informado"}</dd>
         </div>
         <div className="min-w-0">
           <dt className="text-texto-suave">Endereço cadastrado</dt>
-          <dd className="break-words font-semibold">
+          <dd className="font-semibold break-words">
             {[revisao.endereco, revisao.bairro, revisao.cidade].filter(Boolean).join(", ") || "Não informado"}
           </dd>
         </div>
         <div className="min-w-0">
           <dt className="text-texto-suave">Responsável</dt>
-          <dd className="break-words font-semibold">{revisao.responsavel || "Não informado"}</dd>
+          <dd className="font-semibold break-words">{revisao.responsavel || "Não informado"}</dd>
         </div>
         <div>
           <dt className="text-texto-suave">CNPJ cadastrado</dt>
-          <dd className="break-words font-semibold">{revisao.cnpj || "Não informado"}</dd>
+          <dd className="font-semibold break-words">{revisao.cnpj || "Não informado"}</dd>
         </div>
         <div>
           <dt className="text-texto-suave">WhatsApp comercial</dt>

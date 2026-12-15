@@ -58,12 +58,12 @@ export default async function RelatorioPage({ params }: { params: Promise<{ id: 
       </div>
 
       <header className="rounded-card border border-borda bg-cartao p-4 print:border-beringela">
-        <p className="text-sm font-semibold uppercase tracking-wide text-texto-suave">Mercado da Região · Compliance jurídico</p>
+        <p className="text-sm font-semibold tracking-wide text-texto-suave uppercase">Mercado da Região · Compliance jurídico</p>
         <h1 className="mt-1 text-2xl font-bold">Relatório de registros de conta</h1>
         <p className="text-sm text-texto-suave">Marco Civil da Internet (Lei 12.965/2014), art. 15 · registros de acesso a aplicações</p>
         <dl className="mt-4 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[12rem_1fr]">
           <dt className="text-sm text-texto-suave">Relatório nº</dt>
-          <dd className="break-all font-mono text-sm">{c.relatorio_id}</dd>
+          <dd className="font-mono text-sm break-all">{c.relatorio_id}</dd>
           <dt className="text-sm text-texto-suave">Gerado em</dt>
           <dd>{quando(c.gerado_em)} (horário de Brasília/Fortaleza)</dd>
           <dt className="text-sm text-texto-suave">Impresso em</dt>
@@ -73,7 +73,7 @@ export default async function RelatorioPage({ params }: { params: Promise<{ id: 
             {c.gerado_por_nome ?? "—"} <span className="font-mono text-sm text-texto-suave">({c.gerado_por_id})</span>
           </dd>
           <dt className="text-sm text-texto-suave">Motivo</dt>
-          <dd className="break-words font-semibold">{c.motivo}</dd>
+          <dd className="font-semibold break-words">{c.motivo}</dd>
           {c.motivo_consulta && c.motivo_consulta !== c.motivo && (
             <>
               <dt className="text-sm text-texto-suave">Motivo da consulta</dt>
@@ -81,7 +81,7 @@ export default async function RelatorioPage({ params }: { params: Promise<{ id: 
             </>
           )}
           <dt className="text-sm text-texto-suave">Conta</dt>
-          <dd className="break-all font-mono text-sm">{dados.usuario_id}</dd>
+          <dd className="font-mono text-sm break-all">{dados.usuario_id}</dd>
           <dt className="text-sm text-texto-suave">Período do histórico</dt>
           <dd>
             {quando(inicio)} a {quando(c.impresso_em)}

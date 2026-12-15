@@ -21,7 +21,7 @@ export function ParecidosIA({ parecidos, onContinuar }: { parecidos: ParecidoIA[
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="text-facil font-semibold break-words">{a.titulo}</span>
                 <span className="text-facil font-bold text-beringela">{preco(a.preco_centavos)}</span>
-                {a.vitrine_nome && <span className="text-facil text-texto-suave break-words">{a.vitrine_nome}</span>}
+                {a.vitrine_nome && <span className="text-facil break-words text-texto-suave">{a.vitrine_nome}</span>}
               </div>
             </div>
             <p className="text-facil text-texto">{a.motivo}</p>

@@ -107,7 +107,7 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
       <ul
         ref={trilho}
         onScroll={(e) => aoRolar(e.currentTarget)}
-        className="flex aspect-anuncio max-h-48 w-full snap-x snap-mandatory overflow-x-auto rounded-card bg-cartao [scrollbar-width:none] md:max-h-none"
+        className="flex aspect-anuncio max-h-48 w-full snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto rounded-card bg-cartao md:max-h-none"
       >
         {fotos.map((f, i) => (
           <li key={f + i} className="relative h-full w-full shrink-0 snap-center">
@@ -171,7 +171,7 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
           <ul
             ref={trilhoCheio}
             onScroll={(e) => aoRolar(e.currentTarget)}
-            className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
+            className="flex min-h-0 flex-1 snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto"
           >
             {ampliada && fotos.map((f, i) => (
               <li key={f + i} className="grid h-full w-full shrink-0 snap-center place-items-center">

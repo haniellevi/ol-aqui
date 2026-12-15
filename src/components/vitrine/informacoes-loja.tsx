@@ -100,7 +100,7 @@ export function InformacoesLoja({ v, agora, mapa = false }: { v: VitrinePublica;
 
       {v.sobre && (
         <Bloco icone={<Store />} titulo="Sobre nós">
-          <p className="text-base leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">{v.sobre}</p>
+          <p className="text-base leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line">{v.sobre}</p>
         </Bloco>
       )}
     </section>

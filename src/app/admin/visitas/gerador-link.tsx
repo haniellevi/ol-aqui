@@ -85,7 +85,7 @@ export function GeradorLink({ site, origens, destinos, lojas }: { site: string; 
             <Image unoptimized src={qr} alt="QR code do link" width={160} height={160} className="size-40 shrink-0 rounded-campo border border-borda" />
           )}
           <div className="min-w-0 flex-1">
-            <p className="break-all rounded-campo bg-fundo p-2 text-sm text-beringela">{link}</p>
+            <p className="rounded-campo bg-fundo p-2 text-sm break-all text-beringela">{link}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Botao onClick={copiar} variante="secundario" tamanho="toque" icone={<Copy className="size-4" aria-hidden />}>
                 {copiado ? "Copiado" : "Copiar link"}

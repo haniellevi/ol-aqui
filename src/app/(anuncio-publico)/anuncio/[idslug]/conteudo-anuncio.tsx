@@ -128,14 +128,14 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
 
       <div className="grid items-start gap-2 md:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] md:grid-rows-[auto_1fr_auto] md:gap-x-6 md:gap-y-4">
         <header className="flex min-w-0 flex-col gap-1 md:col-start-2 md:row-start-1 md:gap-2">
-          <h1 className="text-lg font-semibold text-beringela md:text-titulo [overflow-wrap:anywhere]">{titulo}</h1>
+          <h1 className="text-lg font-semibold [overflow-wrap:anywhere] text-beringela md:text-titulo">{titulo}</h1>
           <div className="flex flex-wrap items-baseline gap-2">
             {antes != null && (
               <s className="text-base text-texto-suave tabular-nums">
                 <span className="sr-only">Antes: </span>{preco(antes)}
               </s>
             )}
-            <p className="text-2xl font-bold md:text-3xl text-beringela tabular-nums">{antes != null && <span className="sr-only">Agora: </span>}{preco(a.preco_centavos)}</p>
+            <p className="text-2xl font-bold text-beringela tabular-nums md:text-3xl">{antes != null && <span className="sr-only">Agora: </span>}{preco(a.preco_centavos)}</p>
             {vendido && <Badge variant="solid" className="font-semibold">Vendido</Badge>}
             {a.destaque && ativo && (
               <Badge variant="featured" className="font-semibold">Patrocinado</Badge>
@@ -210,7 +210,7 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
         <div className="flex min-w-0 flex-col gap-3 md:col-start-1 md:row-start-3 md:gap-5">
           {descricao && (
             <section aria-labelledby="titulo-descricao" className="flex flex-col gap-1 md:gap-2">
-              <h2 id="titulo-descricao" className="text-base md:text-lg font-semibold text-beringela">
+              <h2 id="titulo-descricao" className="text-base font-semibold text-beringela md:text-lg">
                 Descrição
               </h2>
               <DescricaoAnuncio texto={descricao} />

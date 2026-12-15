@@ -66,7 +66,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   const regiaoPendente = regiaoAtual();
   const [regiao, todasCategorias, blocos, params, { userId }, atalho] = await Promise.all([
     regiaoPendente, listarCategorias("menu"), blocosHome(), searchParams, auth(),
-    regiaoPendente.then((r) => atalhoPrecoInicio(r?.id)),
+    atalhoPrecoInicio(regiaoPendente.then((r) => r?.id ?? null)),
   ]);
   const logado = !!userId;
   const pagina = typeof params.pagina === "string" && /^\d{1,4}$/.test(params.pagina) ? Math.max(1, Number(params.pagina)) : 1;
@@ -148,7 +148,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
           <div className="flex flex-col md:gap-3">
             <div className="flex flex-wrap items-center gap-x-2 md:gap-x-3">
               <div className="min-w-0 flex-1 leading-5 md:contents">
-                <h1 id="titulo-inicio" className="inline text-lg font-semibold text-beringela md:text-vitrine md:font-bold [overflow-wrap:anywhere]">
+                <h1 id="titulo-inicio" className="inline text-lg font-semibold [overflow-wrap:anywhere] text-beringela md:text-vitrine md:font-bold">
                   Anúncios em {lugar}
                 </h1>
                 {total > 0 && (
@@ -160,7 +160,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
               </div>
               <EntradaAssistente dono={userId} />
             </div>
-            <div role="group" aria-label="Filtros rápidos" className="flex gap-2 overflow-x-auto max-md:[&>a]:grow max-md:[&>a]:justify-center max-md:[&>a]:px-1.5 md:flex-wrap md:pb-1">
+            <div role="group" aria-label="Filtros rápidos" className="flex gap-2 overflow-x-auto md:flex-wrap md:pb-1 max-md:[&>a]:grow max-md:[&>a]:justify-center max-md:[&>a]:px-1.5">
               {cidade && (
                 <Chip prefetch={false} href={linkFiltros({ ...filtros, minha: !filtros.minha })} ativo={filtros.minha} tamanho="toque" scroll={false}>
                   Só em {formatarNome(cidade)}
@@ -188,7 +188,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                 return destaques.length > 0 ? (
                   <section key={bloco.chave} aria-labelledby="titulo-destaques" className={`flex min-w-0 flex-col ${estilos.faixaPaga}`}>
                     <div className="flex min-h-toque items-center justify-between gap-2">
-                      <h2 id="titulo-destaques" className="min-w-0 text-base font-semibold text-beringela md:text-lg [overflow-wrap:anywhere]">
+                      <h2 id="titulo-destaques" className="min-w-0 text-base font-semibold [overflow-wrap:anywhere] text-beringela md:text-lg">
                         {textoDe(bloco.titulo, "Destaques perto de você", lugar)}
                       </h2>
                       {destaques.length > 1 && <ControlesDestaques />}

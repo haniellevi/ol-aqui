@@ -38,13 +38,13 @@ export function CartaoMensagem({ m, meuLado, autorNome }: { m: MensagemConversa;
             ? <img src={m.anuncio_foto} alt="" width={64} height={64} className="size-16 shrink-0 rounded-campo object-cover" />
             : null}
           <div className="flex min-w-0 flex-col">
-            <span className="break-words text-facil">{m.anuncio_titulo ?? "Anúncio fora do ar"}</span>
+            <span className="text-facil break-words">{m.anuncio_titulo ?? "Anúncio fora do ar"}</span>
             {m.anuncio_titulo && <span className="text-base font-semibold">{preco(m.anuncio_preco_centavos)}</span>}
           </div>
         </div>}
         {proposta && m.proposta_retirada && <p className="text-facil text-texto-suave">Esta proposta não está mais disponível.</p>}
         {proposta && m.proposta_preco_centavos != null && <p className="text-facil">Preço da proposta: <strong>{preco(m.proposta_preco_centavos)}</strong></p>}
-        {proposta && m.texto && <p className="whitespace-pre-line break-words text-facil">{m.texto}</p>}
+        {proposta && m.texto && <p className="text-facil break-words whitespace-pre-line">{m.texto}</p>}
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-base">
           {m.anuncio_link && <Link href={m.anuncio_link} className={LINK}>Ver anúncio</Link>}
           {proposta && m.pedido_id && meuLado === "cliente" && <Link href={`/radar/pedido/${m.pedido_id}`} className={LINK}>Ver meu pedido</Link>}
@@ -58,7 +58,7 @@ export function CartaoMensagem({ m, meuLado, autorNome }: { m: MensagemConversa;
     <div className={`max-w-[85%] rounded-card px-4 py-3 text-facil ${meu ? "bg-selecao" : "border border-borda bg-cartao"}`}>
       <span className="sr-only">{quem}: </span>
       {autorNome && <span className="mb-1 block text-sm font-semibold text-texto-suave">{autorNome}</span>}
-      <p className="whitespace-pre-line break-words">{m.texto}</p>
+      <p className="break-words whitespace-pre-line">{m.texto}</p>
     </div>
     {m.alerta_golpe && <p className="flex max-w-[85%] items-center gap-2 text-sm font-semibold text-aviso">
       <AlertTriangle className="size-4 shrink-0" aria-hidden /> {ALERTA_GOLPE}

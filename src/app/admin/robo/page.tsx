@@ -25,7 +25,7 @@ function Secao({ titulo, children, recolhida = false }: { titulo: string; childr
   </details>;
   return (
     <>
-      <h2 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-texto-suave">{titulo}</h2>
+      <h2 className="mt-8 mb-3 text-sm font-semibold tracking-wide text-texto-suave uppercase">{titulo}</h2>
       {children}
     </>
   );
@@ -238,7 +238,7 @@ export default async function RoboPage() {
           <ol className="flex h-40 items-end gap-1" aria-label="Conversas por dia">
             {dias.map((d) => (
               <li key={d.dia} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                <span className="text-legenda tabular-nums text-texto-suave">{d.conversas || ""}</span>
+                <span className="text-legenda text-texto-suave tabular-nums">{d.conversas || ""}</span>
                 <span
                   className="w-full rounded-t-[4px] bg-laranja"
                   style={{ height: `${Math.max(2, (d.conversas / maxConversas) * 100)}%` }}

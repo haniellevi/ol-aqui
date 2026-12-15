@@ -4,7 +4,7 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { carregar } = require('./carregar.cjs');
 const mocks = {
-  'next/link': { default: ({ children, ...props }) => React.createElement('a', props, children) },
+  'next/link': { default: ({ children, prefetch, ...props }) => React.createElement('a', props, children) },
   '@/components/ui/voltar': { Voltar: () => null },
   './atualizar-radar': { AtualizarRadar: () => null },
 };

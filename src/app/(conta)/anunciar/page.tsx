@@ -131,9 +131,9 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
           <li key={r.id}>
             <Link
               href={urlPasso(etapaAnuncio(r, minimoFotos ?? 0, categorias[i]?.categoria.campos, categorias[i]?.filhas.length === 0), r.id, false, false, assistente)}
-              className="flex min-h-toque items-center gap-2 rounded-card border border-borda bg-cartao p-2 sm:gap-3 hover:bg-fundo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro"
+              className="flex min-h-toque items-center gap-2 rounded-card border border-borda bg-cartao p-2 hover:bg-fundo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro sm:gap-3"
             >
-              <span className="relative grid size-12 shrink-0 sm:size-14 place-items-center overflow-hidden rounded-campo bg-borda text-texto-suave">
+              <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-campo bg-borda text-texto-suave sm:size-14">
                 {r.fotos[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element -- miniatura simples do Storage
                   <img src={r.fotos[0]} alt="" width={64} height={64} className="absolute inset-0 size-full object-cover" />

@@ -13,13 +13,16 @@ import { criarFetchLeitura } from "./leitura";
 const chavePublica =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-export async function createClient(acesso?: "publico") {
+// Reutiliza o cliente por renderização, separando o acesso público do autenticado.
+export const createClient = cache(async (acesso?: "publico") => {
   const apenasLeitura = process.env.CLOUDFLARE_SOMENTE_LEITURA === "1";
   return criar(process.env.NEXT_PUBLIC_SUPABASE_URL!, chavePublica!, {
+    // Evita multiplicar consultas e esperas quando o banco está sobrecarregado.
+    db: { retry: false },
     accessToken: apenasLeitura || acesso === "publico" ? async () => null : tokenDoClerk,
     ...(apenasLeitura ? { global: { fetch: criarFetchLeitura(process.env.NEXT_PUBLIC_SUPABASE_URL!, chavePublica!, Date.parse(process.env.CLOUDFLARE_LEITURA_EXPIRA ?? "")) } } : {}),
   });
-}
+});
 
 /**
  * Token do Clerk, ou null (visitante sem login). Endereços que o middleware não cobre (ex.: um

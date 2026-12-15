@@ -39,7 +39,7 @@ export function CabecalhoCategoria({ achada, q, sp = {} }: { achada: CategoriaEn
                   {c.nome}
                 </Link>
               ) : (
-                <h1 aria-current="page" className="min-w-0 text-titulo font-semibold text-beringela [overflow-wrap:anywhere]">
+                <h1 aria-current="page" className="min-w-0 text-titulo font-semibold [overflow-wrap:anywhere] text-beringela">
                   {c.nome}
                 </h1>
               )}
@@ -52,7 +52,7 @@ export function CabecalhoCategoria({ achada, q, sp = {} }: { achada: CategoriaEn
 
       {grupo && chips.length > 0 && (
         <nav aria-label={`Dentro de ${grupo.nome}`} className="min-w-0">
-          <ul className="flex gap-2 overflow-x-auto py-1 [scrollbar-width:thin]">
+          <ul className="flex [scrollbar-width:thin] gap-2 overflow-x-auto py-1">
             <li className="shrink-0">
               <Chip href={comParametros(linkCanonico(caminhoGrupo), { ...filtrosGerais, q })} tamanho="toque" ativo={grupo === categoria}>
                 Tudo

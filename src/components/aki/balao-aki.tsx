@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { ArrowLeft, Camera, Info, Loader2, SendHorizontal, Trash2, X } from "lucide-react";
 import { Botao } from "@/components/ui/botao";
 import { Chip } from "@/components/ui/chip";
-import { enviarFoto, reduzirFoto } from "@/lib/fotos";
 import { apagarFoto, criarUrlEnvioFoto } from "@/lib/dados/fotos";
 import { adicionarFotoRascunho, apagarMinhasConversas } from "@/lib/aki/acoes";
 import { DESCANSANDO, mensagemBloqueio } from "@/lib/aki/textos";
@@ -38,6 +37,7 @@ type FotoPronta = { base64: string; tipo: "image/webp" | "image/jpeg"; previa: s
 
 /** Envia a foto ao Storage e põe no rascunho. Devolve null se deu certo, ou a frase do erro. */
 async function guardarFotoNoAnuncio(foto: FotoPronta, anuncioId: string): Promise<string | null> {
+  const { enviarFoto } = await import("@/lib/fotos");
   const envio = await criarUrlEnvioFoto(anuncioId, foto.formato).catch(() => null);
   if (!envio) return "Sem conexão agora. A foto não foi guardada no anúncio.";
   if (!envio.ok) return envio.erro.mensagem;
@@ -189,6 +189,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
     setPreparandoFoto(true);
     setAviso(null);
     try {
+      const { reduzirFoto } = await import("@/lib/fotos");
       const reduzida = await reduzirFoto(arquivo, { ladoMaximo: estado?.fotoLadoMaximo ?? 1024, qualidade: 0.75 });
       const base64 = await paraBase64(reduzida.blob);
       setFoto({

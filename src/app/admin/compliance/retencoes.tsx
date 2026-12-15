@@ -20,15 +20,15 @@ export function RevisaoRetencao({ item, consulta }: { item: Retencao; consulta: 
   const confirmar = useConfirmar();
   const liberada = item.estado === "revisao_manual_pendente";
   return <Cartao className="min-w-0 space-y-3">
-    <h3 className="break-words text-lg font-semibold">{item.tipo === "anuncio" ? "Anúncio" : "Pedido Radar"}: {item.titulo}</h3>
-    <p className="break-all text-sm text-texto-suave">Código do item: {item.id}</p>
+    <h3 className="text-lg font-semibold break-words">{item.tipo === "anuncio" ? "Anúncio" : "Pedido Radar"}: {item.titulo}</h3>
+    <p className="text-sm break-all text-texto-suave">Código do item: {item.id}</p>
     <p className="text-sm">Retenção {item.retencao_id}{item.retencao_em ? `, registrada em ${instante(item.retencao_em)}` : ", sem instante disponível"}.</p>
-    <p className="break-words text-base">Motivo da retenção própria: {item.retencao_motivo || "Sem motivo registrado."}</p>
+    <p className="text-base break-words">Motivo da retenção própria: {item.retencao_motivo || "Sem motivo registrado."}</p>
     <p className="text-base">{liberada ? "Liberação registrada. Revisão manual pendente." : "Retido para Compliance."}</p>
     <p className="text-sm text-texto-suave">Estado preservado: {item.estado_comercial}. Dados, fotos e referências continuam guardados.</p>
-    {item.motivo && <p className="break-words text-base">Motivo da liberação: {item.motivo}</p>}
-    {item.autor && item.criado_em && <p className="break-all text-sm text-texto-suave">Registrado por {item.autor} em {instante(item.criado_em)}.</p>}
-    {item.ultima_revisao && <p className="break-words text-sm">Última revisão: {item.ultima_revisao.motivo} ({item.ultima_revisao.autor}, {instante(item.ultima_revisao.criado_em)}).</p>}
+    {item.motivo && <p className="text-base break-words">Motivo da liberação: {item.motivo}</p>}
+    {item.autor && item.criado_em && <p className="text-sm break-all text-texto-suave">Registrado por {item.autor} em {instante(item.criado_em)}.</p>}
+    {item.ultima_revisao && <p className="text-sm break-words">Última revisão: {item.ultima_revisao.motivo} ({item.ultima_revisao.autor}, {instante(item.ultima_revisao.criado_em)}).</p>}
     <details>
       <summary className="flex min-h-toque cursor-pointer items-center font-semibold text-laranja-escuro underline underline-offset-4">{liberada ? "Revisar item" : "Registrar liberação"}</summary>
       <p className="my-3 text-base">A revisão continuará pendente até uma decisão sobre o destino. Esta ação não publica, restaura ou apaga o item.</p>

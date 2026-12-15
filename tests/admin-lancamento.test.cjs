@@ -53,7 +53,7 @@ test('leitura rejeita falha/malformação e preserva base zero válida',()=>{
 test('painel diferencia contatos, vendas, pagamentos e indisponibilidade, sem criar zero por erro',()=>{
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
  const {lancamento}=require('./fixtures/lancamento.cjs');
- const {PainelLancamento}=carregar('src/app/admin/painel-lancamento.tsx',{'next/link':{__esModule:true,default:({children,...p})=>React.createElement('a',p,children)},'./preparacao-ga4':{PreparacaoGa4:()=>null}});
+ const {PainelLancamento}=carregar('src/app/admin/painel-lancamento.tsx',{'next/link':{__esModule:true,default:({children,prefetch,...p})=>React.createElement('a',p,children)},'./preparacao-ga4':{PreparacaoGa4:()=>null}});
  const periodo={de:'2026-11-19',ate:'2026-11-25',anteriorDe:'2026-11-12',anteriorAte:'2026-11-18',aviso:null};
  const html=renderToStaticMarkup(React.createElement(PainelLancamento,{atual:lancamento,anterior:lancamento,periodo}));
  assert.match(html,/Contatos observados/);assert.match(html,/Vendas declaradas/);assert.match(html,/Recebimentos confirmados/);
@@ -84,7 +84,7 @@ test('Resultados preserva acesso por papel, consulta duas janelas e mantém atua
 test('tráfego fora da retenção não recebe comparação como se fosse base completa',()=>{
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
  const {lancamento}=require('./fixtures/lancamento.cjs');
- const {PainelLancamento}=carregar('src/app/admin/painel-lancamento.tsx',{'next/link':{__esModule:true,default:({children,...p})=>React.createElement('a',p,children)},'./preparacao-ga4':{PreparacaoGa4:()=>null}});
+ const {PainelLancamento}=carregar('src/app/admin/painel-lancamento.tsx',{'next/link':{__esModule:true,default:({children,prefetch,...p})=>React.createElement('a',p,children)},'./preparacao-ga4':{PreparacaoGa4:()=>null}});
  const atual={...lancamento,gerado_em:'2030-01-01T12:00:00Z',corte:'2028-01-01T12:00:00Z',rollout_inicio:'2028-01-01T12:00:00Z',rollout_fim:'2028-01-02T12:00:00Z'};
  const periodo={de:'2029-01-08',ate:'2029-01-14',anteriorDe:'2029-01-01',anteriorAte:'2029-01-07',aviso:null};
  const render=p=>renderToStaticMarkup(React.createElement(PainelLancamento,{atual,anterior:atual,periodo:p})).match(/<section aria-labelledby="trafego-consentido">([\s\S]*?)<\/section>/)[1];

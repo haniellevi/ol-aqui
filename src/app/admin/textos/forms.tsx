@@ -112,7 +112,7 @@ export function FormPergunta({ pergunta, categorias }: { pergunta?: AjudaPergunt
       </form>
       {previa && (
         <div className="rounded-card border border-borda bg-fundo p-3">
-          <p className="mb-2 text-legenda font-semibold uppercase text-texto-suave">Prévia</p>
+          <p className="mb-2 text-legenda font-semibold text-texto-suave uppercase">Prévia</p>
           <Markdown texto={resposta || "(vazio)"} />
         </div>
       )}

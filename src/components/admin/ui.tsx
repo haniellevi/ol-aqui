@@ -7,7 +7,7 @@ export function Titulo({ children, sub }: { children: React.ReactNode; sub?: Rea
   return (
     <header className="mb-4">
       <h1 className="text-titulo font-semibold tracking-tight text-beringela">{children}</h1>
-      {sub && <p className="mt-1 max-w-[70ch] text-pretty text-sm text-texto-suave">{sub}</p>}
+      {sub && <p className="mt-1 max-w-[70ch] text-sm text-pretty text-texto-suave">{sub}</p>}
     </header>
   );
 }

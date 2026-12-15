@@ -55,7 +55,7 @@ export default async function PedidoLojaPage({
     const [planosBloqueio, contaBloqueio, acessoBloqueio] = await Promise.all([planosComRadar(), meuPerfilEVitrine(), acessoRadar()]);
     const verificarBloqueio = linkVerificarParaRadar(contaBloqueio, acessoBloqueio.temAcesso);
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 pb-10">
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-3 pb-10 sm:gap-4 sm:px-6">
         {voltar}
         <section className="flex flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:p-4">
           <h1 className="inline-flex items-center gap-2 text-3xl leading-7 font-semibold text-beringela">
@@ -154,7 +154,7 @@ export default async function PedidoLojaPage({
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 pb-10">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-3 pb-10 sm:gap-4 sm:px-6">
       {voltar}
       <section aria-labelledby="titulo-pedido-loja" className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:p-4">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave">
@@ -163,7 +163,7 @@ export default async function PedidoLojaPage({
           {pedido.categoria_nome && <span className="[overflow-wrap:anywhere]">· {pedido.categoria_nome}</span>}
           <span>· {tempoRelativo(pedido.criado_em)}</span>
         </div>
-        <h1 id="titulo-pedido-loja" className="text-3xl font-semibold text-beringela [overflow-wrap:anywhere]">{formatarNome(pedido.titulo)}</h1>
+        <h1 id="titulo-pedido-loja" className="text-3xl font-semibold [overflow-wrap:anywhere] text-beringela">{formatarNome(pedido.titulo)}</h1>
         {pedido.detalhes ? (
           <p className="text-lg [overflow-wrap:anywhere] whitespace-pre-line text-texto">{pedido.detalhes}</p>
         ) : (
@@ -175,7 +175,7 @@ export default async function PedidoLojaPage({
           )
         )}
         <p className="text-lg font-bold text-beringela">{faixaPreco(pedido.preco_min_centavos, pedido.preco_max_centavos)}</p>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-texto-suave [overflow-wrap:anywhere]">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm [overflow-wrap:anywhere] text-texto-suave">
           {pedido.comprador_primeiro_nome && <span>Comprador: {formatarNome(pedido.comprador_primeiro_nome)}</span>}
           {pedido.comprador_certificado && (
             <span className="inline-flex items-center gap-1 font-semibold text-verde-escuro">

@@ -40,11 +40,11 @@ function AntesDepois({ rotulo, antes, depois }: { rotulo: string; antes: string 
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="flex flex-col gap-1 rounded-campo bg-fundo p-3">
           <span className="text-sm font-semibold text-texto-suave">Antes</span>
-          <p className="whitespace-pre-line break-words text-base">{antes?.trim() ? antes : "(vazio)"}</p>
+          <p className="text-base break-words whitespace-pre-line">{antes?.trim() ? antes : "(vazio)"}</p>
         </div>
         <div className="flex flex-col gap-1 rounded-campo bg-selecao p-3">
           <span className="text-sm font-semibold text-laranja-escuro">Sugestão da IA</span>
-          <p className="whitespace-pre-line break-words text-base">{depois}</p>
+          <p className="text-base break-words whitespace-pre-line">{depois}</p>
         </div>
       </div>
     </div>
