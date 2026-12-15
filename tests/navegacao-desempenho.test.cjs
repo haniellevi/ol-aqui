@@ -12,8 +12,7 @@ test('botão com destino só antecipa a página quando solicitado', () => {
 
 test('conversas só carrega ao abrir, sem perder o link', () => {
   const { IconeConversas } = carregar('src/components/conversas/icone-conversas.tsx', {
-    react: { useState: valor => [valor], useEffect() {} },
-    'next/navigation': { useRouter: () => ({}), usePathname: () => '/' },
+    '@/hooks/use-contagem': { useContagem: () => ({ total: 0, falhou: false }) },
   });
   const { props } = IconeConversas();
   assert.equal(props.href, '/conversas');
@@ -74,4 +73,42 @@ test('início lê o preço sem esperar a região e prefere o valor regional ao g
   assert.equal(await atalhoPrecoInicio(Promise.resolve(null)), 12000);
   linhas[1].valor = -500;
   assert.equal(await atalhoPrecoInicio(Promise.resolve('b')), null);
+});
+
+test('contadores simultâneos compartilham uma renovação e repetem só uma vez', async (t) => {
+  const { lerResumo } = carregar('src/hooks/use-contagem.ts', { '@clerk/nextjs': {}, 'next/navigation': {} });
+  const signal = new AbortController().signal;
+  let renovacoes = 0;
+  const session = { getToken: async opcoes => {
+    assert.equal(opcoes.skipCache, true);
+    renovacoes++;
+    return 'teste';
+  } };
+  const chamadas = [];
+  t.mock.method(global, 'fetch', async (url, opcoes) => {
+    chamadas.push(url);
+    assert.deepEqual(opcoes, { signal, cache: 'no-store' });
+    return new Response(null, { status: chamadas.length === 3 ? 200 : 401 });
+  });
+  const urls = ['/api/notificacoes/resumo', '/api/conversas/resumo'];
+  const respostas = await Promise.all(urls.map(url => lerResumo(url, signal, { session })));
+  assert.deepEqual(respostas.map(r => r.status), [200, 401]);
+  assert.equal(renovacoes, 1);
+  assert.deepEqual(chamadas, [...urls, ...urls]);
+});
+
+test('contadores não repetem outras falhas, sessões ausentes, trocadas ou leituras canceladas', async (t) => {
+  const { lerResumo } = carregar('src/hooks/use-contagem.ts', { '@clerk/nextjs': {}, 'next/navigation': {} });
+  const controle = new AbortController();
+  const ler = clerk => lerResumo('/api/conversas/resumo', controle.signal, clerk);
+  let status = 503;
+  const pedidos = t.mock.method(global, 'fetch', async () => new Response(null, { status }));
+  await ler({ session: { getToken: async () => assert.fail('não renovar para 503') } });
+  status = 401;
+  await ler({ session: null });
+  await ler({ session: { getToken: async () => null } });
+  const clerk = { session: { getToken: async () => { clerk.session = null; return 'teste'; } } };
+  await ler(clerk);
+  await ler({ session: { getToken: async () => { controle.abort(); return 'teste'; } } });
+  assert.equal(pedidos.mock.callCount(), 5);
 });

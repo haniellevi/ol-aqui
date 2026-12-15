@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useContagem } from "@/hooks/use-contagem";
 import { Popover } from "@base-ui/react/popover";
 import { Bell } from "lucide-react";
 import { LINK_AVISOS } from "@/lib/rotas";
@@ -12,48 +13,7 @@ import { LinhaAviso } from "./botoes-aviso";
 
 export function SinoAvisos() {
   const caminho = usePathname();
-  const router = useRouter();
-  const [total, setTotal] = useState<number | null>(null);
-  const [falhou, setFalhou] = useState(false);
-  useEffect(() => {
-    let ativo = true;
-    let emCurso = false;
-    let anterior: number | null = null;
-    let controlador: AbortController | null = null;
-    async function atualizar() {
-      if (document.visibilityState !== "visible" || emCurso) return;
-      emCurso = true;
-      controlador = new AbortController();
-      const requisicao = controlador;
-      const prazo = window.setTimeout(() => requisicao.abort(), 15000);
-      try {
-        const resposta = await fetch("/api/notificacoes/resumo", { cache: "no-store", signal: controlador.signal });
-        if (!resposta.ok) throw new Error("Contagem indisponível");
-        const dados = await resposta.json();
-        if (!Number.isSafeInteger(dados.naoLidas) || dados.naoLidas < 0) throw new Error("Contagem inválida");
-        if (ativo) {
-          setTotal(dados.naoLidas);
-          setFalhou(false);
-          if (anterior !== null && anterior !== dados.naoLidas && caminho === LINK_AVISOS) router.refresh();
-          anterior = dados.naoLidas;
-        }
-      } catch { if (ativo) setFalhou(true); }
-      finally { window.clearTimeout(prazo); emCurso = false; }
-    }
-    void atualizar();
-    const intervalo = window.setInterval(atualizar, 60000);
-    window.addEventListener("focus", atualizar);
-    window.addEventListener("olaki:avisos", atualizar);
-    document.addEventListener("visibilitychange", atualizar);
-    return () => {
-      ativo = false;
-      controlador?.abort();
-      window.clearInterval(intervalo);
-      window.removeEventListener("focus", atualizar);
-      window.removeEventListener("olaki:avisos", atualizar);
-      document.removeEventListener("visibilitychange", atualizar);
-    };
-  }, [caminho, router]);
+  const { total, falhou } = useContagem("/api/notificacoes/resumo", "olaki:avisos", LINK_AVISOS);
   const nome = falhou ? "Notificações. Não foi possível atualizar a contagem." : total === null ? "Notificações" : `Notificações: ${total} ${total === 1 ? "não lida" : "não lidas"}`;
   return <PreviaAvisos key={caminho} nome={nome} total={falhou ? null : total} />;
 }
