@@ -33,3 +33,18 @@ A versão 71d2f430-997e-4f26-9144-27f5c99c8fa4 recebeu 100% do tráfego. Passara
 ## Próxima verificação
 
 Correlacionar os redirecionamentos e as recusas dos contadores com a renovação de sessão no navegador. Repetir o teste com uma conta que tenha anúncios ativos e comparar com a lista vazia. Preservar as verificações de acesso e evitar registrar credenciais, cookies ou conteúdo das contas.
+
+## Rechecagem em produção no navegador interno
+
+A Cloudflare confirmou que a versão acima continuava com 100% do tráfego. O domínio entregou a compilação correspondente. Nesta rodada usei a janela padrão do navegador interno com a conta logada. Os resultados ficam separados do teste com largura de 360 px.
+
+| Página | Aberturas diretas | Mediana | Máximo | Abaixo de 1 s |
+|---|---:|---:|---:|---:|
+| Meus anúncios | 10 | 766 ms | 3.377 ms | 8 |
+| Meu plano | 10 | 722 ms | 3.010 ms | 8 |
+
+Três aberturas passaram de 2 s. Na abertura de 3.377 ms, o navegador chegou a mostrar a rota de entrada. A Cloudflare registrou o redirecionamento em 8 ms e duas visitas à entrada. A nova requisição de anúncios começou 2.909 ms depois da primeira e levou 201 ms. Já no pico de 3.010 ms do plano, o servidor registrou resposta 200 em 264 ms e não houve passagem observada pela entrada. A amostra não esclarece o pico de 2.780 ms em anúncios.
+
+Em uma das 20 aberturas, o contador exibiu falha. Duas consultas de notificações receberam 401 com cerca de 1,1 s de intervalo. Em teste separado por clique, o aviso persistiu ao abrir o plano e desapareceu posteriormente. O retorno pelo link no conteúdo não se completou em uma tentativa. Pelo cabeçalho, o retorno levou 593 ms. Os registros disponíveis não identificam o motivo da recusa da sessão.
+
+Para separar os casos, registrar apenas a categoria de recusa fornecida pelo serviço de autenticação nos redirecionamentos e erros dos contadores, com uma lista fechada de categorias. Medir também a espera entre resposta e conteúdo visível no navegador. Não registrar cabeçalhos completos, dados de usuário nem URLs com parâmetros.
