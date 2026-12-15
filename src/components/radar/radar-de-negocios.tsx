@@ -95,8 +95,8 @@ export function RadarDeNegocios({
 
   const avisoPlano = !temAcesso || restantes !== null ? <>
     {!temAcesso && (linkVerificar
-      ? <AvisoVerificar href={linkVerificar} titulo="Esses clientes já querem comprar." className="mx-4 mt-4" />
-      : <FaixaUpgrade planos={planos} titulo="Esses clientes já querem comprar." />)}
+      ? <AvisoVerificar href={linkVerificar} titulo="Para responder aos pedidos" className="mx-4 mt-4" />
+      : <FaixaUpgrade planos={planos} titulo="Para responder aos pedidos" />)}
     {temAcesso && restantes !== null && (
       restantes > 0 ? (
         <p className="mx-4 mt-4 rounded-card bg-fundo px-4 py-3 text-base text-beringela">
@@ -156,8 +156,17 @@ export function RadarDeNegocios({
         ))}
         {pedidos.length === 0 && (
           <li className="md:col-span-2">
-            <Vazio titulo="Nenhum pedido aberto para este filtro nesta página."><Botao href="/radar?aba=regiao" variante="secundario">Ver todas as categorias</Botao></Vazio>
-            {avisoPlano}
+            {pagina > 1 ? (
+              <Vazio titulo="Esta página ficou sem pedidos." texto="Volte à página anterior para ver os pedidos mais recentes." />
+            ) : nicho !== "todas" ? (
+              <Vazio titulo="Nenhum pedido aberto nesta categoria.">
+                <Botao href="/radar?aba=regiao" variante="secundario">Ver todas as categorias</Botao>
+              </Vazio>
+            ) : (
+              <Vazio titulo="Ainda não há pedidos abertos na região." texto="Volte mais tarde para conferir os pedidos da região.">
+                <Botao href="/busca" variante="secundario">Buscar anúncios</Botao>
+              </Vazio>
+            )}
           </li>
         )}
       </ul>
@@ -327,12 +336,12 @@ function CartaoPedido({
 
 function FaixaUpgrade({ planos, titulo }: { planos: PlanoResumo[]; titulo: string }) {
   // Nomes e preços vêm do painel administrativo (tabela planos)
-  const lista = planos.map((p) => `${p.nome} (${reaisCentavos.format(p.preco_centavos / 100)}${!p.periodo_dias || p.periodo_dias === 30 ? "/mês" : ` a cada ${p.periodo_dias} dias`})`).join(" ou ");
+  const lista = planos.map((p) => `${p.nome} (${reaisCentavos.format(p.preco_centavos / 100)}${!p.periodo_dias ? "" : ` por ${p.periodo_dias} ${p.periodo_dias === 1 ? "dia" : "dias"}`})`).join(" ou ");
   return (
     <section className="mx-4 mt-4 flex flex-col gap-3 rounded-card bg-beringela p-4 text-white">
       <p className="text-base font-bold">{titulo}</p>
       <p className="text-base text-white">
-        Assine {lista || "um plano com Radar"} para ver os detalhes e mandar sua oferta antes da concorrência.
+        Confira {lista || "os planos com Radar"}. Para enviar propostas, verifique também sua loja ou seu perfil de vendedor.
       </p>
       <Botao href={`${LINK_PLANOS}?origem=radar`} larguraTotal>
         Ver planos

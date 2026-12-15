@@ -111,7 +111,7 @@ export default async function PaginaAnuncio({ params, searchParams }: Props) {
   const [favorito, [extra], conversas] = await Promise.all([
     a.status === "ativo" && userId ? salvo ?? ehFavorito(a.id, userId).catch(() => null) : false,
     extras ?? completarCards([{ id: a.id }]),
-    conversasLigadas(),
+    conversasLigadas().catch(() => false),
   ]);
   // O atalho "Ver parecidos" de um vendido só existe se houver outras ofertas.
   const parecidos = a.status === "vendido" ? await recomendacoes : recomendacoes;

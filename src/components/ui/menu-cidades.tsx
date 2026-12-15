@@ -14,8 +14,8 @@ export function MenuCidades({ cidade, regiao, cidades }: { cidade: string | null
   const rotulo = cidade ?? "Escolher cidade";
   const itens = (
     <>
-      <MapPin className="size-4 shrink-0" aria-hidden />
-      <span className="cidade-cabecalho-nome min-w-0 text-left leading-tight [overflow-wrap:anywhere] max-md:line-clamp-3 md:max-w-24 md:truncate lg:max-w-36">{rotulo}</span>
+      <MapPin className="hidden size-4 shrink-0 sm:block" aria-hidden />
+      <span className="cidade-cabecalho-nome min-w-0 truncate text-left leading-tight md:max-w-24 lg:max-w-36">{rotulo}</span>
       <ChevronDown className="size-4 shrink-0" aria-hidden />
     </>
   );

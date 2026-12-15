@@ -7,7 +7,7 @@ import { comAssistente, tentativaAssistente } from "@/lib/assistente";
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
-import { anuncioDaLoja } from "@/lib/dados/anuncios";
+import { anuncioDaLoja, statusDaLoja } from "@/lib/dados/anuncios";
 import { contaDaLoja } from "@/lib/dados/conta";
 import { categoriaDoAnuncio, categoriaPorId, listarCategorias } from "@/lib/dados/categorias";
 import { arvoreParaIA, dentroDoLimite, limparTextoBusca, perguntarCategorias } from "@/lib/sugestao-categoria-ia";
@@ -102,6 +102,7 @@ async function gravar(id: string, colunas: Record<string, unknown>, antes?: MeuA
  * barrando o excesso de rascunhos e só põe no ar com vaga no plano ou avulso pago.
  */
 export async function novoRascunho(opcoes?: {
+  iniciarFotos?: string;
   avulso?: boolean;
   chave?: string;
   assistente?: string;
@@ -118,6 +119,9 @@ export async function novoRascunho(opcoes?: {
     if (!avulso) redirect("/anunciar");
   }
   if (opcoes?.chave && !ehUuid(opcoes.chave)) return { erro: { mensagem: "Não foi possível começar. Abra esta página novamente." } };
+  if (opcoes?.iniciarFotos && (opcoes.iniciarFotos !== conta.vitrine.id || !opcoes.chave)) {
+    return { erro: { mensagem: "A loja mudou. Confira a loja selecionada antes de escolher as fotos." } };
+  }
   const sugestao = opcoes?.sugestao;
   let preenchimento: { titulo?: string; categoria_id?: string } = {};
   if (sugestao) {
@@ -145,9 +149,14 @@ export async function novoRascunho(opcoes?: {
     .single();
   if (error?.code === "23505" && opcoes?.chave) {
     const existente = await anuncioDaLoja(opcoes.chave);
+    if (opcoes.iniciarFotos) {
+      return existente?.status === "rascunho" && existente.vitrine_id === opcoes.iniciarFotos && !existente.fotos.length
+        ? { ok: existente.id } : { erro: { mensagem: "Confira seus rascunhos antes de continuar." } };
+    }
     if (existente?.status === "rascunho" && (!sugestao || existente.vitrine_id === sugestao.vitrineId)) redirect(urlPasso("fotos", existente.id, false, false, tentativaAssistente(opcoes?.assistente)));
   }
   if (error || !data) return { erro: traduzirErro(error) };
+  if (opcoes?.iniciarFotos) return { ok: String(data.id) };
   redirect(urlPasso("fotos", String(data.id), false, false, tentativaAssistente(opcoes?.assistente)));
 }
 
@@ -505,4 +514,12 @@ export async function publicarAnuncio(_antes: EstadoForm, form: FormData): Promi
   // P5c: loja em montagem — o produto fica pronto e vai ao ar quando o dono aceitar a loja.
   if (status === "pronto") redirect(comAssistente(`/anunciar/pronto?id=${encodeURIComponent(c.id)}&status=pronto`, c.assistente));
   return { erro: traduzirErro(null) };
+}
+
+/** Continua uma tentativa antiga sem transferir o catálogo da loja para o navegador. */
+export async function situacaoRetomada(id: string) {
+  const situacao = await statusDaLoja(id);
+  if (situacao === "ativo" || situacao === "em_analise") return "pronto";
+  if (situacao !== "rascunho") return null;
+  return (await anuncioDaLoja(id))?.pronto_em ? "pronto" : "rascunho";
 }

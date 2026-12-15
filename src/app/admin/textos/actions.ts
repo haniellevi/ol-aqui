@@ -116,10 +116,14 @@ export async function publicarDocumento(_: EstadoForm, form: FormData): Promise<
     const { supabase } = await exigirAdmin();
     const tipo = txt(form, "tipo") as TipoDocumento;
     if (!TIPOS_DOC.includes(tipo)) return { erro: "Tipo inválido." };
+    const conteudo = String(form.get("conteudo") ?? "");
+    if ([conteudo, txt(form, "titulo"), txt(form, "resumo")].some((s) => /\[\s*(?:a\s+preencher|preencher|a\s+definir|inserir)\b/i.test(s))) {
+      return { erro: "Complete os trechos pendentes antes de publicar o documento." };
+    }
     const { data, error } = await supabase.rpc("publicar_documento_legal", {
       p_tipo: tipo,
       p_titulo: txt(form, "titulo"),
-      p_conteudo: String(form.get("conteudo") ?? ""),
+      p_conteudo: conteudo,
       p_resumo: txt(form, "resumo") || null,
       p_revisado: form.get("revisado") === "on",
     });

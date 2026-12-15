@@ -71,6 +71,9 @@ function valorDaConfig(chave: string, atual: unknown, form: FormData): unknown {
 
 /** Recusa valores fora das opções permitidas (a tela usa lista de escolha, mas o servidor confere de novo). */
 async function valorForaDaLista(supabase: SupabaseClient, chave: string, valor: unknown): Promise<string | null> {
+  if (chave === "busca.atalho_centavos" && (typeof valor !== "number" || !Number.isSafeInteger(valor) || valor < 0)) {
+    return "Informe um valor inteiro em centavos ou zero para ocultar o filtro.";
+  }
   const fixas = OPCOES_FIXAS[chave];
   if (fixas) return fixas.some((o) => o.valor === valor) ? null : "Escolha uma das opções da lista.";
   if (CHAVES_DE_PLANO.has(chave)) {

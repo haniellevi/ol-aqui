@@ -37,7 +37,7 @@ export function MenuCategoriasInicio({ categorias }: { categorias: CategoriaMenu
     >
       <summary ref={botao} title="Categorias" className="flex min-h-toque min-w-toque cursor-pointer items-center justify-center list-none gap-1.5 rounded-campo border border-borda bg-cartao px-2 text-sm font-semibold text-beringela hover:bg-selecao focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro sm:px-3 [&::-webkit-details-marker]:hidden">
         <LayoutGrid className="size-4 shrink-0" aria-hidden />
-        <span className="max-[359px]:sr-only">Categorias</span>
+        <span className="max-[399px]:sr-only">Categorias</span>
         <ChevronDown className="hidden size-4 shrink-0 group-open:rotate-180 min-[480px]:block" aria-hidden />
       </summary>
       <nav aria-label="Categorias de anúncios"

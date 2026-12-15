@@ -1,7 +1,7 @@
 # Mercado da Região · Guia da marca · 10/11/2026
 
 O projeto, que nasceu como OLAKI, agora se chama **Mercado da Região**. Decisão do Raniel em 10/11/2026.
-Endereço oficial: **mercadodaregiao.com.br** (ainda não ligado; o site segue na prévia até o lançamento).
+Endereço oficial: **mercadodaregiao.com.br**.
 
 Este guia é a fonte da marca. As medidas de tela (tamanhos de letra, botões, espaços, cores) ficam no [`DESIGN.md`](../DESIGN.md), que é o único documento que manda no visual.
 
@@ -98,6 +98,5 @@ Os logos antigos seguem em `docs/logo-opcoes/` como histórico.
 
 ## 8. Pendências da marca
 
-- Ligar o domínio mercadodaregiao.com.br (só no lançamento, decisão do Raniel).
 - Registro da marca no INPI: adiado pelo Raniel.
 - Contas de rede social com o nome novo.

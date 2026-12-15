@@ -5,6 +5,7 @@ import { Botao, type TamanhoBotao } from "@/components/ui/botao";
 import { comAssistente, destinoRadarAssistente, type BuscaAssistente, type ObjetivoAssistente } from "@/lib/assistente";
 import { linkAvulso, linkPedirRadar } from "@/lib/rotas";
 import { concluirProgresso, marcarConviteVisto, progressoAtual, salvarProgresso } from "./progresso";
+import { situacaoRetomada } from "@/app/(conta)/anunciar/actions";
 import { urlPasso, type SlugPasso } from "@/components/anunciar/passos";
 
 export function VincularAssistente({ dono, objetivo, tentativa, destino }: { dono: string; objetivo: ObjetivoAssistente; tentativa: string; destino?: string }) {
@@ -54,8 +55,7 @@ export function AbrirRadarAssistido({ busca, dono, texto = "Publicar pedido no R
     salvarProgresso(dono, { dono, tentativa, objetivo: "procurar", radar: busca });
     if (progressoAtual(dono)?.tentativa !== tentativa) return;
     evento.preventDefault();
-    const params = new URLSearchParams({ objetivo: "procurar", tentativa, radar: "1" });
-    window.location.assign(`/assistente?${params}`);
+    window.location.assign(comAssistente(linkPedirRadar(busca.q, busca), tentativa));
   }
   return <Botao href={linkPedirRadar(busca.q, busca)} onClick={abrir} tamanho={tamanho} larguraTotal>{texto}</Botao>;
 }
@@ -78,15 +78,20 @@ export function RetomarAnuncio({ dono, tentativa, rascunhos, publicados }: {
       setHref("");
       return;
     }
-    if (publicados.includes(anuncio.id)) {
-      setHref(comAssistente(`/anunciar/pronto?id=${encodeURIComponent(anuncio.id)}`, tentativa));
-    } else if (rascunhos.includes(anuncio.id)) {
-      setHref(anuncio.pagamento
-        ? comAssistente(linkAvulso(anuncio.id, anuncio.pagamento), tentativa)
-        : urlPasso(anuncio.passo, anuncio.id, false, false, tentativa));
-    } else {
+    let vigente = true;
+    const pronto = comAssistente(`/anunciar/pronto?id=${encodeURIComponent(anuncio.id)}`, tentativa);
+    const rascunho = anuncio.pagamento
+      ? comAssistente(linkAvulso(anuncio.id, anuncio.pagamento), tentativa)
+      : urlPasso(anuncio.passo, anuncio.id, false, false, tentativa);
+    if (publicados.includes(anuncio.id)) setHref(pronto);
+    else if (rascunhos.includes(anuncio.id)) setHref(rascunho);
+    else {
       setHref("");
+      void situacaoRetomada(anuncio.id).then((situacao) => {
+        if (vigente && situacao) setHref(situacao === "pronto" ? pronto : rascunho);
+      }).catch(() => undefined);
     }
+    return () => { vigente = false; };
   }, [dono, tentativa, rascunhos, publicados]);
   return href ? <Botao href={href}>Continuar anúncio</Botao> : null;
 }

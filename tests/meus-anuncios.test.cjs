@@ -77,7 +77,7 @@ test('restaurar mantém a aba Lixeira e só encaminha ao destino depois do últi
   const pagina = anuncios => carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', {
     'next/navigation': { redirect: destino => { throw Error(`redirect:${destino}`); } },
     '@/lib/dados/conta': { contaDaLoja: async () => ({ vitrine: { tipo: 'pf' }, podePublicar: true }) },
-    '@/lib/dados/anuncios': { anunciosDaLoja: async () => anuncios },
+    '@/lib/dados/anuncios': { anunciosDaLoja: async (status) => anuncios.filter(a=>status.includes(a.status)), contagensDaLoja: async () => new Map([["excluido",anuncios.filter(a=>a.status==="excluido").length]]), statusDaLoja: async (id) => anuncios.find(a=>a.id===id)?.status },
     '@/lib/dados/historico': { ultimasMudancas: async () => new Map() },
     '@/lib/dados/loja-ativa': { lojasQueCuido: async () => [], lojaEscolhida: async () => null },
     '@/components/conta/seletor-loja': { SeletorLoja: () => null },
@@ -105,7 +105,7 @@ test('dono vê o aviso das categorias sugeridas (loja ou pessoa física), com ou
   const pagina = (ativa, total, tipo = 'loja') => carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', {
     'next/navigation': { redirect: destino => { throw Error(`redirect:${destino}`); } },
     '@/lib/dados/conta': { contaDaLoja: async () => ({ perfil: { microrregiao_id: 'regiao-1' }, vitrine: { tipo, id: '70000000-0000-4000-a000-000000000009' }, podePublicar: true }) },
-    '@/lib/dados/anuncios': { anunciosDaLoja: async () => [] },
+    '@/lib/dados/anuncios': { contagensDaLoja: async () => new Map(), statusDaLoja: async () => null, anunciosDaLoja: async () => [] },
     '@/lib/dados/historico': { ultimasMudancas: async () => new Map() },
     '@/lib/dados/loja-ativa': { lojasQueCuido: async () => [], lojaEscolhida: async () => null },
     '@/components/conta/seletor-loja': { SeletorLoja: () => null },

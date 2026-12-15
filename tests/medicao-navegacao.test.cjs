@@ -33,7 +33,7 @@ test('coletor real: ausente, aceite, re-render, SPA, revisita, rota sensível e 
     cliente.salvarPreferencia({v:1,estatistica:true,marketing:false});await render();assert.equal(chamadas.length,1);
     await render();assert.equal(chamadas.length,1);
     // Reexecuta o efeito de navegação como uma remontagem de efeitos do StrictMode.
-    delete slots[4];await render();assert.equal(chamadas.length,1);
+    delete slots[5];await render();assert.equal(chamadas.length,1);
     await render('/busca');await render('/');assert.equal(chamadas.length,3);
     assert.equal(new Set(chamadas.map(c=>c.sessao)).size,1);assert.equal(new Set(chamadas.map(c=>c.ocorrencia)).size,3);
     await render('/entrar');assert.equal(chamadas.length,3);

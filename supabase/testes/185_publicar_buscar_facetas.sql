@@ -52,6 +52,28 @@ begin
   assert publicar_anuncio('61000000-0000-4000-a000-000000000006') = 'ativo', 'Carro acima da faixa';
 end $$;
 
+-- A listagem não depende do limite de linhas do cliente.
+savepoint escala;
+reset role;
+set local request.jwt.claim.role = 'postgres';
+set local request.jwt.claim.sub = '';
+insert into anuncios (vitrine_id,categoria_id,titulo,cidade,preco_centavos,status)
+select :'loja', :'carros', 'Item de teste ' || i, 'Corrente', 500000, 'pausado'
+from generate_series(1,501) i;
+set local role authenticated;
+set local request.jwt.claim.role = 'authenticated';
+set local request.jwt.claim.sub = 'user_loja';
+do $$
+declare loja uuid; total bigint;
+begin
+  select vitrine_id into loja from anuncios where id = '61000000-0000-4000-a000-000000000004';
+  select quantidade into total from contagens_anuncios_loja(loja) where situacao='pausado';
+  assert total >= 501 and total = (select count(*) from anuncios where vitrine_id=loja and status='pausado');
+  assert exists(select id from anuncios where vitrine_id=loja and status='pausado' order by atualizado_em desc,id desc offset 500 limit 1);
+  perform set_config('request.jwt.claim.sub','user_distante',true);
+  assert not exists(select from contagens_anuncios_loja(loja));
+end $$;
+rollback to escala;
 reset role;
 set local request.jwt.claim.role = 'postgres';
 set local request.jwt.claim.sub = '';
@@ -69,8 +91,18 @@ update vitrines_lojas set status = 'suspensa' where id = :'loja_inativa';
 set local role anon;
 set local request.jwt.claim.role = 'anon';
 do $$
-declare r jsonb;
+declare r jsonb; antes jsonb; depois jsonb; cat text;
 begin
+  assert not has_function_privilege('anon','contagens_anuncios_loja(uuid)','execute');
+  assert exists(select from configuracoes where chave='busca.atalho_centavos' and valor='10000'::jsonb and microrregiao_id is null);
+  foreach cat in array array['carros','casas'] loop
+    antes := buscar_anuncios_com_facetas(q => 'Facetas', categoria_slug => cat, microrregiao_slug => 'corrente-pi');
+    depois := buscar_facetas_cards(q => 'Facetas', categoria_slug => cat, microrregiao_slug => 'corrente-pi');
+    assert antes - 'anuncios' = depois - 'anuncios';
+    assert jsonb_array_length(depois->'anuncios') > 0;
+    assert (select jsonb_agg(item - 'uf' - 'preco_antes_centavos' order by pos) from jsonb_array_elements(depois->'anuncios') with ordinality t(item,pos)) = antes->'anuncios';
+    assert not exists(select from jsonb_array_elements(depois->'anuncios') item where item->>'uf' is distinct from 'PI' or not (item ? 'preco_antes_centavos'));
+  end loop;
   r := buscar_anuncios_com_facetas(q => 'Facetas', categoria_slug => 'carros', cidade => 'corrente',
     microrregiao_slug => 'corrente-pi', filtros => '{"km":{"max":80000},"cambio":["Automático"]}');
   assert (r->>'total')::integer = 1 and r#>>'{anuncios,0,id}' = '61000000-0000-4000-a000-000000000001',

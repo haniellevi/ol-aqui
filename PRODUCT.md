@@ -6,6 +6,8 @@
 
 web
 
+Regras vigentes e critérios do piloto em [Produto e operação](docs/PRODUTO-OPERACAO.md).
+
 ## Users
 
 O **comprador da região no celular** é o público que decide o visual (decisão do Raniel em 14/11/2026; antes eram dois públicos com o mesmo peso). As telas de loja e do painel seguem as mesmas regras.
@@ -17,7 +19,7 @@ O **comprador da região no celular** é o público que decide o visual (decisã
 
 ## Product Purpose
 
-Shopping digital e classificados regionais. A pessoa encontra produtos e serviços perto dela, ou publica o que procura e recebe ofertas das lojas da região. Ver, buscar e chamar no WhatsApp não exigem conta.
+Shopping digital e classificados regionais. A pessoa encontra produtos e serviços perto dela, ou publica o que procura para receber propostas quando houver vendedores habilitados na região. Ver, buscar e chamar no WhatsApp não exigem conta.
 
 Sucesso: diminuir o tempo entre uma necessidade e uma resposta útil. A métrica-chave é a resposta a "vendeu pelo Mercado da Região?" quando o anúncio é marcado como vendido.
 
@@ -32,25 +34,25 @@ Ideia da marca (docs/MARCA.md): o site grande de classificados engole cidade peq
 ## Operating Context
 
 - Uso no celular, tela de 360 px, uma mão, muitas vezes no sol e com pacote de dados acabando.
-- A negociação acontece no WhatsApp. O site não intermedia pagamento entre comprador e vendedor.
+- O anúncio pode oferecer WhatsApp e Conversas. O Radar recebe propostas dentro do site. O site não intermedia pagamento entre comprador e vendedor.
 - Entrada com o celular confirmado por código no WhatsApp; não existe senha para lembrar.
 - Destaques e planos são pagos com Pix e boleto pelo Asaas.
 - Região-piloto: Corrente-PI, extremo sul do Piauí e Formosa do Rio Preto-BA. Região forte em agro (Matopiba).
 
 ## Capabilities and Constraints
 
-- **Stack:** Next.js 15, React 19, Tailwind CSS 4, shadcn/ui (Base UI), Clerk (identidade), Supabase (Postgres com RLS e Storage), Evolution API (código pelo WhatsApp), Asaas (cobrança), publicação na Vercel.
+- **Stack:** Next.js 15, React 19, Tailwind CSS 4, shadcn/ui (Base UI), Clerk (identidade), Supabase (Postgres com RLS e Storage), Evolution API (código pelo WhatsApp), Asaas (cobrança), publicação no Cloudflare Workers com OpenNext.
 - **Funções:** Início com vitrine e o Radar, categorias com filtros, busca, anunciar em passos, página do anúncio, vitrine da loja, Minha conta (anúncios, plano, favoritos, notificações, privacidade), Radar (pedidos e propostas), assistente **Lia**, moderação com IA e painel admin.
 - **Regra de ouro:** preços, limites, categorias, nomes de planos e textos que mudam com o negócio vêm do painel admin, nunca ficam fixos no código.
 - **Contato do comprador no Radar:** só é revelado a loja com plano pago em dia, da mesma região, dentro do limite de propostas. Quem não paga vê só o "gancho" (título, valor, cidade).
 - **Termos:** "Entrar", "Anunciar", "Chamar no WhatsApp", "Pedir no Radar", "Destacar", "Meus anúncios". Sem inglês e sem jargão ("lead", "match", "checkout").
 - **Nomes internos antigos de propósito:** repositório `ol-aqui`, banco, colunas como `vendido_pelo_olaki`, classes `olaki-*` e a prévia `ol-aqui.vercel.app` continuam com o nome antigo para não quebrar nada (docs/MARCA.md, seção 7).
-- **Em aberto:** cobrança real pelo Asaas ainda precisa ser validada antes de cobrar; o nome "Radar" para o comprador ("Pedir ofertas"?) é hipótese a testar no piloto; repasse do franqueado ainda não decidido; domínio mercadodaregiao.com.br só será ligado no lançamento.
+- **Em aberto:** cobrança real pelo Asaas ainda precisa ser validada antes de cobrar; o nome "Radar" para o comprador ("Pedir ofertas"?) é hipótese a testar no piloto; repasse do franqueado ainda não decidido; os dados da empresa e o contato responsável pelos documentos seguem pendentes.
 
 ## Brand Commitments
 
 - **Nome:** Mercado da Região (decidido pelo Raniel em 10/11/2026). Escreve-se com M e R maiúsculos e "da" minúsculo; nunca sigla para o público. A assistente se chama **Lia**.
-- **Logo oficial:** o "M" de Mercado segurando o pin laranja da Região, com o nome "Mercado da Região" em uma linha, todo em beringela, em Figtree Bold (decisão de 14/11/2026). Arquivos em `public/logo/` e `docs/marca/`, gerados por `docs/marca/gerar-logos.mjs`. Regras completas em `docs/MARCA.md`.
+- **Logo oficial:** Feira, opção 01, com o toldo da loja envolvendo o pin laranja da Região, com o nome "Mercado da Região" em uma linha, todo em beringela, em Figtree Bold (decisão de 14/12/2026). Arquivos em `public/logo/` e `docs/marca/`, gerados por `docs/marca/gerar-logos.mjs`. Regras completas em `docs/MARCA.md`.
 - **Frase:** "aqui a sua cidade aparece." Frases de apoio: "Compre, venda e peça perto de casa." · "O que a região tem, está aqui." · "Negócio fechado com quem é daqui."
 - **Tom:** fala como um vizinho que entende de negócio: direto, simples, bem-humorado, do interior com orgulho. Trata por "você". Provoca o site grande pela ideia, nunca pelo nome. Não promete venda garantida.
 

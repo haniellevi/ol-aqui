@@ -15,6 +15,7 @@ import type {
   MeuAnuncio,
   ParametrosBusca,
   ResultadoBusca,
+  StatusAnuncio,
   Vitrine,
 } from "@/lib/tipos";
 
@@ -42,15 +43,15 @@ export async function buscarAnuncios(p: ParametrosBusca = {}, { resumida = false
 
   const db = await createClient();
   // Sugestões e contagens não exibem o preço anterior nem a UF.
-  const consulta = p.facetas ? "buscar_anuncios_com_facetas" : resumida ? "buscar_anuncios" : "buscar_anuncios_cards";
+  const consulta = p.facetas ? "buscar_facetas_cards" : resumida ? "buscar_anuncios" : "buscar_anuncios_cards";
   let { data, error } = await db.rpc(consulta, args);
   // Compatibilidade durante a publicação da função e a atualização do catálogo da API.
-  const anterior = consulta === "buscar_anuncios_cards" && (error?.code === "PGRST202" || error?.code === "42883");
-  if (anterior) ({ data, error } = await db.rpc("buscar_anuncios", args));
+  const anterior = consulta !== "buscar_anuncios" && (error?.code === "PGRST202" || error?.code === "42883");
+  if (anterior) ({ data, error } = await db.rpc(p.facetas ? "buscar_anuncios_com_facetas" : "buscar_anuncios", args));
   const linhas = p.facetas ? data?.anuncios : data;
   if (error || !Array.isArray(linhas)) throw new Error("Não foi possível consultar os anúncios.");
   const cards = (linhas as AnuncioCard[]).map((a) => ({ ...a, atributos: a.atributos ?? {}, total: Number(a.total) }));
-  const anuncios = p.facetas || anterior ? await completarCards(cards) : cards;
+  const anuncios = anterior ? await completarCards(cards) : cards;
   if (p.facetas) return { anuncios, total: Number(data.total), facetas: data.facetas };
   return { anuncios, total: anuncios[0]?.total ?? 0 };
 }
@@ -198,18 +199,39 @@ export const anuncioDaLoja = cache(async (id: string): Promise<MeuAnuncio | null
   return data ? semDono(data as unknown as MeuAnuncio) : null;
 });
 
-/** Etapa P5b: todos os anúncios da loja escolhida, mais novos primeiro. */
-export async function anunciosDaLoja(): Promise<MeuAnuncio[]> {
+/** A loja é sempre resolvida pela sessão, inclusive ao seguir um link de paginação. */
+export async function anunciosDaLoja(status: readonly StatusAnuncio[], pagina: number, tamanho: number): Promise<MeuAnuncio[]> {
   const loja = await lojaEscolhida();
   if (!loja) return [];
   const db = await createClient();
   const { data, error } = await db.from("anuncios").select(COLUNAS_LOJA).eq("vitrine_id", loja.id)
-    .order("atualizado_em", { ascending: false }).limit(500);
+    .in("status", status).order("atualizado_em", { ascending: false }).order("id", { ascending: false })
+    .range((pagina - 1) * tamanho, pagina * tamanho - 1);
   if (error || !Array.isArray(data)) throw new Error("Não foi possível carregar seus anúncios. Tente de novo.");
   return (data as unknown as MeuAnuncio[]).map(semDono);
 }
 
-/** Todos os anúncios do usuário logado (tela "Meus anúncios"), mais novos primeiro. */
+export async function contagensDaLoja(): Promise<Map<StatusAnuncio, number>> {
+  const loja = await lojaEscolhida();
+  if (!loja) return new Map();
+  const db = await createClient();
+  const { data, error } = await db.rpc("contagens_anuncios_loja", { p_vitrine: loja.id });
+  if (error || !Array.isArray(data)) throw new Error("Não foi possível contar seus anúncios.");
+  return new Map(data.map((linha) => [linha.situacao, Number(linha.quantidade)]));
+}
+
+/** Confirma os avisos de alteração independentemente da página atual. */
+export async function statusDaLoja(id: unknown): Promise<StatusAnuncio | null> {
+  if (typeof id !== "string" || !ehUuid(id)) return null;
+  const loja = await lojaEscolhida();
+  if (!loja) return null;
+  const db = await createClient();
+  const { data, error } = await db.from("anuncios").select("status").eq("vitrine_id", loja.id).eq("id", id).maybeSingle();
+  if (error) throw new Error("Não foi possível confirmar a alteração.");
+  return data?.status ?? null;
+}
+
+/** Os mais recentes para a assistente da conta. */
 export async function meusAnuncios(): Promise<MeuAnuncio[]> {
   return lerMeus();
 }
@@ -223,7 +245,8 @@ async function lerMeus(): Promise<MeuAnuncio[]> {
     .select(COLUNAS_MEU)
     .eq("vitrines_lojas.dono_id", userId)
     .order("atualizado_em", { ascending: false })
-    .limit(500);
+    .order("id", { ascending: false })
+    .limit(20);
   if (error || !Array.isArray(data)) throw new Error("Não foi possível carregar seus anúncios. Tente de novo.");
   return (data as unknown as MeuAnuncio[]).map(semDono);
 }

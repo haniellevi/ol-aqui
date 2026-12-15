@@ -14,6 +14,7 @@ import type { AcessoPromocional, Plano } from "@/lib/tipos";
 import { Botao } from "@/components/ui/botao";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Vazio } from "@/components/ui/vazio";
+import { lojaEscolhida } from "@/lib/dados/loja-ativa";
 import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
 import { Aviso } from "@/components/conta/aviso";
 import { dataPorExtenso, diaMesCurto, resumoPlano } from "@/components/conta/resumo-plano";
@@ -107,7 +108,12 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
   const pagamentoPedido = typeof busca.p === "string" && ehUuid(busca.p) ? busca.p : null;
   const numeroPagina = Number(busca.pagina);
   const pagina = Number.isInteger(numeroPagina) && numeroPagina > 0 && numeroPagina <= 1000 ? numeroPagina : 1;
-  const conta = await meuPerfilEVitrine(true);
+  const [conta, escolhida] = await Promise.all([meuPerfilEVitrine(true), lojaEscolhida()]);
+  const ajuda = escolhida && !escolhida.dono ? (
+    <Aviso>Você ajuda a cuidar de {escolhida.nome}. Só o dono pode mudar o plano da loja. Esta página mostra sua conta pessoal.
+      <Botao href="/minha-conta/loja" variante="secundario" tamanho="toque">Voltar à loja</Botao>
+    </Aviso>
+  ) : null;
   if (!conta) throw new Error("Não foi possível carregar sua conta.");
   const db = await createClient();
   const vitrine = conta.vitrine;
@@ -129,12 +135,14 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
     return (
       <PaginaConta>
         <TopoConta titulo="Meu plano" />
+        {ajuda}
         {plano && <BeneficiosPromocionais plano={plano} />}
         {resumo && promocional && <PrazoPromocional acesso={promocional} titulo={`Plano ${resumo.nome}`} uso={resumo.uso} />}
         <Voucher codigos={vouchers ?? []} codigoInicial={cupomDoLink(busca.cupom)} />
+        {ajuda ? <Botao href="/quero-vender/loja" tamanho="toque" variante="texto">Abrir minha própria loja</Botao> :
         <Vazio titulo={resumo ? "Seu benefício já está ativo" : "Você ainda não vende no Mercado da Região"} texto={resumo ? "Crie sua vitrine para publicar produtos e compartilhar o link da sua loja." : "Escolha como quer vender e seu plano aparece aqui."}>
           <Botao href={resumo ? "/quero-vender/loja" : "/quero-vender"} tamanho="acao" larguraTotal>{resumo ? "Criar minha vitrine" : "Quero vender"}</Botao>
-        </Vazio>
+        </Vazio>}
       </PaginaConta>
     );
   }
@@ -179,6 +187,7 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
         acao={<Botao href="#pagamentos" variante="secundario" tamanho="toque">Ver pagamentos</Botao>}
       />
 
+      {ajuda}
       {pagamentoLigado && ambiente === "sandbox" && <Aviso tipo="atencao">Pagamentos em ambiente de teste. Cobranças geradas aqui não têm valor real.</Aviso>}
       {busca.p && (!pagamentoPedido || !retomado || retomado.tipo !== "assinatura") && <Aviso tipo="atencao">Esse pagamento não está disponível nesta conta. Confira seu histórico abaixo.</Aviso>}
       {/* Plano atual */}

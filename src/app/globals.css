@@ -303,9 +303,9 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
 
   .publico:has([data-comprador]) .cidade-cabecalho-nome {
     min-width: 0;
-    overflow: visible;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .publico:has([data-comprador]) :is([data-aki-atalho], [data-aki-dica], .conta-cabecalho),
@@ -315,8 +315,8 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
 
   /* Conta e avisos continuam acessíveis também nas páginas de descoberta. */
   .publico .linha-cabecalho .conta-cabecalho:has(> :nth-child(2)) { display: flex; }
-  .publico:not(:has([data-comprador])) .linha-cabecalho .logo-nome { display: none; }
-  .publico:not(:has([data-comprador])) .linha-cabecalho .logo-simbolo { display: block; }
+  .publico .linha-cabecalho .logo-nome { display: none; }
+  .publico .linha-cabecalho .logo-simbolo { display: block; }
 
   .publico:has([data-detalhe-anuncio]) > #conteudo { padding-bottom: 0; }
   .publico:has([data-comprador]) .navegacao-inferior :is(a, button) { font-size: 0.75rem; }

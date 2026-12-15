@@ -148,6 +148,7 @@ test('na venda assistida a pessoa pode escolher entre dois rascunhos ou criar ou
 
 test('retomar anúncio com pagamento pendente aponta para o checkout existente', () => {
   const { RetomarAnuncio } = carregar('src/components/assistente/retomar.tsx', {
+    '@/app/(conta)/anunciar/actions': { situacaoRetomada: async () => null },
     react: { useEffect: (effect) => effect(), useState: () => [null, (href) => {
       const url = new URL(href, 'https://olaki.invalid');
       assert.equal(url.pathname, '/anunciar/avulso');

@@ -33,7 +33,7 @@ function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul
         return anuncios.map(a => ({ ...a, total }));
       },
     },
-    '@/lib/dados/paginas': { blocosHome: async () => blocos ?? ['lojas_regiao', 'destaques', 'radar', 'recentes'].map(chave => ({ chave, ativo: true, titulo: null, texto: null, botao: null })) },
+    '@/lib/dados/paginas': { atalhoPrecoInicio: async () => 10000, blocosHome: async () => blocos ?? ['lojas_regiao', 'destaques', 'radar', 'recentes'].map(chave => ({ chave, ativo: true, titulo: null, texto: null, botao: null })) },
     '@/components/anuncio/card-anuncio': { CardAnuncio: ({ anuncio }) => React.createElement('article', null, anuncio.titulo) },
     '@/components/destaques/lojas-em-destaque': { LojasEmDestaque: () => null },
   });
@@ -328,7 +328,7 @@ test('sem login: escreve o pedido na região do visitante, sem IA, sem WhatsApp 
   assert.equal(logado.anonimo,false);assert.equal(logado.retomar,true);assert.equal(logado.iaNoPedido,true);
   assert.deepEqual(logado.cidades,[{id:'r-conta-c',nome:'Corrente'}]);
 });
-test('pedido começa em Toda a região, manda as cidades com id e avisa cidade de fora',async()=>{
+test('pedido preserva a cidade do link direto, usa a região sem filtro e avisa cidade de fora',async()=>{
   for (const [busca,selecionada,avisa] of [['',null,false],['','Bom Jesus',false],['Corrente','Bom Jesus',false],['Outra região',null,true]]) {
     const pagina=carregar('src/app/radar/pedir/page.tsx',{
       'next/link':{},'lucide-react':{},
@@ -344,7 +344,7 @@ test('pedido começa em Toda a região, manda as cidades com id e avisa cidade d
     const formulario=tela.props.children;
     const campos=await formulario.type(formulario.props);
     const form=campos.props.children.find(e=>e&&e.type==='FormPedido');
-    assert.equal(form.props.cidadesIniciais,undefined);
+    assert.deepEqual(form.props.cidadesIniciais,busca === 'Corrente' ? ['c2'] : undefined);
     assert.deepEqual(form.props.cidades,[{id:'c0',nome:'Avelino Lopes'},{id:'c1',nome:'Bom Jesus'},{id:'c2',nome:'Corrente'}]);
     assert.equal(campos.props.children.some(e=>e&&e.type==='Alert'),avisa);
   }

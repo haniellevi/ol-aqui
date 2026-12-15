@@ -170,7 +170,7 @@ test("entrada na própria tentativa não repete Continuar", () => {
     const { EntradaAssistente } = carregar("src/components/assistente/entrada.tsx", { react: { ...React, useState: () => [valores[i++], () => {}], useEffect: () => {}, useRef: () => ({current:null}) } });
     return render(React.createElement(EntradaAssistente, {dono:null, ocultarContinuar}));
   }
-  assert.match(entrada(false), /Continuar/);
-  assert.doesNotMatch(entrada(true), /Continuar/);
+  assert.match(entrada(false), /Retomar/);
+  assert.doesNotMatch(entrada(true), /Continuar|Retomar/);
   assert.match(entrada(true), /Preciso de ajuda/);
 });

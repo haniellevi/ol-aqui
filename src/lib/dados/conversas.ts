@@ -9,42 +9,36 @@ import type { DetalheConversa, MensagemConversa, MensagemConversaAdmin, ResumoCo
 // Leituras das Conversas. O banco só devolve o que a pessoa pode ver (quem participa da conversa).
 
 /** Chave conversas.ativa do painel (desligada até o "sim" do Raniel). */
-export const conversasLigadas = cache(async (): Promise<boolean> =>
-  seguro(async () => {
-    const db = await createClient();
-    const { data, error } = await db.rpc("conversas_ligadas");
-    return !error && data === true;
-  }, false),
-);
+export const conversasLigadas = cache(async (): Promise<boolean> => {
+  const db = await createClient();
+  const { data, error } = await db.rpc("conversas_ligadas");
+  if (error || typeof data !== "boolean") throw new Error("Não foi possível verificar as conversas.");
+  return data;
+});
+
+async function lerLista<T>(nome: string, args?: Record<string, string | null>): Promise<T[]> {
+  const db = await createClient();
+  const { data, error } = await db.rpc(nome, args);
+  if (error || !Array.isArray(data) || data.some((item) => !item || typeof item !== "object" || typeof item.id !== "string" || !item.id)) {
+    throw new Error("Não foi possível carregar as conversas.");
+  }
+  return data as T[];
+}
 
 export const minhasConversas = cache(async (): Promise<ResumoConversa[]> => {
-  const { userId } = await auth();
-  if (!userId) return [];
-  return seguro(async () => {
-    const db = await createClient();
-    const { data, error } = await db.rpc("minhas_conversas");
-    return !error && Array.isArray(data) ? (data as ResumoConversa[]) : [];
-  }, []);
+  if (!(await auth()).userId) return [];
+  return lerLista("minhas_conversas");
 });
 
 export const detalheConversa = cache(async (id: string): Promise<DetalheConversa | null> => {
-  const { userId } = await auth();
-  if (!userId || !ehUuid(id)) return null;
-  return seguro(async () => {
-    const db = await createClient();
-    const { data, error } = await db.rpc("conversa_detalhe", { p_conversa: id });
-    return !error && Array.isArray(data) && data[0] ? (data[0] as DetalheConversa) : null;
-  }, null);
+  if (!ehUuid(id) || !(await auth()).userId) return null;
+  const linhas = await lerLista<DetalheConversa>("conversa_detalhe", { p_conversa: id });
+  return linhas[0] ?? null;
 });
 
 export const mensagensDaConversa = cache(async (id: string): Promise<MensagemConversa[]> => {
-  const { userId } = await auth();
-  if (!userId || !ehUuid(id)) return [];
-  return seguro(async () => {
-    const db = await createClient();
-    const { data, error } = await db.rpc("conversa_mensagens_de", { p_conversa: id, p_depois: null });
-    return !error && Array.isArray(data) ? (data as MensagemConversa[]) : [];
-  }, []);
+  if (!ehUuid(id) || !(await auth()).userId) return [];
+  return lerLista("conversa_mensagens_de", { p_conversa: id, p_depois: null });
 });
 
 /** Bolinha do ícone Conversas. Lança erro para a rota responder 503 (o ícone esconde a bolinha). */

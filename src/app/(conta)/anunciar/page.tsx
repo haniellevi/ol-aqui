@@ -17,6 +17,8 @@ import { tempoRelativo } from "@/lib/formato";
 import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
 import { LimiteAtingido } from "@/components/anunciar/limite-atingido";
+import { EnvioFotos } from "@/components/anunciar/envio-fotos";
+import { CorpoPasso } from "@/components/anunciar/barra-continuar";
 import { BotaoNovoRascunho } from "@/components/anunciar/botao-novo-rascunho";
 import { urlPasso } from "@/components/anunciar/passos";
 
@@ -48,10 +50,10 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
     );
   }
 
-  const [todos, lojas, lojaAtual] = await Promise.all([anunciosDaLoja(), lojasQueCuido(), lojaEscolhida()]);
+  const [todos, lojas, lojaAtual] = await Promise.all([anunciosDaLoja(["rascunho"], 1, 6), lojasQueCuido(), lojaEscolhida()]);
   const rascunhos = todos.filter((a) => a.status === "rascunho");
   const retomar = assistente ? <RetomarAnuncio dono={conta.perfil.id} tentativa={assistente}
-    rascunhos={rascunhos.map((a) => a.id)} publicados={todos.filter((a) => a.status === "ativo" || a.status === "em_analise" || (a.status === "rascunho" && a.pronto_em)).map((a) => a.id)} /> : null;
+    rascunhos={rascunhos.map((a) => a.id)} publicados={rascunhos.filter((a) => a.pronto_em).map((a) => a.id)} /> : null;
   const seletor = <SeletorLoja lojas={lojas} atual={lojaAtual} voltar="/anunciar" />;
 
   // P5b: ajudante no limite do plano não vê avulso nem planos (pagamento é do dono).
@@ -92,20 +94,25 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
   }
 
   if (rascunhos.length === 0) {
+    const regiao = conta.vitrine.microrregiao_id;
+    const [minimo, maximo] = await Promise.all([
+      lerConfigNumero("anuncio.fotos_minimo", regiao), lerConfigNumero("anuncio.fotos_maximo", regiao),
+    ]);
     return (
-      <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7">
+      <CorpoPasso>
         {seletor}
         <div className="flex flex-col gap-1">
-          <h1 className="text-titulo font-semibold text-beringela">Anunciar</h1>
-          <p className="text-sm text-texto-suave md:text-base">Comece pelas fotos. Você pode salvar e continuar depois.</p>
+          <h1 className="text-titulo font-semibold text-beringela">Fotos do anúncio</h1>
+          <p className="text-sm text-texto-suave md:text-base">A primeira foto será a capa. Cada foto enviada fica salva para você continuar depois.</p>
         </div>
         {retomar}
-        <BotaoNovoRascunho assistente={assistente} texto="Começar meu anúncio" />
-      </main>
+        <EnvioFotos id="" inicio={{ vitrine: conta.vitrine.id, assistente }} editar={false} fotosIniciais={[]}
+          minimo={minimo ?? 0} maximo={Math.min(maximo ?? 12, 12)} podeEditarComAki={conta.vitrine.tipo === "loja" && !conta.ajudante} />
+      </CorpoPasso>
     );
   }
 
-  const exibidos = assistente ? rascunhos : rascunhos.slice(0, 5);
+  const exibidos = rascunhos.slice(0, 5);
   const [minimoFotos, categorias] = await Promise.all([
     lerConfigNumero("anuncio.fotos_minimo", conta.vitrine.microrregiao_id),
     Promise.all(exibidos.map((r) => r.categoria_id ? categoriaPorId(r.categoria_id).catch(() => null) : null)),
@@ -147,6 +154,7 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
           </li>
         ))}
       </ul>
+      {rascunhos.length > exibidos.length && <Botao href="/minha-conta/anuncios?aba=rascunhos" variante="texto" tamanho="toque">Ver todos os rascunhos</Botao>}
       <BotaoNovoRascunho assistente={assistente} variante="secundario" texto={assistente ? "Criar novo anúncio" : undefined} />
     </main>
   );

@@ -43,7 +43,7 @@ test('Meus anúncios do ajudante: sem plano, sem Destacar e com aviso para falar
   const pagina = carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', {
     'next/navigation': { redirect: (d) => { throw Error(`redirect:${d}`); } },
     '@/lib/dados/conta': { contaDaLoja: async () => ({ perfil: { microrregiao_id: 'r' }, vitrine: { tipo: 'loja', id: ajudada.id }, podePublicar: false, ajudante: true }) },
-    '@/lib/dados/anuncios': { anunciosDaLoja: async () => [{ id, status: 'ativo', titulo: 'Mesa', fotos: [], atributos: {}, preco_centavos: 100, visualizacoes: 0, cliques_whatsapp: 0, total_favoritos: 0 }] },
+    '@/lib/dados/anuncios': { contagensDaLoja: async () => new Map(), statusDaLoja: async () => null, anunciosDaLoja: async () => [{ id, status: 'ativo', titulo: 'Mesa', fotos: [], atributos: {}, preco_centavos: 100, visualizacoes: 0, cliques_whatsapp: 0, total_favoritos: 0 }] },
     '@/lib/dados/historico': { ultimasMudancas: async () => new Map() },
     '@/lib/dados/loja-ativa': { lojasQueCuido: async () => [propria, ajudada], lojaEscolhida: async () => ajudada },
     '@/components/conta/seletor-loja': { SeletorLoja: ({ atual }) => `SELETOR:${atual.nome}` },
@@ -70,7 +70,7 @@ test('P5c: Meus anúncios marca o rascunho pronto da loja em montagem', async ()
   const pagina = carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', {
     'next/navigation': { redirect: (d) => { throw Error(`redirect:${d}`); } },
     '@/lib/dados/conta': { contaDaLoja: async () => ({ perfil: { microrregiao_id: 'r' }, vitrine: { tipo: 'loja', id: ajudada.id }, podePublicar: false, ajudante: true }) },
-    '@/lib/dados/anuncios': { anunciosDaLoja: async () => [item(1, '2026-11-12T10:00:00Z'), item(2, null)] },
+    '@/lib/dados/anuncios': { contagensDaLoja: async () => new Map(), statusDaLoja: async () => null, anunciosDaLoja: async () => [item(1, '2026-11-12T10:00:00Z'), item(2, null)] },
     '@/lib/dados/historico': { ultimasMudancas: async () => new Map() },
     '@/lib/dados/loja-ativa': { lojasQueCuido: async () => [propria, ajudada], lojaEscolhida: async () => ajudada },
     '@/components/conta/seletor-loja': { SeletorLoja: () => null },

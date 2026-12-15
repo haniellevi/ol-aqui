@@ -81,6 +81,11 @@ async function configsPublicas(chaves: string[], microrregiaoId: string | null):
   }, new Map());
 }
 
+export async function atalhoPrecoInicio(regiao?: string): Promise<number | null> {
+  const valor = (await configsPublicas(["busca.atalho_centavos"], regiao ?? null)).get("busca.atalho_centavos");
+  return typeof valor === "number" && Number.isSafeInteger(valor) && valor > 0 ? valor : null;
+}
+
 const texto = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 /** Faixa "Atualizamos os termos": textos do painel + o que falta aceitar. Nada pendente = null. */

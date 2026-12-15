@@ -24,7 +24,8 @@ import { Vazio } from "@/components/ui/vazio";
 import { carregarLojasDaRegiao, LojasDaRegiao } from "@/components/vitrine/lojas-da-regiao";
 import { ControlesDestaques } from "@/components/destaques/controles-destaques";
 import { LojasEmDestaque } from "@/components/destaques/lojas-em-destaque";
-import { blocosHome } from "@/lib/dados/paginas";
+import { preco } from "@/lib/formato";
+import { atalhoPrecoInicio, blocosHome } from "@/lib/dados/paginas";
 import { CriarAnuncioInicio, RadarInicio } from "@/components/paginas/acoes-inicio";
 import { RodapeInicio } from "@/components/paginas/rodape-inicio";
 import { linkPedirRadar } from "@/lib/rotas";
@@ -34,9 +35,8 @@ import estilos from "./inicio.module.css";
 
 // As categorias ficam na busca. O Radar explica o pedido na lateral ou acima dos filtros no celular.
 const POR_VEZ = 24;
-const ATE_CENTAVOS = 10000; // "Até R$ 100"
 
-type Filtros = { minha: boolean; ate: boolean; menorPreco: boolean };
+type Filtros = { minha: boolean; ate: number | null; menorPreco: boolean };
 type Params = { pagina?: string; cidade?: string; ate?: string; ordem?: string; salvar?: string };
 
 /** Texto do painel (ou o de sempre, se vazio). "{lugar}" vira o nome da cidade/região. */
@@ -48,7 +48,7 @@ function textoDe(doPainel: BlocoHome["titulo"], padrao: string, lugar: string) {
 function linkFiltros(f: Filtros) {
   const p = new URLSearchParams();
   if (f.minha) p.set("cidade", "minha");
-  if (f.ate) p.set("ate", "100");
+  if (f.ate) p.set("ate", String(f.ate / 100));
   if (f.menorPreco) p.set("ordem", "menor_preco");
   return p.size ? `/?${p}` : "/";
 }
@@ -63,8 +63,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<Params> }) {
-  const [regiao, todasCategorias, blocos, params, { userId }] = await Promise.all([
-    regiaoAtual(), listarCategorias("menu"), blocosHome(), searchParams, auth(),
+  const regiaoPendente = regiaoAtual();
+  const [regiao, todasCategorias, blocos, params, { userId }, atalho] = await Promise.all([
+    regiaoPendente, listarCategorias("menu"), blocosHome(), searchParams, auth(),
+    regiaoPendente.then((r) => atalhoPrecoInicio(r?.id)),
   ]);
   const logado = !!userId;
   const pagina = typeof params.pagina === "string" && /^\d{1,4}$/.test(params.pagina) ? Math.max(1, Number(params.pagina)) : 1;
@@ -72,7 +74,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   const cidade = regiao?.cidade ?? regiao?.cidadeSede ?? null;
   const filtros: Filtros = {
     minha: params.cidade === "minha" && !!cidade,
-    ate: params.ate === "100",
+    ate: atalho && params.ate === String(atalho / 100) ? atalho : null,
     menorPreco: params.ordem === "menor_preco",
   };
   const filtrando = filtros.minha || filtros.ate || filtros.menorPreco;
@@ -84,7 +86,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
     filtrando
       ? buscarAnuncios({
           cidade: filtros.minha ? cidade : null,
-          precoMax: filtros.ate ? ATE_CENTAVOS : null,
+          precoMax: filtros.ate,
           ordem: filtros.menorPreco ? "menor_preco" : "recentes",
           limite: POR_VEZ,
           deslocamento: (pagina - 1) * POR_VEZ,
@@ -164,9 +166,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                   Só em {formatarNome(cidade)}
                 </Chip>
               )}
-              <Chip prefetch={false} href={linkFiltros({ ...filtros, ate: !filtros.ate })} ativo={filtros.ate} tamanho="toque" scroll={false}>
-                Até R$ 100
-              </Chip>
+              {atalho !== null && (
+                <Chip prefetch={false} href={linkFiltros({ ...filtros, ate: filtros.ate ? null : atalho })} ativo={!!filtros.ate} tamanho="toque" scroll={false}>
+                  Até {preco(atalho)}
+                </Chip>
+              )}
               <Chip prefetch={false} href={linkFiltros({ ...filtros, menorPreco: !filtros.menorPreco })} ativo={filtros.menorPreco} tamanho="toque" scroll={false}>
                 Menor preço
               </Chip>

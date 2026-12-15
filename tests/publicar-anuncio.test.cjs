@@ -130,7 +130,7 @@ test('abrir a página de anunciar não cria rascunho', async () => {
   const { mocks, gravacoes } = fronteiras();
   const { default: Pagina } = carregar(base + 'page.tsx', mocks);
   const html = render(await Pagina({ searchParams: Promise.resolve({}) }));
-  assert.match(html, /Começar meu anúncio/); assert.equal(gravacoes.length, 0);
+  assert.match(html, /Escolher da galeria/); assert.match(html, /Tirar foto/); assert.equal(gravacoes.length, 0);
 });
 test('marketing preenche o rascunho na loja escolhida e recusa troca de loja', async () => {
   const categoria = '71000000-0000-4000-a000-000000000003';
@@ -183,7 +183,7 @@ test('Continuar abre Categoria sem gravar novamente uma foto já confirmada', (t
     '@/components/aki/foto-produto-aki': {},
   });
   const props = { id, editar: false, maximo: 2, minimo: 1 };
-  const enviar = fotosIniciais => EnvioFotos({ ...props, fotosIniciais }).props.onSubmit({
+  const enviar = fotosIniciais => EnvioFotos({ ...props, fotosIniciais }).props.children[0].props.onSubmit({
     preventDefault() {},
     nativeEvent: { submitter: { value: 'seguir' } },
   });
@@ -419,4 +419,18 @@ test('criar parecido recusa anúncio de outra loja e não grava',async()=>{
 test('criar parecido preserva limite vigente e bloqueia equipe ou ajudante',async()=>{
  const limite=fronteiras({conta:{podePublicar:false}});await assert.rejects(limite.a.novoRascunho({parecidoDe:id}),/redirect:\/anunciar/);assert.equal(limite.gravacoes.length,0);
  for(const flag of ['ajudante','equipe']) {const t=fronteiras({conta:{[flag]:true}});assert.match((await t.a.novoRascunho({parecidoDe:id})).erro.mensagem,/não encontrado/);assert.equal(t.gravacoes.length,0);}
+});
+
+test('primeira foto cria uma única vez na loja escolhida e recupera a resposta perdida', async () => {
+  const opcoes = { chave: id, iniciarFotos: 'loja' };
+  const { a, gravacoes } = fronteiras();
+  assert.ok((await a.novoRascunho({ ...opcoes, iniciarFotos: 'outra' })).erro);
+  assert.equal(gravacoes.length, 0);
+  assert.deepEqual(await a.novoRascunho(opcoes), { ok: id });
+  assert.deepEqual(gravacoes, [{id, vitrine_id:'loja', status:'rascunho'}]);
+  const conflito = { insertResposta: {error:{code:'23505'}} };
+  assert.deepEqual(await fronteiras(conflito).a.novoRascunho(opcoes), { ok: id });
+  for (const anuncio of [{ fotos:['existente'] }, { vitrine_id:'outra' }, {status:'ativo'}]) {
+    assert.ok((await fronteiras({ ...conflito, anuncio }).a.novoRascunho(opcoes)).erro);
+  }
 });

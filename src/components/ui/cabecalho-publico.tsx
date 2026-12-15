@@ -38,7 +38,7 @@ export async function CabecalhoPublico({ destacarAtalho = true }: { destacarAtal
     listarCidadesAtivas("menu").catch(() => []),
     temSessao().then(async (ok) => {
       if (!ok) return [false, false, null] as const;
-      const [conversas, atalho] = await Promise.all([conversasLigadas(), atalhoLoja()]);
+      const [conversas, atalho] = await Promise.all([conversasLigadas().catch(() => false), atalhoLoja()]);
       return [true, conversas, atalho] as const;
     }),
   ]);

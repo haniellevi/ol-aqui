@@ -207,6 +207,7 @@ test('Meu plano mostra formulário e benefício antes de a conta criar uma vitri
     },
   };
   const { default: PaginaMeuPlano } = carregar('src/app/(conta)/minha-conta/plano/page.tsx', {
+      "@/lib/dados/loja-ativa": { lojaEscolhida: async () => null },
     '@clerk/nextjs/server': {},
     '@/lib/dados/conta': {
       meuPerfilEVitrine: async () => ({ vitrine: null, plano: null, limite: 0, ativos: 0 }),
@@ -308,6 +309,7 @@ test('Meu plano mostra o prazo já iniciado quando a vitrine está suspensa', as
     rpc: async (nome) => ({ data: nome === 'meu_promocional' ? [promocional] : [], error: null }),
   };
   const { default: PaginaMeuPlano } = carregar('src/app/(conta)/minha-conta/plano/page.tsx', {
+      "@/lib/dados/loja-ativa": { lojaEscolhida: async () => null },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'dono' }) },
     '@/lib/dados/conta': {
       meuPerfilEVitrine: async () => ({ vitrine, plano, perfil: {}, limite: 0, ativos: 0, rascunhos: 0 }),

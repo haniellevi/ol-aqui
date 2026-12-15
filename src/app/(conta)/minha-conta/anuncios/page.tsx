@@ -6,7 +6,7 @@ import { BarChart3, Clock, Eye, Heart, MessageCircle, Pin, Plus } from "lucide-r
 import { contaDaLoja } from "@/lib/dados/conta";
 import { lojaEscolhida, lojasQueCuido } from "@/lib/dados/loja-ativa";
 import { SeletorLoja } from "@/components/conta/seletor-loja";
-import { anunciosDaLoja } from "@/lib/dados/anuncios";
+import { anunciosDaLoja, contagensDaLoja, statusDaLoja } from "@/lib/dados/anuncios";
 import { ultimasMudancas } from "@/lib/dados/historico";
 import { fraseHistorico, type LinhaHistorico } from "@/lib/historico";
 import { fraseResultado, resultadosDestaques } from "@/lib/dados/destaques";
@@ -14,7 +14,7 @@ import type { ResultadoDestaque } from "@/lib/tipos-destaques";
 import { LINK_LOJA_CATEGORIAS, LINK_PLANOS, linkAdminAnuncio, linkDestacar, linkHistoricoAnuncio } from "@/lib/rotas";
 import { edicaoAdmin } from "@/lib/dados/edicao-admin";
 import { ehUuid, inteiro, linkAnuncio, preco, tempoRelativo } from "@/lib/formato";
-import type { MeuAnuncio, StatusAnuncio } from "@/lib/tipos";
+import type { MeuAnuncio } from "@/lib/tipos";
 import { Botao } from "@/components/ui/botao";
 import { Chip } from "@/components/ui/chip";
 import { Vazio } from "@/components/ui/vazio";
@@ -35,11 +35,20 @@ import { Alert } from "@/components/ui/alert";
 
 export const metadata: Metadata = { title: "Meus anúncios" };
 
-export default async function PaginaMeusAnuncios({ searchParams }: { searchParams: Promise<{ aba?: string | string[]; resultado?: string; anuncio?: string; salvo?: string }> }) {
-  const [sp, conta, anuncios, destaquesDono, lojas, lojaAtual] = await Promise.all([searchParams, contaDaLoja(), anunciosDaLoja(), resultadosDestaques(), lojasQueCuido(), lojaEscolhida()]);
+export default async function PaginaMeusAnuncios({ searchParams }: { searchParams: Promise<{ pagina?: string; aba?: string | string[]; resultado?: string; anuncio?: string; salvo?: string }> }) {
+  const tamanho = 24;
+  const sp = await searchParams;
+  const pedida = Array.isArray(sp.aba) ? sp.aba[0] : sp.aba;
+  const salvo = await statusDaLoja(sp.salvo);
+  const aba = ABAS.find((a) => a.chave === pedida) ?? ABAS.find((a) => salvo && salvo !== "excluido" && a.chave === abaDoStatus(salvo)) ?? ABAS[0];
+  const pagina = typeof sp.pagina === "string" && /^[1-9]\d{0,7}$/.test(sp.pagina) ? Number(sp.pagina) : 1;
+  const [conta, lista, totais, alterado, destaquesDono, lojas, lojaAtual] = await Promise.all([
+    contaDaLoja(), anunciosDaLoja(aba.status, pagina, tamanho), contagensDaLoja(), statusDaLoja(sp.anuncio),
+    resultadosDestaques(), lojasQueCuido(), lojaEscolhida(),
+  ]);
 
   // P5b-2a: super admin que salvou o anúncio de outra pessoa volta para a ficha do anúncio no painel.
-  if (typeof sp.salvo === "string" && ehUuid(sp.salvo) && !anuncios.some((a) => a.id === sp.salvo) && (await edicaoAdmin(sp.salvo))) {
+  if (typeof sp.salvo === "string" && ehUuid(sp.salvo) && !salvo && (await edicaoAdmin(sp.salvo))) {
     redirect(`${linkAdminAnuncio(sp.salvo)}?${new URLSearchParams({ ok: "Anúncio salvo. A mudança foi para o histórico." })}`);
   }
   if (!conta) throw new Error("Não foi possível carregar sua conta. Tente novamente.");
@@ -58,18 +67,16 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
   const ajudante = conta.ajudante === true;
   const destaques = ajudante ? [] : destaquesDono;
   const contagem = Object.fromEntries(
-    ABAS.map((a) => [a.chave, anuncios.filter((x) => (a.status as readonly StatusAnuncio[]).includes(x.status)).length]),
+    ABAS.map((a) => [a.chave, a.status.reduce((n, status) => n + (totais.get(status) ?? 0), 0)]),
   ) as Record<(typeof ABAS)[number]["chave"], number>;
-  const pedida = Array.isArray(sp.aba) ? sp.aba[0] : sp.aba;
-  const salvo = typeof sp.salvo === "string" && ehUuid(sp.salvo) ? anuncios.find((a) => a.id === sp.salvo && a.status !== "excluido") : null;
-  const aba = ABAS.find((a) => a.chave === pedida) ?? (salvo ? ABAS.find((a) => a.chave === abaDoStatus(salvo.status))! : ABAS[0]);
-  const alterado = typeof sp.anuncio === "string" ? anuncios.find((a) => a.id === sp.anuncio) : null;
   const resultado = typeof sp.resultado === "string" && Object.hasOwn(RESULTADOS_ANUNCIO, sp.resultado) ? sp.resultado as keyof typeof RESULTADOS_ANUNCIO : null;
-  const aviso = salvo ? RESULTADOS_ANUNCIO.salvo : alterado && resultado && (resultado === alterado.status || (resultado === "restaurado" && alterado.status !== "excluido")) ? RESULTADOS_ANUNCIO[resultado] : null;
-  if (aba.chave === "lixeira" && contagem.lixeira === 0 && resultado === "restaurado" && alterado && alterado.status !== "excluido") {
-    redirect(`/minha-conta/anuncios?aba=${abaDoStatus(alterado.status)}&resultado=restaurado&anuncio=${alterado.id}`);
+  const aviso = salvo && salvo !== "excluido" ? RESULTADOS_ANUNCIO.salvo : alterado && resultado && (resultado === alterado || (resultado === "restaurado" && alterado !== "excluido")) ? RESULTADOS_ANUNCIO[resultado] : null;
+  if (aba.chave === "lixeira" && contagem.lixeira === 0 && resultado === "restaurado" && alterado && alterado !== "excluido") {
+    redirect(`/minha-conta/anuncios?aba=${abaDoStatus(alterado)}&resultado=restaurado&anuncio=${sp.anuncio}`);
   }
-  const lista = anuncios.filter((x) => (aba.status as readonly StatusAnuncio[]).includes(x.status));
+  const paginas = Math.max(1, Math.ceil(contagem[aba.chave] / tamanho));
+  const destino = (n: number) => `/minha-conta/anuncios?aba=${aba.chave}&pagina=${n}`;
+  if (pagina > paginas) redirect(destino(paginas));
   const plano = resumoPlano(conta);
   // resultado do destaque mais recente de cada anúncio (ativo ou que já acabou)
   const ultimoDestaque = new Map<string, ResultadoDestaque>();
@@ -163,6 +170,13 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
             </li>
           ))}
         </ul>
+      )}
+      {paginas > 1 && (
+        <nav aria-label="Páginas de anúncios" className="flex flex-wrap items-center justify-center gap-2">
+          {pagina > 1 && <Botao variante="secundario" tamanho="toque" href={destino(pagina - 1)}>Anterior</Botao>}
+          <span className="text-sm">Página {pagina} de {paginas}</span>
+          {pagina < paginas && <Botao variante="secundario" tamanho="toque" href={destino(pagina + 1)}>Próxima</Botao>}
+        </nav>
       )}
       {loja && !podeFixar && (aba.chave === "ativos" || aba.chave === "todos") && lista.some((a) => a.status === "ativo") && (
         <p className="flex flex-wrap items-center gap-x-2 text-legenda text-texto-suave">

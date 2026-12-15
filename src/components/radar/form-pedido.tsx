@@ -1,5 +1,6 @@
 "use client";
 
+import { categoriasPedido } from "@/lib/categoria-pedido";
 import { comAssistente } from "@/lib/assistente";
 import { progressoAtual, salvarProgresso } from "@/components/assistente/progresso";
 
@@ -48,6 +49,7 @@ import { juntarResposta, proximaEtapaIA, respostaAindaVale, type EtapaIA } from 
 
 type Props = {
   textoInicial: string;
+  geral?: { id: string; nome: string };
   categoriaInicial?: string | null;
   precoMinInicial?: string;
   precoMaxInicial?: string;
@@ -91,7 +93,7 @@ const ESPERA_IA_MS = 5000;
 const ROTULO_GRUPO = "text-facil font-semibold text-texto";
 const TEXTO_ERRO = "text-facil font-semibold text-perigo";
 
-export function FormPedido({ dono, assistente, confirmar, textoInicial, categoriaInicial = null, precoMinInicial = "", precoMaxInicial = "", detalhesInicial = "", visibilidadeInicial = "lojas", categorias, cidades, cidadesIniciais = [], regras, pedirWhatsapp = false, whatsappInicial = "", ddd = null, iaNoPedido = false, anonimo = false, retomar = false }: Props) {
+export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, categoriaInicial = null, precoMinInicial = "", precoMaxInicial = "", detalhesInicial = "", visibilidadeInicial = "lojas", categorias, cidades, cidadesIniciais = [], regras, pedirWhatsapp = false, whatsappInicial = "", ddd = null, iaNoPedido = false, anonimo = false, retomar = false }: Props) {
   const router = useRouter();
   const formulario = useRef<HTMLFormElement>(null);
   const pergunta = useRef<HTMLHeadingElement>(null);
@@ -103,7 +105,10 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, categori
   const [passo, setPasso] = useState<NumeroPasso>(1);
   const [titulo, setTitulo] = useState(textoInicial);
   const [detalhes, setDetalhes] = useState(detalhesInicial.slice(0, 1000));
-  const [categoriaId, setCategoriaId] = useState<string | null>(categoriaInicial);
+  const [escolha, setCategoriaId] = useState<string | null | undefined>(categoriaInicial ?? undefined);
+  const [filtro, setFiltro] = useState("");
+  const { opcoes, sugestao } = categoriasPedido(categorias, titulo, filtro);
+  const categoriaId = escolha === undefined ? sugestao?.id ?? null : escolha;
   const [precoMin, setPrecoMin] = useState(precoMinInicial);
   const [precosAbertos, setPrecosAbertos] = useState(Boolean(precoMinInicial || precoMaxInicial));
   const [precoMax, setPrecoMax] = useState(precoMaxInicial);
@@ -150,7 +155,7 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, categori
     setArea(area.ids);
     setVisibilidade(r.visibilidade);
     if (r.prazoHoras != null && regras.prazosHoras.includes(r.prazoHoras)) setPrazo(r.prazoHoras);
-    irPara(TOTAL_PASSOS_PEDIDO);
+    irPara(area.perdeu ? 2 : TOTAL_PASSOS_PEDIDO);
     // Só na montagem: o rascunho é lido uma vez (e só sai do aparelho ao publicar).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -314,6 +319,8 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, categori
       <fieldset disabled={enviando || pensando} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto pb-4">
         {retomado === "sem_rascunho" ? (
           <Alert variant="warning" role="status" className="text-facil">Não achamos o pedido que você começou. Escreva de novo, é rápido.</Alert>
+        ) : retomado === "perdeu_cidades" && passo === 2 ? (
+          <Alert variant="warning" role="status">A área mudou. Confira as cidades antes de continuar.</Alert>
         ) : retomado && passo === TOTAL_PASSOS_PEDIDO ? (
           <Alert variant="success" role="status" className="text-facil">
             {retomado === "continua" ? "Seu pedido continua aqui. Confira e toque em Entrar para publicar." : "Pronto, você entrou. Confira seu pedido e toque em Publicar."}
@@ -332,6 +339,7 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, categori
 
         {passo === 1 && !etapaIA && (
           <div className="flex flex-col gap-3">
+            <p className="text-base text-texto-suave">A resposta depende de vendedores habilitados na sua região. Você pode ficar sem propostas.</p>
             <Campo
               tamanho="grande"
               rotulo="Em poucas palavras"
@@ -374,23 +382,28 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, categori
                 </div>
               </fieldset>
             </details>
+            <details>
+              <summary className="min-h-toque cursor-pointer content-center font-semibold text-beringela">Filtrar categorias pelo nome</summary>
+              <Campo rotulo="Nome da categoria" name="filtro-categoria" value={filtro}
+                onChange={(e) => { setFiltro(e.target.value); setCategoriaId(null); }} autoComplete="off" />
+            </details>
             <Seletor
               tamanho="grande"
-              rotulo="Categoria"
+              rotulo={escolha === undefined && sugestao ? "Categoria sugerida" : "Categoria"}
               name="categoria"
               value={categoriaId ?? ""}
               onChange={(e) => setCategoriaId(e.target.value || null)}
               erro={erroDe("categoria")}
-              dica="Escolha a opção mais específica para ajudar vendedores da área a encontrar seu pedido."
+              dica={opcoes.length ? "Você pode trocar a categoria." : "Nenhuma categoria encontrada. Apague o filtro ou use outra palavra."}
             >
               <option value="">Escolha uma categoria</option>
-              {categorias.map((c) => (
-                <optgroup key={c.id} label={c.nome}>
-                  <option value={c.id}>{c.nome}{c.filhas.length ? " (geral)" : ""}</option>
-                  {c.filhas.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
-                </optgroup>
-              ))}
+              {opcoes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </Seletor>
+            {geral && !categoriaId && (
+              <Botao type="button" variante="texto" tamanho="toque" onClick={() => { setFiltro(""); setCategoriaId(geral.id); }}>
+                Usar a categoria {geral.nome}
+              </Botao>
+            )}
           </div>
         )}
 

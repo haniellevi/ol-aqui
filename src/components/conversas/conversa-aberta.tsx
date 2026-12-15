@@ -38,6 +38,7 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
   const router = useRouter();
   const confirmar = useConfirmar();
   const [mensagens, setMensagens] = useState(mensagensIniciais);
+  const [desatualizada, setDesatualizada] = useState(false);
   const [texto, setTexto] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, iniciarEnvio] = useTransition();
@@ -54,8 +55,9 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
   }, [conversaId]);
 
   const buscarNovas = useCallback(async () => {
-    const r = await mensagensDepois(conversaId, ultimaRef.current);
-    if (!r.ok || r.dados.length === 0) return;
+    const r = await mensagensDepois(conversaId, ultimaRef.current).catch(() => null);
+    setDesatualizada(!r?.ok);
+    if (!r?.ok || r.dados.length === 0) return;
     setMensagens((atuais) => juntar(atuais, r.dados));
     if (r.dados.some((m) => m.lado !== papel)) marcar();
     router.refresh();
@@ -89,7 +91,7 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
         const r = await enviarMensagem(conversaId, texto);
         if (!r.ok) { setErro(r.erro.mensagem); return; }
         if (papel === "cliente" && temPalavraDeCompra(texto)) window.setTimeout(() => router.refresh(), ESPERA_JA_COMPREI_MS);
-        setTexto("");
+        setTexto((atual) => atual === texto ? "" : atual);
         await buscarNovas();
       } catch { setErro("Não foi possível enviar. Tente novamente."); }
     });
@@ -112,6 +114,7 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
     <ol className="flex flex-col gap-3" aria-label="Mensagens" aria-live="polite">
       {mensagens.map((m) => <CartaoMensagem key={m.id} m={m} meuLado={papel} />)}
     </ol>
+    {desatualizada && <p role="status" className="text-sm text-texto-suave">Sem atualização das mensagens. Vamos tentar de novo.</p>}
     {depoisDasMensagens}
     <div ref={fim} />
 

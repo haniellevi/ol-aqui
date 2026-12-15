@@ -7,7 +7,8 @@ import { ArrowLeft, ArrowRight, Camera, ImagePlus, Loader2, RotateCw, Sparkles, 
 import { FotoProdutoAki } from "@/components/aki/foto-produto-aki";
 import { reduzirFoto, enviarFoto, MAX_FOTO_ORIGINAL } from "@/lib/fotos";
 import { apagarFoto, criarUrlEnvioFoto } from "@/lib/dados/fotos";
-import { salvarFotos } from "@/app/(conta)/anunciar/actions";
+import { novoRascunho, salvarFotos } from "@/app/(conta)/anunciar/actions";
+import { BotaoNovoRascunho } from "./botao-novo-rascunho";
 import { AvisoErro } from "./aviso-erro";
 import { BarraContinuar, BotaoPasso } from "./barra-continuar";
 import { DESTINO_SAIR, urlPasso } from "./passos";
@@ -41,7 +42,8 @@ let contador = 0;
 const novaChave = () => `f${Date.now()}-${contador++}`;
 
 export function EnvioFotos({
-  id,
+  id: idInicial,
+  inicio,
   editar,
   daRevisao,
   fotosIniciais,
@@ -51,6 +53,7 @@ export function EnvioFotos({
   formId = "form-fotos",
 }: {
   id: string;
+  inicio?: { vitrine: string; assistente?: string };
   editar: boolean;
   daRevisao?: boolean;
   fotosIniciais: string[];
@@ -68,6 +71,9 @@ export function EnvioFotos({
   const confirmadas = useRef(fotosIniciais);
   const operacao = useRef(false);
   const [salvando, setSalvando] = useState(false);
+  const [criado, setCriado] = useState("");
+  const chave = useRef<string | null>(null);
+  const id = idInicial || criado;
   const camera = useRef<HTMLInputElement>(null);
   const galeria = useRef<HTMLInputElement>(null);
 
@@ -172,7 +178,7 @@ export function EnvioFotos({
   useEffect(() => {
     const ouvir = (e: Event) => {
       const { anuncioId, url } = (e as CustomEvent<FotoGuardadaAki>).detail ?? {};
-      if (anuncioId !== id || !url) return;
+      if (!id || anuncioId !== id || !url) return;
       if (operacao.current) return; // a comparação no servidor reconcilia o envio em andamento
       confirmadas.current = confirmadas.current.includes(url) ? confirmadas.current : [...confirmadas.current, url];
       mudar((l) => (l.some((i) => i.url === url) ? l : [...l, { chave: novaChave(), estado: "pronta", url }]));
@@ -184,7 +190,7 @@ export function EnvioFotos({
   // Libera a memória das prévias ao sair da tela.
   useEffect(() => () => itensRef.current.forEach((i) => i.previa && URL.revokeObjectURL(i.previa)), []);
 
-  function escolher(arquivos: FileList | null) {
+  async function escolher(arquivos: FileList | null) {
     if (operacao.current) return;
     setErro(null);
     if (!arquivos?.length) return;
@@ -192,6 +198,29 @@ export function EnvioFotos({
     const cabe = lista.slice(0, Math.max(0, maximo - itensRef.current.length));
     if (lista.length < arquivos.length) setErro("Alguns arquivos não foram incluídos. Escolha fotos de até 20 MB cada.");
     else if (cabe.length < lista.length) setErro(`Cabem no máximo ${maximo} fotos. Foram incluídas ${cabe.length}.`);
+    if (!cabe.length) return;
+    if (inicio && !id) {
+      operacao.current = true;
+      setSalvando(true);
+      try {
+        chave.current ??= crypto.randomUUID();
+        const resultado = await novoRascunho({ iniciarFotos: inicio.vitrine, chave: chave.current });
+        if (!resultado?.ok || resultado.ok !== chave.current) {
+          setErro(resultado?.erro?.mensagem ?? "Confira seus rascunhos antes de continuar.");
+          return;
+        }
+        setCriado(resultado.ok);
+        if (window.location.pathname === "/anunciar") {
+          window.history.replaceState(null, "", urlPasso("fotos", resultado.ok, false, false, inicio.assistente));
+        }
+      } catch {
+        setErro("Não conseguimos abrir o rascunho. Confira sua conexão e escolha as fotos de novo.");
+        return;
+      } finally {
+        operacao.current = false;
+        setSalvando(false);
+      }
+    }
     mudar((l) => [...l, ...cabe.map<Item>((arquivo) => ({ chave: novaChave(), estado: "fila", arquivo }))]);
   }
 
@@ -236,7 +265,7 @@ export function EnvioFotos({
 
   function continuar(acao: FormDataEntryValue | null) {
     const sair = acao === "sair";
-    if (operacao.current) return;
+    if (operacao.current || !id) return;
     setErro(null);
     if (itensRef.current.some((i) => i.estado !== "pronta")) {
       setErro("Espere o envio terminar. Tente novamente ou remova as fotos com erro antes de continuar.");
@@ -274,6 +303,7 @@ export function EnvioFotos({
   }
 
   return (
+    <>
     <form id={formId} action={async (dados) => continuar(dados.get("acao"))} onSubmit={(e) => {
       e.preventDefault();
       const botao = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
@@ -412,9 +442,11 @@ export function EnvioFotos({
           aplicar={(url) => { void usarFotoAki(url); }} fechar={() => setFotoAki(null)} />
       )}
 
-      <BarraContinuar>
+      {id && <BarraContinuar>
         <BotaoPasso editar={editar} daRevisao={daRevisao} salvando={false} disabled={travado} enviandoFotos={ocupado} />
-      </BarraContinuar>
+      </BarraContinuar>}
     </form>
+    {inicio && !id && !travado && <BotaoNovoRascunho variante="secundario" assistente={inicio.assistente} texto="Abrir rascunho sem escolher fotos" />}
+    </>
   );
 }

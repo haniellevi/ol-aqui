@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { Check, ChevronDown, Minus } from "lucide-react";
+import { lojaEscolhida } from "@/lib/dados/loja-ativa";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { perguntasDosPlanos, planosPublicos } from "@/lib/dados/vitrine-completa";
 import { preco } from "@/lib/formato";
@@ -35,7 +36,7 @@ function textoPreco(p: PlanoPublico): { valor: string; periodo: string | null } 
   return { valor: preco(p.preco_centavos), periodo: `por ${p.periodo_dias} ${p.periodo_dias === 1 ? "dia" : "dias"}` };
 }
 
-/** Mesma regra do banco (pode_atender_radar): só plano pago com Radar atende. */
+/** Opções à venda. Cortesia e benefício promocional são da conta. */
 function temRadar(p: PlanoPublico): boolean {
   return p.acesso_radar && !p.e_teste && p.preco_centavos > 0;
 }
@@ -47,7 +48,10 @@ function quantos(n: number | null, um: string, varios: string): string {
 export default async function PaginaPlanos({ searchParams }: Props) {
   const [sp, { userId }] = await Promise.all([searchParams, auth()]);
   const origem = lerOrigem(sp.origem);
-  const [planos, perguntas, conta] = await Promise.all([planosPublicos(), perguntasDosPlanos(), userId ? meuPerfilEVitrine() : Promise.resolve(null)]);
+  const [planos, perguntas, conta, escolhida] = await Promise.all([
+    planosPublicos(), perguntasDosPlanos(), userId ? meuPerfilEVitrine() : null, userId ? lojaEscolhida() : null,
+  ]);
+  const ajudada = escolhida && !escolhida.dono ? escolhida : null;
   const voltar = `/planos${origem ? `?origem=${origem}` : ""}`;
   const linkCupom = "/minha-conta/plano#cupom";
   const entrar = `/entrar?redirect_url=${encodeURIComponent(voltar)}`;
@@ -55,10 +59,16 @@ export default async function PaginaPlanos({ searchParams }: Props) {
   const loja = conta?.vitrine?.tipo === "loja";
   const atual = conta?.plano?.codigo ?? null;
 
+  const paraRadar = (p: PlanoPublico) => origem === "radar" && temRadar(p) &&
+    (!vendedor || p.publico === "todos" || p.publico === (loja ? "pj" : "pf"));
+  const opcoesRadar = planos.filter(paraRadar);
+
   function acao(p: PlanoPublico): { href: string; texto: string } | null {
     if (atual === p.codigo) return null;
     if (vendedor && p.publico !== "todos" && p.publico !== (loja ? "pj" : "pf")) return null;
     if (!userId) return { href: entrar, texto: p.preco_centavos > 0 ? "Entrar para assinar" : "Entrar e começar" };
+    if (ajudada && !vendedor) return p.publico === "pf" ? { href: "/quero-vender", texto: "Vender por conta própria" }
+      : { href: "/quero-vender/loja", texto: "Abrir minha própria loja" };
     if (p.e_teste) return vendedor ? null : { href: "/quero-vender/loja", texto: "Abrir minha loja grátis" };
     if (p.publico === "pj" && p.preco_centavos === 0) return vendedor ? null : { href: "/quero-vender/loja", texto: "Criar loja grátis" };
     if (p.publico === "pf" && p.preco_centavos === 0) return vendedor ? null : { href: "/quero-vender", texto: "Começar a vender" };
@@ -71,9 +81,11 @@ export default async function PaginaPlanos({ searchParams }: Props) {
       <Voltar />
       <header className="flex flex-col gap-1">
         <h1 className="text-titulo font-semibold text-beringela">Planos do Mercado da Região</h1>
-        <p className="text-base text-texto-suave">
-          Compare o limite de anúncios, o Radar e os recursos da vitrine. Planos pagos sem renovação automática.
-        </p>
+        {ajudada && <p className="text-base">
+          Você ajuda a cuidar de <strong>{ajudada.nome}</strong>. Só o dono pode mudar o plano dessa loja. As opções abaixo são para sua conta.
+          <Botao href="/minha-conta/loja" variante="texto" tamanho="toque">Voltar à loja</Botao>
+        </p>}
+        <p className="text-base text-texto-suave">Planos pagos sem renovação automática.</p>
         {origem === "vitrine" && (
           <p className="mt-2 rounded-card bg-selecao p-3 text-sm text-beringela">
             Foto da fachada, seções próprias e produtos no topo da vitrine estão nos planos marcados abaixo.
@@ -81,7 +93,7 @@ export default async function PaginaPlanos({ searchParams }: Props) {
         )}
         {origem === "radar" && (
           <p className="mt-2 rounded-card bg-selecao p-3 text-sm text-beringela">
-            Para ver os pedidos do Radar e mandar propostas, escolha um plano com Radar. A loja também precisa ser verificada.
+            {opcoesRadar.length ? "Para enviar propostas, confira o plano e a verificação da loja ou do vendedor. Se tiver cortesia, consulte o prazo em Meu plano." : "Não há plano com Radar à venda para este perfil. Confira se há algum benefício em Meu plano."}
           </p>
         )}
       </header>
@@ -99,9 +111,10 @@ export default async function PaginaPlanos({ searchParams }: Props) {
       ) : (
         <div className="flex flex-col gap-6">
           {[
+            { titulo: "Planos com Radar", descricao: "Para responder aos pedidos da região.", planos: opcoesRadar },
             { titulo: "Para pessoas físicas", descricao: "Para quem quer anunciar itens pessoais.", planos: planos.filter((p) => p.publico === "pf" && p.preco_centavos === 0) },
             { titulo: "Para começar sua loja", descricao: "Conheça a opção gratuita para sua vitrine.", planos: planos.filter((p) => p.publico !== "pf" && p.preco_centavos === 0) },
-            { titulo: "Para lojas que querem mais recursos", descricao: "Compare os planos pagos para lojistas.", planos: planos.filter((p) => p.preco_centavos > 0) },
+            { titulo: "Para lojas que querem mais recursos", descricao: "Compare os planos pagos para lojistas.", planos: planos.filter((p) => p.preco_centavos > 0 && !paraRadar(p)) },
           ].filter((grupo) => grupo.planos.length > 0).map((grupo) => (
           <section key={grupo.titulo} className="flex flex-col gap-3" aria-label={grupo.titulo}>
             <div className="border-l-4 border-laranja-escuro pl-3">

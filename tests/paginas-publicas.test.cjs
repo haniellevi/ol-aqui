@@ -42,6 +42,7 @@ test('planos só oferecem contratação para o público elegível e mantêm a or
   const plano = { codigo: 'full', nome: 'Plano Full', publico: 'pj', preco_centavos: 9900, periodo_dias: 30, limite_anuncios: null };
   const abrir = async (tipo) => {
     const { default: Planos } = carregar('src/app/(publico)/planos/page.tsx', {
+      "@/lib/dados/loja-ativa": { lojaEscolhida: async () => null },
       '@clerk/nextjs/server': { auth: async () => ({ userId: tipo ? 'usuario' : null }) },
       '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ vitrine: { tipo } }) },
       '@/lib/supabase/server': { createClient: async () => ({ rpc: async () => ({ data: null, error: null }) }) },

@@ -1,3 +1,4 @@
+import { nomeCaminho, percorrer, semAcento } from "@/lib/categorias-arvore";
 import { tentativaAssistente } from "@/lib/assistente";
 // /radar/pedir: o comprador diz o que procura. Prazos e limites vêm do painel (configuracoes).
 // O celular confirmado vem do Clerk: sincronizamos antes de mostrar o formulário.
@@ -49,7 +50,7 @@ export default async function PedirRadarPage({ searchParams }: { searchParams: P
     const regiao = await regiaoAtual();
     return (
       <Moldura>
-        {regiao ? <Formulario microrregiaoId={regiao.id} {...filtros} pedirWhatsapp={false} whatsappInicial="" anonimo /> : <ErroConta />}
+        {regiao ? <Formulario microrregiaoId={regiao.id} assistente={assistente} {...filtros} pedirWhatsapp={false} whatsappInicial="" anonimo /> : <ErroConta />}
       </Moldura>
     );
   }
@@ -135,29 +136,30 @@ async function Formulario({
   /** Voltou do login: abre o rascunho guardado no aparelho. */
   retomar?: boolean;
 }) {
-  const [categorias, cidades, regras, regiao, ia] = await Promise.all([listarCategorias(), listarCidades(microrregiaoId), regrasRadar(microrregiaoId), regiaoAtual(), estadoRadarIA()]);
-  const opcoes = categorias.flatMap((c) => [c, ...c.filhas]);
-  const categoriaInicial = opcoes.find((c) => (categoriaId && c.id === categoriaId) || (categoriaSlug && c.slug === categoriaSlug));
-  // "Pedir de novo": só as cidades que ainda estão ativas na região do cadastro.
-  const cidadesIniciais = cidadesIds.filter((id) => cidades.some((c) => c.id === id));
-  if (assistente && !cidadesIniciais.length && cidadeBusca) {
-    const daBusca = cidades.find((c) => c.nome === cidadeBusca);
-    if (daBusca) cidadesIniciais.push(daBusca.id);
-  }
-  // Radar v2: "Toda a região" vem marcado (docs/designs/radar-v2.md); a pessoa marca cidades no passo "Onde?".
+  const [categorias, cidades, regras, regiao, ia, ddd] = await Promise.all([
+    listarCategorias(), listarCidades(microrregiaoId), regrasRadar(microrregiaoId), regiaoAtual(),
+    estadoRadarIA(), dddDaRegiao(microrregiaoId),
+  ]);
+  const opcoes = percorrer(categorias).map(({ no }) => no);
+  const geral = opcoes.find((c) => c.slug === "diversos");
+  const categoriaInicial = opcoes.find((c) => c.id === categoriaId) ?? opcoes.find((c) => c.slug === categoriaSlug);
+  const cidadesIniciais = [...new Set(cidadesIds.filter((id) => cidades.some((c) => c.id === id)))];
+  const daBusca = cidadeBusca && cidades.find((c) => semAcento(c.nome) === semAcento(cidadeBusca));
+  if (!cidadesIniciais.length && daBusca) cidadesIniciais.push(daBusca.id);
   const cidadeEscolhida = cidadeBusca || regiao?.cidade;
-  const cidadeFora = !!cidadeEscolhida && !cidades.some((c) => c.nome === cidadeEscolhida);
-  const ddd = await dddDaRegiao(microrregiaoId);
+  const cidadeFora = !cidadesIniciais.length && (!!cidadesIds.some(Boolean) ||
+    (!!cidadeEscolhida && !cidades.some((c) => semAcento(c.nome) === semAcento(cidadeEscolhida))));
   return (
     <>
-      {cidadeFora && <Alert variant="warning" role="status" className="text-facil">A cidade da busca fica fora da região do seu cadastro. Seu pedido vai para as lojas da região do seu cadastro.</Alert>}
+      {cidadeFora && <Alert variant="warning" role="status" className="text-facil">A cidade não está disponível nesta região. Confira a área do pedido no próximo passo.</Alert>}
       <FormPedido
         dono={dono}
         assistente={assistente}
         confirmar={confirmar}
         ddd={ddd}
         textoInicial={texto.slice(0, 120)}
-        categorias={categorias.map((c) => ({ id: c.id, nome: c.nome, filhas: c.filhas.map(({ id, nome }) => ({ id, nome })) }))}
+        categorias={categorias.map((c) => ({ id: c.id, nome: c.nome, filhas: percorrer(c.filhas).map(({ no, caminho }) => ({ id: no.id, nome: nomeCaminho(caminho) })) }))}
+        geral={geral && { id: geral.id, nome: geral.nome }}
         categoriaInicial={categoriaInicial?.id ?? null}
         precoMinInicial={precoMin}
         precoMaxInicial={precoMax}
