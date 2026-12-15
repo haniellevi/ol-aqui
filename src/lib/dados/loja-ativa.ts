@@ -10,6 +10,8 @@ export const COOKIE_LOJA = "loja_ativa";
 
 export type LojaOpcao = { id: string; nome: string; dono: boolean };
 
+export const minhasLojas = cache(async () => (await createClient()).rpc("minhas_lojas"));
+
 /** Minha vitrine (qualquer tipo) + lojas que eu ajudo. A dona vem primeiro. Erro → só o que deu para ler. */
 export const lojasQueCuido = cache(async (): Promise<LojaOpcao[]> => {
   const { userId } = await auth();
@@ -17,7 +19,7 @@ export const lojasQueCuido = cache(async (): Promise<LojaOpcao[]> => {
   const db = await createClient();
   const [propria, ajudo] = await Promise.all([
     db.from("vitrines_lojas").select("id, nome").eq("dono_id", userId).maybeSingle<{ id: string; nome: string }>(),
-    db.rpc("minhas_lojas"),
+    minhasLojas(),
   ]);
   const lista: LojaOpcao[] = propria.data ? [{ id: propria.data.id, nome: propria.data.nome, dono: true }] : [];
   for (const l of (Array.isArray(ajudo.data) ? ajudo.data : []) as LojaOpcao[]) {

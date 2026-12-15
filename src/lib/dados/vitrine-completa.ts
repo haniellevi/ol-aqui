@@ -174,15 +174,6 @@ export const meusAnunciosParaVitrine = cache(async (vitrineId: string): Promise<
   }, []),
 );
 
-/** Ids dos meus anúncios fixados no topo da loja (tela "Meus anúncios"). */
-export async function meusFixados(vitrineId: string): Promise<Set<string>> {
-  return seguro(async () => {
-    const db = await createClient();
-    const { data, error } = await db.from("anuncios").select("id").eq("vitrine_id", vitrineId).not("fixado_na_loja", "is", null);
-    return new Set(error ? [] : (data ?? []).map((a) => String((a as { id: string }).id)));
-  }, new Set<string>());
-}
-
 /** Cores do banner, formas de pagamento e produtos por seção (painel → configurações). */
 export async function opcoesVitrine(microrregiaoId: string | null): Promise<OpcoesVitrine> {
   const [cores, formas, porSecao] = await Promise.all([

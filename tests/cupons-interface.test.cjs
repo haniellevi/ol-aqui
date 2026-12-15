@@ -196,6 +196,7 @@ test('Meu plano mostra formulário e benefício antes de a conta criar uma vitri
   const chamadas = [];
   const promocional = { codigo: 'NOVO', ativado_em: '2026-11-18T03:00:00Z', vence_em: '2026-12-18T03:00:00Z' };
   const marcador = (texto) => () => React.createElement('p', null, texto);
+  const conta = { vitrine: null, plano: null, limite: 0, ativos: 0 };
   const db = {
     rpc: async (nome) => { chamadas.push(nome); return { data: nome === 'meu_promocional' ? [promocional] : [], error: null }; },
     from: (tabela) => {
@@ -210,7 +211,7 @@ test('Meu plano mostra formulário e benefício antes de a conta criar uma vitri
       "@/lib/dados/loja-ativa": { lojaEscolhida: async () => null },
     '@clerk/nextjs/server': {},
     '@/lib/dados/conta': {
-      meuPerfilEVitrine: async () => ({ vitrine: null, plano: null, limite: 0, ativos: 0 }),
+      meuPerfilEVitrine: async () => conta,
       lerAcessoPromocional: async (cliente) => (await cliente.rpc('meu_promocional')).data[0],
     },
     '@/lib/supabase/server': { createClient: async () => db },
@@ -232,6 +233,12 @@ test('Meu plano mostra formulário e benefício antes de a conta criar uma vitri
   assert.match(html, /18 de dezembro de 2026/);
   assert.match(html, /0 de 6 anúncios/);
   assert.deepEqual(chamadas.sort(), ['meu_promocional', 'meus_vouchers']);
+  chamadas.length = 0;
+  conta.promocional = promocional;
+  conta.plano = { codigo: 'promocional', nome: 'Promocional', limite_anuncios: 6 };
+  db.from = () => assert.fail('A conta já carregou o plano');
+  assert.equal(renderToStaticMarkup(await PaginaMeuPlano({ searchParams: Promise.resolve({}) })), html);
+  assert.deepEqual(chamadas, ['meus_vouchers']);
 });
 
 test('Radar promocional aponta para a verificação de vendedor ou de loja', () => {
@@ -298,6 +305,7 @@ test('Meu plano mostra o prazo já iniciado quando a vitrine está suspensa', as
   const promocional = { codigo: 'NOVO', ativado_em: '2026-11-18T03:00:00Z', vence_em: '2026-12-18T03:00:00Z' };
   const vitrine = { id: 'vitrine', tipo: 'loja', status: 'suspensa', plano: 'full' };
   const plano = { codigo: 'full', nome: 'Full', acesso_radar: false };
+  let consultasContrato = 0;
   const db = {
     from: (tabela) => {
       const consulta = {
@@ -306,7 +314,10 @@ test('Meu plano mostra o prazo já iniciado quando a vitrine está suspensa', as
       };
       return consulta;
     },
-    rpc: async (nome) => ({ data: nome === 'meu_promocional' ? [promocional] : [], error: null }),
+    rpc: async (nome) => {
+      if (nome === 'meu_plano_contratado') consultasContrato++;
+      return { data: nome === 'meu_promocional' ? [promocional] : [], error: null };
+    },
   };
   const { default: PaginaMeuPlano } = carregar('src/app/(conta)/minha-conta/plano/page.tsx', {
       "@/lib/dados/loja-ativa": { lojaEscolhida: async () => null },
@@ -338,6 +349,10 @@ test('Meu plano mostra o prazo já iniciado quando a vitrine está suspensa', as
   const pago = renderToStaticMarkup(await PaginaMeuPlano({ searchParams: Promise.resolve({}) }));
   assert.match(pago, /Seu plano atual continua valendo/);
   assert.doesNotMatch(pago, /Os bloqueios da sua conta continuam/);
+  assert.equal(consultasContrato, 0);
+  vitrine.plano = 'fora_de_venda';
+  await PaginaMeuPlano({ searchParams: Promise.resolve({}) });
+  assert.equal(consultasContrato, 1);
 });
 
 test('conta sem vitrine lê plano e prazo promocional sem liberar publicação', async () => {

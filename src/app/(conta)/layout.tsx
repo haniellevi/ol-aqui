@@ -16,10 +16,14 @@ export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false } };
 
 export default async function LayoutConta({ children }: { children: React.ReactNode }) {
+  const inicio = Date.now();
   const { userId } = await auth.protect();
   if (await contaEmExclusao(userId)) redirect("/conta-em-exclusao");
   await garantirPerfil(); // 1º acesso: cria o perfil se o webhook do Clerk ainda não chegou
+  const acesso = Date.now();
   const [conta, loja] = await Promise.all([meuPerfilEVitrine(true), atalhoLoja()]);
+  const fim = Date.now();
+  if (fim - inicio >= 700) console.info("tempo-conta", "layout", { acessoMs: acesso - inicio, dadosMs: fim - acesso });
   if (!conta?.perfil.whatsapp || !conta.perfil.whatsapp_verificado_em) redirect("/confirmar-celular");
   return (
     <>

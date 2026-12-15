@@ -204,7 +204,7 @@ export async function anunciosDaLoja(status: readonly StatusAnuncio[], pagina: n
   const loja = await lojaEscolhida();
   if (!loja) return [];
   const db = await createClient();
-  const { data, error } = await db.from("anuncios").select(COLUNAS_LOJA).eq("vitrine_id", loja.id)
+  const { data, error } = await db.from("anuncios").select(`${COLUNAS_LOJA}, fixado_na_loja`).eq("vitrine_id", loja.id)
     .in("status", status).order("atualizado_em", { ascending: false }).order("id", { ascending: false })
     .range((pagina - 1) * tamanho, pagina * tamanho - 1);
   if (error || !Array.isArray(data)) throw new Error("Não foi possível carregar seus anúncios. Tente de novo.");

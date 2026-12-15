@@ -103,32 +103,35 @@ async function lerPagamentos(vitrineId: string, pagina: number): Promise<{ lista
 type Params = Promise<{ cupom?: string | string[]; plano?: string | string[]; p?: string | string[]; pagina?: string | string[] }>;
 
 export default async function PaginaMeuPlano({ searchParams }: { searchParams: Params }) {
+  const inicio = Date.now();
   const busca = await searchParams;
   const planoPedido = typeof busca.plano === "string" ? busca.plano.slice(0, 60) : null;
   const pagamentoPedido = typeof busca.p === "string" && ehUuid(busca.p) ? busca.p : null;
   const numeroPagina = Number(busca.pagina);
   const pagina = Number.isInteger(numeroPagina) && numeroPagina > 0 && numeroPagina <= 1000 ? numeroPagina : 1;
-  const [conta, escolhida] = await Promise.all([meuPerfilEVitrine(true), lojaEscolhida()]);
+  const [conta, escolhida, { data: vouchers, error: erroVouchers }] = await Promise.all([
+    meuPerfilEVitrine(true),
+    lojaEscolhida(),
+    createClient().then((db) => db.rpc("meus_vouchers")),
+  ]);
+  const base = Date.now();
   const ajuda = escolhida && !escolhida.dono ? (
     <Aviso>Você ajuda a cuidar de {escolhida.nome}. Só o dono pode mudar o plano da loja. Esta página mostra sua conta pessoal.
       <Botao href="/minha-conta/loja" variante="secundario" tamanho="toque">Voltar à loja</Botao>
     </Aviso>
   ) : null;
   if (!conta) throw new Error("Não foi possível carregar sua conta.");
-  const db = await createClient();
   const vitrine = conta.vitrine;
-  const [{ data: vouchers, error: erroVouchers }, promocional] = await Promise.all([
-    db.rpc("meus_vouchers"),
-    conta.promocional ?? lerAcessoPromocional(db),
-  ]);
   if (erroVouchers) throw new Error("Não foi possível consultar seus cupons.");
 
   if (!vitrine) {
-    const acesso = promocional
+    const db = await createClient();
+    const promocional = conta.promocional ?? await lerAcessoPromocional(db);
+    const acesso = promocional && !conta.plano
       ? await db.from("planos").select(COLUNAS_PLANO).eq("codigo", "promocional").maybeSingle<Plano>()
       : null;
     if (acesso?.error) throw new Error("Não foi possível carregar o plano Promocional.");
-    const plano = acesso?.data;
+    const plano = conta.plano ?? acesso?.data;
     const resumo = plano && promocional
       ? resumoPlano({ ...conta, plano, promocional, limite: plano.limite_anuncios })
       : null;
@@ -147,22 +150,26 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
     );
   }
   const asaasLigado = asaasConfigurado();
-  const [planos, historico, assinatura, opcoes, doc, retomado, ambiente, planoRpc, cortesiaAte] = await Promise.all([
+  const planoPromocional = conta.plano?.codigo === "promocional";
+  const mostrarOpcoes = !planoPromocional || !!pagamentoPedido || !!planoPedido;
+  const [planos, historico, assinatura, opcoes, doc, retomado, ambiente, promocional, cortesiaAte] = await Promise.all([
     lerPlanos(),
     lerPagamentos(vitrine.id, pagina),
     minhaAssinatura(),
-    opcoesAssinatura(),
-    asaasLigado ? precisaDocumento(vitrine.id) : Promise.resolve(false),
+    mostrarOpcoes ? opcoesAssinatura() : [],
+    asaasLigado && mostrarOpcoes ? precisaDocumento(vitrine.id) : Promise.resolve(false),
     pagamentoPedido ? meuPagamento(pagamentoPedido) : Promise.resolve(null),
     asaasLigado ? ambienteAsaas() : Promise.resolve(null),
-    lerPlanoContratado(),
+    conta.promocional ?? createClient().then(lerAcessoPromocional),
     minhaCortesiaRadar(),
   ]);
   const pagamentoLigado = asaasLigado && (process.env.VERCEL_ENV !== "production" || ambiente === "producao");
   if (!assinatura || assinatura.vitrine_id !== vitrine.id) throw new Error("Não foi possível confirmar sua assinatura.");
+  const planoRpc = planos.find((p) => p.codigo === vitrine.plano) ?? await lerPlanoContratado();
+  const fim = Date.now();
+  if (fim - inicio >= 700) console.info("tempo-conta", "plano", { baseMs: base - inicio, detalhesMs: fim - base });
   const pagamentos = historico.lista;
   const resumo = resumoPlano(conta)!;
-  const planoPromocional = conta.plano?.codigo === "promocional";
   const nomes = new Map(planos.map((p) => [p.codigo, p.nome]));
   const limiteGratisLoja = planos.find((p) => p.codigo === "loja_gratis")?.limite_anuncios;
   const contratado = planoRpc?.e_teste ? "período grátis" : `plano ${planoRpc?.nome ?? vitrine.plano}`;
@@ -293,7 +300,7 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
       <Voucher codigos={vouchers ?? []} codigoInicial={cupomDoLink(busca.cupom)} />
 
       {/* Planos à venda, com período e como o pagamento entra (antes de pagar) */}
-      {assinatura && !suspensa && (!planoPromocional || pagamentoPedido || planoPedido) && (
+      {assinatura && !suspensa && mostrarOpcoes && (
         <section aria-labelledby="planos" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="planos" tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">

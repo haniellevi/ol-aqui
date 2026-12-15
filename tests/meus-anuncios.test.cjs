@@ -102,15 +102,16 @@ test('todos exclui lixeira e cada estado possui destino e rótulo', () => {
 });
 
 test('dono vê o aviso das categorias sugeridas (loja ou pessoa física), com ou sem a vitrine nova', async () => {
-  const pagina = (ativa, total, tipo = 'loja') => carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', {
+  const desnecessaria = async () => assert.fail('Lista vazia não consulta destaques ou fixação');
+  const pagina = (ativa, total, tipo = 'loja', lista = []) => carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', {
     'next/navigation': { redirect: destino => { throw Error(`redirect:${destino}`); } },
     '@/lib/dados/conta': { contaDaLoja: async () => ({ perfil: { microrregiao_id: 'regiao-1' }, vitrine: { tipo, id: '70000000-0000-4000-a000-000000000009' }, podePublicar: true }) },
-    '@/lib/dados/anuncios': { contagensDaLoja: async () => new Map(), statusDaLoja: async () => null, anunciosDaLoja: async () => [] },
+    '@/lib/dados/anuncios': { contagensDaLoja: async () => new Map(), statusDaLoja: async () => null, anunciosDaLoja: async () => lista },
     '@/lib/dados/historico': { ultimasMudancas: async () => new Map() },
     '@/lib/dados/loja-ativa': { lojasQueCuido: async () => [], lojaEscolhida: async () => null },
     '@/components/conta/seletor-loja': { SeletorLoja: () => null },
-    '@/lib/dados/destaques': { resultadosDestaques: async () => [] },
-    '@/lib/dados/vitrine-completa': { meusFixados: async () => new Set(), meusRecursosVitrine: async () => ({ fixados_max: 3 }), planosPublicos: async () => [], vitrineNovaAtiva: async (r) => ativa && r === 'regiao-1' },
+    '@/lib/dados/destaques': { resultadosDestaques: lista.length ? async () => [] : desnecessaria },
+    '@/lib/dados/vitrine-completa': { meusRecursosVitrine: lista.length ? async () => ({ fixados_max: 3 }) : desnecessaria, planosPublicos: desnecessaria, vitrineNovaAtiva: async (r) => ativa && r === 'regiao-1' },
     '@/lib/dados/categorias-ia': { minhasSugestoesCategoria: async () => Array(total).fill({}) },
     '@/components/conta/resumo-plano': { resumoPlano: () => null },
     '@/components/conta/acoes-anuncio': { AcoesAnuncio: () => null },
@@ -118,6 +119,9 @@ test('dono vê o aviso das categorias sugeridas (loja ou pessoa física), com ou
     '@/components/conta/foto-meu-anuncio': { FotoMeuAnuncio: () => null },
     '@/components/vitrine/botao-fixar': { BotaoFixar: () => null },
   }).default({ searchParams: Promise.resolve({}) });
+  const fixado = { id, status: 'ativo', titulo: 'Teste', fotos: [], fixado_na_loja: 1 };
+  assert.match(render(await pagina(true, 0, 'loja', [fixado])), /No topo da loja/);
+  assert.doesNotMatch(render(await pagina(true, 0, 'pf', [fixado])), /No topo da loja/);
   const ligada = render(await pagina(true, 3));
   assert.match(ligada, /Sugerimos categorias melhores para 3 anúncios/); assert.match(ligada, /href="\/minha-conta\/loja\/categorias"/);
   assert.match(render(await pagina(true, 1)), /uma categoria melhor para 1 anúncio/);

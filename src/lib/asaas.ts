@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { soDigitos } from "@/lib/cpf-cnpj";
@@ -40,14 +41,12 @@ export function webhookConfigurado(): boolean {
 }
 
 /** Lê "asaas.ambiente" (painel). Qualquer valor diferente de produção vira sandbox (falha segura). */
-export async function ambienteAsaas(): Promise<AmbienteAsaas> {
-  {
-    const { data, error } = await supabaseAdmin().rpc("config", { p_chave: "asaas.ambiente", p_microrregiao: null, p_padrao: "sandbox" });
-    if (error) throw new ErroAsaas("Não foi possível confirmar o ambiente de pagamento.");
-    const v = String(data ?? "sandbox").toLowerCase();
-    return v === "producao" || v === "produção" || v === "production" ? "producao" : "sandbox";
-  }
-}
+export const ambienteAsaas = cache(async (): Promise<AmbienteAsaas> => {
+  const { data, error } = await supabaseAdmin().rpc("config", { p_chave: "asaas.ambiente", p_microrregiao: null, p_padrao: "sandbox" });
+  if (error) throw new ErroAsaas("Não foi possível confirmar o ambiente de pagamento.");
+  const v = String(data ?? "sandbox").toLowerCase();
+  return v === "producao" || v === "produção" || v === "production" ? "producao" : "sandbox";
+});
 
 /** Em produção, cobranças de teste não devem ser oferecidas aos clientes. */
 export async function pagamentoDisponivel(): Promise<boolean> {

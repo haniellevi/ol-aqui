@@ -138,6 +138,7 @@ export type AnuncioPublico = {
 /** Anúncio do próprio dono (lido direto da tabela, com RLS). */
 export type MeuAnuncio = {
   id: string;
+  fixado_na_loja?: number | null;
   slug: string | null;
   vitrine_id: string;
   categoria_id: string | null;

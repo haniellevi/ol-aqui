@@ -23,7 +23,7 @@ import { AcoesAnuncio } from "@/components/conta/acoes-anuncio";
 import { Aviso } from "@/components/conta/aviso";
 import { resumoPlano } from "@/components/conta/resumo-plano";
 import { BotaoFixar } from "@/components/vitrine/botao-fixar";
-import { meusFixados, meusRecursosVitrine, planosPublicos } from "@/lib/dados/vitrine-completa";
+import { meusRecursosVitrine, planosPublicos } from "@/lib/dados/vitrine-completa";
 import { minhasSugestoesCategoria } from "@/lib/dados/categorias-ia";
 import { textoDisponivelEm } from "@/components/vitrine/regras";
 
@@ -36,17 +36,19 @@ import { Alert } from "@/components/ui/alert";
 export const metadata: Metadata = { title: "Meus anúncios" };
 
 export default async function PaginaMeusAnuncios({ searchParams }: { searchParams: Promise<{ pagina?: string; aba?: string | string[]; resultado?: string; anuncio?: string; salvo?: string }> }) {
+  const inicio = Date.now();
   const tamanho = 24;
   const sp = await searchParams;
   const pedida = Array.isArray(sp.aba) ? sp.aba[0] : sp.aba;
   const salvo = await statusDaLoja(sp.salvo);
   const aba = ABAS.find((a) => a.chave === pedida) ?? ABAS.find((a) => salvo && salvo !== "excluido" && a.chave === abaDoStatus(salvo)) ?? ABAS[0];
   const pagina = typeof sp.pagina === "string" && /^[1-9]\d{0,7}$/.test(sp.pagina) ? Number(sp.pagina) : 1;
-  const [conta, lista, totais, alterado, destaquesDono, lojas, lojaAtual] = await Promise.all([
-    contaDaLoja(), anunciosDaLoja(aba.status, pagina, tamanho), contagensDaLoja(), statusDaLoja(sp.anuncio),
-    resultadosDestaques(), lojasQueCuido(), lojaEscolhida(),
+  const [conta, lista, totais, alterado, lojas, lojaAtual] = await Promise.all([
+    contaDaLoja(true), anunciosDaLoja(aba.status, pagina, tamanho), contagensDaLoja(), statusDaLoja(sp.anuncio),
+    lojasQueCuido(), lojaEscolhida(),
   ]);
 
+  const base = Date.now();
   // P5b-2a: super admin que salvou o anúncio de outra pessoa volta para a ficha do anúncio no painel.
   if (typeof sp.salvo === "string" && ehUuid(sp.salvo) && !salvo && (await edicaoAdmin(sp.salvo))) {
     redirect(`${linkAdminAnuncio(sp.salvo)}?${new URLSearchParams({ ok: "Anúncio salvo. A mudança foi para o histórico." })}`);
@@ -65,7 +67,6 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
 
   // P5b: ajudante não vê Destacar, pagamentos, plano nem Produtos no topo (são do dono).
   const ajudante = conta.ajudante === true;
-  const destaques = ajudante ? [] : destaquesDono;
   const contagem = Object.fromEntries(
     ABAS.map((a) => [a.chave, a.status.reduce((n, status) => n + (totais.get(status) ?? 0), 0)]),
   ) as Record<(typeof ABAS)[number]["chave"], number>;
@@ -78,6 +79,20 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
   const destino = (n: number) => `/minha-conta/anuncios?aba=${aba.chave}&pagina=${n}`;
   if (pagina > paginas) redirect(destino(paginas));
   const plano = resumoPlano(conta);
+  const loja = conta.vitrine.tipo === "loja" && !ajudante;
+  const temAtivo = loja && lista.some((a) => a.status === "ativo");
+  const [destaques, recursos, sugestoes, mudancas] = await Promise.all([
+    !ajudante && lista.length ? resultadosDestaques() : [],
+    temAtivo ? meusRecursosVitrine() : null,
+    ajudante ? null : minhasSugestoesCategoria(conta.vitrine.id),
+    ultimasMudancas(lista.map((a) => a.id)),
+  ]);
+  const sugestoesIA = sugestoes?.length ?? 0;
+  const podeFixar = !!recursos && recursos.fixados_max !== 0;
+  const avisarFixar = temAtivo && !podeFixar && (aba.chave === "ativos" || aba.chave === "todos");
+  const disponivelFixar = avisarFixar ? textoDisponivelEm(await planosPublicos(), "fixados") : null;
+  const fim = Date.now();
+  if (fim - inicio >= 700) console.info("tempo-conta", "anuncios", { baseMs: base - inicio, detalhesMs: fim - base });
   // resultado do destaque mais recente de cada anúncio (ativo ou que já acabou)
   const ultimoDestaque = new Map<string, ResultadoDestaque>();
   for (const d of destaques) {
@@ -90,16 +105,6 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
       pagamentoPendente.set(d.anuncio_id, d);
     }
   }
-  // Loja com "fixar no topo" no plano: botão em cada anúncio no ar (o banco confere o limite)
-  const loja = conta.vitrine.tipo === "loja" && !ajudante;
-  const [fixados, recursos] = loja ? await Promise.all([meusFixados(conta.vitrine.id), meusRecursosVitrine()]) : [new Set<string>(), null];
-  const podeFixar = !!recursos && recursos.fixados_max !== 0;
-  // Plano sem "fixar no topo": avisa uma vez, com os planos que têm (lidos da tabela de planos)
-  const disponivelFixar = loja && !podeFixar ? textoDisponivelEm(await planosPublicos(), "fixados") : null;
-  // Categorias sugeridas esperando o dono (da migração de categorias ou da IA): loja e pessoa física, com ou sem a IA ligada.
-  const sugestoesIA = ajudante ? 0 : (await minhasSugestoesCategoria(conta.vitrine.id))?.length ?? 0;
-  // Última mudança de cada anúncio (dono, ajudante ou equipe). Falha → a linha só não aparece.
-  const mudancas = await ultimasMudancas(lista.map((a) => a.id));
 
   return (
     <PaginaConta larga>
@@ -162,8 +167,8 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
                 anuncio={a}
                 destaque={ultimoDestaque.get(a.id)}
                 pendente={pagamentoPendente.get(a.id)}
-                fixado={fixados.has(a.id)}
-                mostrarFixar={loja && (podeFixar || fixados.has(a.id))}
+                fixado={loja && a.fixado_na_loja != null}
+                mostrarFixar={loja && (podeFixar || a.fixado_na_loja != null)}
                 mudanca={mudancas.get(a.id)}
                 podeDestacar={!ajudante}
               />
@@ -178,7 +183,7 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
           {pagina < paginas && <Botao variante="secundario" tamanho="toque" href={destino(pagina + 1)}>Próxima</Botao>}
         </nav>
       )}
-      {loja && !podeFixar && (aba.chave === "ativos" || aba.chave === "todos") && lista.some((a) => a.status === "ativo") && (
+      {avisarFixar && (
         <p className="flex flex-wrap items-center gap-x-2 text-legenda text-texto-suave">
           <Pin className="size-3.5 shrink-0 text-laranja-escuro" aria-hidden />
           <span>Fixar produtos no topo da loja: {disponivelFixar ?? "não faz parte do seu plano agora"}.</span>

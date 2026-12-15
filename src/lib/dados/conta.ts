@@ -28,7 +28,8 @@ export const contaDaLoja = cache(async (exigirLeitura = false, lojaId?: string):
     const ler = async () => { const c = await lerConta(exigirLeitura, lojaId); return c && { ...c, ajudante: true, equipe: true }; };
     return exigirLeitura ? ler() : seguro(ler, null);
   }
-  const ler = () => lerConta(exigirLeitura, loja && !loja.dono ? loja.id : undefined);
+  if (!loja || loja.dono) return meuPerfilEVitrine(exigirLeitura);
+  const ler = () => lerConta(exigirLeitura, loja.id);
   return exigirLeitura ? ler() : seguro(ler, null);
 });
 
@@ -114,11 +115,11 @@ async function planoEfetivo(exigirLeitura = false, loja?: string): Promise<Plano
   return linha?.codigo ? linha : null;
 }
 
-export async function lerAcessoPromocional(db: Awaited<ReturnType<typeof createClient>>): Promise<AcessoPromocional | null> {
+export const lerAcessoPromocional = cache(async (db: Awaited<ReturnType<typeof createClient>>): Promise<AcessoPromocional | null> => {
   const { data, error } = await db.rpc("meu_promocional");
   if (error) throw new Error("Não foi possível carregar as datas do plano Promocional.");
   return data?.[0] ?? null;
-}
+});
 
 function paraPerfil(l: Record<string, unknown>): MeuPerfil {
   return {
