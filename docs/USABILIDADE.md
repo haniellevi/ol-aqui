@@ -86,7 +86,7 @@ Meta: **WCAG 2.1 nível AA** (é a referência da Lei Brasileira de Inclusão).
 - Celular **delas**, na internet **delas**.
 - Tarefas, sem ajudar: (1) "Ache uma moto até R$ 10 mil e chame o vendedor." (2) "Anuncie esta cadeira" (tirando foto na hora). (3) "Peça uma geladeira no Radar."
 - Anotar: onde travou, o que perguntou, quanto tempo levou, palavras que não entendeu.
-- Repetir a cada versão grande. Dá para fazer com o link de prévia da Vercel antes de ir para o ar.
+- Repetir a cada versão grande. Dá para fazer com o ambiente de teste antes de ir para o ar.
 
 **Metas para o piloto (medidas no painel):**
 | O que | Meta |

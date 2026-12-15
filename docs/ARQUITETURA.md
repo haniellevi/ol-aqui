@@ -1,4 +1,13 @@
-# Mercado da Região · Arquitetura do projeto · 07/11/2026
+# Mercado da Região · Arquitetura em 14/12/2026
+
+O domínio mercadodaregiao.com.br chega ao Worker `mercado-regiao-producao`. O build OpenNext usa `wrangler.producao.jsonc`. O serviço de imagens é separado. O Clerk identifica a conta e o Supabase centraliza os dados e a autorização por linha. As rotinas agendadas ficam no banco. Nomes internos antigos continuam por compatibilidade.
+
+Na busca, a função `buscar_facetas_cards` conserva os filtros, a ordem e a visibilidade da busca anterior. Em Meus anúncios, a página lê uma faixa de itens da loja selecionada e os totais agrupados por situação. O seletor de loja mantém o contexto da sessão. O plano e os pagamentos pertencem ao titular.
+
+Para publicar e conferir o histórico, consulte [Produto e operação](PRODUTO-OPERACAO.md). A descrição abaixo registra o desenho original de novembro. As referências à Vercel, ao Aki e à infraestrutura proposta são históricas.
+
+## Desenho original de novembro
+
 
 **Para o Raniel, em uma frase:** é um site que funciona como aplicativo no celular (dá para "instalar" na tela inicial sem passar pela loja de apps), com um banco de dados na nuvem que guarda tudo e um painel onde você muda preços e regras sem programador.
 
