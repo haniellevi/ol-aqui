@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useContagem } from "@/hooks/use-contagem";
+import { useClerk } from "@clerk/nextjs";
+import { lerResumo, useContagem } from "@/hooks/use-contagem";
 import { Popover } from "@base-ui/react/popover";
 import { Bell } from "lucide-react";
 import { LINK_AVISOS } from "@/lib/rotas";
@@ -47,6 +48,7 @@ function PreviaAvisos({ nome, total }: { nome: string; total: number | null }) {
 }
 
 function ListaPrevia({ fechar }: { fechar: () => void }) {
+  const clerk = useClerk();
   const [avisos, setAvisos] = useState<Notificacao[] | null>(null);
   const [falhou, setFalhou] = useState(false);
   useEffect(() => {
@@ -57,7 +59,7 @@ function ListaPrevia({ fechar }: { fechar: () => void }) {
       atual = pedido;
       const prazo = window.setTimeout(() => pedido.abort(), 15000);
       try {
-        const resposta = await fetch("/api/notificacoes/resumo?previa=1", { cache: "no-store", signal: pedido.signal });
+        const resposta = await lerResumo("/api/notificacoes/resumo?previa=1", pedido.signal, clerk);
         if (!resposta.ok) throw new Error("Avisos indisponíveis");
         const dados = await resposta.json();
         if (!Array.isArray(dados.avisos)) throw new Error("Avisos inválidos");
@@ -78,7 +80,7 @@ function ListaPrevia({ fechar }: { fechar: () => void }) {
       atual = undefined;
       window.removeEventListener("olaki:avisos", carregar);
     };
-  }, []);
+  }, [clerk]);
 
   return (
     <div className="min-h-0 overflow-y-auto overscroll-contain">

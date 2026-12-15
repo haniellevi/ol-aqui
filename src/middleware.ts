@@ -52,7 +52,25 @@ export default async function middleware(req: NextRequest, evento: NextFetchEven
       });
     }
   }
-  const resposta = await comClerk(req, evento);
+  let resposta = await comClerk(req, evento);
+  const rota = req.nextUrl.pathname;
+  if (req.method === "GET" && resposta instanceof Response &&
+      (rota.startsWith("/minha-conta") || rota === "/api/notificacoes/resumo" || rota === "/api/conversas/resumo")) {
+    const motivo = resposta.headers.get("x-clerk-auth-reason");
+    // Uma falha transitória na verificação não deve encerrar uma sessão válida.
+    // O próprio Clerk refaz todas as verificações. Nunca repetir uma ação de escrita.
+    if (motivo === "jwk-remote-failed-to-load" || motivo === "unexpected-error") {
+      resposta = await comClerk(req, evento);
+    }
+    if (motivo && motivo !== "session-token-and-uat-missing") {
+      const causas = ["jwk-remote-failed-to-load", "unexpected-error", "session-token-missing",
+        "session-token-iat-in-the-future", "session-token-nbf", "session-token-kid-mismatch",
+        "session-token-iat-before-client-uat", "client-uat-but-no-session-token", "session-token-but-no-client-uat"];
+      const causa = motivo.startsWith("session-token-expired") ? "expirada" : causas.includes(motivo) ? motivo : "outra";
+      console.info("sessao-conta", rota.startsWith("/api/") ? "contador" : "pagina", causa,
+        resposta instanceof Response && resposta.headers.get("x-clerk-auth-status") === "signed-in" ? "recuperada" : "pendente");
+    }
+  }
   if (process.env.CLOUDFLARE_SOMENTE_LEITURA === "1" && resposta instanceof Response) {
     resposta.headers.set("X-Robots-Tag", "noindex, nofollow");
     resposta.headers.set("Cache-Control", "no-store");

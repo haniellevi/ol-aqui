@@ -98,9 +98,10 @@ export async function CabecalhoPublico({ destacarAtalho = true }: { destacarAtal
               </Show>
               <Show when="signed-in">
                 <AvisosConta comConversas={comConversas} />
-                <Link prefetch={false} href="/minha-conta" aria-label="Minha conta" className={LINK}>
+                {/* Retorno direto mesmo quando a navegação do Next aguarda a renovação da sessão. */}
+                <a href="/minha-conta" aria-label="Minha conta" className={LINK}>
                   <UserRound className="size-5" aria-hidden /> <span className="hidden sm:max-md:inline lg:inline">Conta</span>
-                </Link>
+                </a>
               </Show>
             </>
           )}

@@ -4,9 +4,9 @@ import { useClerk } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-type Resumo = "/api/notificacoes/resumo" | "/api/conversas/resumo";
+type Resumo = "/api/notificacoes/resumo" | "/api/notificacoes/resumo?previa=1" | "/api/conversas/resumo";
 type Sessao = { getToken: (opcoes: { skipCache: boolean }) => Promise<string | null> };
-const renovacoes = new WeakMap<Sessao, Promise<boolean>>();
+const renovacoes = new WeakMap<Sessao, Promise<string | null>>();
 
 // Os dois contadores podem receber 401 juntos. Compartilha só a renovação em andamento.
 export async function lerResumo(url: Resumo, signal: AbortSignal, clerk: { session?: Sessao | null }) {
@@ -16,11 +16,16 @@ export async function lerResumo(url: Resumo, signal: AbortSignal, clerk: { sessi
   if (resposta.status !== 401 || !sessao || signal.aborted || clerk.session !== sessao) return resposta;
   let renovacao = renovacoes.get(sessao);
   if (!renovacao) {
-    renovacao = sessao.getToken({ skipCache: true }).then(Boolean).finally(() => renovacoes.delete(sessao));
+    renovacao = sessao.getToken({ skipCache: true }).finally(() => renovacoes.delete(sessao));
     renovacoes.set(sessao, renovacao);
   }
-  if (!(await renovacao) || signal.aborted || clerk.session !== sessao) return resposta;
-  return consultar();
+  const token = await renovacao;
+  if (!token || signal.aborted || clerk.session !== sessao) return resposta;
+  // O cookie pode ainda não ter sido atualizado. Nunca encaminhar a credencial para outro destino.
+  return fetch(url, {
+    cache: "no-store", signal, mode: "same-origin", redirect: "error", credentials: "omit",
+    headers: { Authorization: `Bearer ${token}` },
+  });
 }
 
 export function useContagem(url: Resumo, evento: string, pagina: string) {

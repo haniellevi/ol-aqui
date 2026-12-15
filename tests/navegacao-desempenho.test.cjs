@@ -87,7 +87,9 @@ test('contadores simultâneos compartilham uma renovação e repetem só uma vez
   const chamadas = [];
   t.mock.method(global, 'fetch', async (url, opcoes) => {
     chamadas.push(url);
-    assert.deepEqual(opcoes, { signal, cache: 'no-store' });
+    if (chamadas.length <= 2) assert.deepEqual(opcoes, { signal, cache: 'no-store' });
+    else assert.deepEqual(opcoes, { signal, cache: 'no-store', mode: 'same-origin', redirect: 'error',
+      credentials: 'omit', headers: { Authorization: 'Bearer teste' } });
     return new Response(null, { status: chamadas.length === 3 ? 200 : 401 });
   });
   const urls = ['/api/notificacoes/resumo', '/api/conversas/resumo'];
@@ -111,4 +113,35 @@ test('contadores não repetem outras falhas, sessões ausentes, trocadas ou leit
   await ler(clerk);
   await ler({ session: { getToken: async () => { controle.abort(); return 'teste'; } } });
   assert.equal(pedidos.mock.callCount(), 5);
+});
+
+test('a conta repete uma verificação transitória, sem liberar acessos ou repetir escritas', async () => {
+  let chamadas = 0;
+  let motivo;
+  const { default: middleware } = carregar('src/middleware.ts', {
+    '@clerk/nextjs/server': {
+      createRouteMatcher: () => () => true,
+      clerkMiddleware: () => () => {
+        chamadas++;
+        return new Response(null, { status: 307, headers: { 'x-clerk-auth-reason': motivo } });
+      },
+    },
+    'next/server': {},
+    '@/lib/manutencao': { manutencaoLigada: () => false },
+    '@/lib/supabase/leitura': {},
+  });
+  for (const [method, pathname, causa, n] of [
+    ['GET', '/minha-conta/plano', 'jwk-remote-failed-to-load', 2],
+    ['GET', '/api/notificacoes/resumo', 'unexpected-error', 2],
+    ['GET', '/minha-conta', 'session-token-expired', 1],
+    ['GET', '/minha-conta', 'session-token-and-uat-missing', 1],
+    ['GET', '/outra', 'unexpected-error', 1],
+    ['POST', '/minha-conta', 'unexpected-error', 1],
+  ]) {
+    chamadas = 0;
+    motivo = causa;
+    const resposta = await middleware({ method, nextUrl: { pathname } }, {});
+    assert.equal(chamadas, n);
+    assert.equal(resposta.status, 307);
+  }
 });
