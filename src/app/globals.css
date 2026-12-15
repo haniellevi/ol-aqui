@@ -250,44 +250,26 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
 .publico:has(#conteudo form[role="search"]) .busca-cabecalho { display: none; }
 
 @media (width < 48rem) {
+  .publico:has([data-vitrine-loja] [data-barra-loja]) > .navegacao-inferior { display: none; }
+  .publico:has([data-vitrine-loja] [data-barra-loja]) > #conteudo { padding-bottom: 0; }
   .publico:has([data-barra-loja]) [data-aki-atalho] {
-    bottom: calc(var(--spacing-barra-nav) + 4.75rem + env(safe-area-inset-bottom));
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
   }
   .publico:has([data-barra-loja]) [data-aki-dica] {
-    bottom: calc(var(--spacing-barra-nav) + 8.5rem + env(safe-area-inset-bottom));
+    bottom: calc(8.5rem + env(safe-area-inset-bottom));
   }
 
   /* Logo de uma linha (~160px) + conversas, avisos e conta não deixam espaço para a cidade: fica só o símbolo. */
   .linha-cabecalho:has(.conta-cabecalho > :nth-child(2)) .logo-nome { display: none; }
   .linha-cabecalho:has(.conta-cabecalho > :nth-child(2)) .logo-simbolo { display: block; }
 
-  .publico:has([data-comprador]) .linha-cabecalho {
-    height: auto;
-    min-height: 3rem;
-    justify-content: space-between;
-    padding-inline: 0.625rem;
-  }
-
-  .publico:has([data-comprador]) .cidade-cabecalho {
-    height: auto;
-    min-height: 3rem;
-    max-width: 100%;
-    margin-left: 0;
-    padding-inline: 0.25rem;
-    border: 0;
-  }
-
-  .publico:has([data-comprador]) .cidade-cabecalho-nome {
-    min-width: 0;
-    overflow: visible;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .publico:has([data-comprador]) :is(.assistente-publico, .conta-cabecalho),
+  .publico:has([data-comprador]) :is([data-aki-atalho], [data-aki-dica], .conta-cabecalho),
   .publico:has([data-detalhe-anuncio]) > :is(.cabecalho-publico, .navegacao-inferior) {
     display: none;
   }
+
+  /* Conta e avisos continuam acessíveis também nas páginas de descoberta. */
+  .publico .linha-cabecalho .conta-cabecalho { display: flex; }
 
   .publico:has([data-detalhe-anuncio]) > #conteudo { padding-bottom: 0; }
   .publico:has([data-comprador]) .navegacao-inferior :is(a, button) { font-size: 0.75rem; }
@@ -305,4 +287,12 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
   #conteudo:has(> [data-passo-anuncio]) { padding-bottom: 0; }
 
   html:has([data-detalhe-anuncio], [data-passo-anuncio]) { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}
+
+/* O kit imprime somente a identidade e o QR local, sem navegação da conta. */
+@media print {
+  body:has([data-kit-preview]) * { visibility: hidden; }
+  body:has([data-kit-preview]) [data-kit-preview],
+  body:has([data-kit-preview]) [data-kit-preview] * { visibility: visible; }
+  body:has([data-kit-preview]) [data-kit-preview] { position: absolute; inset: 0; width: 100%; }
 }

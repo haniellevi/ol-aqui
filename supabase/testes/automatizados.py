@@ -2,8 +2,12 @@
 """Banco sem portas, volume persistente ou acesso à rede. Nunca usa credenciais externas."""
 from pathlib import Path
 import re
-import subprocess, time, uuid
+import subprocess, time, uuid, sys
 from concurrent.futures import ThreadPoolExecutor
+from radar_piloto_concorrencia import verificar_radar_piloto
+from item22_retirada_concorrencia import verificar_retirada_concorrente
+from autosservico_concorrencia import verificar_autosservico
+from item26_compliance_concorrencia import verificar_compliance_concorrente
 root = Path(__file__).resolve().parents[2]
 container = 'olaki-test-' + uuid.uuid4().hex[:10]
 def run(*args, **kwargs):
@@ -24,6 +28,14 @@ try:
     init = (root/'supabase/testes/00_simula_supabase.sql').read_text()
     checked(run('docker','exec','-i',container,'psql','-X','-q','-U','postgres','-v','ON_ERROR_STOP=1',input=init))
     for p in sorted((root/'supabase/migrations').glob('*.sql')):
+        # Ensaiar atualização: contrato legado antes de sua desativação intencional.
+        if p.name == '20261203035000_medicao_consentida.sql' and not any(x in sys.argv for x in ['--item31','--item34']): continue
+        if p.name == '20261203035200_admin_lancamento.sql' and not any(x in sys.argv for x in ['--item31','--item34']): continue
+        if p.name == '20261203035400_medicao_retencao.sql' and not any(x in sys.argv for x in ['--item31','--item34']): continue
+        if p.name == '20261203034000_compliance_revisao_manual.sql':
+            checked(sql((root/'supabase/testes/902_compliance_preflight.sql').read_text()))
+        if p.name == '20261203031000_autosservico_vitrines.sql':
+            checked(sql((root/'supabase/testes/901_autosservico_recuperacao.sql').read_text()))
         if p.name == '20261202120000_voucher_lancamento.sql':
             checked(sql("update public.modelos_mensagem set texto='Mensagem personalizada de teste.' where chave='plano_vencendo' and canal='whatsapp';"))
         if p.name == '20261202130000_cupons_promocionais.sql':
@@ -59,6 +71,16 @@ try:
                 ('user_pre898ant','pedido_novo','whatsapp',true);
               commit;"""))
         checked(sql('begin;\n'+p.read_text()+'\ncommit;'))
+        if p.name == '20261203031000_autosservico_vitrines.sql':
+            checked(sql("""do $$ begin
+              assert (select dono_id is null and dono_retido_id='user_pre901' and purgada_em is not null
+                from vitrines_lojas where slug like 'encerrada-%' and dono_retido_id='user_pre901'), 'recuperação antiga';
+              assert (select dono_id='user_pre902' and purgada_em is null from vitrines_lojas where dono_id='user_pre902'), 'suspensão verdadeira preservada';
+              assert (select dono_id='user_pre903' and purgada_em is null from vitrines_lojas where dono_id='user_pre903'), 'ativa preservada';
+            end $$;
+            delete from pagamentos where asaas_cobranca_id='pay_pre901';
+            delete from vitrines_lojas where dono_id in ('user_pre902','user_pre903') or dono_retido_id='user_pre901';
+            delete from perfis where id in ('user_pre901','user_pre902','user_pre903');"""))
         if p.name == '20261203010000_radar_fechar_ciclo_whatsapp.sql':
             checked(sql("""do $$ begin
               assert not exists (select 1 from public.preferencias_avisos
@@ -68,14 +90,48 @@ try:
                 'conta antiga com pedido_novo=true deve preservar consentimento existente';
             end $$;
             delete from public.perfis where id in ('user_pre898','user_pre898ant');"""))
+    checked(sql((root/'supabase/testes/912_kit_catalogo.sql').read_text()))
+    print('PASS: kit catálogo, oferta, busca e isolamento público', flush=True)
+    if '--item34' in sys.argv:
+        checked(sql((root/'supabase/testes/910_medicao_consentida.sql').read_text()))
+        checked(sql((root/'supabase/testes/911_admin_lancamento.sql').read_text()))
+        checked(sql((root/'supabase/testes/913_medicao_retencao.sql').read_text()))
+        print('PASS: Admin lançamento, acesso, períodos, coortes e supressão', flush=True)
+        sys.exit(0)
+    if '--item31' in sys.argv:
+        checked(sql((root/'supabase/testes/910_medicao_consentida.sql').read_text()))
+        print('PASS: medição consentida, contagem, repetição, allowlist e privilégios', flush=True)
+        sys.exit(0)
     checked(sql("""do $$ begin
+      assert to_regprocedure('public.voucher_atribuir_nova_loja()') is null,
+        'função histórica de voucher não pode voltar';
+      assert not exists(select 1 from pg_trigger where tgname='voucher_nova_loja' and not tgisinternal),
+        'gatilho histórico de voucher não pode voltar';
       assert (select texto='Mensagem personalizada de teste.' and texto_padrao like '%plano gratuito%' from public.modelos_mensagem where chave='plano_vencendo' and canal='whatsapp'), 'padrão ou personalização alterados incorretamente';
       assert (select texto=texto_padrao and texto like '%plano gratuito%' from public.modelos_mensagem where chave='plano_vencendo' and canal='notificacao'), 'texto padrão não foi atualizado';
     end $$;"""))
     checked(sql("update public.modelos_mensagem set texto=texto_padrao where chave='plano_vencendo' and canal='whatsapp';"))
     checked(sql((root/'supabase/testes/891_convite_envio.sql').read_text()))
+    checked(sql((root/'supabase/testes/896_cupom_beneficios.sql').read_text()))
+    checked(sql((root/'supabase/testes/897_cupom_matriz_paga.sql').read_text()))
     checked(sql((root/'supabase/testes/895_cupons_promocionais.sql').read_text()))
     checked(sql((root/'supabase/testes/890_voucher_lancamento.sql').read_text()))
+
+    checked(sql((root/"supabase/testes/899_item22_retirar_proposta.sql").read_text()))
+    print("PASS: retirada de proposta Item 22", flush=True)
+    verificar_retirada_concorrente(container, sql, checked, (root/"supabase/testes/899_item22_retirar_proposta.sql").read_text())
+    print("PASS: escolha e retirada serializadas nas duas ordens", flush=True)
+    checked(sql((root/"supabase/testes/902_compliance_revisao_manual.sql").read_text()))
+    print("PASS: revisão manual Compliance Item 26", flush=True)
+    if '--item26' in sys.argv:
+        verificar_compliance_concorrente(container, sql, checked, (root/"supabase/testes/902_compliance_revisao_manual.sql").read_text())
+        print("PASS: liberação/limpeza concorrentes, retry e rollback Item 26", flush=True)
+        raise SystemExit(0)
+    if '--item22' in sys.argv:
+        raise SystemExit(0)
+    radar_fechado = (root/'supabase/testes/899_radar_piloto_fechado.sql').read_text()
+    checked(sql(radar_fechado))
+    checked(sql((root/"supabase/testes/899_radar_revisao.sql").read_text()))
     checked(sql((root/'supabase/testes/898_radar_ciclo_whatsapp.sql').read_text()))
     print('PASS: ciclo WhatsApp do Radar (proposta_nova, proposta_escolhida, fechar_pedido_radar, janela, SAIR/VOLTAR e permissões)', flush=True)
     checked(sql("""delete from public.pagamentos where asaas_cobranca_id='pay_reserva890';
@@ -141,6 +197,9 @@ try:
     checked(sql((root/'supabase/testes/450_aki_lojistas.sql').read_text()))
     print('PASS: cadastro assistido, créditos, falhas, renovação, isolamento e banner gratuito do Aki', flush=True)
     checked(sql((root/'supabase/testes/450_lixeira_contas_lojas.sql').read_text()))
+    checked(sql((root/'supabase/testes/901_autosservico_vitrines.sql').read_text()))
+    verificar_autosservico(sql, checked)
+    print('PASS: autosserviço e titular liberado após retenção', flush=True)
     print('PASS: lixeira de 30 dias para conta e loja, cancelamento, suspensão em cascata e limpeza com provas preservadas', flush=True)
     checked(sql((root/'supabase/testes/460_vitrine_ia_base.sql').read_text()))
     print('PASS: vitrine com IA, base: nicho da loja, buscas somadas, categoria sugerida e chave desligada', flush=True)
@@ -228,21 +287,22 @@ try:
     checked(sql("""
       insert into perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em)
         select 'user_870conc', id, 'Loja 870 simultânea', 'Corrente', '5589999971001', now() from microrregioes where slug='corrente-pi';
-      insert into preferencias_avisos(usuario_id,tipo,canal,ligado) values ('user_870conc','pedido_novo','whatsapp',false);
+      insert into preferencias_avisos(usuario_id,tipo,canal,ligado,consentido_em,retomar_apos_sair) values ('user_870conc','pedido_novo','whatsapp',false,now(),true);
       insert into whatsapp_respostas(usuario_id,comando) values ('user_870conc','SAIR');
       update configuracoes set valor='true'::jsonb where chave='radar.whatsapp_ativo' and microrregiao_id is null;
     """))
     # Cada chamada tem resumo diferente, para a trava (e não o bloqueio de repetida) é o que segura as simultâneas
     def pergunta_870(i):
-        return sql(f"begin; select whatsapp_mensagem_recebida('5589999971001','outra', encode(sha256(convert_to('pergunta{i}','UTF8')),'hex')); select pg_sleep(0.2); commit;")
+        return sql(f"begin; select whatsapp_radar_mensagem_com_contexto('5589999971001',encode(sha256(convert_to('pergunta{i}','UTF8')),'hex')); select pg_sleep(0.2); commit;")
     def volta_870(i):
-        return sql(f"begin; select whatsapp_mensagem_recebida('5589999971001','sim', encode(sha256(convert_to('sim{i}','UTF8')),'hex')); select pg_sleep(0.2); commit;")
+        return sql(f"begin; select whatsapp_radar_evento('5589999971001','sim',null,encode(sha256(convert_to('sim{i}','UTF8')),'hex'),clock_timestamp(),repeat('f',64)); select pg_sleep(0.2); commit;")
     def voltar_870(i):
         return sql(f"begin; select whatsapp_mensagem_recebida('5589999971001','voltar', encode(sha256(convert_to('voltar{i}','UTF8')),'hex')); select pg_sleep(0.2); commit;")
     with ThreadPoolExecutor(max_workers=4) as pool:
         perguntas=list(pool.map(pergunta_870,range(4)))
     for result in perguntas: checked(result)
     checked(sql("do $$ begin assert (select count(*)=1 from whatsapp_respostas where usuario_id='user_870conc' and comando='PERGUNTA_VOLTAR'), 'pergunta duplicada'; end $$;"))
+    checked(sql("update whatsapp_fila set estado='enviada', enviada_em=clock_timestamp(), radar_comprovante_pergunta=repeat('f',64) where chave like 'whatsapp_resposta:5589999971001:pergunta:%';"))
     with ThreadPoolExecutor(max_workers=4) as pool:
         voltas=list(pool.map(volta_870,range(4)))
     for result in voltas: checked(result)
@@ -516,8 +576,9 @@ try:
         return sql("begin; set local role authenticated; set local request.jwt.claim.sub='user_voucherpag890'; select public.resgatar_voucher('CONCORRE890'); select pg_sleep(0.2); commit;")
     with ThreadPoolExecutor(max_workers=2) as pool:
         resultados=list(pool.map(confirmar_ou_resgatar,['confirmar','resgatar']))
-    for resultado in resultados: checked(resultado)
-    checked(sql("do $$ begin assert (select v.plano='slim' and a.reservado_em is null and a.resgatado_em is not null and a.acesso_promocional from public.vitrines_lojas v join public.voucher_atribuicoes a on a.dono_id=v.dono_id join public.voucher_campanhas c on c.id=a.campanha_id where v.dono_id='user_voucherpag890' and c.codigo='CONCORRE890'), 'confirmação concorrente alterou o benefício'; end $$;"))
+    checked(resultados[0])
+    assert resultados[1].returncode != 0 and ('plano atual' in resultados[1].stderr or 'pagamento de plano pendente' in resultados[1].stderr), resultados[1].stderr
+    checked(sql("do $$ begin assert (select v.plano='slim' and (public.plano_efetivo(v)).codigo='slim' from public.vitrines_lojas v where v.dono_id='user_voucherpag890'), 'confirmação concorrente perdeu plano pago'; assert not exists(select 1 from public.voucher_atribuicoes where dono_id='user_voucherpag890'), 'recusa concorrente consumiu cupom'; end $$;"))
     print('PASS: confirmação e resgate simultâneos preservam o plano pago', flush=True)
     checked(sql("""insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em)
       select 'user_limiteconc890',id,'Loja limite concorrente','Corrente','5589999900899',now() from public.microrregioes where slug='corrente-pi';
@@ -546,5 +607,25 @@ try:
         checked(renovacao.result())
     checked(sql("do $$ begin assert (select count(*)=11 from public.anuncios where vitrine_id='89000000-0000-4000-a000-000000000009' and status='ativo'), 'rotina pausou anúncio após renovação'; end $$;"))
     print('PASS: renovação concorrente impede pausa de anúncios', flush=True)
+    verificar_radar_piloto(container, sql, checked, radar_fechado)
+    print('PASS: autorização da fila sob SAIR/VOLTAR concorrentes nos três produtores e opt-in durante fechamento', flush=True)
+    evolution = run('node', 'supabase/testes/radar_evolution_local.cjs', container, cwd=root)
+    checked(evolution)
+    print(evolution.stdout, end='', flush=True)
+
+    verificar_compliance_concorrente(container, sql, checked, (root/"supabase/testes/902_compliance_revisao_manual.sql").read_text())
+    print("PASS: liberação/limpeza concorrentes, retry e rollback Item 26", flush=True)
+
+    checked(sql('begin;\n'+(root/'supabase/migrations/20261203035000_medicao_consentida.sql').read_text()+'\ncommit;'))
+    checked(sql((root/'supabase/testes/910_medicao_consentida.sql').read_text()))
+    checked(sql((root/'supabase/testes/160_busca_filtros.sql').read_text()))
+    print('PASS: atualização Item 31 sobre legado testado, nova coorte e busca legítima preservada', flush=True)
+    checked(sql((root/'supabase/migrations/20261203035200_admin_lancamento.sql').read_text()))
+    checked(sql((root/'supabase/testes/911_admin_lancamento.sql').read_text()))
+    print('PASS: Admin lançamento final, autorização e supressão', flush=True)
+    checked(sql((root/'supabase/migrations/20261203035400_medicao_retencao.sql').read_text()))
+    checked(sql((root/'supabase/testes/913_medicao_retencao.sql').read_text()))
+    print('PASS: retenção opcional 180 dias, legado, transição, fatos e repetição', flush=True)
+
 finally:
     run('docker','stop',container)
