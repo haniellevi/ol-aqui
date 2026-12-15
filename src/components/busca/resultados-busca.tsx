@@ -12,7 +12,7 @@ import { Alert } from "@/components/ui/alert";
 // Corpo comum da busca (T5) e das listas de categoria (T4):
 // chips de filtro, "N anúncios em ...", grade, paginação e a folha de filtros.
 
-const controle = "inline-flex min-h-controle items-center gap-1 rounded-campo px-1.5 text-sm sm:gap-1.5 sm:px-2 font-semibold text-beringela hover:bg-selecao focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro";
+const controle = "inline-flex min-h-controle items-center gap-1 rounded-campo px-1 text-legenda sm:text-sm sm:gap-1.5 sm:px-2 font-semibold text-beringela hover:bg-selecao focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro";
 
 export function ResultadosBusca({
   caminho,
@@ -73,9 +73,9 @@ export function ResultadosBusca({
     <div className={emCategoria ? "grid min-w-0 items-start gap-4 md:grid-cols-[minmax(14rem,16rem)_minmax(0,1fr)] md:gap-5" : "flex min-w-0 flex-col gap-2 md:gap-4"}>
       {emCategoria && <FolhaFiltros key={`lateral-${voltarHref}`} {...filtros} lateral />}
       <div className="flex min-w-0 flex-col gap-2 md:gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1 border-b border-borda pb-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <nav aria-label="Filtros da busca" className={emCategoria ? "md:hidden" : undefined}>
-            <ul className="flex items-center gap-1">
+            <ul className="flex flex-wrap items-center gap-2">
               <li>
                 <a href={`#${ID_FOLHA}`} className={controle}>
                   <SlidersHorizontal className="size-4" aria-hidden />
@@ -90,15 +90,16 @@ export function ResultadosBusca({
               </li>
             </ul>
           </nav>
-          <nav aria-label="Visualização dos resultados" className="inline-flex rounded-campo border border-borda bg-cartao">
+          <nav aria-label="Visualização dos resultados" className="inline-flex gap-2 rounded-campo bg-cartao ring-1 ring-borda">
             {([{ modo: "lista", texto: "Lista", Icone: List }, { modo: "grade", texto: "Grade", Icone: LayoutGrid }] as const).map(({ modo, texto, Icone }) => {
               const selecionada = grade === (modo === "grade");
               return (
                 <Link
                   key={modo}
+                  prefetch={false}
                   href={comParametros(caminho, sp, { visualizacao: modo === "grade" ? modo : null, pagina: paginaAtual })}
                   aria-current={selecionada ? "true" : undefined}
-                  className={`inline-flex min-h-controle items-center gap-1 rounded-campo px-1.5 text-sm sm:px-2 font-semibold text-beringela hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro ${selecionada ? "bg-selecao" : ""}`}
+                  className={`inline-flex min-h-controle items-center gap-1 rounded-campo px-1 text-legenda sm:text-sm sm:px-2 font-semibold text-beringela hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro ${selecionada ? "bg-selecao" : ""}`}
                 >
                   {selecionada ? <Check className="size-4" aria-hidden /> : <Icone className="size-4" aria-hidden />} {texto}
                 </Link>
@@ -109,13 +110,13 @@ export function ResultadosBusca({
 
         {ativos.length > 0 && (
           <nav aria-label="Filtros ativos">
-            <ul className="flex flex-wrap gap-1.5">
+            <ul className="flex flex-wrap gap-2">
               {ativos.map((a) => (
                 <li key={a.parametros[0]} className="max-w-full">
                   <Link
                     href={comParametros(caminho, sp, Object.fromEntries(a.parametros.map((p) => [p, null])))}
                     aria-label={`Remover filtro: ${a.rotulo}`}
-                    className="flex h-full min-h-controle items-center gap-2 rounded-campo bg-selecao px-2.5 py-1 text-sm leading-tight text-beringela hover:bg-borda focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro"
+                    className="flex h-full min-h-controle items-center gap-2 rounded-full bg-selecao px-2.5 py-1 text-sm leading-tight text-beringela hover:bg-borda focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro"
                   >
                     <span className="min-w-0 [overflow-wrap:anywhere]">{a.rotulo.replace(/^(Cidade|Preço): /, "")}</span><X className="size-3 shrink-0" aria-hidden />
                   </Link>
@@ -125,13 +126,13 @@ export function ResultadosBusca({
           </nav>
         )}
 
-        <section id={ID_RESULTADOS} aria-labelledby="total-resultados" className="flex scroll-mt-20 flex-col gap-3">
-          <p id="total-resultados" className="text-sm text-texto-suave" aria-live="polite">
+        <section id={ID_RESULTADOS} data-vazio-busca={!erros.length && total === 0 ? "" : undefined} aria-labelledby="total-resultados" className="flex scroll-mt-20 flex-col gap-2 md:gap-3">
+          <p id="total-resultados" className="text-rotulo text-texto-suave md:text-base" aria-live="polite">
             {erros.length ? "Revise os filtros para ver os anúncios" : total === 0 ? (
               <>Nenhum anúncio em {ondeTexto}</>
             ) : (
               <>
-                <strong className="font-semibold text-texto">
+                <strong className="font-semibold text-beringela">
                   {inteiro(total)} {total === 1 ? "anúncio" : "anúncios"}
                 </strong>{" "}
                 em {ondeTexto}

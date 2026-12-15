@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useState } from "react";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
@@ -50,18 +51,18 @@ export function FormAcaoLoja({
       <input type="hidden" name="vitrine" value={loja.id} />
       <label className="col-span-2 text-sm font-medium">
         O que fazer
-        <select name="acao" value={escolha} onChange={(e) => setEscolha(e.target.value as AcaoOperacional)} className={estiloCampo}>
+        <NativeSelect name="acao" value={escolha} onChange={(e) => setEscolha(e.target.value as AcaoOperacional)} className="mt-1">
           {opcoes.map((a) => (
             <option key={a} value={a}>
               {ROTULO[a]}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       {escolha === "trocar_plano" && (
         <label className="text-sm font-medium">
           Plano
-          <select name="plano" required className={estiloCampo} defaultValue="">
+          <NativeSelect name="plano" required className="mt-1" defaultValue="">
             <option value="" disabled>
               Escolha
             </option>
@@ -70,7 +71,7 @@ export function FormAcaoLoja({
                 {p.nome}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       )}
       {(escolha === "cortesia" || escolha === "trocar_plano") && (
@@ -152,10 +153,10 @@ export function FormRevisaoLoja({
       )}
       <label className="text-sm font-medium">
         Motivo para pedir correção ou {aprovada ? "revogar" : "recusar"}
-        <select name="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} className={estiloCampo}>
+        <NativeSelect name="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="mt-1">
           <option value="">Selecione o motivo</option>
           {motivos.map(({ valor, rotulo }) => <option key={valor} value={valor}>{rotulo}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <div className="flex flex-wrap gap-2">
         {!aprovada && (
@@ -247,10 +248,10 @@ export function FormDecidirVerificacaoPf({ id, dadosAtuais }: { id: string; dado
       ) : <p className="text-sm font-semibold text-aviso">Os dados do perfil mudaram. Peça um novo envio.</p>}
       <label className="block text-sm font-medium">
         Motivo para pedir novo envio
-        <select name="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} className={estiloCampo}>
+        <NativeSelect name="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="mt-1">
           <option value="">Selecione o motivo</option>
           {Object.entries(MOTIVOS_VERIFICACAO_PF).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <div className="flex flex-wrap gap-2">
         <Botao type="submit" formAction={aprovar} disabled={pendente || !dadosAtuais || conferidos.length !== itens.length}>Aprovar identidade</Botao>
@@ -287,10 +288,10 @@ export function FormDecidirVerificacaoLoja({ id, status }: { id: string; status:
       )}
       <label className="text-sm font-medium">
         {amostra ? "Motivo para tirar o selo" : "Motivo para pedir correção ou recusar"}
-        <select name="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} className={estiloCampo}>
+        <NativeSelect name="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="mt-1">
           <option value="">Selecione o motivo</option>
           {Object.entries(MOTIVOS_VERIFICACAO_LOJA).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <div className="flex flex-wrap gap-2">
         {amostra ? (

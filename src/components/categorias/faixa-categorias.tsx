@@ -19,7 +19,7 @@ export function FaixaCategorias({ arvore, soComAnuncios, className = "" }: { arv
       <ul className="-mx-4 flex snap-x gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {arvore.map((c) => (
           <li key={c.id} className="shrink-0 snap-start">
-            <Link href={linkCategoria(c.slug)} className={ITEM}>
+            <Link prefetch={false} href={linkCategoria(c.slug)} className={ITEM}>
               <CirculoCategoria nome={c.icone} className="size-12 border border-borda" />
               <span className="line-clamp-2 max-w-full hyphens-auto break-words">{c.nome}</span>
             </Link>

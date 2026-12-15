@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState } from "react";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
@@ -26,10 +27,10 @@ function Linha({ o }: { o?: OrigemLinha }) {
       </label>
       <label className="text-sm font-medium text-beringela">
         Situação
-        <select name="ativa" defaultValue={o ? String(o.ativa) : "true"} className={estiloCampo}>
+        <NativeSelect name="ativa" defaultValue={o ? String(o.ativa) : "true"} className="mt-1">
           <option value="true">Ligada</option>
           <option value="false">Desligada</option>
-        </select>
+        </NativeSelect>
       </label>
       <Botao type="submit" variante={o ? "secundario" : "primario"} tamanho="pequeno" carregando={pendente}>{o ? "Salvar" : "Adicionar"}</Botao>
       {estado && <div className="col-span-full"><Aviso tipo={estado.erro ? "erro" : "ok"}>{estado.erro ?? estado.ok}</Aviso></div>}

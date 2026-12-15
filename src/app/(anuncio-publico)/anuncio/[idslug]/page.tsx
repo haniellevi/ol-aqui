@@ -19,16 +19,16 @@ type Props = { params: Promise<{ idslug: string }>; searchParams?: Promise<{ vol
  * Acha o anúncio pelo endereço da URL: link curto (/anuncio/<slug>) ou antigo (/anuncio/<id>-<titulo>).
  * `id` vem mesmo quando o anúncio não está público, para a página "fora do ar" saber de qual anúncio se trata.
  */
-async function localizar(param: string): Promise<{ id: string | null; a: AnuncioPublico | null; antigo: boolean }> {
+async function localizar(param: string) {
   const texto = decodificar(param);
   const idAntigo = idDoLinkAnuncio(texto);
   if (idAntigo) {
     const a = await anuncioPublico(idAntigo);
-    if (a) return { id: idAntigo, a, antigo: true };
+    if (a) return { id: idAntigo, leitura: a, antigo: true };
   }
   const id = ehSlugAnuncio(texto) ? await anuncioIdPorSlug(texto) : null;
-  if (id) return { id, a: await anuncioPublico(id), antigo: false };
-  return { id: idAntigo, a: null, antigo: false };
+  if (id) return { id, leitura: anuncioPublico(id), antigo: false };
+  return { id: idAntigo, leitura: null, antigo: false };
 }
 
 function decodificar(t: string) {
@@ -43,7 +43,8 @@ const publico = (a: AnuncioPublico) => a.status === "ativo" || a.status === "ven
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { idslug } = await params;
-  const { id, a } = await localizar(idslug);
+  const { id, leitura } = await localizar(idslug);
+  const a = await leitura;
   if (!a || a.status === "pausado") {
     const fora = !a && id ? await anuncioForaDoAr(id) : null;
     return { title: fora ? "Anúncio fora do ar" : "Anúncio não encontrado", robots: { index: false } };
@@ -75,10 +76,14 @@ function destinoDeVolta(voltar: string | string[] | undefined) {
 }
 
 export default async function PaginaAnuncio({ params, searchParams }: Props) {
-  const voltarHref = destinoDeVolta((await searchParams)?.voltar);
-
-  const { idslug } = await params;
-  const { id, a, antigo } = await localizar(idslug);
+  const [{ idslug }, busca, { userId }] = await Promise.all([params, searchParams, auth()]);
+  const voltarHref = destinoDeVolta(busca?.voltar);
+  const { id, leitura, antigo } = await localizar(idslug);
+  // No link curto, o banco já resolveu o ID. Inicie as leituras independentes
+  // juntas, mas só use os resultados depois de confirmar a visibilidade.
+  const extras = id && leitura && !antigo ? completarCards([{ id }]) : null;
+  const salvo = id && leitura && !antigo && userId ? ehFavorito(id, userId).catch(() => null) : null;
+  const a = await leitura;
   if (a?.status === "pausado") notFound();
   if (!a) {
     // Expirados e anúncios de lojas fora do ar podem mostrar sugestões da categoria.
@@ -97,14 +102,18 @@ export default async function PaginaAnuncio({ params, searchParams }: Props) {
   // Anúncio sem endereço curto: o link antigo certo é o próprio id-titulo; outro texto → corrige.
   if (!a.slug && decodificar(idslug) !== `${a.id}-${slugDoTitulo(a.titulo)}`) redirect(destinoCanonico);
 
-  const { userId } = await auth();
-  const [favorito, parecidosBusca, [extra], conversas] = await Promise.all([
-    a.status === "ativo" ? ehFavorito(a.id, userId).catch(() => null) : Promise.resolve(false),
-    // Recomendações são secundárias: sua falha não deve impedir o contato do anúncio aberto.
-    a.categoria_slug ? seguro(() => buscarAnuncios({ categoria: a.categoria_slug!, limite: 9 }), null) : Promise.resolve(null),
-    completarCards([{ id: a.id }]), // preço antes e UF para o card de "Você viu há pouco"
+  // Em anúncios ativos a grade secundária pode terminar depois do contato.
+  const recomendacoes = seguro(async () => {
+    if (!a.categoria_slug) return [];
+    const { anuncios } = await buscarAnuncios({ categoria: a.categoria_slug, limite: 9 });
+    return anuncios.filter((p) => p.id !== a.id).slice(0, 8);
+  }, []);
+  const [favorito, [extra], conversas] = await Promise.all([
+    a.status === "ativo" && userId ? salvo ?? ehFavorito(a.id, userId).catch(() => null) : false,
+    extras ?? completarCards([{ id: a.id }]),
     conversasLigadas(),
   ]);
-  const parecidos = (parecidosBusca?.anuncios ?? []).filter((p) => p.id !== a.id).slice(0, 8);
+  // O atalho "Ver parecidos" de um vendido só existe se houver outras ofertas.
+  const parecidos = a.status === "vendido" ? await recomendacoes : recomendacoes;
   return <ConteudoAnuncio voltarHref={voltarHref} key={a.id} a={a} favorito={favorito} logado={!!userId} parecidos={parecidos} extra={extra} conversas={conversas} />;
 }

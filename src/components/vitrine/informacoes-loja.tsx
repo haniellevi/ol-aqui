@@ -1,3 +1,4 @@
+import { Table, TableBody, TableCaption, TableCell, TableRow, TableRowHead } from "@/components/ui/table";
 import { formatarNome } from "@/lib/formatar-nome";
 import { telefone as formatarTelefone } from "@/lib/formato";
 import type { ReactNode } from "react";
@@ -52,20 +53,20 @@ export function InformacoesLoja({ v, agora, mapa = false }: { v: VitrinePublica;
               {situacao.texto}
             </p>
           )}
-          <table className="w-full text-sm tabular-nums">
-            <caption className="sr-only">Horário de cada dia da semana</caption>
-            <tbody>
+          <Table className="text-sm">
+            <TableCaption className="sr-only">Horário de cada dia da semana</TableCaption>
+            <TableBody>
               {DIAS_EM_ORDEM.map((d) => (
-                <tr key={d} className={d === hoje ? "font-semibold" : ""}>
-                  <th scope="row" className="py-1 pr-3 text-left font-[inherit]">
+                <TableRow key={d} className={d === hoje ? "font-semibold" : ""}>
+                  <TableRowHead className={`pl-0 pr-2 whitespace-nowrap ${d === hoje ? "font-semibold" : "font-normal"}`}>
                     {NOME_DIA[d]}
                     {d === hoje && <span className="sr-only"> (hoje)</span>}
-                  </th>
-                  <td className="py-1 text-right text-pretty">{textoDoDia(faixasDoDia(v.horarios, d))}</td>
-                </tr>
+                  </TableRowHead>
+                  <TableCell className="px-0 text-right text-balance">{textoDoDia(faixasDoDia(v.horarios, d))}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <p className="text-legenda text-texto-suave">Horário de Brasília (sem horário de verão), como na região.</p>
         </Bloco>
       )}

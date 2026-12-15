@@ -8,14 +8,14 @@ import { ChevronDownIcon } from "lucide-react"
 // `className` vai para a moldura (largura, margem); o resto vai para o <select>.
 function NativeSelect({ className, ...props }: React.ComponentProps<"select">) {
   return (
-    <div className={cn("group/native-select relative w-full", className)} data-slot="native-select-wrapper">
+    <span className={cn("group/native-select relative block w-full min-w-0", className)} data-slot="native-select-wrapper">
       <select data-slot="native-select" className={cn(classesCampo, "h-controle appearance-none pr-9")} {...props} />
       <ChevronDownIcon
         className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground select-none"
         aria-hidden="true"
         data-slot="native-select-icon"
       />
-    </div>
+    </span>
   )
 }
 

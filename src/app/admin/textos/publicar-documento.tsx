@@ -38,7 +38,7 @@ function Diferencas({ linhas }: { linhas: LinhaDiff[] }) {
       </li>,
     );
   });
-  return <ol className="max-h-[28rem] overflow-y-auto rounded-card border border-borda bg-cartao py-2 font-mono text-legenda leading-5">{saida}</ol>;
+  return <ol className="max-h-112 overflow-y-auto rounded-card border border-borda bg-cartao py-2 font-mono text-legenda leading-5">{saida}</ol>;
 }
 
 export function PublicarDocumento({ tipo, atual }: { tipo: TipoDocumento; atual: DocumentoLegal | null }) {

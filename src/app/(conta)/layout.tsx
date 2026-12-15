@@ -19,9 +19,8 @@ export default async function LayoutConta({ children }: { children: React.ReactN
   const { userId } = await auth.protect();
   if (await contaEmExclusao(userId)) redirect("/conta-em-exclusao");
   await garantirPerfil(); // 1º acesso: cria o perfil se o webhook do Clerk ainda não chegou
-  const conta = await meuPerfilEVitrine(true);
+  const [conta, loja] = await Promise.all([meuPerfilEVitrine(true), atalhoLoja()]);
   if (!conta?.perfil.whatsapp || !conta.perfil.whatsapp_verificado_em) redirect("/confirmar-celular");
-  const loja = await atalhoLoja();
   return (
     <>
       <CabecalhoPublico destacarAtalho={false} />

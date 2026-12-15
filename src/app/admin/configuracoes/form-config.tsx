@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useId } from "react";
 import { Aviso, estiloBotaoSec, estiloCampo } from "@/components/admin/ui";
 import { Campo } from "@/components/ui/campo";
@@ -32,10 +33,10 @@ function CampoValor({ tipo, valor, chave, opcoes }: { tipo: TipoValor; valor: un
   const ajuda = [AJUDA[tipo], emCentavos(chave) ? "Valores em centavos (R$ 9,90 = 990)." : ""].filter(Boolean).join(" ");
   if (tipo === "simnao") {
     return (
-      <select name="valor" aria-label={`Valor de ${chave}`} defaultValue={texto} className={estiloCampo}>
+      <NativeSelect name="valor" aria-label={`Valor de ${chave}`} defaultValue={texto} className="mt-1">
         <option value="true">Sim</option>
         <option value="false">Não</option>
-      </select>
+      </NativeSelect>
     );
   }
   if (opcoes && opcoes.length > LISTA_CURTA) {
@@ -46,14 +47,14 @@ function CampoValor({ tipo, valor, chave, opcoes }: { tipo: TipoValor; valor: un
   if (opcoes && opcoes.length > 0) {
     const conhecido = opcoes.some((o) => o.valor === texto);
     return (
-      <select name="valor" aria-label={`Valor de ${chave}`} defaultValue={texto} className={estiloCampo}>
+      <NativeSelect name="valor" aria-label={`Valor de ${chave}`} defaultValue={texto} className="mt-1">
         {!conhecido && <option value={texto}>{texto || "(vazio)"} (valor atual, fora da lista)</option>}
         {opcoes.map((o) => (
           <option key={o.valor} value={o.valor}>
             {o.nome}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     );
   }
   return (
@@ -113,7 +114,7 @@ export function FormExcecao({
       <form action={acao} className="space-y-2 pb-3">
         <input type="hidden" name="chave" value={chave} />
         <input type="hidden" name="tipo" value={tipo} />
-        <select name="microrregiao_id" aria-label={`Região da exceção de ${chave}`} defaultValue="" className={estiloCampo}>
+        <NativeSelect name="microrregiao_id" aria-label={`Região da exceção de ${chave}`} defaultValue="" className="mt-1">
           <option value="" disabled>
             Escolha a região
           </option>
@@ -122,7 +123,7 @@ export function FormExcecao({
               {r.nome}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <CampoValor tipo={tipo} valor={valor} chave={chave} opcoes={opcoes} />
         <button disabled={pendente} className={estiloBotaoSec}>
           {pendente ? "Criando…" : "Criar exceção"}

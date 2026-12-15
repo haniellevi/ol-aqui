@@ -195,7 +195,7 @@ test('sugestões priorizam a categoria escolhida antes de ampliar para outras', 
   // A busca digitada é contada depois da resposta, com o total da consulta principal (0 = sem resultado).
   assert.equal(depois.length, 1); assert.equal(buscas.length, 0);
   await depois[0]();
-  assert.deepEqual(buscas, [['fiat', 'r', 'carros', 0]]);
+  assert.deepEqual(buscas, [['fiat', 'r', 'carros', 0, false]]);
 });
 
 
@@ -220,4 +220,23 @@ test('busca interpretada sem resultados leva o termo original e filtros ao Radar
   const voltar = new URL(vazio.limparHref, 'https://teste.local');
   assert.equal(voltar.searchParams.get('q'), termoDigitado);
   assert.equal(voltar.searchParams.get('sem_ia'), '1');
+});
+
+test('busca inicia os resultados sem aguardar a lista de cidades', async () => {
+  const cidades = Promise.withResolvers();
+  let consultou = false;
+  const { Listagem } = carregar('src/components/busca/listagem.tsx', {
+    '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'r', nome: 'Corrente' }), listarCidades: () => cidades.promise },
+    '@/lib/dados/categorias': { listarCategorias: async () => [] },
+    '@/lib/dados/anuncios': { buscarAnuncios: async () => {
+      consultou = true;
+      return { anuncios: [{ id: 'a' }], total: 1 };
+    } },
+  });
+  const tela = Listagem({ caminho: '/busca', sp: {}, categoria: null, categoriaPeloEndereco: false, topo: null });
+  await new Promise(setImmediate);
+  const emParalelo = consultou;
+  cidades.resolve([]);
+  await tela;
+  assert.ok(emParalelo);
 });

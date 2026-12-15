@@ -38,7 +38,7 @@ export function CoracaoCard({ anuncioId, titulo, logado, inicial }: { anuncioId:
   if (!logado) {
     const volta = `/?salvar=${anuncioId}`;
     return (
-      <Link href={`/entrar?redirect_url=${encodeURIComponent(volta)}`} onClick={() => guardarPendente(anuncioId)} aria-label={`Entre para salvar "${titulo}" nos favoritos`} className={ALVO}>
+      <Link prefetch={false} href={`/entrar?redirect_url=${encodeURIComponent(volta)}`} onClick={() => guardarPendente(anuncioId)} aria-label={`Entre para salvar "${titulo}" nos favoritos`} className={ALVO}>
         <span className={BOLA}><Heart className="size-5" aria-hidden /></span>
       </Link>
     );

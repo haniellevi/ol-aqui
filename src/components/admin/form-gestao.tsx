@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
 import type { LocalidadesGestao } from "@/lib/admin/gestao";
@@ -40,16 +41,16 @@ export function LocalidadeGestao({ locais, regiao, cidade, obrigatoria = false }
   const [atual, setAtual] = useState(regiao ?? "");
   return <>
     <label className="block text-sm font-semibold">Região
-      <select name="microrregiao_id" required value={atual} onChange={e => setAtual(e.target.value)} className={estiloCampo}>
+      <NativeSelect name="microrregiao_id" required value={atual} onChange={e => setAtual(e.target.value)} className="mt-1">
         <option value="">Selecione</option>
         {locais.regioes.map(r => <option key={r.id} value={r.id}>{r.nome}</option>)}
-      </select>
+      </NativeSelect>
     </label>
     <label className="block text-sm font-semibold">Cidade
-      <select key={atual} name="cidade" required={obrigatoria} defaultValue={atual === regiao ? cidade ?? "" : ""} className={estiloCampo}>
+      <NativeSelect key={atual} name="cidade" required={obrigatoria} defaultValue={atual === regiao ? cidade ?? "" : ""} className="mt-1">
         <option value="">Selecione</option>
         {locais.cidades.filter(c => c.microrregiao_id === atual).map(c => <option key={c.nome} value={c.nome}>{c.nome}</option>)}
-      </select>
+      </NativeSelect>
     </label>
   </>;
 }

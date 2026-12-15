@@ -1,3 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Mercado da Região">
-<rect width="64" height="64" rx="14" fill="#4B1248"/><path fill="none" stroke="#FFFFFF" stroke-width="8.28" stroke-linejoin="round" stroke-linecap="round" d="M18.14 50.9V23.18L32 42.8L45.86 23.18V50.9"/><path fill="#FF6A13" d="M32 30.92C29.26 25.79 25.16 20.04 25.16 15.8A6.84 6.84 0 1 1 38.84 15.8C38.84 20.04 34.74 25.79 32 30.92Z"/><circle cx="32" cy="15.8" r="2.59" fill="#4B1248"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="64" height="64" role="img" aria-label="Mercado da Região">
+<rect width="160" height="160" rx="37" fill="#4B1248"/><g transform="translate(35.2 25.6) scale(.8)">
+      <path fill="#FFFFFF" d="M13 27Q15 18 26 18H86Q97 18 99 27L111 61Q111 80 93 80Q80 80 75 67Q71 80 56 80Q41 80 37 67Q32 80 19 80Q1 80 1 61Z"/>
+      <path fill="#FFFFFF" d="M10 86Q19 90 28 86V110H84V86Q93 90 102 86V118Q102 128 92 128H20Q10 128 10 118Z"/>
+      <g transform="translate(56 41) scale(0.7)">
+  <path fill="#FF6A13" d="M0 40C-6 31-21 14-21 0a21 21 0 1 1 42 0C21 14 6 31 0 40Z"/>
+  <circle r="8" fill="#4B1248"/>
+</g></g>
 </svg>

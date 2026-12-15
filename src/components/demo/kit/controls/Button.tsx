@@ -44,7 +44,7 @@ export function Button({ variant = 'secondary', size = 'medium', icon, trailingI
     if (open) return
     const id = requestAnimationFrame(() => setOpen(true))
     return () => cancelAnimationFrame(id)
-  }, [has])
+  }, [has, icon, open])
   return (
     <span
       role="button"

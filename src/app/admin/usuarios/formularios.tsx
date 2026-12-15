@@ -1,9 +1,10 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useState } from "react";
 import { ImagemGestao } from "@/components/admin/imagem-gestao";
 import { Botao } from "@/components/ui/botao";
-import { Cartao, estiloCampo } from "@/components/admin/ui";
+import { Cartao } from "@/components/admin/ui";
 import { useGestaoForm, CampoGestao, LocalidadeGestao, MotivoGestao, RetornoGestao } from "@/components/admin/form-gestao";
 import type { LocalidadesGestao, UsuarioAdmin } from "@/lib/admin/gestao";
 import { alterarAcesso, bloquearUsuario, salvarUsuario } from "./actions";
@@ -15,9 +16,9 @@ export function FormUsuario({ usuario: u, locais }: { usuario: UsuarioAdmin; loc
     <input type="hidden" name="id" value={u.id} /><input type="hidden" name="versao" value={u.atualizado_em} />
     <fieldset disabled={pendente || enviandoFoto || u.revogado} className="grid gap-4 sm:grid-cols-2">
       <CampoGestao rotulo="Nome completo" name="nome" required minLength={2} maxLength={120} defaultValue={u.nome} />
-      <label className="block text-sm font-semibold">Tipo de pessoa<select name="tipo_pessoa" defaultValue={u.tipo_pessoa} className={estiloCampo}>
+      <label className="block text-sm font-semibold">Tipo de pessoa<NativeSelect name="tipo_pessoa" defaultValue={u.tipo_pessoa} className="mt-1">
         <option value="pf">Pessoa física</option><option value="pj">Pessoa jurídica</option>
-      </select></label>
+      </NativeSelect></label>
       <LocalidadeGestao locais={locais} regiao={u.microrregiao_id} cidade={u.cidade} />
       <CampoGestao rotulo="Bairro" name="bairro" maxLength={80} defaultValue={u.bairro ?? ""} />
       <CampoGestao rotulo="WhatsApp" name="whatsapp" type="tel" maxLength={30} defaultValue={u.whatsapp ?? ""} />

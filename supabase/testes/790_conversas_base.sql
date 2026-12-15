@@ -101,6 +101,8 @@ reset role;
 update configuracoes set valor = '20' where chave = 'conversas.novas_por_dia' and microrregiao_id is null;
 set local role authenticated;
 
+select pg_temp.confere(conversas_nao_lidas() = 0, 'cartões de anúncio não acendem a bolinha');
+
 -- envio, alerta de golpe e não lidas por lado
 select enviar_mensagem(:'conv', '  oi, ainda tem?  ') as msg1 \gset
 select pg_temp.confere((select texto = 'oi, ainda tem?' and lado = 'cliente' and not alerta_golpe from conversa_mensagens_de(:'conv') where id = :'msg1'), 'texto sem espaços nas pontas, lado cliente, sem alerta');
@@ -120,6 +122,7 @@ select pg_temp.confere(conversa_texto_suspeito('veja em www.loja.com.br') and co
   and not conversa_texto_suspeito('tem azul? custa 300 reais'), 'detector de link e telefone');
 set local request.jwt.claim.sub='user_q790cli';
 select pg_temp.confere((select outro_nome = 'Loja Conversa 790' and nao_lidas = 1 from minhas_conversas() where id = :'conv'), 'cliente vê nome da loja e 1 não lida');
+select pg_temp.confere(conversas_nao_lidas() = 1, 'cliente vê uma conversa com resposta da loja');
 select criado_em as t1 from conversa_mensagens_de(:'conv') where id = :'msg1' \gset
 select pg_temp.confere((select array_agg(id) = array[:'msg2'::uuid] from conversa_mensagens_de(:'conv', :'t1')), 'p_depois traz só as novas');
 
@@ -168,5 +171,36 @@ set local role authenticated;
 select pg_temp.confere((select count(*) = 0 from conversa_detalhe(:'conv')), 'gerente revogado não vê detalhe');
 select pg_temp.confere(not exists (select 1 from minhas_conversas() where id = :'conv'), 'gerente revogado não lista');
 select pg_temp.confere(conversas_nao_lidas() = 0, 'gerente revogado sem bolinha');
+
+-- As 100 mais recentes delimitam a lista, mesmo quando somente a mais antiga tem pendências.
+reset role;
+insert into perfis(id, microrregiao_id, nome, cidade)
+  select 'user_q790lote' || i, :'regiao', 'Teste lote ' || i, 'Corrente' from generate_series(1,101) i;
+insert into conversas(cliente_id, vitrine_id, origem, ultima_msg_em)
+  select 'user_q790lote' || i, :'vit', 'radar', now() + i * interval '1 minute'
+    from generate_series(1,101) i;
+insert into conversa_mensagens(conversa_id, lado, tipo)
+  select id, 'cliente', 'proposta' from conversas where cliente_id = 'user_q790lote1';
+set local role authenticated;
+set local request.jwt.claim.sub='user_q790dono';
+select pg_temp.confere(conversas_nao_lidas() = 0, 'a 101ª conversa fica fora da contagem');
+
+reset role;
+insert into conversa_mensagens(conversa_id, lado, tipo)
+  select id, 'cliente', 'proposta' from conversas where cliente_id = 'user_q790lote2';
+set local role authenticated;
+select pg_temp.confere(conversas_nao_lidas() = 1, 'a 100ª conversa com proposta entra na contagem');
+reset role;
+insert into conversa_mensagens(conversa_id, lado, tipo, texto)
+  select id, 'cliente', 'texto', 'teste' from conversas cross join generate_series(1,2)
+   where cliente_id like 'user_q790lote%';
+set local role authenticated;
+select pg_temp.confere(conversas_nao_lidas() = 99, 'limite da bolinha');
+select pg_temp.confere(conversas_nao_lidas() = (select least(count(*),99) from minhas_conversas() where nao_lidas > 0),
+  'contagem direta equivale à lista');
+reset role;
+update configuracoes set valor = 'false' where chave = 'conversas.ativa' and microrregiao_id is null;
+set local role authenticated;
+select pg_temp.confere(conversas_nao_lidas() = 0, 'conversas desligadas ocultam as pendências');
 
 rollback;

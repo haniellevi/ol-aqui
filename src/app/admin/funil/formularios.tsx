@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
 import { CampoBusca } from "@/components/admin/campo-busca";
@@ -52,9 +53,9 @@ export function FormLojista({ lojista, opcoes, regiaoPadrao }: { lojista?: Lojis
       </label>
       <label className={rotulo}>
         Etapa
-        <select name="etapa" value={etapa} onChange={(e) => setEtapa(e.target.value)} className={estiloCampo}>
+        <NativeSelect name="etapa" value={etapa} onChange={(e) => setEtapa(e.target.value)} className="mt-1">
           {etapas.map((e) => <option key={e.codigo} value={e.codigo}>{e.nome}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <label className={rotulo}>
         Nome de quem atende
@@ -67,9 +68,9 @@ export function FormLojista({ lojista, opcoes, regiaoPadrao }: { lojista?: Lojis
       </label>
       <label className={rotulo}>
         Região
-        <select name="regiao" value={regiao} onChange={(e) => setRegiao(e.target.value)} className={estiloCampo}>
+        <NativeSelect name="regiao" value={regiao} onChange={(e) => setRegiao(e.target.value)} className="mt-1">
           {opcoes.regioes.map((r) => <option key={r.valor} value={r.valor}>{r.nome}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <div className={rotulo}>
         Cidade
@@ -79,24 +80,24 @@ export function FormLojista({ lojista, opcoes, regiaoPadrao }: { lojista?: Lojis
       </div>
       <label className={rotulo}>
         O que vende
-        <select name="categoria" defaultValue={lojista?.categoria_id ?? ""} className={estiloCampo}>
+        <NativeSelect name="categoria" defaultValue={lojista?.categoria_id ?? ""} className="mt-1">
           <option value="">Não sei ainda</option>
           {opcoes.categorias.map((c) => <option key={c.valor} value={c.valor}>{c.nome}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <label className={rotulo}>
         Como conheceu
-        <select name="origem" defaultValue={lojista?.origem ?? ""} className={estiloCampo}>
+        <NativeSelect name="origem" defaultValue={lojista?.origem ?? ""} className="mt-1">
           <option value="">Não sei</option>
           {opcoes.origens.map((o) => <option key={o.valor} value={o.valor}>{o.nome}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <label className={rotulo}>
         Responsável
-        <select name="responsavel" defaultValue={lojista?.responsavel_id ?? ""} className={estiloCampo}>
+        <NativeSelect name="responsavel" defaultValue={lojista?.responsavel_id ?? ""} className="mt-1">
           <option value="">Ninguém</option>
           {opcoes.responsaveis.map((r) => <option key={r.valor} value={r.valor}>{r.nome}</option>)}
-        </select>
+        </NativeSelect>
       </label>
       <label className={rotulo}>
         Próximo passo
@@ -138,16 +139,16 @@ export function MudarEtapa({ id, etapa, etapas }: { id: string; etapa: string; e
   return (
     <form action={acao}>
       <input type="hidden" name="id" value={id} />
-      <select
+      <NativeSelect
         name="etapa"
         defaultValue={etapa}
         disabled={pendente}
         aria-label="Etapa"
         onChange={(e) => e.currentTarget.form?.requestSubmit()}
-        className={`${estiloCampo} mt-0 h-8 w-auto py-0 text-sm`}
+        className="w-auto"
       >
         {etapas.filter((e) => e.ativa || e.codigo === etapa).map((e) => <option key={e.codigo} value={e.codigo}>{e.nome}</option>)}
-      </select>
+      </NativeSelect>
       {estado?.erro && <p role="alert" className="mt-1 text-legenda text-perigo">{estado.erro}</p>}
     </form>
   );
@@ -232,11 +233,11 @@ function LinhaEtapa({ e }: { e?: EtapaFunil }) {
       </label>
       <label className={rotulo}>
         Tipo
-        <select name="tipo" defaultValue={e?.tipo ?? "aberta"} className={estiloCampo}>
+        <NativeSelect name="tipo" defaultValue={e?.tipo ?? "aberta"} className="mt-1">
           <option value="aberta">Em andamento</option>
           <option value="ganho">Fechou (pagando)</option>
           <option value="perdido">Perdeu (cancelou)</option>
-        </select>
+        </NativeSelect>
       </label>
       <label className={rotulo}>
         Ordem
@@ -244,10 +245,10 @@ function LinhaEtapa({ e }: { e?: EtapaFunil }) {
       </label>
       <label className={rotulo}>
         Situação
-        <select name="ativa" defaultValue={e ? String(e.ativa) : "true"} className={estiloCampo}>
+        <NativeSelect name="ativa" defaultValue={e ? String(e.ativa) : "true"} className="mt-1">
           <option value="true">Ligada</option>
           <option value="false">Desligada</option>
-        </select>
+        </NativeSelect>
       </label>
       <Botao type="submit" variante={e ? "secundario" : "primario"} tamanho="pequeno" carregando={pendente}>{e ? "Salvar" : "Adicionar"}</Botao>
       {estado && <div className="col-span-full"><Retorno estado={estado} /></div>}

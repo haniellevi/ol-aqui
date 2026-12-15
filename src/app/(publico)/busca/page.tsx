@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { categoriaPorSlug } from "@/lib/dados/categorias";
+import { Voltar } from "@/components/ui/voltar";
 import { CampoBusca } from "@/components/busca/campo-busca";
 import { Listagem } from "@/components/busca/listagem";
 import type { ParametrosUrl } from "@/components/busca/parametros";
@@ -55,8 +56,11 @@ export default async function PaginaBusca({ searchParams }: Props) {
         termoDigitado={entendeu ? q : undefined}
         topo={
           <>
-            <h1 className="sr-only md:not-sr-only md:text-titulo md:font-semibold">{q ? `Resultados para “${q}”` : "Buscar anúncios"}</h1>
-            <CampoBusca valor={q} manter={sp} sugestoes />
+            <div className="flex items-center gap-2 md:flex-col md:items-start md:gap-4">
+              <Voltar compacto />
+              <h1 className="sr-only md:not-sr-only md:text-titulo md:font-semibold">{q ? `Resultados para “${q}”` : "Buscar anúncios"}</h1>
+              <div className="min-w-0 flex-1 md:w-full"><CampoBusca valor={q} manter={sp} sugestoes /></div>
+            </div>
             {entendeu && (
               <p className="text-sm text-texto-suave">
                 Aplicamos filtros a partir da sua busca.{" "}

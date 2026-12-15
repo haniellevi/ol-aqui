@@ -63,7 +63,7 @@ test('lojas: no máximo 3, na ordem recebida, nome como veio do banco', () => {
 });
 
 function dados({ falhar = {}, lojasTotal = 2 } = {}) {
-  const chamadas = { anuncios: [], lojas: [] };
+  const chamadas = { anuncios: [], lojas: [], termos: [] };
   const regiao = { id: 'r1', slug: 'corrente-pi', nome: 'Corrente', cidadeSede: 'Corrente', cidade: 'Corrente' };
   const mod = carregar('src/lib/dados/sugestoes-busca.ts', {
     '@/lib/dados/regiao': { regiaoAtual: async () => regiao },
@@ -73,10 +73,16 @@ function dados({ falhar = {}, lojasTotal = 2 } = {}) {
       totaisCategorias: async () => new Map([['geladeiras-e-freezers', 2], ['eletro', 2], ['casa', 2], ['motos', 1], ['veiculos', 1]]),
     },
     '@/lib/dados/catalogo': {
-      lojasCatalogo: async (_r, _n, limite, offset = 0) => {
+      lojasCatalogo: async (_r, _n, limite, offset = 0, _destaques, busca) => {
+        chamadas.termos.push(busca);
         chamadas.lojas.push(offset);
         if (falhar.lojas) throw new Error('x');
-        return offset === 0 ? [{ id: 'l1', slug: 'gela-bem', nome: 'GELA BEM', cidade: 'Corrente', total: lojasTotal }] : [{ id: 'l2', slug: 'gelo', nome: 'Gelo Frio', cidade: 'Parnaguá', total: lojasTotal }];
+        const lojas = [{ id: 'l1', slug: 'gela-bem', nome: 'GELA BEM', cidade: 'Corrente', total: lojasTotal }];
+        if (lojasTotal > limite) {
+          // O banco procura por trecho, mas só o início da palavra é uma sugestão.
+          while (lojas.length < limite) lojas.push({ nome: 'Congelados', slug: 'loja-' + lojas.length, total: lojasTotal });
+        }
+        return offset === 0 ? lojas : [{ id: 'l2', slug: 'gelo', nome: 'Gelo Frio', cidade: 'Parnaguá', total: lojasTotal }];
       },
     },
     '@/lib/dados/anuncios': {
@@ -100,6 +106,7 @@ test('sugestões juntam categorias com anúncio, lojas e anúncios da região es
   assert.match(r.anuncios[0].detalhe, /^R\$\s?800 · Corrente$/);
   assert.deepEqual(chamadas.anuncios, [{ q: 'gel', regiao: 'corrente-pi', limite: 15 }]);
   assert.deepEqual(chamadas.lojas, [0]);
+  assert.deepEqual(chamadas.termos, ['gel']);
 });
 
 test('"ge br" acha "Geladeira Brastemp" mesmo quando a busca do banco com as duas não acha', async () => {
@@ -126,6 +133,13 @@ test('"ge br" acha "Geladeira Brastemp" mesmo quando a busca do banco com as dua
 test('categoria sem anúncio na região não aparece', async () => {
   const { mod } = dados();
   assert.deepEqual((await mod.sugestoesBusca('fogo')).categorias, []);
+});
+
+test('lojas usam o maior prefixo no banco e conferem todos os prefixos no nome', async () => {
+  const { mod, chamadas } = dados();
+  const r = await mod.sugestoesBusca('be gela');
+  assert.deepEqual(chamadas.termos, ['gela']);
+  assert.deepEqual(r.lojas.map(l => l.nome), ['GELA BEM']);
 });
 
 test('região com muitas lojas lê mais páginas do catálogo (até 4)', async () => {

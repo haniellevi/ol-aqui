@@ -5,8 +5,11 @@ import { BalaoAki } from "@/components/aki/balao-aki";
 import { AvisoTermos } from "@/components/paginas/aviso-termos";
 
 // Páginas abertas a todos (Início, busca, anúncio, loja...): cabeçalho + conteúdo + barra de baixo.
-export default async function LayoutPublico({ children }: { children: React.ReactNode }) {
-  const loja = await atalhoLoja();
+async function BarraPublica() {
+  return <BarraInferior loja={await atalhoLoja()} />;
+}
+
+export default function LayoutPublico({ children }: { children: React.ReactNode }) {
   return (
     <div className="publico">
       <CabecalhoPublico />
@@ -14,7 +17,7 @@ export default async function LayoutPublico({ children }: { children: React.Reac
         <AvisoTermos />
         {children}
       </div>
-      <BarraInferior loja={loja} />
+      <BarraPublica />
       <div className="assistente-publico"><BalaoAki /></div>
     </div>
   );

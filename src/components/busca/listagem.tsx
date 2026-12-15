@@ -3,9 +3,10 @@ import { Voltar } from "@/components/ui/voltar";
 import type { ReactNode } from "react";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { buscarAnuncios } from "@/lib/dados/anuncios";
 import { registrarBusca } from "@/lib/dados/buscas";
+import { permiteEstatistica } from "@/lib/metricas/gate-servidor";
+import { after } from "next/server";
 import { listarCategorias, type CategoriaEncontrada } from "@/lib/dados/categorias";
 import { listarCidades, regiaoAtual } from "@/lib/dados/regiao";
 import { GradeAnuncios } from "@/components/anuncio/grade-anuncios";
@@ -40,25 +41,27 @@ export async function Listagem({
   const campos = categoria && !categoria.filhas.length ? categoria.categoria.campos.filter((c) => c.filtro) : [];
   const estado = lerEstadoBusca(sp, campos, !categoriaPeloEndereco);
   if (estado.categoria && !categoria) estado.erros.categoria = "Essa categoria não está disponível. Escolha outra categoria.";
-  const [regiao, categorias] = await Promise.all([regiaoAtual(), categoriaPeloEndereco ? null : listarCategorias()]);
-  const cidades = regiao ? await listarCidades(regiao.id) : [];
+  const [regiao, categorias] = await Promise.all([regiaoAtual(), categoriaPeloEndereco ? null : categoria || estado.categoria ? listarCategorias() : listarCategorias("menu")]);
   const slugCategoria = categoria?.categoria.slug ?? null;
 
   const temErro = Object.keys(estado.erros).length > 0;
-  const { anuncios, total, facetas } = temErro ? { anuncios: [], total: 0, facetas: null } : await buscarAnuncios({
-    q: estado.q,
-    categoria: slugCategoria,
-    cidade: estado.cidade,
-    precoMin: estado.precoMin,
-    precoMax: estado.precoMax,
-    filtros: estado.filtros,
-    ordem: estado.ordem,
-    ...(regiao?.slug && (slugCategoria === "carros" || slugCategoria === "casas")
-      ? { facetas: true, regiao: regiao.slug }
-      : {}),
-    limite: POR_PAGINA,
-    deslocamento: (estado.pagina - 1) * POR_PAGINA,
-  });
+  const [cidades, { anuncios, total, facetas }] = await Promise.all([
+    regiao ? listarCidades(regiao.id, "menu") : [],
+    temErro ? { anuncios: [], total: 0, facetas: null } : buscarAnuncios({
+      q: estado.q,
+      categoria: slugCategoria,
+      cidade: estado.cidade,
+      precoMin: estado.precoMin,
+      precoMax: estado.precoMax,
+      filtros: estado.filtros,
+      ordem: estado.ordem,
+      ...(regiao?.slug && (slugCategoria === "carros" || slugCategoria === "casas")
+        ? { facetas: true, regiao: regiao.slug }
+        : {}),
+      limite: POR_PAGINA,
+      deslocamento: (estado.pagina - 1) * POR_PAGINA,
+    }),
+  ]);
 
   // Página além da última (link antigo, anúncios vendidos): volta para a 1ª página.
   if (!temErro && !anuncios.length && estado.pagina > 1) redirect(comParametros(caminho, sp));
@@ -66,7 +69,8 @@ export async function Listagem({
   // Conta a busca digitada (só a 1ª página), depois de responder: alimenta o alerta de demanda.
   if (!temErro && (termoDigitado || estado.q) && estado.pagina === 1) {
     const termo = termoDigitado || estado.q;
-    after(() => registrarBusca(termo, regiao?.id ?? null, slugCategoria, total));
+    const permitido = await permiteEstatistica();
+    after(() => registrarBusca(termo, regiao?.id ?? null, slugCategoria, total, permitido));
   }
 
   // Nada achado: procura algo parecido (sem filtros; depois em outras regiões).
@@ -97,8 +101,8 @@ export async function Listagem({
   const grade = estado.visualizacao === "grade";
 
   return (
-    <main data-comprador={caminho === "/busca" ? "" : undefined} className={`mx-auto flex w-full max-w-6xl flex-col md:gap-4 md:px-4 md:py-4 ${caminho === "/busca" ? "gap-2 px-4 py-2" : "gap-3 px-4 py-3"}`}>
-      <Voltar />
+    <main data-comprador={caminho === "/busca" ? "" : undefined} className={`mx-auto flex w-full max-w-6xl flex-col md:gap-4 md:px-4 md:py-4 ${caminho === "/busca" ? "gap-2 px-3 py-2" : "gap-3 px-4 py-3"}`}>
+      {caminho !== "/busca" && <Voltar />}
       {topo}
       <ResultadosBusca
         caminho={caminho}

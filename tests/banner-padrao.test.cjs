@@ -35,3 +35,15 @@ test('prompt do banner segue o padrão fixo e usa a paleta da loja', () => {
   for (const trecho of ['ESTILO FIXO', 'PALETA OBRIGATÓRIA', 'COMPOSIÇÃO', 'MOTIVO', 'PROIBIDO', '#1478dc', 'mais alegre', 'Café Bom']) assert.ok(p.includes(trecho), trecho);
   assert.ok(!promptBanner({ cor: '', estilo: '' }).includes('PREFERÊNCIA EXTRA'));
 });
+
+test('as cores de arte acompanham o tema e mantêm o contraste do banner', () => {
+  const tema = require('node:fs').readFileSync('src/app/globals.css', 'utf8');
+  const cores = require('../src/lib/cores-arte.json');
+  const { corSegura, corDoTextoSobre } = carregar('src/components/vitrine/regras.ts');
+  for (const [nome, cor] of [['beringela', cores.beringela], ['cartao', cores.branco]]) {
+    assert.match(tema, new RegExp(`--color-${nome}:\\s*${cor};`, 'i'));
+  }
+  assert.equal(corSegura('inválida'), cores.beringela);
+  assert.equal(corDoTextoSobre(cores.beringela), cores.branco);
+  assert.equal(corDoTextoSobre(cores.branco), cores.beringela);
+});

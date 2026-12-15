@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useEffect, useRef } from "react";
 import { Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
@@ -23,13 +24,13 @@ function Retorno({ estado }: { estado: EstadoForm }) {
 
 function SeletorUf({ id, padrao = "PI" }: { id: string; padrao?: string }) {
   return (
-    <select id={id} name="uf" required defaultValue={padrao} className={estiloCampo}>
+    <NativeSelect id={id} name="uf" required defaultValue={padrao} className="mt-1">
       {UFS.map((uf) => (
         <option key={uf} value={uf}>
           {uf}
         </option>
       ))}
-    </select>
+    </NativeSelect>
   );
 }
 
@@ -83,14 +84,14 @@ export function FormRegiao({ regiao, cidades }: { regiao: RegiaoAdmin; cidades: 
         <label htmlFor="regiao-sede" className={rotulo}>
           Cidade-sede
         </label>
-        <select id="regiao-sede" name="cidade_sede" required defaultValue={regiao.cidade_sede ?? ""} className={estiloCampo}>
+        <NativeSelect id="regiao-sede" name="cidade_sede" required defaultValue={regiao.cidade_sede ?? ""} className="mt-1">
           {!regiao.cidade_sede && <option value="">Escolha a sede</option>}
           {ativas.map((c) => (
             <option key={c.id} value={c.nome}>
               {c.nome}-{c.uf}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <p className="mt-1 text-legenda text-texto-suave">Só cidades ativas desta região.</p>
       </div>
       <div className="md:col-span-2">

@@ -22,7 +22,7 @@ const ITENS: Item[] = [
 
 // A página reserva o espaço embaixo com pb-reserva-nav md:pb-0 (ver os layouts).
 
-export function BarraInferior({ loja = null, destacarAtalho = true }: { loja?: AtalhoLoja | null; destacarAtalho?: boolean }) {
+export function BarraInferior({ loja = null, destacarAtalho = false }: { loja?: AtalhoLoja | null; destacarAtalho?: boolean }) {
   const caminho = usePathname() ?? "/";
   const itens = ITENS.map((item) => {
     if (loja && item.href === "/anunciar") {
@@ -38,29 +38,29 @@ export function BarraInferior({ loja = null, destacarAtalho = true }: { loja?: A
       aria-label="Navegação principal"
       className="navegacao-inferior olaki-material fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="mx-auto grid h-barra-nav max-w-lg grid-cols-5">
+      <ul className="mx-auto grid min-h-barra-nav max-w-lg grid-cols-5 gap-2 px-1">
         {itens.map(({ href, rotulo, Icone, ativo }, index) => {
           const atual = ativo(caminho);
           const atalho = index === 2;
           const principal = atalho && destacarAtalho;
-          const classe = `flex w-full flex-col items-center justify-center gap-0.5 text-legenda font-semibold leading-4 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro ${atual || principal ? "text-beringela" : "text-texto-suave"}`;
+          const classe = `flex min-h-acao w-full flex-col items-center justify-center gap-0.5 text-legenda font-semibold leading-4 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro ${atual || principal ? "text-beringela" : "text-texto-suave"}`;
           const conteudo = <>
             {principal ? (
-              <span className="icone-anunciar -mt-4 grid size-10 place-items-center rounded-card bg-laranja text-beringela shadow-2">
+              <span className="icone-anunciar -mt-4 grid size-11 place-items-center rounded-card bg-laranja text-beringela shadow-2">
                 <Icone className="size-5" strokeWidth={2.5} aria-hidden />
               </span>
             ) : <Icone className="size-5" strokeWidth={atual ? 2.5 : 2} aria-hidden />}
-            <span className={atual ? "underline decoration-2 underline-offset-4" : undefined}>{rotulo}</span>
+            <span className={atual ? "rounded-full bg-selecao px-2 text-center" : "text-center"}>{rotulo}</span>
           </>;
           return (
-            <li key={href} className="flex">
+            <li key={href} className="flex min-w-0 [overflow-wrap:anywhere]">
               {atalho && loja?.id ? (
                 <form action={escolherLoja} className="flex w-full">
                   <input type="hidden" name="loja" value={loja.id} />
                   <input type="hidden" name="voltar" value={loja.href} />
                   <button type="submit" aria-current={atual ? "page" : undefined} className={classe}>{conteudo}</button>
                 </form>
-              ) : <Link href={href} aria-current={atual ? "page" : undefined} className={classe}>{conteudo}</Link>}
+              ) : <Link href={href} prefetch={false} aria-current={atual ? "page" : undefined} className={classe}>{conteudo}</Link>}
             </li>
           );
         })}

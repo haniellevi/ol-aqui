@@ -1,3 +1,4 @@
+import { NativeSelect } from "@/components/ui/native-select";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { exigirTela } from "@/lib/admin/equipe";
@@ -103,10 +104,10 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
       <form action="/admin/funil" method="get" className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_14rem_auto] sm:items-end">
         {filtroEtapa && <input type="hidden" name="etapa" value={filtroEtapa} />}
         <input name="q" defaultValue={busca} placeholder="Nome da loja, pessoa ou WhatsApp" aria-label="Buscar" className={`${estiloCampo} mt-0`} />
-        <select name="regiao" defaultValue={regiao} aria-label="Região" className={`${estiloCampo} mt-0`}>
+        <NativeSelect name="regiao" defaultValue={regiao} aria-label="Região">
           <option value="">Todas as regiões</option>
           {(regioesR.data ?? []).map((r) => <option key={r.id as string} value={r.id as string}>{r.nome as string}</option>)}
-        </select>
+        </NativeSelect>
         <Botao type="submit" variante="secundario">Filtrar</Botao>
       </form>
 

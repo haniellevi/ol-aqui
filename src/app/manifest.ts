@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-// Ícone do app (PWA): M branco com o pin laranja no quadrado beringela (docs/MARCA.md).
+// Ícone do app (PWA): toldo branco com o pin laranja no quadrado beringela (docs/MARCA.md).
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Mercado da Região",

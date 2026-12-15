@@ -21,15 +21,16 @@ export function CartaoVendedor({ v }: { v: Dados }) {
 
   return (
     <Link
+      prefetch={false}
       href={href}
-      className="flex min-h-12 items-center gap-2 rounded-card border border-borda bg-cartao px-3 py-2 hover:bg-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro"
+      className="cartao-vendedor max-md:px-2 max-md:py-1.5 flex min-h-acao items-center gap-2 rounded-card border border-borda bg-cartao px-3 py-2 hover:bg-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro"
     >
       <AvatarVitrine nome={nome} logo={loja ? v.vitrine_logo_url : null} tamanho="sm" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="sr-only">{loja ? "Loja" : "Vendedor"}</span>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <strong className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere]">{nome}</strong>
-          {(v.vitrine_selo || v.vendedor_certificado) && <span className="flex flex-wrap gap-1">
+          {(v.vitrine_selo || v.vendedor_certificado) && <span className="flex min-w-0 flex-wrap gap-1">
             {loja && v.vitrine_selo && <SeloLoja />}
             {v.vendedor_certificado && <SeloNegociador />}
           </span>}

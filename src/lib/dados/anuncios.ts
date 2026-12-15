@@ -19,15 +19,11 @@ import type {
 } from "@/lib/tipos";
 
 /**
- * Busca de anúncios (public.buscar_anuncios). Só anúncios ativos de vendedores ativos.
+ * Busca de anúncios. Só anúncios ativos de vendedores ativos.
  * Sem `regiao` usa a região do visitante; passe `regiao: null` para buscar em todas.
  * Falhas são tratadas pela tela de erro, sem simular catálogo vazio.
  */
-export async function buscarAnuncios(p: ParametrosBusca = {}): Promise<ResultadoBusca> {
-  return lerBusca(p);
-}
-
-async function lerBusca(p: ParametrosBusca): Promise<ResultadoBusca> {
+export async function buscarAnuncios(p: ParametrosBusca = {}, { resumida = false } = {}): Promise<ResultadoBusca> {
   const regiao = p.regiao === undefined ? (await regiaoAtual())?.slug ?? null : p.regiao;
   const args: Record<string, unknown> = {
     q: limpo(p.q),
@@ -45,10 +41,16 @@ async function lerBusca(p: ParametrosBusca): Promise<ResultadoBusca> {
   for (const k of Object.keys(args)) if (args[k] == null) delete args[k];
 
   const db = await createClient();
-  const { data, error } = await db.rpc(p.facetas ? "buscar_anuncios_com_facetas" : "buscar_anuncios", args);
+  // Sugestões e contagens não exibem o preço anterior nem a UF.
+  const consulta = p.facetas ? "buscar_anuncios_com_facetas" : resumida ? "buscar_anuncios" : "buscar_anuncios_cards";
+  let { data, error } = await db.rpc(consulta, args);
+  // Compatibilidade durante a publicação da função e a atualização do catálogo da API.
+  const anterior = consulta === "buscar_anuncios_cards" && (error?.code === "PGRST202" || error?.code === "42883");
+  if (anterior) ({ data, error } = await db.rpc("buscar_anuncios", args));
   const linhas = p.facetas ? data?.anuncios : data;
   if (error || !Array.isArray(linhas)) throw new Error("Não foi possível consultar os anúncios.");
-  const anuncios = await completarCards((linhas as AnuncioCard[]).map((a) => ({ ...a, atributos: a.atributos ?? {}, total: Number(a.total) })));
+  const cards = (linhas as AnuncioCard[]).map((a) => ({ ...a, atributos: a.atributos ?? {}, total: Number(a.total) }));
+  const anuncios = p.facetas || anterior ? await completarCards(cards) : cards;
   if (p.facetas) return { anuncios, total: Number(data.total), facetas: data.facetas };
   return { anuncios, total: anuncios[0]?.total ?? 0 };
 }

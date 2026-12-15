@@ -96,3 +96,37 @@ test('card: foto preenche a área sem distorção em todos os formatos', () => {
     assert.doesNotMatch(html, /object-contain/);
   }
 });
+
+test('a busca de parecidos já traz os complementos em uma chamada e aceita banco anterior', async () => {
+  const id = '50000000-0000-4000-a000-000000000001';
+  const dados = { id, preco_antes_centavos: 97000, uf: 'PI' };
+  for (const versao of ['atual', 'anterior', 'falha']) {
+    const chamadas = [];
+    const rpc = async (nome, args) => {
+      chamadas.push(nome);
+      if (nome === 'anuncios_cards_extra') return { data: [dados] };
+      assert.deepEqual(args, { categoria_slug: 'esporte', microrregiao_slug: 'corrente-pi', limite: 9 });
+      if (nome === 'buscar_anuncios_cards' && versao !== 'atual') {
+        return { error: { code: versao === 'anterior' ? 'PGRST202' : '57014' } };
+      }
+      return { data: [{ ...(nome === 'buscar_anuncios_cards' ? dados : { id }), total: '1' }] };
+    };
+    const { buscarAnuncios } = carregar('src/lib/dados/anuncios.ts', {
+      '@/lib/supabase/server': { createClient: async () => ({ rpc }) },
+      '@/lib/dados/regiao': { regiaoAtual: async () => ({ slug: 'corrente-pi' }) },
+      '@clerk/nextjs/server': {},
+    });
+    const busca = buscarAnuncios({ categoria: 'esporte', limite: 9 });
+    if (versao === 'falha') {
+      await assert.rejects(busca, /Não foi possível consultar/);
+    } else {
+      assert.deepEqual(await busca, { anuncios: [{ ...dados, total: 1, atributos: {} }], total: 1 });
+    }
+    assert.deepEqual(chamadas, versao === 'anterior'
+      ? ['buscar_anuncios_cards', 'buscar_anuncios', 'anuncios_cards_extra'] : ['buscar_anuncios_cards']);
+    chamadas.length = 0;
+    await buscarAnuncios({ categoria: 'esporte', limite: 9 }, { resumida: true });
+    assert.deepEqual(chamadas, ['buscar_anuncios']);
+  }
+});
+ test('card vertical reserva foto 4:3 e mantém lista compacta lateral', () => { assert.match(desenhar({}), /aspect-anuncio/); assert.match(desenhar({}, {horizontal:true}), /w-20/); });

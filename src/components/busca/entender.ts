@@ -56,7 +56,7 @@ export async function enderecoEntendido(sp: ParametrosUrl, original: string): Pr
       const { total } = await buscarAnuncios({
         q, categoria: folha?.categoria.slug ?? null, cidade: typeof sp.cidade === "string" ? sp.cidade : null, precoMax: precoTexto ? centavosDoTexto(precoTexto) : null,
         filtros: estado && campo ? { estado: [opcao!] } : undefined, limite: 1,
-      });
+      }, { resumida: true });
       if (total === 0) q = "";
     }
     return comParametros("/busca", base, mudar(q));

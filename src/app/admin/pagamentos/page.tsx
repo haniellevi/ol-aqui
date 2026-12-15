@@ -1,3 +1,4 @@
+import { NativeSelect } from "@/components/ui/native-select";
 import Link from "next/link";
 import { Download, ExternalLink, MessageCircle } from "lucide-react";
 import { exigirTela } from "@/lib/admin/equipe";
@@ -82,42 +83,42 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
           {filtros.loja && <input type="hidden" name="loja" value={filtros.loja} />}
           <label className="text-sm font-medium">
             Ambiente
-            <select name="ambiente" defaultValue={filtros.ambiente} className={estiloCampo}>
+            <NativeSelect name="ambiente" defaultValue={filtros.ambiente} className="mt-1">
               {Object.entries(NOME_AMBIENTE).map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
-            </select>
+            </NativeSelect>
           </label>
           <label className="text-sm font-medium">
             Situação
-            <select name="status" defaultValue={filtros.status ?? ""} className={estiloCampo}>
+            <NativeSelect name="status" defaultValue={filtros.status ?? ""} className="mt-1">
               <option value="">Todas</option>
               {STATUS_PAGAMENTOS.map((s) => (
                 <option key={s} value={s}>
                   {NOME_STATUS[s]}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="text-sm font-medium">
             Tipo
-            <select name="tipo" defaultValue={filtros.tipo ?? ""} className={estiloCampo}>
+            <NativeSelect name="tipo" defaultValue={filtros.tipo ?? ""} className="mt-1">
               <option value="">Todos</option>
               {TIPOS_PAGAMENTOS.map((t) => (
                 <option key={t} value={t}>
                   {NOME_TIPO[t]}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="col-span-full text-sm font-medium @3xl/painel:col-span-2">
             Região
-            <select name="regiao" defaultValue={filtros.regiao ?? ""} className={estiloCampo}>
+            <NativeSelect name="regiao" defaultValue={filtros.regiao ?? ""} className="mt-1">
               <option value="">Todas</option>
               {regioes.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.nome}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="text-sm font-medium">
             De
@@ -220,7 +221,7 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
           <Cartao>
             <p className="text-base text-texto-suave">Nenhum pagamento com estes filtros.</p>
             {filtrando && (
-              <Link href={LINK_ADMIN_PAGAMENTOS} className="mt-2 inline-flex min-h-10 items-center font-semibold text-laranja-escuro underline underline-offset-4">
+              <Link href={LINK_ADMIN_PAGAMENTOS} className="mt-2 inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline underline-offset-4">
                 Ver todos
               </Link>
             )}
@@ -288,14 +289,14 @@ function LinhaPagamento({ p, nomePlano, nomeRegiao }: { p: PagamentoAdmin; nomeP
       {p.observacao && <p className="mt-1 text-sm text-texto-suave">Nota: {p.observacao}</p>}
       {link && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1 px-3 font-semibold text-laranja-escuro underline-offset-4 hover:underline">
+          <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-toque items-center gap-1 px-3 font-semibold text-laranja-escuro underline-offset-4 hover:underline">
             <ExternalLink className="size-4" aria-hidden />
             Abrir fatura
           </a>
           {p.status === "pendente" && (() => {
             const wa = reenviarNoWhatsApp(p.vitrine_whatsapp, link, oQue);
             return wa ? (
-              <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1 px-3 font-semibold text-laranja-escuro underline-offset-4 hover:underline">
+              <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-toque items-center gap-1 px-3 font-semibold text-laranja-escuro underline-offset-4 hover:underline">
                 <MessageCircle className="size-4" aria-hidden />
                 Reenviar no WhatsApp
               </a>

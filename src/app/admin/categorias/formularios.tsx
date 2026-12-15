@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Plus, Trash2 } from "lucide-react";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
@@ -75,7 +76,7 @@ export function FormNovaCategoria({ principais }: { principais: Pick<CategoriaAd
           <label htmlFor="nova-cat-pai" className={rotulo}>
             Fica dentro de
           </label>
-          <select id="nova-cat-pai" name="pai_id" defaultValue={principais[0]?.id ?? ""} className={estiloCampo}>
+          <NativeSelect id="nova-cat-pai" name="pai_id" defaultValue={principais[0]?.id ?? ""} className="mt-1">
             {principais.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.nome}
@@ -83,7 +84,7 @@ export function FormNovaCategoria({ principais }: { principais: Pick<CategoriaAd
               </option>
             ))}
             <option value="">Nenhuma: é uma categoria principal</option>
-          </select>
+          </NativeSelect>
           <p className="mt-1 text-legenda text-texto-suave">O anúncio entra na categoria mais fina. A de cima só agrupa (até 3 níveis).</p>
         </div>
       </div>
@@ -163,14 +164,14 @@ export function FormCategoria({
             <label htmlFor="cat-pai" className={rotulo}>
               Fica dentro de
             </label>
-            <select id="cat-pai" name="pai_id" defaultValue={categoria.pai_id ?? ""} className={estiloCampo}>
+            <NativeSelect id="cat-pai" name="pai_id" defaultValue={categoria.pai_id ?? ""} className="mt-1">
               {principais.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.nome}
                   {p.ativa ? "" : " (escondida)"}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <p className="mt-1 text-legenda text-texto-suave">Mudar aqui leva a categoria (e os anúncios dela) para outro lugar. Máximo de 3 níveis.</p>
           </div>
         )}

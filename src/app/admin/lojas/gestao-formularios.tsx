@@ -1,10 +1,12 @@
 "use client";
 
+import coresArte from "@/lib/cores-arte.json";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useState } from "react";
 import Link from "next/link";
 import { ImagemGestao } from "@/components/admin/imagem-gestao";
 import { Botao } from "@/components/ui/botao";
-import { Cartao, estiloCampo } from "@/components/admin/ui";
+import { Cartao } from "@/components/admin/ui";
 import { useGestaoForm, CampoGestao, LocalidadeGestao, MotivoGestao, RetornoGestao, TextoGestao } from "@/components/admin/form-gestao";
 import { DIAS_EM_ORDEM, NOME_DIA } from "@/components/vitrine/regras";
 import type { LocalidadesGestao, LojaGestao } from "@/lib/admin/gestao";
@@ -21,7 +23,7 @@ export function FormGestaoLoja({ loja: l, locais }: { loja: LojaGestao | null; l
           <CampoGestao rotulo="Nome da loja" name="nome" required minLength={2} maxLength={80} defaultValue={l?.nome} />
           <CampoGestao rotulo="Endereço público da loja" name="slug" required pattern="[a-z0-9-]{3,60}" maxLength={60} defaultValue={l?.slug} />
           <CampoGestao rotulo="ID do usuário titular" name="dono_id" required pattern="user_[A-Za-z0-9]+" defaultValue={l?.dono_id} />
-          <label className="block text-sm font-semibold">Tipo<select name="tipo" defaultValue={l?.tipo ?? "loja"} className={estiloCampo}><option value="loja">Loja</option><option value="pf">Vendedor individual</option></select></label>
+          <label className="block text-sm font-semibold">Tipo<NativeSelect name="tipo" defaultValue={l?.tipo ?? "loja"} className="mt-1"><option value="loja">Loja</option><option value="pf">Vendedor individual</option></NativeSelect></label>
           <p className="text-sm text-texto-suave sm:col-span-2">Encontre o ID em <Link href="/admin/usuarios" className="font-semibold underline" target="_blank">Usuários</Link>. Cada titular pode ter uma loja ou cadastro de vendedor. Alterar o endereço público invalida os links antigos.</p>
           <LocalidadeGestao locais={locais} regiao={l?.microrregiao_id} cidade={l?.cidade} obrigatoria />
           <CampoGestao rotulo="Bairro" name="bairro" maxLength={80} defaultValue={l?.bairro ?? ""} />
@@ -48,9 +50,9 @@ export function FormGestaoLoja({ loja: l, locais }: { loja: LojaGestao | null; l
           {DIAS_EM_ORDEM.map(d => <CampoGestao key={d} rotulo={NOME_DIA[d]} name={`horario_${d}`} maxLength={200}
             defaultValue={l?.horarios?.[d]?.map(f => `${f.abre}-${f.fecha}`).join(", ") ?? ""} />)}
           <CampoGestao rotulo="Formas de pagamento, separadas por vírgula" name="formas_pagamento" maxLength={500} defaultValue={l?.formas_pagamento.join(", ") ?? ""} />
-          <label className="block text-sm font-semibold">Faz entrega<select name="faz_entrega" defaultValue={l?.faz_entrega == null ? "" : l.faz_entrega ? "sim" : "nao"} className={estiloCampo}>
+          <label className="block text-sm font-semibold">Faz entrega<NativeSelect name="faz_entrega" defaultValue={l?.faz_entrega == null ? "" : l.faz_entrega ? "sim" : "nao"} className="mt-1">
             <option value="">Não informado</option><option value="sim">Sim</option><option value="nao">Não</option>
-          </select></label>
+          </NativeSelect></label>
           <CampoGestao rotulo="Informações da entrega" name="entrega_obs" maxLength={200} defaultValue={l?.entrega_obs ?? ""} />
         </div>
       </Cartao>
@@ -58,11 +60,11 @@ export function FormGestaoLoja({ loja: l, locais }: { loja: LojaGestao | null; l
         <div className="grid gap-4 sm:grid-cols-2">
           <ImagemGestao tipo="loja" id={l?.id} campo="logo_url" rotulo="Logo" valor={l?.logo_url} onEnvio={setEnviandoFoto} />
           <ImagemGestao tipo="loja" id={l?.id} campo="capa_url" rotulo="Capa" valor={l?.capa_url} onEnvio={setEnviandoFoto} />
-          <label className="block text-sm font-semibold">Tipo de banner<select name="banner_tipo" defaultValue={l?.banner_tipo ?? "modelo"} className={estiloCampo}><option value="modelo">Modelo</option><option value="foto">Foto</option></select></label>
+          <label className="block text-sm font-semibold">Tipo de banner<NativeSelect name="banner_tipo" defaultValue={l?.banner_tipo ?? "modelo"} className="mt-1"><option value="modelo">Modelo</option><option value="foto">Foto</option></NativeSelect></label>
           <ImagemGestao tipo="loja" id={l?.id} campo="banner_url" rotulo="Foto do banner" valor={l?.banner_url} onEnvio={setEnviandoFoto} />
-          <label className="block text-sm font-semibold">Modelo<select name="banner_modelo" defaultValue={l?.banner_modelo ?? "liso"} className={estiloCampo}><option value="liso">Liso</option><option value="listras">Listras</option><option value="pontos">Pontos</option></select></label>
-          <CampoGestao rotulo="Cor do banner" name="banner_cor" type="color" defaultValue={l?.banner_cor ?? "#4B1248"} />
-          <CampoGestao rotulo="Posição do logo no banner do Merc (0 a 100)" name="banner_aki_posicao" type="number" min={0} max={100} defaultValue={l?.banner_aki_posicao ?? ""} />
+          <label className="block text-sm font-semibold">Modelo<NativeSelect name="banner_modelo" defaultValue={l?.banner_modelo ?? "liso"} className="mt-1"><option value="liso">Liso</option><option value="listras">Listras</option><option value="pontos">Pontos</option></NativeSelect></label>
+          <CampoGestao rotulo="Cor do banner" name="banner_cor" type="color" defaultValue={l?.banner_cor ?? coresArte.beringela} />
+          <CampoGestao rotulo="Posição do logo no banner da Lia (0 a 100)" name="banner_aki_posicao" type="number" min={0} max={100} defaultValue={l?.banner_aki_posicao ?? ""} />
         </div>
       </Cartao>
       <MotivoGestao /><Botao type="submit" carregando={pendente} textoCarregando="Salvando...">{l ? "Salvar loja" : "Criar loja"}</Botao>

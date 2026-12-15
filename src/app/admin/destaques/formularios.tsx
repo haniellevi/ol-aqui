@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useState } from "react";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
@@ -135,13 +136,13 @@ export function FormCortesia({ tipos }: { tipos: { slug: SlugDestaque; nome: str
     <form action={acao} className="grid grid-cols-1 gap-3 md:grid-cols-2">
       <label className="text-sm font-medium">
         Tipo
-        <select name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value as SlugDestaque)} className={estiloCampo}>
+        <NativeSelect name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value as SlugDestaque)} className="mt-1">
           {tipos.map((t) => (
             <option key={t.slug} value={t.slug}>
               {t.nome}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label className="text-sm font-medium">
         {tipo === "loja" ? "Endereço da loja" : "Link do anúncio"}
@@ -191,17 +192,17 @@ export function FormPrecoRegiao({
     <form action={acao} className="grid grid-cols-2 gap-3 @3xl/painel:grid-cols-4">
       <label className="col-span-2 text-sm font-medium @3xl/painel:col-span-1">
         Tipo
-        <select name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value as SlugDestaque)} className={estiloCampo}>
+        <NativeSelect name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value as SlugDestaque)} className="mt-1">
           {tipos.map((t) => (
             <option key={t.slug} value={t.slug}>
               {t.nome}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label className="col-span-2 text-sm font-medium @3xl/painel:col-span-1">
         Região
-        <select name="microrregiao_id" required defaultValue="" className={estiloCampo}>
+        <NativeSelect name="microrregiao_id" required defaultValue="" className="mt-1">
           <option value="" disabled>
             Escolha
           </option>
@@ -210,7 +211,7 @@ export function FormPrecoRegiao({
               {r.nome}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label className="text-sm font-medium">
         Preço (R$)

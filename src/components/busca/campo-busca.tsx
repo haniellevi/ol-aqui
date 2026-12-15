@@ -1,12 +1,11 @@
 import { Search } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { classesEntradaGrupo, classesGrupoCampo } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 import { manterFiltros, type ParametrosUrl } from "@/components/busca/parametros";
 import { EntradaComSugestoes } from "@/components/busca/entrada-com-sugestoes";
 
 // Busca "O que você procura?" (DESIGN.md, seção 9): uma só por tela, sem laranja (o laranja da tela fica
-// para a ação principal). Estilo vem das peças oficiais: caixa de `input.tsx` e lupa do botão "ghost".
+// para a ação principal). Estilo vem das peças oficiais: caixa de `input.tsx` e lupa do botão "busca".
 // Formulário GET para /busca: funciona sem JavaScript
 // e o endereço do resultado pode ser compartilhado. Com `sugestoes`, mostra categorias, lojas
 // e anúncios enquanto a pessoa digita (precisa de JavaScript; sem ele, fica a busca de sempre).
@@ -20,7 +19,9 @@ export function CampoBusca({
   sugestoes = false,
   regiao = "",
   placeholder,
+  camposOcultos = {},
 }: {
+  camposOcultos?: Record<string, string>;
   valor?: string;
   /** Mostra o rótulo como título acima (Início). Senão fica só para o leitor de tela. */
   rotuloVisivel?: boolean;
@@ -43,6 +44,7 @@ export function CampoBusca({
       {Object.entries(manterFiltros(manter)).flatMap(([k, v]) =>
         (Array.isArray(v) ? v : v ? [v] : []).filter(Boolean).map((valor, i) => <input key={`${k}-${i}`} type="hidden" name={k} value={valor} />),
       )}
+      {Object.entries(camposOcultos).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       <div className={classesGrupoCampo}>
         {sugestoes ? (
           <EntradaComSugestoes key={`${regiao}|${valor}`} id={id} valor={valor} autoFocus={autoFocus} className={classesEntradaGrupo} placeholder={placeholder ?? "O que você procura?"} />
@@ -63,7 +65,7 @@ export function CampoBusca({
         <button
           type="submit"
           aria-label="Buscar"
-          className={cn(buttonVariants({ variant: "ghost", size: "icon-lg" }), "size-auto h-full aspect-square")}
+          className={buttonVariants({ variant: "busca", size: "icon-lg" })}
         >
           <Search className="size-5" aria-hidden />
         </button>

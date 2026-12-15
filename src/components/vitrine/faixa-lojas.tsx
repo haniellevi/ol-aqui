@@ -67,14 +67,14 @@ export function FaixaLojas({ titulo, lojas, tipos }: { titulo: string; lojas: Lo
                     const nome = formatarNome(l.nome);
                     return (
                       <li key={l.id} className="shrink-0 snap-start">
-                        <Link href={linkLoja(l.slug)} title={nome} className="olaki-toque relative grid aspect-[4/5] w-24 grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-card border border-borda bg-cartao hover:border-beringela focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro md:aspect-square md:w-36">
+                        <Link prefetch={false} href={linkLoja(l.slug)} title={nome} className="olaki-toque relative grid aspect-[4/5] w-28 grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-card border border-borda bg-cartao hover:border-beringela focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro md:aspect-auto md:h-32 md:w-36">
                           <AvatarVitrine nome={l.nome} logo={l.logo_url} tamanho="cartao" />
                           {l.patrocinada && <Badge variant="featured" className="absolute top-1 left-1 font-semibold">Patrocinado</Badge>}
-                          <span className="flex min-h-10 flex-col justify-center gap-0.5 bg-beringela px-2 py-1 text-legenda leading-tight font-semibold text-white">
+                          <span className="flex min-h-10 flex-col justify-center gap-0.5 border-t border-borda bg-cartao px-2 py-1 text-legenda leading-tight font-semibold text-beringela">
                             <span className="line-clamp-2 [overflow-wrap:anywhere]">{nome}</span>
                             {l.verificada && (
-                              <span className="flex items-center gap-1 font-normal">
-                                <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
+                              <span className="flex items-center gap-1 font-normal text-texto-suave">
+                                <ShieldCheck className="size-3.5 shrink-0 text-verde-escuro" aria-hidden />
                                 Loja verificada
                               </span>
                             )}
@@ -91,7 +91,7 @@ export function FaixaLojas({ titulo, lojas, tipos }: { titulo: string; lojas: Lo
                 )}
               </div>
             ) : (
-              <p role="status" className="min-w-0 text-xs leading-4 text-texto-suave">Nenhuma loja encontrada.</p>
+              <p role="status" className="min-w-0 text-legenda leading-4 text-texto-suave">Nenhuma loja encontrada.</p>
             )}
 
             {visiveis.length > 0 && (rolar.depois || rolar.antes) && (

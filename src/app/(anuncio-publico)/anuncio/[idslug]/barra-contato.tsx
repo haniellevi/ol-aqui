@@ -112,7 +112,7 @@ export function BarraContato({
               <Heart className={`size-5 ${favorito ? "fill-coracao text-coracao" : ""}`} aria-hidden />
             </button>
           ) : (
-            <Link href={entrarHref} aria-label="Entre para salvar nos favoritos" className={CORACAO}>
+            <Link prefetch={false} href={entrarHref} aria-label="Entre para salvar nos favoritos" className={CORACAO}>
               <Heart className="size-5" aria-hidden />
             </Link>
           ))}

@@ -69,13 +69,14 @@
   --text-legenda--letter-spacing: 0.01em;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
-  --radius-campo: 0.5rem;
-  --radius-card: 0.625rem;
+  --radius-campo: 0.625rem;
+  --radius-card: 0.875rem;
   --radius-folha: 1.25rem;
 
-  --shadow-1: 0 1px 2px rgb(75 18 72 / 0.08);
+  --shadow-1: 0 2px 4px rgb(75 18 72 / 0.06);
   --shadow-2: 0 -2px 12px rgb(75 18 72 / 0.12);
 
+  --aspect-anuncio: 4 / 3;
   --spacing-barra-nav: 3.5rem; /* altura da navegação inferior, fora da área segura */
   --spacing-reserva-nav: calc(var(--spacing-barra-nav) + 1.5rem + env(safe-area-inset-bottom));
   --spacing-toque: 2.75rem; /* 44px, área mínima de toque */
@@ -211,7 +212,7 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
 }
 
 :root {
-  --radius: 0.5rem;
+  --radius: var(--radius-campo);
   --background: var(--color-fundo);
   --foreground: var(--color-texto);
   --card: var(--color-cartao);
@@ -246,15 +247,40 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
   --sidebar-ring: var(--color-laranja-escuro);
 }
 
+/* Mantém o acesso à loja sem competir com a ação principal da página. */
+.publico:has([data-inicio], [data-vazio-busca]) .atalho-cabecalho {
+  background: var(--color-selecao);
+}
+.publico:has([data-inicio], [data-vazio-busca]) .atalho-cabecalho[href="/anunciar"],
+.publico:not(:has(#vistos)) a[href="#vistos"] {
+  display: none;
+}
+
 /* Uma busca só por tela (DESIGN.md, seção 9): página com busca própria esconde a do cabeçalho. */
 .publico:has(#conteudo form[role="search"]) .busca-cabecalho { display: none; }
 
+/* Em tablets, não espremer a busca entre a marca e as ações da conta. */
+@media (48rem <= width < 64rem) {
+  .publico:not(:has(#conteudo form[role="search"])) .linha-cabecalho {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 0.5rem;
+  }
+  .publico .busca-cabecalho {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+
 @media (width < 48rem) {
+  .publico:has([data-vitrine-loja] [data-barra-loja]) > .navegacao-inferior { display: none; }
+  .publico:has([data-vitrine-loja] [data-barra-loja]) > #conteudo { padding-bottom: 0; }
   .publico:has([data-barra-loja]) [data-aki-atalho] {
-    bottom: calc(var(--spacing-barra-nav) + 4.75rem + env(safe-area-inset-bottom));
+    bottom: calc(4.75rem + env(safe-area-inset-bottom));
   }
   .publico:has([data-barra-loja]) [data-aki-dica] {
-    bottom: calc(var(--spacing-barra-nav) + 8.5rem + env(safe-area-inset-bottom));
+    bottom: calc(8.5rem + env(safe-area-inset-bottom));
   }
 
   /* Logo de uma linha (~160px) + conversas, avisos e conta não deixam espaço para a cidade: fica só o símbolo. */
@@ -263,17 +289,15 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
 
   .publico:has([data-comprador]) .linha-cabecalho {
     height: auto;
-    min-height: 3rem;
+    min-height: 3.25rem;
     justify-content: space-between;
-    padding-inline: 0.625rem;
   }
 
   .publico:has([data-comprador]) .cidade-cabecalho {
     height: auto;
-    min-height: 3rem;
+    min-height: var(--spacing-toque);
     max-width: 100%;
     margin-left: 0;
-    padding-inline: 0.25rem;
     border: 0;
   }
 
@@ -284,16 +308,26 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
     overflow-wrap: anywhere;
   }
 
-  .publico:has([data-comprador]) :is(.assistente-publico, .conta-cabecalho),
+  .publico:has([data-comprador]) :is([data-aki-atalho], [data-aki-dica], .conta-cabecalho),
   .publico:has([data-detalhe-anuncio]) > :is(.cabecalho-publico, .navegacao-inferior) {
     display: none;
   }
+
+  /* Conta e avisos continuam acessíveis também nas páginas de descoberta. */
+  .publico .linha-cabecalho .conta-cabecalho:has(> :nth-child(2)) { display: flex; }
+  .publico:not(:has([data-comprador])) .linha-cabecalho .logo-nome { display: none; }
+  .publico:not(:has([data-comprador])) .linha-cabecalho .logo-simbolo { display: block; }
 
   .publico:has([data-detalhe-anuncio]) > #conteudo { padding-bottom: 0; }
   .publico:has([data-comprador]) .navegacao-inferior :is(a, button) { font-size: 0.75rem; }
   .publico:has([data-comprador]) .navegacao-inferior svg { width: 1.25rem; height: 1.25rem; }
 
-  .publico:has([data-comprador]) .icone-anunciar {
+  /* No Início, a criação fica junto ao polegar. Lojistas usam esse espaço para a loja. */
+  .publico:has(.navegacao-inferior a[href="/anunciar"]) .criar-inicio {
+    display: none;
+  }
+  .publico:has([data-vazio-busca]) .icone-anunciar,
+  .publico:has([data-inicio]) .navegacao-inferior :is(button, a:not([href="/anunciar"])) .icone-anunciar {
     display: contents;
   }
 
@@ -305,4 +339,51 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
   #conteudo:has(> [data-passo-anuncio]) { padding-bottom: 0; }
 
   html:has([data-detalhe-anuncio], [data-passo-anuncio]) { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}
+
+/* Texto ampliado: o espaço em relação à fonte decide quando reorganizar o conteúdo. */
+.publico:has([data-comprador]) {
+  container: comprador / inline-size;
+}
+
+@container comprador (width < 19rem) {
+  .linha-cabecalho .logo-nome { display: none; }
+  .linha-cabecalho .logo-simbolo { display: block; }
+  .barra-busca-inicio { flex-wrap: wrap; }
+  .barra-busca-inicio > div { flex-basis: 100%; order: -1; }
+  .barra-busca-inicio > details { flex: 1; }
+  .navegacao-inferior > ul {
+    display: flex;
+    flex-wrap: wrap;
+    padding-block: 0.25rem;
+    gap: 0.5rem;
+  }
+  .navegacao-inferior li { flex: 1 1 auto; }
+  .navegacao-inferior li > :is(a, form) { flex-direction: row; }
+  .navegacao-inferior :is(svg, .icone-anunciar) { display: none; }
+  .publico:not(:has([data-vazio-busca])) .navegacao-inferior a[href="/anunciar"]:has(.icone-anunciar) {
+    background-color: var(--color-laranja);
+    border-radius: var(--radius-campo);
+  }
+  .navegacao-inferior li span:last-child { padding-inline: 0; }
+  .grade-produtos { grid-template-columns: minmax(0, 1fr); }
+  #trilho-destaques > li { flex-basis: 90%; }
+  [data-detalhe-anuncio] [aria-roledescription="galeria"] > span[aria-hidden] { display: none; }
+  [data-detalhe-anuncio] [aria-roledescription="galeria"] > span[aria-live] {
+    right: 50%;
+    transform: translateX(50%);
+    padding-inline: 0.25rem;
+  }
+  .cartao-vendedor { flex-wrap: wrap; }
+  .cartao-vendedor > span:nth-child(2) { flex-basis: 100%; }
+  .cartao-vendedor > :first-child { display: none; }
+  .publico > #conteudo { padding-bottom: calc(8rem + env(safe-area-inset-bottom)); }
+}
+
+/* O kit imprime somente a identidade e o QR local, sem navegação da conta. */
+@media print {
+  body:has([data-kit-preview]) * { visibility: hidden; }
+  body:has([data-kit-preview]) [data-kit-preview],
+  body:has([data-kit-preview]) [data-kit-preview] * { visibility: visible; }
+  body:has([data-kit-preview]) [data-kit-preview] { position: absolute; inset: 0; width: 100%; }
 }

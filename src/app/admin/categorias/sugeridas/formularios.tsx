@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useId, useState } from "react";
 import Link from "next/link";
 import { Check, Plus, Trash2 } from "lucide-react";
@@ -103,11 +104,11 @@ export function CartaoSugestao({ item, maes, finais, podeDecidir = true }: { ite
           </div>
           <div>
             <label htmlFor={`${uid}-pai`} className={rotulo}>Fica dentro de</label>
-            <select id={`${uid}-pai`} name="pai_id" defaultValue={item.paiPadrao} className={estiloCampo}>
+            <NativeSelect id={`${uid}-pai`} name="pai_id" defaultValue={item.paiPadrao} className="mt-1">
               {maes.map((m) => (
                 <option key={m.id} value={m.id}>{m.nome}</option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
           <Botao type="submit" carregando={pendenteCriar} textoCarregando="Criando..." icone={<Plus />} className="w-full">
             Aprovar e criar
@@ -121,11 +122,11 @@ export function CartaoSugestao({ item, maes, finais, podeDecidir = true }: { ite
           <p className="text-base font-semibold text-beringela">Juntar com uma que já existe</p>
           <div>
             <label htmlFor={`${uid}-final`} className={rotulo}>Categoria</label>
-            <select id={`${uid}-final`} name="categoria_id" defaultValue={item.finalPadrao} disabled={!finais.length} className={estiloCampo}>
+            <NativeSelect id={`${uid}-final`} name="categoria_id" defaultValue={item.finalPadrao} disabled={!finais.length} className="mt-1">
               {finais.map((f) => (
                 <option key={f.id} value={f.id}>{f.nome}</option>
               ))}
-            </select>
+            </NativeSelect>
             <p className="mt-1 text-legenda text-texto-suave">Só categorias finais que estão no ar.</p>
           </div>
           <Botao type="submit" variante="secundario" carregando={pendenteJuntar} textoCarregando="Juntando..." icone={<Check />} disabled={!finais.length} className="w-full">

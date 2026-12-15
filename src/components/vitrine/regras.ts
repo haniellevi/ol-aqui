@@ -1,5 +1,6 @@
 // Regras de exibição da vitrine completa (servem no servidor e no navegador).
 // Horário "Aberto agora" sempre no fuso da região (America/Fortaleza, sem horário de verão).
+import coresArte from "@/lib/cores-arte.json";
 import { DIAS_SEMANA, type DiaSemana, type FaixaHorario, type Horarios, type PlanoPublico, type RecursoVitrine } from "@/lib/tipos-vitrine";
 
 export const FUSO_REGIAO = "America/Fortaleza";
@@ -139,21 +140,25 @@ export function textoDisponivelEm(planos: PlanoPublico[], r: RecursoVitrine): st
 
 /** Cor do banner válida (#RRGGBB) ou a cor da marca. */
 export function corSegura(c: string | null | undefined): string {
-  return /^#[0-9A-Fa-f]{6}$/.test(String(c ?? "")) ? String(c).toUpperCase() : "#4B1248";
+  return /^#[0-9A-Fa-f]{6}$/.test(String(c ?? "")) ? String(c).toUpperCase() : coresArte.beringela;
 }
 
-/** Texto claro ou escuro por cima da cor do banner (contraste WCAG, mínimo 4,5:1 quando possível). */
-export function corDoTextoSobre(fundo: string): "#FFFFFF" | "#4B1248" {
-  const hex = corSegura(fundo).slice(1);
+function luminancia(cor: string) {
+  const hex = cor.slice(1);
   const canal = (i: number) => {
     const v = parseInt(hex.slice(i, i + 2), 16) / 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   };
-  const lum = 0.2126 * canal(0) + 0.7152 * canal(2) + 0.0722 * canal(4);
+  return 0.2126 * canal(0) + 0.7152 * canal(2) + 0.0722 * canal(4);
+}
+const lumBeringela = luminancia(coresArte.beringela);
+
+/** Usa o texto com maior contraste sobre a cor escolhida pela loja. */
+export function corDoTextoSobre(fundo: string) {
+  const lum = luminancia(corSegura(fundo));
   const contrasteBranco = 1.05 / (lum + 0.05);
-  const lumBeringela = 0.2126 * 0.0685 + 0.7152 * 0.0063 + 0.0722 * 0.0648; // #4B1248
   const contrasteEscuro = (Math.max(lum, lumBeringela) + 0.05) / (Math.min(lum, lumBeringela) + 0.05);
-  return contrasteBranco >= contrasteEscuro ? "#FFFFFF" : "#4B1248";
+  return contrasteBranco >= contrasteEscuro ? coresArte.branco : coresArte.beringela;
 }
 
 /** Endereço externo de loja. Mantém só HTTP(S), com domínio e sem credenciais. */

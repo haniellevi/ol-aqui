@@ -1,8 +1,9 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useState } from "react";
 import { Check, Search } from "lucide-react";
-import { Aviso, estiloCampo } from "@/components/admin/ui";
+import { Aviso } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
 import { classesChip } from "@/components/ui/chip";
@@ -71,7 +72,7 @@ export function FormPapel({
       {papel === "franqueado" && (
         <label className="text-base font-medium text-texto">
           Região do franqueado
-          <select name="regiao" required defaultValue={regiaoAtual ?? ""} className={estiloCampo}>
+          <NativeSelect name="regiao" required defaultValue={regiaoAtual ?? ""} className="mt-1">
             <option value="" disabled>
               Escolha a região
             </option>
@@ -80,7 +81,7 @@ export function FormPapel({
                 {r.nome}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       )}
 

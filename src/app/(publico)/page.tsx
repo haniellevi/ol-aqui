@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { auth } from "@clerk/nextjs/server";
-import { ArrowDownWideNarrow, Clock, Heart, MapPin, Tag } from "lucide-react";
+import { Clock, Heart, MapPin, Tag } from "lucide-react";
 import { listarCategorias, totaisCategorias } from "@/lib/dados/categorias";
 import { arvoreComAnuncios, enxugarArvore } from "@/lib/categorias-arvore";
 import { MenuCategoriasInicio } from "@/components/categorias/menu-categorias-inicio";
@@ -21,7 +21,8 @@ import { VistosRecentemente } from "@/components/anuncio/vistos-recentemente";
 import { Botao } from "@/components/ui/botao";
 import { Chip } from "@/components/ui/chip";
 import { Vazio } from "@/components/ui/vazio";
-import { LojasDaRegiao } from "@/components/vitrine/lojas-da-regiao";
+import { carregarLojasDaRegiao, LojasDaRegiao } from "@/components/vitrine/lojas-da-regiao";
+import { ControlesDestaques } from "@/components/destaques/controles-destaques";
 import { LojasEmDestaque } from "@/components/destaques/lojas-em-destaque";
 import { blocosHome } from "@/lib/dados/paginas";
 import { CriarAnuncioInicio, RadarInicio } from "@/components/paginas/acoes-inicio";
@@ -63,14 +64,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<Params> }) {
   const [regiao, todasCategorias, blocos, params, { userId }] = await Promise.all([
-    regiaoAtual(), listarCategorias(), blocosHome(), searchParams, auth(),
+    regiaoAtual(), listarCategorias("menu"), blocosHome(), searchParams, auth(),
   ]);
-  // Para quem procura: só categorias com anúncio na região, as com mais anúncios primeiro.
-  // Sem a contagem (banco fora do ar), mostra todas na ordem do painel.
-  // Região sem nenhum anúncio ainda: esconder tudo não ajuda, então mostra todas.
-  const contagem = regiao ? await totaisCategorias(regiao.id) : null;
-  const totais = contagem?.size ? contagem : null;
-  const categorias = enxugarArvore(arvoreComAnuncios(todasCategorias, totais));
   const logado = !!userId;
   const pagina = typeof params.pagina === "string" && /^\d{1,4}$/.test(params.pagina) ? Math.max(1, Number(params.pagina)) : 1;
   const lugar = lugarDaRegiao(regiao);
@@ -82,7 +77,10 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   };
   const filtrando = filtros.minha || filtros.ate || filtros.menorPreco;
 
-  const [normais, destaques] = regiao ? await Promise.all([
+  const ativos = blocos.filter((b) => b.ativo);
+  const blocoLojas = ativos.find((b) => b.chave === "lojas_regiao");
+  // A contagem das categorias e a faixa de lojas não dependem dos produtos da página.
+  const [normais, destaques, contagem, lojas] = regiao ? await Promise.all([
     filtrando
       ? buscarAnuncios({
           cidade: filtros.minha ? cidade : null,
@@ -92,8 +90,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
           deslocamento: (pagina - 1) * POR_VEZ,
         }).then((r) => r.anuncios)
       : anunciosCatalogo(regiao, "feed", POR_VEZ, null, (pagina - 1) * POR_VEZ),
-    anunciosCatalogo(regiao, "patrocinados", 12),
-  ]) : [[], []];
+    ativos.some(b => b.chave === "destaques") ? anunciosCatalogo(regiao, "patrocinados", 12) : [],
+    totaisCategorias(regiao.id),
+    blocoLojas ? carregarLojasDaRegiao(regiao, enxugarArvore(todasCategorias)) : null,
+  ]) : [[], [], null, null];
+  const categorias = enxugarArvore(arvoreComAnuncios(todasCategorias, contagem?.size ? contagem : null));
   const total = Number(normais[0]?.total ?? 0);
   const salvosLidos = await favoritosEntre([...normais, ...destaques].map((a) => a.id), userId);
   const salvos = salvosLidos ?? new Set<string>(); // falha de leitura: corações vazios, salvar continua funcionando
@@ -101,7 +102,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
     <CoracaoCard anuncioId={a.id} titulo={formatarNome(a.titulo)} logado={logado} inicial={salvos.has(a.id)} />
   );
 
-  const ativos = blocos.filter((b) => b.ativo);
   const radar = ativos.find((b) => b.chave === "radar");
   const chamadaRadar = radar ? {
     titulo: textoDe(["Não achou?", "Não achou o que queria?"].includes(radar.titulo ?? "") ? null : radar.titulo, "Procurando algo?", lugar),
@@ -112,7 +112,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
     ].includes(radar.texto ?? "") ? null : radar.texto, "Diga o que você procura. Lojas da região podem responder com ofertas.", lugar),
     botao: textoDe(["Estou procurando…", "Estou procurando..."].includes(radar.botao ?? "") ? null : radar.botao, "Pedir no Radar", lugar),
   } : null;
-  const blocoLojas = regiao ? ativos.find((b) => b.chave === "lojas_regiao") : undefined;
   const tituloAnterior = blocoLojas?.titulo ?? null;
   const tituloLojas = textoDe(
     ["LOJAS DESTAQUE DA REGIÃO", "Lojas de {lugar}", "Lojas da região"].includes(tituloAnterior ?? "") ? null : tituloAnterior,
@@ -129,46 +128,50 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   return (
     <div data-comprador data-inicio className={estilos.fundo}>
       <div className="border-b border-borda bg-cartao">
-        <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-4 py-2 sm:gap-3">
+        <div className="barra-busca-inicio mx-auto flex w-full max-w-6xl items-center gap-2 px-3 py-1 sm:gap-3 sm:px-4 sm:py-2">
           <MenuCategoriasInicio categorias={categorias.map(({ id, slug, nome, icone }) => ({ id, slug, nome, icone }))} />
-          <div className={`min-w-0 flex-1 ${estilos.busca}`}>
-            <CampoBusca id="busca-inicio" placeholder="Buscar" sugestoes regiao={regiao?.slug} />
+          <div className="min-w-0 flex-1">
+            <CampoBusca id="busca-inicio" placeholder="Buscar" sugestoes regiao={`${regiao?.slug ?? ""}|${cidade ?? ""}`} />
           </div>
           <CriarAnuncioInicio />
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-7xl px-4 [&:not(:empty)]:pt-2">
-        <EntradaAssistente dono={userId} />
-      </div>
-
-      <main className="mx-auto grid w-full max-w-7xl items-start gap-3 px-4 py-3 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-x-4">
+      <main className="mx-auto grid w-full max-w-6xl items-start gap-4 px-3 pb-3 md:gap-5 md:px-4 md:py-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <Suspense fallback={null}>
           <SalvarAoVoltar logado={logado} />
         </Suspense>
 
-        <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-2">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <h1 id="titulo-inicio" className="text-titulo font-semibold text-balance text-beringela">
-                Anúncios em {lugar}
-              </h1>
-              {total > 0 && <p className="text-legenda text-texto-suave">{total.toLocaleString("pt-BR")} {total === 1 ? "anúncio" : "anúncios"}</p>}
+        <div className="flex min-w-0 flex-col gap-2 md:gap-3 lg:col-start-2 lg:row-start-2">
+          <div className="flex flex-col md:gap-3">
+            <div className="flex flex-wrap items-center gap-x-2 md:gap-x-3">
+              <div className="min-w-0 flex-1 leading-5 md:contents">
+                <h1 id="titulo-inicio" className="inline text-lg font-semibold text-beringela md:text-vitrine md:font-bold [overflow-wrap:anywhere]">
+                  Anúncios em {lugar}
+                </h1>
+                {total > 0 && (
+                  <span className="text-legenda text-texto-suave tabular-nums md:text-rotulo">
+                    <span className="ml-1 md:hidden" aria-hidden>({total.toLocaleString("pt-BR")})</span>
+                    <span className="sr-only md:not-sr-only">{total.toLocaleString("pt-BR")} {total === 1 ? "anúncio" : "anúncios"}</span>
+                  </span>
+                )}
+              </div>
+              <EntradaAssistente dono={userId} />
             </div>
-            <div role="group" aria-label="Filtros rápidos" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap">
+            <div role="group" aria-label="Filtros rápidos" className="flex gap-2 overflow-x-auto max-md:[&>a]:grow max-md:[&>a]:justify-center max-md:[&>a]:px-1.5 md:flex-wrap md:pb-1">
               {cidade && (
-                <Chip href={linkFiltros({ ...filtros, minha: !filtros.minha })} ativo={filtros.minha} tamanho="toque" icone={<MapPin />} scroll={false}>
+                <Chip prefetch={false} href={linkFiltros({ ...filtros, minha: !filtros.minha })} ativo={filtros.minha} tamanho="toque" scroll={false}>
                   Só em {formatarNome(cidade)}
                 </Chip>
               )}
-              <Chip href={linkFiltros({ ...filtros, ate: !filtros.ate })} ativo={filtros.ate} tamanho="toque" scroll={false}>
+              <Chip prefetch={false} href={linkFiltros({ ...filtros, ate: !filtros.ate })} ativo={filtros.ate} tamanho="toque" scroll={false}>
                 Até R$ 100
               </Chip>
-              <Chip href={linkFiltros({ ...filtros, menorPreco: !filtros.menorPreco })} ativo={filtros.menorPreco} tamanho="toque" icone={<ArrowDownWideNarrow />} scroll={false}>
+              <Chip prefetch={false} href={linkFiltros({ ...filtros, menorPreco: !filtros.menorPreco })} ativo={filtros.menorPreco} tamanho="toque" scroll={false}>
                 Menor preço
               </Chip>
               {filtrando && (
-                <Link href="/" scroll={false} className="inline-flex min-h-toque shrink-0 items-center rounded-campo px-2 text-rotulo font-semibold text-laranja-escuro underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-laranja-escuro">
+                <Link prefetch={false} href="/" scroll={false} className="inline-flex min-h-toque shrink-0 items-center rounded-campo px-2 text-rotulo font-semibold text-laranja-escuro underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-laranja-escuro">
                   Limpar filtros
                 </Link>
               )}
@@ -179,11 +182,14 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
             switch (bloco.chave) {
               case "destaques":
                 return destaques.length > 0 ? (
-                  <section key={bloco.chave} aria-labelledby="titulo-destaques" className={`flex flex-col gap-2 max-md:order-1 ${estilos.faixaPaga}`}>
-                    <h2 id="titulo-destaques" className="text-lg font-semibold">
-                      {textoDe(bloco.titulo, "Destaques perto de você", lugar)}
-                    </h2>
-                    <GradeAnuncios anuncios={destaques} acao={coracao} voltarHref={voltarHref} className={estilos.trilhoDestaques} />
+                  <section key={bloco.chave} aria-labelledby="titulo-destaques" className={`flex min-w-0 flex-col ${estilos.faixaPaga}`}>
+                    <div className="flex min-h-toque items-center justify-between gap-2">
+                      <h2 id="titulo-destaques" className="min-w-0 text-base font-semibold text-beringela md:text-lg [overflow-wrap:anywhere]">
+                        {textoDe(bloco.titulo, "Destaques perto de você", lugar)}
+                      </h2>
+                      {destaques.length > 1 && <ControlesDestaques />}
+                    </div>
+                    <GradeAnuncios id="trilho-destaques" anuncios={destaques} acao={coracao} voltarHref={voltarHref} className={estilos.trilhoDestaques} />
                   </section>
                 ) : null;
 
@@ -191,7 +197,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                 // Um bloco de lojas por tela (DESIGN.md, seção 12): com "Lojas da região" ligado, as pagas
                 // entram nele, primeiro e com "Patrocinado". Desligado, as pagas continuam aqui.
                 return regiao && !blocoLojas ? (
-                  <div key={bloco.chave} className="min-w-0 max-md:order-3 [&:empty]:hidden"><LojasEmDestaque regiao={regiao} titulo={textoDe(bloco.titulo, "Lojas em destaque", lugar)} /></div>
+                  <div key={bloco.chave} className="min-w-0 [&:empty]:hidden"><LojasEmDestaque regiao={regiao} titulo={textoDe(bloco.titulo, "Lojas em destaque", lugar)} /></div>
                 ) : null;
 
               case "radar":
@@ -202,9 +208,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
 
               case "recentes":
                 return (
-                  <div key={bloco.chave} className="flex flex-col gap-3 max-md:order-2">
-                    <section id="anuncios" aria-labelledby="titulo-recentes" className="flex scroll-mt-20 flex-col gap-3">
-                      <h2 id="titulo-recentes" className={`text-lg font-semibold ${filtrando ? "" : "max-md:sr-only"}`}>
+                  <div key={bloco.chave} className="flex min-w-0 flex-col gap-3">
+                    <section id="anuncios" aria-labelledby="titulo-recentes" className="flex scroll-mt-20 flex-col gap-2 md:gap-3">
+                      <h2 id="titulo-recentes" className="text-base font-semibold text-beringela md:text-lg">
                         {filtrando
                           ? filtros.menorPreco ? "Menor preço primeiro" : "Anúncios com esses filtros"
                           : textoDe(bloco.titulo, "Mais recentes em {lugar}", lugar)}
@@ -215,7 +221,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                         acao={coracao}
                         medirEm="inicio"
                         voltarHref={voltarHref}
-                        className="xl:grid-cols-4"
+                        className="xl:grid-cols-4!"
                         vazio={
                           filtrando ? (
                             <Vazio
@@ -224,7 +230,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                               texto="Tire um filtro para ver mais anúncios."
                             >
                               <Botao href="/" variante="secundario" tamanho="toque" larguraTotal>Limpar filtros</Botao>
-                              {radar && <Botao href={linkPedirRadar()} tamanho="toque" larguraTotal>Pedir no Radar</Botao>}
+                              {radar && <Botao href={linkPedirRadar()} variante="secundario" tamanho="toque" larguraTotal>Pedir no Radar</Botao>}
                             </Vazio>
                           ) : (
                             <Vazio
@@ -239,7 +245,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                           )
                         }
                       />
-                      <div className="flex flex-wrap justify-center gap-3">
+                      <div className="flex flex-wrap justify-center gap-3 empty:hidden">
                         {pagina > 1 && <Botao href={linkPagina(pagina - 1)} variante="secundario">Anterior</Botao>}
                         {total > pagina * POR_VEZ && pagina < 9999 && (
                           <Botao href={linkPagina(pagina + 1)} variante="secundario">Ver mais anúncios</Botao>
@@ -258,22 +264,22 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-start-1">
-          {regiao && blocoLojas ? (
-            <LojasDaRegiao regiao={regiao} arvore={enxugarArvore(todasCategorias)} titulo={tituloLojas} />
+          {lojas ? (
+            <LojasDaRegiao dados={lojas} titulo={tituloLojas} />
           ) : (
             <Botao href="/lojas" variante="secundario" tamanho="toque" className="self-start">Ver todas as lojas</Botao>
           )}
         </div>
 
-        <aside className={`${chamadaRadar ? "flex" : "hidden lg:flex"} min-w-0 flex-col gap-3 lg:sticky lg:top-20 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start`}>
+        <aside className={`flex min-w-0 flex-col gap-3 lg:sticky lg:top-20 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start`}>
           {chamadaRadar && <RadarInicio {...chamadaRadar} />}
           <nav aria-labelledby="titulo-atalhos" className="hidden rounded-card border border-borda bg-cartao p-2 lg:block">
             <h2 id="titulo-atalhos" className="px-2 pt-1 pb-1 text-legenda font-semibold tracking-wide text-texto-suave uppercase">Para você</h2>
             <ul className="flex flex-col">
-              <li><Link href="/minha-conta/favoritos" className={estilos.itemLado}><Heart className="size-5 shrink-0 text-beringela" aria-hidden />Favoritos</Link></li>
+              <li><Link prefetch={false} href="/minha-conta/favoritos" className={estilos.itemLado}><Heart className="size-5 shrink-0 text-beringela" aria-hidden />Favoritos</Link></li>
               <li><a href="#vistos" className={estilos.itemLado}><Clock className="size-5 shrink-0 text-beringela" aria-hidden />Vistos há pouco</a></li>
-              <li><Link href="/minha-conta/anuncios" className={estilos.itemLado}><Tag className="size-5 shrink-0 text-beringela" aria-hidden />Meus anúncios</Link></li>
-              <li><Link href="/cidades" className={estilos.itemLado}><MapPin className="size-5 shrink-0 text-beringela" aria-hidden />Trocar cidade</Link></li>
+              <li><Link prefetch={false} href="/minha-conta/anuncios" className={estilos.itemLado}><Tag className="size-5 shrink-0 text-beringela" aria-hidden />Meus anúncios</Link></li>
+              <li><Link prefetch={false} href="/cidades" className={estilos.itemLado}><MapPin className="size-5 shrink-0 text-beringela" aria-hidden />Trocar cidade</Link></li>
             </ul>
           </nav>
         </aside>

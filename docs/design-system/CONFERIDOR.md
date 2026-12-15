@@ -1,6 +1,6 @@
 # Conferidor do design system · especificação
 
-**Estado: programado em 14/11/2026 (onda 0).** Comando: `npm run design:conferir`. Script: `scripts/conferir-design.mjs`. Dívidas: `scripts/conferir-design.divida.json` (35 ocorrências em 17 itens no dia em que nasceu). A lista só diminui: `npm run design:conferir -- --registrar` recusa item novo ou número maior.
+**Revisão de 14/12/2026.** As 34 ocorrências restantes foram corrigidas. A lista `scripts/conferir-design.divida.json` está vazia. Execute `npm run design:conferir` para detectar desvios e `npm run lint` para conferir o código sem tolerar avisos. Para cores de arte fora do CSS, use `src/lib/cores-arte.json`. O teste em `tests/banner-padrao.test.cjs` confere as cores compartilhadas com o tema.
 
 Objetivo: acusar sozinho quando alguém (pessoa ou IA) foge do `DESIGN.md`, sem instalar pacote novo.
 
@@ -35,7 +35,7 @@ Situação medida em 14/11/2026 (pesquisa 04): 61 cores soltas em 20 arquivos e 
 
 ## Parte 2 · regras nativas do ESLint 8 (`.eslintrc.json`) — ligadas
 
-Bibliotecas proibidas e `confirm`/`alert` dão **erro**. Tabela, divisória e lista de escolha escritas à mão dão **aviso** (eram 62 no dia em que a regra entrou; somem nas ondas 1 a 5).
+Bibliotecas proibidas e `confirm`/`alert` dão **erro**. Tabela, divisória e lista de escolha escritas à mão dão **aviso** e fazem o comando falhar pelo limite de zero avisos.
 
 - `no-restricted-imports`: proibir `@radix-ui/*`, `@headlessui/*`, `@mui/*`, `antd`, `@chakra-ui/*`, `daisyui`, `flowbite*`, `embla-carousel*`, `sonner`, `framer-motion`, `motion`, e qualquer pacote de ícones que não seja `lucide-react`.
 - `no-restricted-syntax` (aviso): `<table>`, `<hr>` e `<select>` escritos à mão fora de `src/components/ui/`, apontando para `Table`, `Separator` e `NativeSelect`.

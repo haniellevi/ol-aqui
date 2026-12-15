@@ -117,6 +117,7 @@ function RollNow({
     const id = setTimeout(() => setView((v) => (v.key === key ? { ...v, old: '' } : v)), 700)
     return () => clearTimeout(id)
   }, [children, reduced]) // eslint-disable-line react-hooks/exhaustive-deps
+  const staticText = reduced ? children : undefined
   // While the old and new text swap, the box starts at the old text's width,
   // opens to the wider of the two so neither runs into what follows, then
   // settles to the new width. Set on the element directly so the starting
@@ -155,7 +156,7 @@ function RollNow({
     if (widest === next) return
     const id = setTimeout(() => (el.style.width = `${next}px`), 360)
     return () => clearTimeout(id)
-  }, [view.key, reduced, reduced ? children : undefined])
+  }, [view.key, variant, reduced, staticText])
   // The settled render must not wait for an effect: a Stage poster can
   // arrive in the same commit that disables its CSS animations.
   const { text, head, tail, old, key, numeric } = reduced

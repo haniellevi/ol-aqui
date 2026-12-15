@@ -44,7 +44,7 @@ export function EntradaComSugestoes({
   const visivel = aberto && opcoes.length > 0;
 
   useEffect(() => {
-    if (!termo) return;
+    if (!aberto || !termo) return;
     const chave = termo.toLowerCase();
     const ja = guardadas.current.get(chave);
     if (ja) {
@@ -68,7 +68,7 @@ export function EntradaComSugestoes({
       clearTimeout(espera);
       parar.abort();
     };
-  }, [termo]);
+  }, [aberto, termo]);
 
   function ir(s: Sugestao) {
     setAberto(false);

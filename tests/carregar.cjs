@@ -14,6 +14,7 @@ function carregar(arquivo, mocks = {}) {
     if (nome === 'react') return { ...require('react'), cache: (f) => f };
     if (nome.startsWith('@/')) {
       const base = `src/${nome.slice(2)}`;
+      if (base.endsWith(".json")) return { default: require(path.resolve(base)) };
       return carregar(fs.existsSync(`${base}.ts`) ? `${base}.ts` : `${base}.tsx`, mocks);
     }
     if (nome.startsWith('.')) {

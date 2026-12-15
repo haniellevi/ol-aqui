@@ -55,7 +55,7 @@ export function Botao(props: BotaoProps) {
   if (resto.href !== undefined) {
     const linkProps = resto as Omit<ComoLink, keyof Comum>;
     return (
-      <Link {...linkProps} className={classes} aria-disabled={carregando || undefined} aria-busy={carregando || undefined}>
+      <Link prefetch={false} {...linkProps} className={classes} aria-disabled={carregando || undefined} aria-busy={carregando || undefined}>
         {conteudo}
       </Link>
     );

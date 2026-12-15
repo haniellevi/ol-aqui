@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import { podeOtimizar } from "@/lib/imagem";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, ImageOff, Maximize2, X } from "lucide-react";
 
@@ -16,6 +18,7 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
   const janela = useRef<HTMLDialogElement>(null);
   const origem = useRef<HTMLElement | null>(null);
   const overflow = useRef<string | null>(null);
+  const [ampliada, setAmpliada] = useState(false);
   const [atual, setAtual] = useState(0);
   const atualRef = useRef(0);
   const total = fotos.length;
@@ -27,10 +30,10 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
     setAtual(indice);
   }
 
-  function irPara(el: HTMLUListElement | null, i: number, suave = true) {
+  function irPara(el: HTMLUListElement | null, i: number) {
     if (!el) return;
     const alvo = Math.min(total - 1, Math.max(0, i));
-    el.scrollTo({ left: alvo * el.clientWidth, behavior: suave && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
+    el.scrollTo({ left: alvo * el.clientWidth, behavior: !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
   }
 
   function abrir(i: number) {
@@ -39,10 +42,15 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
     overflow.current = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     atualRef.current = i;
+    setAmpliada(true);
     janela.current?.showModal();
     setAtual(i);
-    irPara(trilhoCheio.current, i, false);
   }
+
+  useEffect(() => {
+    const el = trilhoCheio.current;
+    if (ampliada && el) el.scrollLeft = atualRef.current * el.clientWidth;
+  }, [ampliada]);
 
   function fechar() {
     janela.current?.close();
@@ -60,6 +68,7 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
     const d = janela.current;
     if (!d) return;
     const aoFechar = () => {
+      setAmpliada(false);
       const el = trilho.current;
       if (el) el.scrollTo({ left: atualRef.current * el.clientWidth, behavior: "auto" });
       if (overflow.current != null) document.body.style.overflow = overflow.current;
@@ -98,7 +107,7 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
       <ul
         ref={trilho}
         onScroll={(e) => aoRolar(e.currentTarget)}
-        className="flex aspect-[4/3] max-h-60 w-full snap-x snap-mandatory overflow-x-auto rounded-card bg-cartao [scrollbar-width:none] md:aspect-square md:max-h-none"
+        className="flex aspect-anuncio max-h-48 w-full snap-x snap-mandatory overflow-x-auto rounded-card bg-cartao [scrollbar-width:none] md:max-h-none"
       >
         {fotos.map((f, i) => (
           <li key={f + i} className="relative h-full w-full shrink-0 snap-center">
@@ -164,9 +173,9 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
             onScroll={(e) => aoRolar(e.currentTarget)}
             className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
           >
-            {fotos.map((f, i) => (
+            {ampliada && fotos.map((f, i) => (
               <li key={f + i} className="grid h-full w-full shrink-0 snap-center place-items-center">
-                <Foto src={f} alt={`Foto ${i + 1} de ${total} de ${titulo}`} />
+                <Foto src={f} alt={`Foto ${i + 1} de ${total} de ${titulo}`} ampliada />
               </li>
             ))}
           </ul>
@@ -186,10 +195,23 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
   );
 }
 
-function Foto({ src, alt, principal = false }: { src: string; alt: string; principal?: boolean }) {
+function Foto({ src, alt, principal = false, ampliada = false }: { src: string; alt: string; principal?: boolean; ampliada?: boolean }) {
   const [falhou, setFalhou] = useState<string | null>(null);
   if (falhou === src) return <span role="img" aria-label={`${alt}: indisponível`} className="flex size-full flex-col items-center justify-center gap-2 bg-fundo p-6 text-center text-texto-suave"><ImageOff className="size-6" aria-hidden />Não foi possível carregar esta foto.</span>;
-  // Fotos públicas do Storage, com alternativa explícita quando o arquivo não responde.
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} width={1080} height={1080} loading={principal ? "eager" : "lazy"} fetchPriority={principal ? "high" : undefined} decoding="async" ref={(img) => { if (img?.complete && img.naturalWidth === 0) setFalhou(src); }} onError={() => setFalhou(src)} className="size-full object-contain" />;
+  // No celular, uma foto 4:3 limitada a 12rem de altura ocupa no máximo 16rem.
+  // A ampliação e a recuperação de falhas continuam usando o original.
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      width={1080}
+      height={810}
+      sizes="(min-width: 72rem) 44.75rem, (min-width: 48rem) calc(100vw - 27.25rem), min(100vw - 1.5rem, 16rem)"
+      fetchPriority={principal ? "high" : ampliada ? "auto" : "low"}
+      priority={principal}
+      unoptimized={ampliada || !podeOtimizar(src) || falhou === "otimizador"}
+      onError={() => setFalhou(!ampliada && podeOtimizar(src) && !falhou ? "otimizador" : src)}
+      className="size-full object-contain"
+    />
+  );
 }

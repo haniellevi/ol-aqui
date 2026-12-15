@@ -5,7 +5,7 @@ Endereço oficial: **mercadodaregiao.com.br** (ainda não ligado; o site segue n
 
 Este guia é a fonte da marca. As medidas de tela (tamanhos de letra, botões, espaços, cores) ficam no [`DESIGN.md`](../DESIGN.md), que é o único documento que manda no visual.
 
-> **Decisão de 14/11/2026, já aplicada nos arquivos:** a fonte da marca é a **Figtree** e o nome escrito é **uma linha, tudo beringela**. O símbolo (M com o pin) não muda. Para gerar de novo: `docs/marca/gerar-logos.mjs` (instruções no topo do arquivo).
+> **Decisão de 14/11/2026, já aplicada nos arquivos:** a fonte da marca é a **Figtree** e o nome escrito é **uma linha, tudo beringela**. Em 14/12/2026, Raniel escolheu a proposta 01, Feira. Para gerar de novo: `docs/marca/gerar-logos.mjs` (instruções no topo do arquivo).
 
 ## 1. A ideia
 
@@ -19,7 +19,7 @@ O Mercado da Região é o contrário. É o mercado onde **a sua cidade aparece**
 
 ## 2. O símbolo
 
-Um **M** de Mercado segurando o **pin** da Região. O pin laranja já era da marca antiga e foi mantido de propósito: quem conheceu o OLAKI reconhece.
+Na marca **Feira**, o toldo da loja envolve o **pin** da Região. O pin laranja já era da marca antiga e foi mantido de propósito: quem conheceu o OLAKI reconhece.
 
 | Versão | Arquivo | Onde usar |
 |---|---|---|
@@ -35,7 +35,7 @@ Um **M** de Mercado segurando o **pin** da Região. O pin laranja já era da mar
 | Franquia (exemplo) | `docs/marca/mercado-da-regiao-franquia-corrente.svg` | Material da unidade de cada cidade |
 
 Mais variações (ícone laranja, símbolo e linha em fundo escuro) e a prévia geral ficam em `docs/marca/`.
-Todos os arquivos saem do gerador `docs/marca/gerar-logos.mjs` (letras viram desenho, então não dependem de fonte instalada).
+O símbolo compartilhado da Feira fica em `docs/marca/feira.mjs`. O gerador `docs/marca/gerar-logos.mjs` cria os vetores com letras em curvas. Depois de atualizar os SVGs em suas respectivas pastas, execute `node docs/marca/exportar.mjs` para os PNGs e o favicon.
 
 ### Regras do logo
 
@@ -85,10 +85,10 @@ Fala como um vizinho que entende de negócio: direto, simples, bem-humorado, do 
 - No site, o nome completo aparece uma vez por tela no máximo. Depois, "aqui", "o site" ou "a gente".
 - Nas mensagens automáticas: "Mercado da Região" por extenso, para a pessoa saber quem está falando.
 
-## 6. O robô Merc
+## 6. A assistente Lia
 
-O ajudante se chama **Merc** (decidido pelo Raniel em 11/11/2026; antes era Aki) e continua sendo o balão laranja com dois olhinhos. Ele é o mascote, não o logo.
-Apresentação: "Oi! Eu sou o Merc, o ajudante do Mercado da Região."
+A assistente se chama **Lia** e aparece como o balão laranja com dois olhinhos, o mascote do site.
+Apresentação: "Oi! Eu sou a Lia, a assistente do Mercado da Região."
 
 ## 7. O que continua com o nome antigo (de propósito)
 

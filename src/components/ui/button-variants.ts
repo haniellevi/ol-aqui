@@ -7,7 +7,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 // Principal = laranja com texto beringela (nunca branco no laranja). Laranja nunca vira cor de letra.
 export const buttonVariants = cva(
   "olaki-acao group/button inline-flex shrink-0 select-none items-center justify-center gap-2 rounded-campo border border-transparent bg-clip-padding font-semibold outline-none " +
-    "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro " +
+    "focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro " +
     "disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:pointer-events-none aria-disabled:opacity-60 " +
     "aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
@@ -22,6 +22,7 @@ export const buttonVariants = cva(
         default: "bg-laranja text-beringela hover:brightness-95 active:brightness-90",
         outline: "border-borda bg-cartao text-beringela hover:bg-fundo aria-expanded:bg-fundo",
         secondary: "bg-selecao text-beringela hover:brightness-95",
+        busca: "rounded-l-none bg-selecao text-beringela hover:bg-borda focus-visible:-outline-offset-3",
         ghost: "text-beringela hover:bg-fundo aria-expanded:bg-fundo",
         destructive: "bg-perigo-fundo text-perigo hover:brightness-95",
         link: "text-laranja-escuro underline-offset-4 hover:underline",

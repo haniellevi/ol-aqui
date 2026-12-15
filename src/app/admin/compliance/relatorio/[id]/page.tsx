@@ -21,7 +21,7 @@ const ESTILO_IMPRESSAO = `
 @media print {
   aside, nav, .nao-imprimir { display: none !important; }
   main { max-width: none !important; padding: 0 !important; }
-  body { background: #fff !important; }
+  body { background: var(--color-cartao) !important; }
   @page { margin: 16mm 14mm; }
 }`;
 

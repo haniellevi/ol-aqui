@@ -148,3 +148,70 @@ test('perfil público distingue ausência, falha e lista vazia sem exibir sobren
   assert.match(vazio, /Ana ainda não tem anúncios no ar/);
   assert.doesNotMatch(vazio, /Fictícia|5589999990000/);
 });
+
+test('anúncio só mostra o preço anterior quando a redução é real', () => {
+  const html = (antes) => render(React.createElement(ConteudoAnuncio, {
+    a: anuncio, favorito: false, logado: false, parecidos: [], extra: { preco_antes_centavos: antes },
+  }));
+  assert.match(html(99000), /Antes: <\/span>R\$ 990.*Agora: <\/span>R\$ 850/);
+  for (const antes of [85000, 84000, null]) assert.doesNotMatch(html(antes), /Antes: /);
+});
+
+test('as fotos da ampliação não são renderizadas enquanto a galeria está fechada', () => {
+  const html = conteudo();
+  assert.equal((html.match(/<img /g) ?? []).length, anuncio.fotos.length);
+  assert.doesNotMatch(html.match(/<dialog[^>]*em tela cheia[^>]*>.*?<\/dialog>/s)[0], /<img /);
+});
+
+test('o contato de um anúncio ativo fica disponível enquanto os parecidos ainda estão pendentes', async () => {
+  const pendente = Promise.withResolvers();
+  const { default: Pagina } = carregar(caminho + 'page.tsx', {
+    ...mocks,
+    '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
+    '@/lib/supabase/server': {}, '@/lib/dados/paginas': {},
+    '@/lib/dados/anuncios': { anuncioPublico: async () => anuncio, buscarAnuncios: () => pendente.promise },
+  });
+  const idslug = linkAnuncio(anuncio.id, anuncio.titulo).split('/').pop();
+  try {
+    const pagina = await Pagina({ params: Promise.resolve({ idslug }) });
+    assert.match(render(pagina), /https:\/\/wa.me\//);
+  } finally {
+    pendente.resolve({ anuncios: [] });
+  }
+});
+
+test('link curto inicia preço anterior, UF e favorito em paralelo com o anúncio, sem duplicar leituras', async () => {
+  const pendente = Promise.withResolvers();
+  const leituras = [];
+  const slug = 'bicicleta-de-passeio-1234';
+  const { default: Pagina } = carregar(caminho + 'page.tsx', {
+    ...mocks,
+    '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_teste' }) },
+    '@/lib/dados/paginas': {},
+    '@/lib/dados/conversas': { conversasLigadas: async () => true },
+    '@/lib/dados/anuncios': {
+      anuncioIdPorSlug: async s => s === slug ? anuncio.id : null,
+      anuncioPublico: id => { leituras.push(['anuncio', id]); return pendente.promise; },
+      buscarAnuncios: async () => ({ anuncios: [] }),
+    },
+    '@/lib/dados/favoritos': {
+      ehFavorito: async (id, usuario) => { leituras.push(['favorito', id, usuario]); return true; },
+    },
+    '@/lib/dados/cards-extra': {
+      completarCards: async ([{ id }]) => { leituras.push(['extra', id]); return [{ id, uf: 'PI', preco_antes_centavos: 94000 }]; },
+    },
+  });
+  const abrir = idslug => Pagina({ params: Promise.resolve({ idslug }) });
+  await assert.rejects(abrir('inexistente'), /404/);
+  assert.deepEqual(leituras, []);
+  const pagina = abrir(slug);
+  await new Promise(resolve => setImmediate(resolve));
+  const iniciadas = leituras.slice();
+  pendente.resolve({ ...anuncio, slug });
+  const { props } = await pagina;
+  assert.deepEqual(iniciadas, [['anuncio', anuncio.id], ['extra', anuncio.id], ['favorito', anuncio.id, 'user_teste']]);
+  assert.deepEqual(leituras, iniciadas);
+  assert.equal(props.favorito, true);
+  assert.equal(props.extra.uf, 'PI');
+  assert.equal(props.extra.preco_antes_centavos, 94000);
+});

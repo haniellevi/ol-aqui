@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { menuPublico } from "@/lib/dados/menu-publico";
 import { seguro } from "@/lib/dados/seguro";
 import { createClient } from "@/lib/supabase/server";
 import { montarArvore, percorrer } from "@/lib/categorias-arvore";
@@ -12,10 +13,11 @@ const COLUNAS =
  * Árvore de categorias ativas em até 3 níveis (Grande › Sub › Tipo), na ordem do painel.
  * Guardada durante a requisição: pode chamar em vários componentes sem repetir a consulta.
  */
-export const listarCategorias = cache(lerArvore);
+const categoriasDoMenu = menuPublico(() => lerArvore("publico"));
+export const listarCategorias = cache((uso?: "menu") => uso === "menu" ? categoriasDoMenu() : lerArvore());
 
-async function lerArvore(): Promise<CategoriaComFilhas[]> {
-  const db = await createClient();
+async function lerArvore(acesso?: "publico"): Promise<CategoriaComFilhas[]> {
+  const db = await createClient(acesso);
   const { data, error } = await db
     .from("categorias")
     .select(COLUNAS)

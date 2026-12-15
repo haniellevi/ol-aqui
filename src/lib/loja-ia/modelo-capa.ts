@@ -1,19 +1,28 @@
+import coresArte from "@/lib/cores-arte.json";
 import "server-only";
 import { createHash } from "node:crypto";
-import sharp from "sharp";
 import { ehUuid } from "@/lib/formato";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 /** Arte fixa, sem texto do usuário ou chamada a provedor. */
 export async function desenharModeloCapa(): Promise<Buffer> {
+  if (process.env.CLOUDFLARE_IMAGENS === "1") {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const servico = getCloudflareContext().env.IMAGENS_TRATAMENTO;
+    if (!servico) throw new Error("Serviço de imagens indisponível.");
+    const resposta = await servico.fetch("https://imagens.interno/modelo-capa", { method: "GET" });
+    if (!resposta.ok) throw new Error("Não foi possível preparar o modelo de capa.");
+    return Buffer.from(await resposta.arrayBuffer());
+  }
+  const { default: sharp } = await import("sharp");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="500" viewBox="0 0 1500 500">
-    <defs><linearGradient id="f"><stop stop-color="#512d48"/><stop offset=".5" stop-color="#f8e7d9"/><stop offset="1" stop-color="#be674b"/></linearGradient></defs>
+    <defs><linearGradient id="f"><stop stop-color="${coresArte.capa.ameixa}"/><stop offset=".5" stop-color="${coresArte.capa.creme}"/><stop offset="1" stop-color="${coresArte.capa.terracota}"/></linearGradient></defs>
     <rect width="1500" height="500" fill="url(#f)"/>
-    <path d="M0 270 Q190 100 380 205 T680 270 V500 H0Z" fill="#dfb09a" opacity=".7"/>
-    <path d="M1500 190 Q1310 70 1130 210 T820 270 V500 H1500Z" fill="#edc5a7" opacity=".75"/>
-    <circle cx="110" cy="90" r="140" fill="#f6dfce" opacity=".35"/>
-    <circle cx="1410" cy="380" r="170" fill="#713d4d" opacity=".23"/>
+    <path d="M0 270 Q190 100 380 205 T680 270 V500 H0Z" fill="${coresArte.capa.argila}" opacity=".7"/>
+    <path d="M1500 190 Q1310 70 1130 210 T820 270 V500 H1500Z" fill="${coresArte.capa.pessego}" opacity=".75"/>
+    <circle cx="110" cy="90" r="140" fill="${coresArte.capa.areia}" opacity=".35"/>
+    <circle cx="1410" cy="380" r="170" fill="${coresArte.capa.vinho}" opacity=".23"/>
   </svg>`;
   return sharp(Buffer.from(svg)).webp({ quality: 90 }).toBuffer();
 }

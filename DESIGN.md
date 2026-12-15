@@ -77,8 +77,8 @@ typography:
     fontWeight: 400
     lineHeight: 1.4
 rounded:
-  campo: "8px"
-  card: "10px"
+  campo: "10px"
+  card: "14px"
   folha: "20px"
   cheio: "9999px"
 spacing:
@@ -136,7 +136,7 @@ components:
     backgroundColor: "{colors.cartao}"
     textColor: "{colors.beringela}"
     typography: "{typography.botao}"
-    rounded: "{rounded.campo}"
+    rounded: "{rounded.cheio}"
     padding: "0 12px"
     height: "44px"
   chip-active:
@@ -160,19 +160,31 @@ components:
 
 # Design System: Mercado da Região
 
-> **Este é o único documento que manda no visual.** Versão de 14/11/2026.
+> **Este é o único documento que manda no visual.** Versão 2 de 14/12/2026.
 > Marca e tom de voz: [docs/MARCA.md](docs/MARCA.md). Regras de uso para gente leiga: [docs/USABILIDADE.md](docs/USABILIDADE.md). Produto e público: [PRODUCT.md](PRODUCT.md).
 > Se outro documento disser um número diferente (tamanho, cor, altura), **vale o que está aqui**.
 > As pesquisas que sustentam cada decisão estão em [docs/design-system/pesquisa/](docs/design-system/pesquisa/). As versões antigas estão em [docs/design-system/historico/](docs/design-system/historico/).
 
-## 0. Estado da aplicação
+## 0. Sistema visual 2 · A feira da cidade
+
+A pessoa precisa identificar a região, comparar preços e falar com o vendedor mesmo com a conexão lenta. Estes padrões se aplicam às peças compartilhadas e ao caminho de compra.
+
+| Momento | Hierarquia e comportamento |
+|---|---|
+| Escolher onde comprar | Marca e cidade na mesma linha. Cidade em superfície de seleção. No celular a barra inferior marca a página atual por forma e por texto. |
+| Procurar | Caixa de busca branca com contorno interno e lupa em superfície de seleção. Campo e botão têm 44 px úteis de altura. A lista de sugestões só consulta enquanto a pessoa interage. De 768 a 1023 px, a busca do cabeçalho usa uma segunda linha. |
+| Comparar | Título da vitrine em beringela, filtros arredondados com marca de seleção. Uma faixa horizontal de patrocinados, com controles de avanço e retorno e a etiqueta na base da foto, deixa os recentes ao alcance. |
+| Ver resultados | Em lista, foto lateral, título de 14 px, preço de 16 px e cidade. Em grade, foto 4:3 e o mesmo preço. Filtros ativos podem ser retirados um a um. |
+| Decidir | No anúncio, preço atual de 24 px, preço anterior somente se válido, cidade, foto inteira, vendedor e contato. A foto ampliada e as recomendações podem esperar. |
+| Voltar | O anúncio preserva o endereço da busca. O atalho de histórico só aparece quando há itens vistos. |
+
+As três propostas em [docs/marca/propostas](docs/marca/propostas/) são estudos independentes. A marca aplicada continua sendo a da seção 6.
+
+### Histórico da aplicação
 
 As decisões foram tomadas pelo Raniel em 14/11/2026. **A base já está no código (onda 0):** fonte Figtree, régua de letras, `laranja-escuro` novo, alturas de 44/48 px, logo novo, botão único (`Botao` como casca do `Button`), preço do card em 16 px e o conferidor (`npm run design:conferir`).
 
-As ondas 1 a 4 (casca, Início, anúncio e área logada) também já estão no código. O que ainda segue o jeito antigo (onda 5, painel admin, e sobras fora da área logada):
-- listas de escolha e uma tabela escritas à mão (o ESLint avisa);
-- telas que escolhem `tamanho="pequeno"` ou alturas fixas por conta própria;
-- dívidas antigas registradas em `scripts/conferir-design.divida.json`.
+As ondas 1 a 4 (casca, Início, anúncio e área logada) já estão no código. Na onda 5 foram unificados os seletores do painel e a tabela da vitrine. Em 14/12/2026, a lista do conferidor ficou vazia e o lint passou a exigir zero avisos. As verificações automáticas não substituem a revisão de cada tela em 360 px.
 
 **Tela nova ou tela mexida segue este documento.** Ao mexer numa tela, leve a tela inteira para a regra nova.
 
@@ -195,7 +207,8 @@ Características:
 
 ## 2. Cores
 
-Os tokens ficam em `src/app/globals.css` (`@theme`). Nunca escreva cor em hexadecimal num componente.
+Os tokens da interface ficam em `src/app/globals.css` (`@theme`). Nunca escreva cor em hexadecimal num componente.
+Para foto, capa, banner e QR, que precisam de valores de cor fora do CSS, use `src/lib/cores-arte.json`. A beringela e o branco correspondem a `beringela` e `cartao` do tema, com teste de sincronização. Os tons exclusivos da ilustração da capa não entram na paleta de controles. A cor escolhida pela loja continua vindo dos dados.
 
 | Token | Valor | Uso |
 |---|---|---|
@@ -268,8 +281,12 @@ const figtree = Figtree({ subsets: ["latin"], weight: ["400", "600", "700"], var
 - **Preço manda.** O preço é sempre o texto mais forte do card: peso 700, beringela, nunca menor que o título. Use `tabular-nums` em todo preço e número em coluna.
 - **Três Pesos.** Só 400, 600 e 700. O 700 é do preço, da vitrine e do logo.
 - **Régua.** Nada de tamanho escrito à mão (`text-[13px]`, `h-12`). Use os nomes da régua.
-- **Zoom Livre.** Tamanhos em rem e zoom nunca travado.
+- **Zoom Livre.** Tamanhos em rem e zoom nunca travado. Com menos de 19 rem disponíveis, usar o símbolo no cabeçalho, separar a busca das categorias, empilhar os cartões e distribuir a navegação por linhas com rótulos completos.
 - **Modo fácil do Radar** continua com corpo de 18 px e título de 24 px.
+
+### Densidade no celular
+
+No Início, busca e anúncio, priorizar a leitura em uma tela de 360 px. Usar margens de 12 px e intervalos de 8 px, título da página entre 16 e 18 px, título do cartão com 13 px e metadados com 12 px. Manter o preço do cartão em 16 px e o do anúncio em 20 px. O texto longo continua em 14 px e os campos de digitação em 16 px. Os controles podem parecer menores, mantendo a área de toque da seção 4. A galeria mostra uma prévia de até 192 px de altura com ampliação disponível. Com zoom e palavras longas, deixar o texto quebrar e os controles se reorganizarem.
 
 ## 4. Toque e alturas
 
@@ -291,15 +308,15 @@ Rótulo longo quebra linha e o botão cresce; nunca cortar o texto para caber.
 - Espaçamento em múltiplos de 4: 4, 8, 12, 16, 20, 24, 32. Margem lateral da tela: 16. Entre blocos da página: 20 (`gap-5`). Dentro de card: 10 a 12 no celular, 16 no computador.
 - Larguras de página: `max-w-md` (entrar, uma ação), `max-w-xl` (formulário e leitura), `max-w-6xl` (vitrines e listas).
 - Botão de largura total só no celular; do tablet para cima para em 320 px.
-- Cantos: 8 px (campos, botões, chips), 10 px (cards), 20 px (topo das folhas), cheio (selos, avatar, seletor de cidade).
+- Cantos: 10 px (campos e botões), 14 px (cards), 20 px (topo das folhas), cheio (chips, selos, avatar, seletor de cidade).
 - **Borda Antes.** Separe com `borda` ou com fundo/cartão. Sombra só em: card público (`shadow-1`), folhas, menus e o "+ Anunciar" (`shadow-2`). Sombra sempre tingida de beringela.
 - Cabeçalho, barra de baixo e barra de contato usam `.olaki-material` (translúcido). Viram sólidos com `prefers-reduced-transparency` ou `prefers-contrast`.
 
 ## 6. Logo
 
-- **Símbolo:** o M beringela segurando o pin laranja. Não muda.
+- **Símbolo Feira, opção 01 escolhida em 14/12/2026.** O toldo da loja envolve o pin laranja. A referência vetorial fica em `docs/marca/propostas/feira-logo.svg`.
 - **Nome escrito:** "Mercado da Região" em **uma linha, tudo beringela**, Figtree Bold. Em fundo escuro, tudo branco. O laranja fica só no pin.
-- No cabeçalho do celular: logo com 32 px de altura (símbolo com cerca de 24 px e nome com cerca de 15 px; com 30/17 px o logo passaria de 180 px e a cidade não caberia em 360 px). Com a conta aberta (conversas, avisos e conta à direita), só o símbolo.
+- No cabeçalho abaixo de 640 px: símbolo com 32 px, preservando cidade, entrada/conta e avisos legíveis; o link mantém o nome acessível completo. A partir de 640 px: logo com 32 px de altura (símbolo com cerca de 24 px e nome com cerca de 15 px; com 30/17 px o logo passaria de 180 px e a cidade não caberia em 360 px). Com a conta aberta (conversas, avisos e conta à direita), só o símbolo.
 - Abaixo de 24 px de altura, só o símbolo.
 - Não esticar, inclinar, recolorir, sombrear nem tirar o pin.
 - Demais regras (área livre, franquia por cidade, grafia): [docs/MARCA.md](docs/MARCA.md).
@@ -370,14 +387,14 @@ Página para ver as peças: `/admin/pecas`.
 
 ### Como cada peça do negócio deve ser
 
-- **`CardAnuncio`:** foto 4:3; coração no canto da foto (alvo de 44 px); **preço 16 px em 700**; título 14 px em até 2 linhas; cidade e data em 12 px `texto-suave`; no máximo um selo; "Patrocinado" escrito; card inteiro tocável. Duas colunas no celular, 4 a 5 no computador.
+- **`CardAnuncio`:** foto 4:3; coração no canto da foto (alvo de 44 px); **preço 16 px em 700**; título 13 px no celular e 14 px no computador em até 2 linhas; cidade e data em 12 px `texto-suave`; no máximo um selo; "Patrocinado" escrito; card inteiro tocável. Duas colunas no celular, 4 a 5 no computador.
 - **`CampoBusca`:** uma só por tela, 44 px, texto "O que você procura?". Fundo branco com `borda-campo`; não é laranja. O botão de buscar é a lupa à direita (44 px). Página com `CampoBusca` próprio esconde a busca do cabeçalho (`globals.css`).
-- **Barra de busca do Início:** Categorias à esquerda, busca com largura flexível (lupa em `selecao`) e "Criar anúncio" em laranja à direita. O texto de orientação da busca é "Buscar", para caber no celular; o rótulo acessível continua "O que você procura?". Abaixo de 360 px, o controle de categorias mostra só o ícone e mantém o nome acessível.
+- **Barra de busca do Início:** Categorias à esquerda e busca flexível. No computador, "Criar anúncio" à direita substitui o atalho repetido do cabeçalho. No celular, o botão principal de anunciar fica na navegação inferior. Se a loja ocupa esse atalho, preservar a opção de criar anúncio na barra de busca. A orientação da busca é "Buscar"; o rótulo acessível continua "O que você procura?". Abaixo de 360 px, o controle de categorias mostra só o ícone e mantém o nome acessível.
 - **`FaixaCategorias`:** uma só lista de categorias por tela, rolável na horizontal com `scroll-snap`, ícone com nome, estado ativo em `selecao` com texto beringela.
 - **Filtros rápidos:** uma linha rolável de `Chip` logo abaixo da busca.
 - **`LojasDaRegiao`:** um só bloco de lojas por tela, com logo redondo, nome, selo "Loja verificada" **com a palavra escrita**, quantidade de anúncios e acesso à vitrine.
 - **Destaques da Região no Início:** logo inteiro em área própria, com o nome em uma faixa abaixo.
-- **Radar no Início:** botão de pedido e ícone de informação. O ícone abre a explicação no próprio Início.
+- **Radar no Início:** botão de pedido e ícone de informação. Na lateral do computador, incluir a chamada do painel para explicar o Radar. O ícone abre a explicação no próprio Início.
 - **`BarraContato`:** fixa no rodapé da página do anúncio, **um** botão "Chamar no WhatsApp" de 48 px. Uma chamada de WhatsApp por tela.
 - **`BarraInferior`:** Início · Buscar · [+ Anunciar] · Radar · Conta. Ícone com nome em 12 px. Some a partir de 768 px.
 - **Tela vazia:** `Vazio` com uma frase e uma saída ("Pedir no Radar", "Anunciar").
@@ -396,7 +413,7 @@ Cada onda é uma tarefa própria, pequena e testável. Nunca "refazer o site int
 2. **Início e listagens (feita em 15/11/2026):** `Chip` como casca do `Toggle` (estilos em `src/components/ui/toggle-variants.ts`); chips da folha de filtros e da busca na mesma regra (borda beringela e ✓); Início com anúncios em duas colunas no celular (sem o modo `compacto`); um bloco de lojas só: as lojas pagas entram primeiro em `LojasDaRegiao`, com "Patrocinado", e "Loja verificada" aparece escrito. O Início já tinha uma lista de categorias só (o menu "Categorias"); `FaixaCategorias` segue sem uso.
 3. **Anúncio e conversão (feita em 15/11/2026):** preço do anúncio em 24 px (`text-3xl`, 700); "Vendido" e "Patrocinado" com `Badge`; barra de contato fixa no celular com fundo `olaki-material` e um botão "Chamar no WhatsApp" de 48 px (tamanho `acao`); parecidos em duas colunas; voltar, trilha de categorias, denúncia e favoritos com 44 px; foco da galeria em `laranja-escuro`.
 4. **Área logada (feita em 15/11/2026):** anunciar, meus anúncios, minha loja e conta. As 5 listas de escolha escritas à mão (cidade e imagens da loja) viraram `Seletor`; alvos de toque de 40 px (links, resumos, sino, coração dos favoritos, botões de aviso) foram para 44 px (`min-h-toque`, `size-toque`) e os de 48 px usam `min-h-acao`; um laranja por tela: botões repetidos em lista (lojas, favoritos, sugestões de categoria, artes do marketing) viraram secundários; títulos de seção em 600 (o 700 ficou para preço e números); `text-xs` virou `text-legenda`; "Carregando…" solto virou esqueleto (`Skeleton`, `CarregandoLista`). O tamanho `pequeno` do `Botao` (36 px visíveis) ganhou área tocável de 44 px no toque, e só fica em ações dentro de listas. Meus anúncios e Minha loja já tinham sido compactados no PR #201.
-5. **Painel admin.**
+5. **Painel admin (14/12/2026).** Os 54 seletores passaram a usar `NativeSelect`, com a lista nativa do aparelho. Os campos e seletores têm 44 px no toque e 36 px com mouse a partir de 768 px. As esperas de relatórios usam `Skeleton`. Na vitrine, os horários usam `Table` com os dias como cabeçalhos de linha.
 
 ## 12. Faça e não faça
 
@@ -425,3 +442,9 @@ Cada onda é uma tarefa própria, pequena e testável. Nunca "refazer o site int
 - Não há pesquisa com usuários reais nem números de uso. As decisões vêm de fontes públicas e da comparação com OLX e Mercado Livre (o Facebook Marketplace exige login e não foi medido).
 - O tamanho de 14 px foi escolha do Raniel entre três opções; a pesquisa de público recomendava 16 px. **Validar com as cinco pessoas do teste de corredor** (docs/USABILIDADE.md), em especial as de mais de 50 anos. Se travarem na leitura, subir a régua um degrau.
 - Custo medido da letra maior num celular de 360 px: 3,6 anúncios visíveis sem rolar (eram 3,9 no compacto; seriam 3,3 com 16 px).
+
+### Vitrine comercial pública (Item 32)
+
+A vitrine usa faixa de identidade de 64 px, nome completo, cidade, selo e situação atual. Uma faixa horizontal mantém retorno, descoberta, informações, ordem e seções, com itens sem encolhimento. Dados secundários e compartilhamento ficam em detalhes expansíveis; no desktop, os detalhes abrem ao lado da grade. Só quando houver barra comercial, a navegação inferior global e sua reserva somem no mobile. A barra comercial ocupa o fundo com área segura e a página reserva seu espaço. BannerLoja recebe modo compacto optativo, sem mudar as prévias da conta. Cards oficiais permanecem 4:3, duas colunas no mobile.
+
+Na vitrine, CardAnuncio/GradeAnuncios aceitam `mostrarVendedor={false}` (padrão `true` em qualquer outra tela), pois a loja já está identificada no topo. O título do topo ocupa até duas linhas e o nome completo também está nos detalhes.

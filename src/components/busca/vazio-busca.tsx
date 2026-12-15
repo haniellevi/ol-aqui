@@ -29,9 +29,9 @@ export function VazioBusca({
       texto="Peça no Radar para receber propostas de lojas da região."
     >
       {dono === undefined ? (
-        <Botao href={pedido} tamanho="toque" larguraTotal icone={<Radar />}>Pedir no Radar</Botao>
-      ) : <AbrirRadarAssistido busca={{ ...filtros, q: t }} dono={dono} texto="Pedir no Radar" tamanho="toque" />}
-      <BotaoAbrirAki tamanho="toque" pedido={{ texto: t ? `Procuro ${t}` : "" }}>Perguntar ao Merc</BotaoAbrirAki>
+        <Botao href={pedido} tamanho="acao" larguraTotal icone={<Radar />}>Pedir no Radar</Botao>
+      ) : <AbrirRadarAssistido busca={{ ...filtros, q: t }} dono={dono} texto="Pedir no Radar" tamanho="acao" />}
+      <BotaoAbrirAki tamanho="toque" pedido={{ texto: t ? `Procuro ${t}` : "" }}>Fale com a Lia</BotaoAbrirAki>
       {limparHref ? (
         <Botao href={limparHref} variante="secundario" tamanho="toque" larguraTotal>
           Tirar os filtros

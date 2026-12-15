@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useEffect, useState } from "react";
 import { estiloCampo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
@@ -38,17 +39,17 @@ export function FiltrosRelatorio({
       </label>
       <label className="col-span-full @3xl/painel:col-span-2 text-sm font-medium text-beringela">
         Região
-        <select name="regiao" defaultValue={regiao ?? ""} className={estiloCampo}>
+        <NativeSelect name="regiao" defaultValue={regiao ?? ""} className="mt-1">
           <option value="">Todas as regiões</option>
           {regioes.map((r) => (
             <option key={r.id} value={r.id}>
               {r.nome}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <div className="col-span-full ">
-        <Botao type="submit" carregando={carregando} textoCarregando="Carregando…" className="w-full md:w-auto">
+        <Botao type="submit" tamanho="acao" carregando={carregando} textoCarregando="Carregando…" className="w-full md:w-auto">
           Ver relatório
         </Botao>
       </div>

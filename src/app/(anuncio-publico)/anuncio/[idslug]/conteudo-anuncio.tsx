@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { formatarNome } from "@/lib/formatar-nome";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, Clock, Eye, MapPin, Repeat, ShieldAlert } from "lucide-react";
@@ -5,7 +6,7 @@ import { GradeAnuncios } from "@/components/anuncio/grade-anuncios";
 import { CartaoVendedor } from "@/components/vitrine/cartao-vendedor";
 import { primeiroNome } from "@/components/vitrine/util";
 import { classesBotao } from "@/components/ui/botao";
-import { inteiro, linkAnuncio, linkCategoria, linkWhatsApp, preco, tempoRelativo, urlAbsoluta, valorDoCampo } from "@/lib/formato";
+import { inteiro, linkAnuncio, linkCategoria, linkWhatsApp, preco, precoAntesValido, tempoRelativo, urlAbsoluta, valorDoCampo } from "@/lib/formato";
 import type { AnuncioCard, AnuncioPublico, StatusAnuncio } from "@/lib/tipos";
 import { Galeria } from "./galeria";
 import { BarraContato } from "./barra-contato";
@@ -28,7 +29,7 @@ const STATUS_PREVIA: Partial<Record<StatusAnuncio, string>> = {
 const publico = (a: AnuncioPublico) => a.status === "ativo" || a.status === "vendido";
 
 export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, conversas = false, voltarHref = "/busca" }: {
-  a: AnuncioPublico; favorito: boolean | null; logado: boolean; parecidos: AnuncioCard[];
+  a: AnuncioPublico; favorito: boolean | null; logado: boolean; parecidos: AnuncioCard[] | Promise<AnuncioCard[]>;
   /** Preço antes e UF (card de "Você viu há pouco"); sem eles o card mostra só cidade e preço. */
   extra?: { preco_antes_centavos?: number | null; uf?: string | null };
   /** Conversas ligadas no painel: mostra o botão "Conversar". */
@@ -37,6 +38,7 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
 }) {
   const caminho = linkAnuncio(a.id, a.titulo, a.slug);
   const titulo = formatarNome(a.titulo) || "Anúncio sem título";
+  const antes = precoAntesValido(extra?.preco_antes_centavos, a.preco_centavos);
   const ativo = a.status === "ativo";
   const vendido = a.status === "vendido";
   const caminhoComVolta = voltarHref === "/busca" ? caminho : `${caminho}?${new URLSearchParams({ voltar: voltarHref })}`;
@@ -71,8 +73,8 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
     : null;
 
   return (
-    <main data-comprador data-detalhe-anuncio className={`mx-auto w-full max-w-6xl px-4 md:py-4 ${whatsappHref ? "pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8" : "pb-8"}`}>
-      <Link href={voltarHref} className="inline-flex min-h-controle items-center gap-2 rounded-campo px-1 text-base font-semibold text-beringela focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro">
+    <main data-comprador data-detalhe-anuncio className={`mx-auto w-full max-w-6xl px-3 md:px-4 md:py-4 ${whatsappHref ? "pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8" : "pb-8"}`}>
+      <Link prefetch={false} href={voltarHref} className="inline-flex min-h-controle items-center gap-2 rounded-campo px-1 text-base font-semibold text-beringela focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro">
         <ArrowLeft className="size-5" aria-hidden /> Voltar
       </Link>
       {jsonLd && (
@@ -94,13 +96,14 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
         <nav aria-label="Você está em" className="hidden text-base text-texto-suave md:block">
           <ol className="flex flex-wrap items-center gap-1">
             <li>
-              <Link href={linkCategoria(a.categoria_pai_slug)} className="inline-flex min-h-controle items-center underline-offset-4 hover:underline">
+              <Link prefetch={false} href={linkCategoria(a.categoria_pai_slug)} className="inline-flex min-h-controle items-center underline-offset-4 hover:underline">
                 {a.categoria_pai_nome}
               </Link>
             </li>
             <li className="flex items-center gap-1">
               <ChevronRight className="size-4" aria-hidden />
               <Link
+                prefetch={false}
                 href={linkCategoria(a.categoria_pai_slug, a.categoria_slug)}
                 className="inline-flex min-h-controle items-center underline-offset-4 hover:underline"
               >
@@ -123,17 +126,22 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
         </Alert>
       )}
 
-      <div className="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] md:grid-rows-[auto_1fr_auto] md:gap-x-6 md:gap-y-4">
-        <header className="flex min-w-0 flex-col gap-1.5 md:col-start-2 md:row-start-1">
-          <h1 className="text-titulo font-semibold text-beringela [overflow-wrap:anywhere]">{titulo}</h1>
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-3xl font-bold text-beringela tabular-nums">{preco(a.preco_centavos)}</p>
+      <div className="grid items-start gap-2 md:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] md:grid-rows-[auto_1fr_auto] md:gap-x-6 md:gap-y-4">
+        <header className="flex min-w-0 flex-col gap-1 md:col-start-2 md:row-start-1 md:gap-2">
+          <h1 className="text-lg font-semibold text-beringela md:text-titulo [overflow-wrap:anywhere]">{titulo}</h1>
+          <div className="flex flex-wrap items-baseline gap-2">
+            {antes != null && (
+              <s className="text-base text-texto-suave tabular-nums">
+                <span className="sr-only">Antes: </span>{preco(antes)}
+              </s>
+            )}
+            <p className="text-2xl font-bold md:text-3xl text-beringela tabular-nums">{antes != null && <span className="sr-only">Agora: </span>}{preco(a.preco_centavos)}</p>
             {vendido && <Badge variant="solid" className="font-semibold">Vendido</Badge>}
             {a.destaque && ativo && (
               <Badge variant="featured" className="font-semibold">Patrocinado</Badge>
             )}
           </div>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-texto-suave">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-legenda text-texto-suave md:text-sm">
             {a.cidade && (
               <span className="inline-flex max-w-full min-w-0 items-center gap-1">
                 <MapPin className="size-4 shrink-0" aria-hidden />
@@ -165,7 +173,7 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
           {vendido && (
             <div role="status" className="text-sm text-texto-suave">
               <p>Este anúncio já foi vendido.</p>
-              {parecidos.length > 0 && (
+              {Array.isArray(parecidos) && parecidos.length > 0 && (
                 <a href="#parecidos" className={classesBotao("texto", false, "-ml-2", "toque")}>Ver parecidos</a>
               )}
             </div>
@@ -176,7 +184,7 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
           <Galeria key={a.id} fotos={a.fotos} titulo={titulo} />
         </div>
 
-        <aside aria-label="Vendedor e contato" className="flex min-w-0 flex-col gap-2 md:col-start-2 md:row-start-2">
+        <aside aria-label="Vendedor e contato" className="flex min-w-0 flex-col gap-2 md:col-start-2 md:row-start-2 md:gap-3">
           <CartaoVendedor v={a} />
 
           {mostrarBarra && (
@@ -199,10 +207,10 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
           )}
         </aside>
 
-        <div className="flex min-w-0 flex-col gap-4 md:col-start-1 md:row-start-3 md:gap-5">
+        <div className="flex min-w-0 flex-col gap-3 md:col-start-1 md:row-start-3 md:gap-5">
           {descricao && (
-            <section aria-labelledby="titulo-descricao" className="flex flex-col gap-2">
-              <h2 id="titulo-descricao" className="text-lg font-semibold">
+            <section aria-labelledby="titulo-descricao" className="flex flex-col gap-1 md:gap-2">
+              <h2 id="titulo-descricao" className="text-base md:text-lg font-semibold text-beringela">
                 Descrição
               </h2>
               <DescricaoAnuncio texto={descricao} />
@@ -211,7 +219,7 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
 
           {detalhes.length > 0 && (
             <section aria-labelledby="titulo-detalhes" className="flex flex-col gap-2">
-              <h2 id="titulo-detalhes" className="text-lg font-semibold">
+              <h2 id="titulo-detalhes" className="text-lg font-semibold text-beringela">
                 Detalhes
               </h2>
               <dl className="grid grid-cols-2 gap-3 rounded-card border border-borda bg-cartao p-3">
@@ -233,26 +241,39 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
             </p>
           </Alert>
 
-          {parecidos.length > 0 && (
-            <section id="parecidos" aria-labelledby="titulo-parecidos" className="flex scroll-mt-20 flex-col gap-3">
-              <h2 id="titulo-parecidos" className="text-lg font-semibold">
-                Parecidos na região
-              </h2>
-              <GradeAnuncios anuncios={parecidos} prioridade={0} voltarHref={voltarHref} />
-              {a.categoria_pai_slug && a.categoria_slug && (
-                <Link
-                  href={linkCategoria(a.categoria_pai_slug, a.categoria_slug)}
-                  className="inline-flex min-h-controle items-center self-start font-semibold text-laranja-escuro underline-offset-4 hover:underline"
-                >
-                  Ver todos em {a.categoria_nome}
-                </Link>
-              )}
-            </section>
-          )}
+          <Suspense fallback={null}>
+            <Parecidos anuncios={parecidos} categoria={a} voltarHref={voltarHref} />
+          </Suspense>
 
           {publico(a) && !a.e_dono && <Denunciar anuncioId={a.id} logado={logado} entrarHref={`/entrar?redirect_url=${encodeURIComponent(`${caminhoComVolta}#denunciar`)}`} />}
         </div>
       </div>
     </main>
+  );
+}
+
+async function Parecidos({ anuncios, categoria: a, voltarHref }: {
+  anuncios: AnuncioCard[] | Promise<AnuncioCard[]>;
+  categoria: AnuncioPublico;
+  voltarHref: string;
+}) {
+  const parecidos = await anuncios;
+  if (!parecidos.length) return null;
+  return (
+    <section id="parecidos" aria-labelledby="titulo-parecidos" className="flex scroll-mt-20 flex-col gap-3">
+      <h2 id="titulo-parecidos" className="text-lg font-semibold text-beringela">
+        Parecidos na região
+      </h2>
+      <GradeAnuncios anuncios={parecidos} prioridade={0} voltarHref={voltarHref} />
+      {a.categoria_pai_slug && a.categoria_slug && (
+        <Link
+          prefetch={false}
+          href={linkCategoria(a.categoria_pai_slug, a.categoria_slug)}
+          className="inline-flex min-h-controle items-center self-start font-semibold text-laranja-escuro underline-offset-4 hover:underline"
+        >
+          Ver todos em {a.categoria_nome}
+        </Link>
+      )}
+    </section>
   );
 }

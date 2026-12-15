@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import type { HTMLAttributes } from 'react'
 import { useLook } from '../looks'
 import './Pin.css'
@@ -33,7 +34,7 @@ export function Pin({ name = '', src, size = 24, corner = 'bl', tone = 'accent',
       data-selected={selected || undefined}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.42), ...style }}
     >
-      <span className="ss-pin__face">{src && !plain ? <img src={src} alt="" /> : plain ? null : name.trim()[0]?.toUpperCase()}</span>
+      <span className="ss-pin__face">{src && !plain ? <Image unoptimized width={size} height={size} src={src} alt="" /> : plain ? null : name.trim()[0]?.toUpperCase()}</span>
     </span>
   )
 }

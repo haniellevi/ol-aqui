@@ -1,3 +1,5 @@
+import coresArte from "@/lib/cores-arte.json";
+
 // Cor principal de uma logo e os tons que o Merc usa na arte do banner.
 // As contas são puras (testáveis sem navegador); só `corDaLogo` usa canvas.
 
@@ -49,7 +51,7 @@ export function corDominante(rgba: ArrayLike<number>): string | null {
 /** Principal + uma versão bem escura (cantos) + uma bem clara (brilho), sempre do mesmo tom. */
 export function tonsDaCor(principal: string): { principal: string; escura: string; clara: string } {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(principal);
-  if (!m) return { principal: "#4b1248", escura: "#2a0a28", clara: "#f3e8f2" };
+  if (!m) return { principal: coresArte.beringela.toLowerCase(), escura: coresArte.sombra.toLowerCase(), clara: coresArte.brilho.toLowerCase() };
   const [h, s, l] = rgbParaHsl(parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16));
   return {
     principal: principal.toLowerCase(),

@@ -1,0 +1,15 @@
+{
+  "beringela": "#4B1248",
+  "branco": "#FFFFFF",
+  "sombra": "#2A0A28",
+  "brilho": "#F3E8F2",
+  "capa": {
+    "ameixa": "#512D48",
+    "creme": "#F8E7D9",
+    "terracota": "#BE674B",
+    "argila": "#DFB09A",
+    "pessego": "#EDC5A7",
+    "areia": "#F6DFCE",
+    "vinho": "#713D4D"
+  }
+}

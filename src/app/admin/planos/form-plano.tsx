@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState } from "react";
 import Link from "next/link";
 import { Aviso, estiloBotao, estiloBotaoSec, estiloCampo } from "@/components/admin/ui";
@@ -72,11 +73,11 @@ export function FormPlano({ plano }: { plano?: Plano }) {
       </label>
       <label className="text-sm font-medium">
         Para quem
-        <select name="publico" defaultValue={plano?.publico ?? "todos"} className={estiloCampo}>
+        <NativeSelect name="publico" defaultValue={plano?.publico ?? "todos"} className="mt-1">
           <option value="todos">Todos</option>
           <option value="pf">Pessoa física</option>
           <option value="pj">Loja / empresa</option>
-        </select>
+        </NativeSelect>
       </label>
       <label className="text-sm font-medium">
         Ordem na tela

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="512" height="512" role="img" aria-label="Mercado da Região · Encontro"><rect width="160" height="160" rx="37" fill="#4B1248"/><g transform="translate(35.2 25.6) scale(.8)">
+      <path fill="#FFFFFF" d="M1 80Q1 49 32 42L56 77L80 42Q111 49 111 80V125Q88 125 88 101V75L56 121L24 75V101Q24 125 1 125Z"/>
+      <g transform="translate(56 26) scale(1)">
+  <path fill="#FF6A13" d="M0 40C-6 31-21 14-21 0a21 21 0 1 1 42 0C21 14 6 31 0 40Z"/>
+  <circle r="8" fill="#4B1248"/>
+</g></g></svg>

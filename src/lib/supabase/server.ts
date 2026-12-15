@@ -1,6 +1,8 @@
 import "server-only";
+import { cache } from "react";
 import { auth } from "@clerk/nextjs/server";
 import { createClient as criar } from "@supabase/supabase-js";
+import { criarFetchLeitura } from "./leitura";
 
 /**
  * Cliente Supabase com a sessão do usuário do Clerk (integração "third-party auth").
@@ -11,9 +13,11 @@ import { createClient as criar } from "@supabase/supabase-js";
 const chavePublica =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-export async function createClient() {
+export async function createClient(acesso?: "publico") {
+  const apenasLeitura = process.env.CLOUDFLARE_SOMENTE_LEITURA === "1";
   return criar(process.env.NEXT_PUBLIC_SUPABASE_URL!, chavePublica!, {
-    accessToken: tokenDoClerk,
+    accessToken: apenasLeitura || acesso === "publico" ? async () => null : tokenDoClerk,
+    ...(apenasLeitura ? { global: { fetch: criarFetchLeitura(process.env.NEXT_PUBLIC_SUPABASE_URL!, chavePublica!, Date.parse(process.env.CLOUDFLARE_LEITURA_EXPIRA ?? "")) } } : {}),
   });
 }
 
@@ -23,10 +27,10 @@ export async function createClient() {
  * lançar erro; aí a consulta seguia como erro do banco ("Não foi possível carregar sua região").
  * Sem token, o banco usa o papel anon, que tem menos acesso, então tratar como visitante é seguro.
  */
-async function tokenDoClerk(): Promise<string | null> {
+const tokenDoClerk = cache(async (): Promise<string | null> => {
   try {
     return await (await auth()).getToken();
   } catch {
     return null;
   }
-}
+});

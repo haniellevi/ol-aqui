@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Loader2 } from "lucide-react";
 import { Aviso, estiloBotao, estiloBotaoPerigo, estiloBotaoSec, estiloCampo } from "@/components/admin/ui";
@@ -55,14 +56,14 @@ export function FormPergunta({ pergunta, categorias }: { pergunta?: AjudaPergunt
           <label htmlFor={`cat-${id}`} className={rotulo}>
             Assunto
           </label>
-          <select id={`cat-${id}`} name="categoria" defaultValue={pergunta?.categoria ?? categorias[0]?.slug ?? ""} className={estiloCampo}>
+          <NativeSelect id={`cat-${id}`} name="categoria" defaultValue={pergunta?.categoria ?? categorias[0]?.slug ?? ""} className="mt-1">
             {categorias.map((c) => (
               <option key={c.slug} value={c.slug}>
                 {c.nome}
                 {c.ativa ? "" : " (escondido)"}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div>
           <label htmlFor={`perg-${id}`} className={rotulo}>

@@ -8,16 +8,16 @@ import { ID_FOLHA, ID_RESULTADOS, ORDENS, comParametros, lerEstadoBusca, paramCa
 import { inteiro, valorDoCampo } from "@/lib/formato";
 import { nomeCaminho, percorrer } from "@/lib/categorias-arvore";
 import type { CampoCategoria, CategoriaComFilhas, Cidade, FacetaBusca, FacetasBusca } from "@/lib/tipos";
+import { NativeSelect } from "@/components/ui/native-select";
 import { classesCampo } from "@/components/ui/input";
 
 // GET e :target preservam a busca sem JavaScript. Com JS, o diálogo nativo cuida
 // do foco, do fundo inativo e do Escape; os valores são validados também no servidor.
 
-const SELECT = `${classesCampo} h-toque!`;
-const ENTRADA = SELECT;
+const ENTRADA = `${classesCampo} h-toque!`;
 // Opção com caixa de marcar escondida, no visual do <Chip>: selecionado = borda beringela, fundo `selecao` e ✓.
 const OPCAO =
-  "group inline-flex min-h-controle cursor-pointer items-center gap-2 rounded-campo border border-borda-campo bg-cartao px-4 text-base font-semibold text-beringela " +
+  "group inline-flex min-h-controle cursor-pointer items-center gap-2 rounded-full border border-borda-campo bg-cartao px-4 text-base font-semibold text-beringela " +
   "has-checked:border-beringela has-checked:bg-selecao " +
   "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-laranja-escuro";
 const LEGENDA = "mb-2 text-base font-semibold";
@@ -170,10 +170,10 @@ export function FolhaFiltros({
             <label htmlFor={`${prefixo}f-categoria`} className="sr-only">
               Categoria
             </label>
-            <select id={`${prefixo}f-categoria`} name="categoria" value={categoria} onChange={(e) => {
+            <NativeSelect id={`${prefixo}f-categoria`} name="categoria" value={categoria} onChange={(e) => {
               setCategoria(e.target.value);
               setErros((anteriores) => Object.fromEntries(Object.entries(anteriores).filter(([k]) => k !== "categoria" && !k.startsWith("c_"))));
-            }} aria-invalid={!!erros.categoria || undefined} aria-describedby={erros.categoria ? `${prefixo}erro-categoria` : undefined} className={SELECT}>
+            }} aria-invalid={!!erros.categoria || undefined} aria-describedby={erros.categoria ? `${prefixo}erro-categoria` : undefined} className="[&>select]:h-toque!">
               <option value="">Todas as categorias</option>
               {categoria && !escolhida && <option value={categoria}>Categoria indisponível</option>}
               {todas.map(({ no, caminho }) => (
@@ -181,7 +181,7 @@ export function FolhaFiltros({
                   {nomeCaminho(caminho)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             {escolhida && escolhida.filhas.length > 0 && (
               <ul aria-label={`Dentro de ${escolhida.nome}`} className="mt-3 flex flex-wrap gap-2">
                 <li>
@@ -207,7 +207,7 @@ export function FolhaFiltros({
           <label htmlFor={`${prefixo}f-cidade`} className="sr-only">
             Cidade
           </label>
-          <select id={`${prefixo}f-cidade`} name="cidade" defaultValue={estado.cidade} className={SELECT}>
+          <NativeSelect id={`${prefixo}f-cidade`} name="cidade" defaultValue={estado.cidade} className="[&>select]:h-toque!">
             <option value="">Todas as cidades da região</option>
             {estado.cidade && !cidades.some((c) => c.nome === estado.cidade) && (
               <option value={estado.cidade}>{estado.cidade}</option>
@@ -217,7 +217,7 @@ export function FolhaFiltros({
                 {c.nome} ({c.uf})
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </fieldset>
 
         <fieldset id={`${prefixo}filtro-preco`} className="scroll-mt-4">
@@ -258,7 +258,7 @@ export function FolhaFiltros({
         <a href={limpar} className={classesBotao("secundario", false, "flex-1", "toque")}>
           Limpar
         </a>
-        <button type="submit" className={classesBotao("primario", false, "flex-[2] px-2", "toque")}>
+        <button type="submit" className={classesBotao("primario", false, "flex-[2] px-2", "acao")}>
           Ver anúncios
         </button>
       </div>

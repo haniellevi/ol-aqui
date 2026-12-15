@@ -1,5 +1,6 @@
 "use client";
 
+import coresArte from "@/lib/cores-arte.json";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Camera, Check, Loader2, Save } from "lucide-react";
 import { Botao } from "@/components/ui/botao";
@@ -52,7 +53,7 @@ export function FormBanner({
   const [modelo, setModelo] = useState<BannerModelo>(inicial.modelo);
   const corInicial = inicial.cor.toUpperCase();
   const listaCores = cores.includes(corInicial) || !corInicial ? cores : [corInicial, ...cores];
-  const [cor, setCor] = useState(corInicial || listaCores[0] || "#4B1248");
+  const [cor, setCor] = useState(corInicial || listaCores[0] || coresArte.beringela);
 
   const entrada = useRef<HTMLInputElement>(null);
   const [foto, setFoto] = useState<FotoAberta | null>(null);

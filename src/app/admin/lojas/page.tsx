@@ -1,3 +1,4 @@
+import { NativeSelect } from "@/components/ui/native-select";
 import { API_VERIFICACAO_VENDEDOR } from "@/lib/verificacao-vendedor";
 import { linkSiteLoja } from "@/components/vitrine/regras";
 import Link from "next/link";
@@ -206,38 +207,38 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
           </label>
           <label className="text-sm font-medium">
             Situação
-            <select name="situacao" defaultValue={situacao} className={estiloCampo}>
+            <NativeSelect name="situacao" defaultValue={situacao} className="mt-1">
               <option value="">Todas</option>
               {SITUACOES.map((s) => (
                 <option key={s.valor} value={s.valor}>
                   {s.nome}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <label className="text-sm font-medium">
             Tipo
-            <select name="tipo" defaultValue={tipo} className={estiloCampo}>
+            <NativeSelect name="tipo" defaultValue={tipo} className="mt-1">
               <option value="">Todos</option>
               <option value="loja">Loja</option>
               <option value="pf">Pessoa física</option>
-            </select>
+            </NativeSelect>
           </label>
           {!franqueado && (
             <label className="col-span-2 text-sm font-medium md:col-span-1">
               Região
-              <select name="regiao" defaultValue={regiao} className={estiloCampo}>
+              <NativeSelect name="regiao" defaultValue={regiao} className="mt-1">
                 <option value="">Todas</option>
                 {regioes.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.nome}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           )}
           <div className="col-span-2 flex flex-wrap gap-3 md:col-span-5">
-            <button type="submit" className={estiloBotao}>
+            <button type="submit" className={estiloBotaoSec}>
               Filtrar
             </button>
             {filtrando && (

@@ -6,6 +6,7 @@ import type { PaginaAparicao } from "@/lib/metricas/aparicoes";
 // Grade de cards: 2 colunas no celular, 3 no tablet, 4 a 5 no computador.
 export function GradeAnuncios({
   anuncios,
+  id,
   vazio,
   prioridade = 2,
   acao,
@@ -14,7 +15,9 @@ export function GradeAnuncios({
   compacto = false,
   horizontal = false,
   voltarHref,
+  mostrarVendedor = true,
 }: {
+  id?: string;
   anuncios: CardAnuncioProps["anuncio"][];
   /** O que mostrar quando não há anúncios (ex.: <Vazio ...>). */
   vazio?: ReactNode;
@@ -28,20 +31,21 @@ export function GradeAnuncios({
   compacto?: boolean;
   horizontal?: boolean;
   voltarHref?: string;
+  mostrarVendedor?: boolean;
 }) {
   if (anuncios.length === 0) return <>{vazio ?? null}</>;
   const colunas = horizontal ? "grid-cols-1 gap-2 md:gap-3" : compacto
     // compacto: lista de uma coluna no celular (escolha "Lista" da busca); o Início usa a grade normal.
     ? "grid-cols-1 gap-1.5 md:grid-cols-3 md:gap-3 lg:grid-cols-4 xl:grid-cols-5"
-    : "grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+    : "grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5";
   return (
     <>
       {medirEm && <MedirAparicoes pagina={medirEm} ids={anuncios.map((a) => a.id)} />}
-      <ul className={`grid ${colunas} ${className}`}>
+      <ul id={id} className={`grade-produtos grid ${colunas} ${className}`}>
         {anuncios.map((a, i) => (
           <li key={a.id} className="flex">
             <div className="flex w-full flex-col [&>article]:flex-1">
-              <CardAnuncio anuncio={a} prioridade={i < prioridade} acao={acao?.(a)} compacto={compacto} horizontal={horizontal} voltarHref={voltarHref} />
+              <CardAnuncio anuncio={a} prioridade={i < prioridade} acao={acao?.(a)} compacto={compacto} horizontal={horizontal} voltarHref={voltarHref} mostrarVendedor={mostrarVendedor} />
             </div>
           </li>
         ))}

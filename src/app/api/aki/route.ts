@@ -25,8 +25,14 @@ export async function GET(req: Request) {
   const { userId } = await auth();
   const completo = new URL(req.url).searchParams.get("completo") === "1";
   try {
-    if (userId) await garantirPerfil().catch(() => null);
-    return json(await estadoAki(userId, completo));
+    // O balão já verifica o perfil no banco. Só cria se o cadastro ainda não chegou.
+    if (userId && completo) await garantirPerfil().catch(() => null);
+    const estado = await estadoAki(userId, completo);
+    if (userId && !completo && estado.motivo === "sem_perfil") {
+      await garantirPerfil();
+      return json(await estadoAki(userId, false));
+    }
+    return json(estado);
   } catch {
     return json({ logado: !!userId, ligado: false, pode: false, motivo: "erro", restantes: null, boasVindas: null, sugestoes: [], avisoIa: null, fotoLadoMaximo: 1024, maxCaracteres: 600, conversaId: null, mensagens: [] });
   }
@@ -100,7 +106,7 @@ export async function POST(req: Request) {
         try {
           await responder({ userId, pedido: { texto, conversaId, foto, rascunhoId, ajudaWhatsapp: corpo.ajudaWhatsapp === true }, ajustes, emitir, sinal: req.signal });
         } catch {
-          emitir({ tipo: "erro", mensagem: "O Merc não conseguiu responder agora. Tente de novo." });
+          emitir({ tipo: "erro", mensagem: "A Lia não conseguiu responder agora. Tente de novo." });
         } finally {
           aberto = false;
           try {
@@ -115,6 +121,6 @@ export async function POST(req: Request) {
       headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" },
     });
   } catch {
-    return umEvento({ tipo: "erro", mensagem: "O Merc não conseguiu responder agora. Tente de novo." }, 500);
+    return umEvento({ tipo: "erro", mensagem: "A Lia não conseguiu responder agora. Tente de novo." }, 500);
   }
 }

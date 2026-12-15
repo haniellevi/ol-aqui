@@ -9,7 +9,7 @@ import { Vazio } from "@/components/ui/vazio";
 import { SeloLoja } from "@/components/vitrine/selos";
 import { AvatarVitrine } from "@/components/vitrine/avatar-vitrine";
 import { lugarDaRegiao } from "@/components/busca/parametros";
-import { anunciosCatalogo, lojasCatalogo } from "@/lib/dados/catalogo";
+import { anunciosCatalogo, lojasComOferta } from "@/lib/dados/catalogo";
 import { listarCategorias } from "@/lib/dados/categorias";
 import { regiaoAtual } from "@/lib/dados/regiao";
 import { linkLoja } from "@/lib/formato";
@@ -24,13 +24,13 @@ function numeroPagina(v: string | undefined) {
 export default async function CatalogoLojas({ searchParams }: {
   searchParams: Promise<{ nicho?: string; lojas?: string; produtos?: string; q?: string | string[] }>;
 }) {
-  const [regiao, categorias, params] = await Promise.all([regiaoAtual(), listarCategorias(), searchParams]);
+  const [regiao, categorias, params] = await Promise.all([regiaoAtual(), listarCategorias("menu"), searchParams]);
   const busca = typeof params.q === "string" ? params.q.trim().replace(/\s+/g, " ").slice(0, 80) : "";
   const nicho = categorias.flatMap((c) => [c, ...c.filhas]).find((c) => c.slug === params.nicho)?.slug ?? null;
   const paginaLojas = numeroPagina(params.lojas);
   const paginaProdutos = numeroPagina(params.produtos);
   const [lojas, produtos] = regiao ? await Promise.all([
-    lojasCatalogo(regiao, nicho, LIMITE, (paginaLojas - 1) * LIMITE, false, busca),
+    lojasComOferta(regiao, nicho, LIMITE, (paginaLojas - 1) * LIMITE, false, busca),
     busca ? Promise.resolve([]) : anunciosCatalogo(regiao, "lojas", LIMITE, nicho, (paginaProdutos - 1) * LIMITE),
   ]) : [[], []];
 
@@ -77,6 +77,7 @@ export default async function CatalogoLojas({ searchParams }: {
           Limpar busca
         </Botao>
       )}
+      <p className="text-sm text-texto-suave">Lojas com produtos primeiro; depois, proximidade e verificação.</p>
       <section id="lojas" aria-labelledby="titulo-lojas" className="scroll-mt-20 space-y-2">
         <h2 id="titulo-lojas" className="sr-only">Lojas encontradas</h2>
         {lojas.length === 0 ? (
@@ -89,12 +90,13 @@ export default async function CatalogoLojas({ searchParams }: {
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {lojas.map((l) => (
               <li key={l.id} className="min-w-0">
-                <Link href={linkLoja(l.slug)} className="flex h-full min-h-16 items-center gap-2.5 rounded-card border border-borda bg-cartao px-3 py-2 hover:border-laranja-escuro focus-visible:outline-3 focus-visible:outline-laranja-escuro">
+                <Link prefetch={false} href={linkLoja(l.slug)} className="flex h-full min-h-16 items-center gap-2.5 rounded-card border border-borda bg-cartao px-3 py-2 hover:border-laranja-escuro focus-visible:outline-3 focus-visible:outline-laranja-escuro">
                   <AvatarVitrine nome={l.nome} logo={l.logo_url} tamanho="md" />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5 [overflow-wrap:anywhere]">
                     <strong className="text-base font-semibold text-beringela">{formatarNome(l.nome)}</strong>
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave">
                       {l.cidade}{l.verificada && <SeloLoja />}
+                      <span>{l.produtos_ativos > 0 ? `${l.produtos_ativos} ${l.produtos_ativos === 1 ? "produto ativo" : "produtos ativos"}` : "Ainda sem produtos ativos"}</span>
                     </span>
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-laranja-escuro" aria-hidden />

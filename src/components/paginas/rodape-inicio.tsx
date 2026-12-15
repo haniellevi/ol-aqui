@@ -23,6 +23,7 @@ export function RodapeInicio() {
         {LINKS.map((l) => (
           <Link
             key={l.href}
+            prefetch={false}
             href={l.href}
             className={`inline-flex min-h-controle items-center underline-offset-4 hover:underline ${l.destaque ? "font-semibold text-laranja-escuro" : "text-texto-suave"}`}
           >

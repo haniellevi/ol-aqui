@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { menuPublico } from "@/lib/dados/menu-publico";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import type { Cidade, Regiao } from "@/lib/tipos";
@@ -50,7 +51,12 @@ async function lerRegiao(salvo: string | undefined): Promise<Regiao | null> {
 }
 
 /** Cidades ativas de uma região (seletor de cidade, filtro de busca, passo "Local"). */
-export const listarCidades = cache(async (microrregiaoId: string): Promise<Cidade[]> => {
+export const listarCidades = cache(async (microrregiaoId: string, uso?: "menu"): Promise<Cidade[]> => {
+  if (uso === "menu") {
+    const cidades = await listarCidadesAtivas("menu").catch(() => null);
+    // Uma lista truncada pelo limite da API não substitui a leitura regional.
+    if (cidades && cidades.length < 1000) return cidades.filter((c) => c.microrregiao_id === microrregiaoId);
+  }
   const db = await createClient();
   const { data, error } = await db
     .from("cidades")
@@ -63,14 +69,17 @@ export const listarCidades = cache(async (microrregiaoId: string): Promise<Cidad
 });
 
 /** Cidades que podem ser escolhidas no cabeçalho e na página de cidades. */
-export const listarCidadesAtivas = cache(async (): Promise<Cidade[]> => {
-  const db = await createClient();
+const cidadesDoMenu = menuPublico(() => lerCidadesAtivas("publico"));
+export const listarCidadesAtivas = cache((uso?: "menu") => uso === "menu" ? cidadesDoMenu() : lerCidadesAtivas());
+
+async function lerCidadesAtivas(acesso?: "publico"): Promise<Cidade[]> {
+  const db = await createClient(acesso);
   const { data, error } = await db.from("cidades")
     .select("id, nome, uf, microrregiao_id, microrregioes!inner(ativa)")
     .eq("ativa", true).eq("microrregioes.ativa", true).order("nome").order("id");
   if (error) throw new Error("Não foi possível carregar as cidades.");
   return data ?? [];
-});
+}
 
 function safeDecode(v: string) {
   try {

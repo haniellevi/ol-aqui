@@ -27,32 +27,23 @@
   outline-offset: -3px;
 }
 
-/* Faixa dos destaques pagos: fundo próprio para separar do que é gratuito. */
+/* Um único trilho, também no celular. A próxima foto indica que há mais itens. */
 .faixaPaga {
-  padding: 0.75rem;
-  border-radius: var(--radius-card);
-  background: linear-gradient(180deg, var(--color-patrocinado-fundo), var(--color-fundo) 85%);
+  border-bottom: 1px solid var(--color-borda);
+  padding-bottom: 0.5rem;
 }
 
-@media (width >= 48rem) {
-  .trilhoDestaques[class] {
-    display: flex;
-    gap: 0.75rem;
-    overflow-x: auto;
-    padding: 0 0.75rem 0.25rem;
-    margin-inline: -0.75rem;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-
-  .trilhoDestaques > li {
-    flex: 0 0 13rem;
-    scroll-snap-align: start;
-  }
+.trilhoDestaques[class] {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.25rem;
+  margin-inline: -0.25rem;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 0.25rem;
 }
 
-/* Início: a lupa de buscar fica em `selecao` para não competir com o laranja de "Criar anúncio" (#199).
-   Altura e tamanho seguem a peça oficial (44px, DESIGN.md seção 4). */
-.busca button[type="submit"] {
-  background-color: var(--color-selecao);
+.trilhoDestaques > li {
+  flex: 0 0 min(43%, 13rem);
+  scroll-snap-align: start;
 }

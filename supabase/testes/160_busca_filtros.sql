@@ -11,6 +11,7 @@ insert into anuncios (id, vitrine_id, categoria_id, titulo, cidade, preco_centav
  ('40000000-0000-4000-a000-000000000003', :'loja', :'carros', 'Fiat teste de busca C', 'Bom Jesus', 3000000, '{"marca":"Fiat","modelo":"Argo","ano":2024,"cambio":"Manual"}', 'ativo', now() - interval '1 day'),
  ('40000000-0000-4000-a000-000000000004', :'distante', :'carros', 'Fiat teste de busca distante', 'Outra cidade', 1500000, '{"marca":"Fiat","modelo":"Uno","ano":2018,"cambio":"Manual"}', 'ativo', now()),
  ('40000000-0000-4000-a000-000000000005', :'loja', :'carros', 'Fiat teste de busca pausado', 'Corrente', 1500000, '{"marca":"Fiat","modelo":"Uno","ano":2018,"cambio":"Manual"}', 'pausado', now());
+update anuncios set preco_antes_centavos = 2200000 where id = '40000000-0000-4000-a000-000000000002';
 set local role anon;
 do $$
 declare ids uuid[];
@@ -26,5 +27,12 @@ begin
   assert ids = array['40000000-0000-4000-a000-000000000003'::uuid], 'Ordenação por mais novos';
   assert (select count(*) = 4 from buscar_anuncios(categoria_slug => 'carros')), 'Busca sem região encontra outros lugares';
   assert not exists(select 1 from buscar_anuncios(categoria_slug => 'carros', preco_min => 4000000, microrregiao_slug => 'corrente-pi')), 'Faixa sem resultados';
+  select array_agg((c->>'id')::uuid) into ids
+    from buscar_anuncios_cards(categoria_slug => 'veiculos', microrregiao_slug => 'corrente-pi', ordem => 'menor_preco') c;
+  assert ids = array['40000000-0000-4000-a000-000000000001'::uuid,'40000000-0000-4000-a000-000000000002'::uuid,'40000000-0000-4000-a000-000000000003'::uuid], 'Mantém ordem, região e visibilidade';
+  assert (select c->>'preco_antes_centavos' = '2200000' and c->>'uf' = 'PI' and c->>'total' = '3' and not (c ? 'ordinality')
+          from buscar_anuncios_cards(categoria_slug => 'carros', microrregiao_slug => 'corrente-pi',
+                                     ordem => 'maior_preco', limite => 1, deslocamento => 1) c), 'Complemento e total da página';
+  assert not exists(select 1 from buscar_anuncios_cards(categoria_slug => 'carros', preco_min => 4000000, microrregiao_slug => 'corrente-pi'));
 end $$;
 rollback;
