@@ -4,9 +4,19 @@ import "server-only";
 const emissor = "clerk.mercadodaregiao.com.br";
 let cache: { ate: number; chaves: string[] } | undefined;
 
-export async function chavesDaInstancia(): Promise<string[] | undefined> {
+function instanciaDeProducao() {
   const publica = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
-  if (publica !== "pk_live_" + btoa(emissor + "$").replace(/=+$/, "")) return;
+  return publica === "pk_live_" + btoa(emissor + "$").replace(/=+$/, "");
+}
+
+export function chavesConfiguradas(): string[] | undefined {
+  const valor = process.env.CLERK_JWT_KEY;
+  if (!valor || !instanciaDeProducao()) return;
+  return valor.split(",");
+}
+
+export async function chavesDaInstancia(): Promise<string[] | undefined> {
+  if (!instanciaDeProducao()) return;
   if (cache && cache.ate > Date.now()) return cache.chaves;
 
   try {

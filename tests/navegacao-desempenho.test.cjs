@@ -126,7 +126,7 @@ test('a conta repete uma verificação transitória, sem liberar acessos ou repe
         return new Response(null, { status: 307, headers: { 'x-clerk-auth-reason': motivo } });
       },
     },
-    '@/lib/chaves-clerk': { chavesDaInstancia: async () => ['publica'] },
+    '@/lib/chaves-clerk': { chavesConfiguradas: () => undefined, chavesDaInstancia: async () => ['publica'] },
     'next/server': {},
     '@/lib/manutencao': { manutencaoLigada: () => false },
     '@/lib/supabase/leitura': {},
@@ -178,4 +178,29 @@ test('a segunda verificação usa apenas as chaves públicas da instância certa
   status = 503;
   assert.equal(await chavesDaInstancia(), undefined);
   assert.equal(pedidos.mock.callCount(), 2);
+});
+
+test('conta usa chaves locais e consulta o Clerk em rotação sem aceitar assinatura inválida', async () => {
+  const usados = [];
+  let rotacao = false;
+  const { default: middleware } = carregar('src/middleware.ts', {
+    '@clerk/nextjs/server': {
+      createRouteMatcher: () => () => true,
+      clerkMiddleware: (_, opcoes) => () => {
+        usados.push(opcoes.jwtKey);
+        if (rotacao) return new Response(null, { status: 307, headers: { 'x-clerk-auth-reason': 'token-invalid-signature' } });
+        return new Response(null, { status: 200 });
+      },
+    },
+    '@/lib/chaves-clerk': { chavesConfiguradas: () => ['publica'] },
+    'next/server': {},
+    '@/lib/manutencao': { manutencaoLigada: () => false },
+    '@/lib/supabase/leitura': {},
+  });
+  const ler = pathname => middleware({ method: 'GET', nextUrl: { pathname } }, {});
+  assert.equal((await ler('/api/conversas/resumo')).status, 200);
+  await ler('/outra');
+  rotacao = true;
+  assert.equal((await ler('/minha-conta')).status, 307);
+  assert.deepEqual(usados, [['publica'], undefined, ['publica'], undefined]);
 });

@@ -1,6 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
-import { chavesDaInstancia } from "@/lib/chaves-clerk";
+import { chavesDaInstancia, chavesConfiguradas } from "@/lib/chaves-clerk";
 import { COOKIE_MANUTENCAO, PAGINA_MANUTENCAO, decidirManutencao, liberacaoValida, manutencaoLigada } from "@/lib/manutencao";
 import { permitePrevia } from "@/lib/supabase/leitura";
 
@@ -54,14 +54,20 @@ export default async function middleware(req: NextRequest, evento: NextFetchEven
       });
     }
   }
-  let resposta = await comClerk(req, evento);
   const rota = req.nextUrl.pathname;
-  if (req.method === "GET" && resposta instanceof Response &&
-      (rota.startsWith("/minha-conta") || rota === "/api/notificacoes/resumo" || rota === "/api/conversas/resumo")) {
+  const leituraConta = req.method === "GET" &&
+    (rota === "/minha-conta" || rota.startsWith("/minha-conta/") || rota === "/api/notificacoes/resumo" || rota === "/api/conversas/resumo");
+  const locais = leituraConta ? chavesConfiguradas() : undefined;
+  const validar = locais ? verificarComClerk(locais) : comClerk;
+  let resposta = await validar(req, evento);
+  if (leituraConta && resposta instanceof Response) {
     const motivo = resposta.headers.get("x-clerk-auth-reason");
     // Uma falha transitória na verificação não deve encerrar uma sessão válida.
     // O próprio Clerk refaz todas as verificações. Nunca repetir uma ação de escrita.
-    if (motivo === "jwk-remote-failed-to-load" || motivo === "unexpected-error") {
+    if (locais && (motivo === "token-invalid-signature" || motivo === "session-token-kid-mismatch" || motivo === "unexpected-error")) {
+      // Durante uma rotação, o Clerk pode já conhecer uma chave mais recente.
+      resposta = await comClerk(req, evento);
+    } else if (!locais && (motivo === "jwk-remote-failed-to-load" || motivo === "unexpected-error")) {
       const chaves = await chavesDaInstancia();
       if (chaves) resposta = await verificarComClerk(chaves)(req, evento);
     }
