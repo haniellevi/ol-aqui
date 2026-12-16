@@ -82,3 +82,20 @@ test('o retorno dos dados de acesso usa somente os caminhos internos previstos',
     assert.doesNotMatch(html, /example.org/);
   }
 });
+
+test('controles do perfil externo têm área de toque e não oferecem a exclusão imediata do provedor', async () => {
+  let elementos;
+  const pagina = carregar('src/app/(conta)/minha-conta/dados/foto/[[...rest]]/page.tsx', {
+    '@clerk/nextjs': { UserProfile: ({ appearance }) => {
+      elementos = appearance.elements;
+      return null;
+    } },
+    '@/components/conta/concluir-dados-clerk': { ConcluirDadosClerk: () => null },
+  }).default;
+  renderToStaticMarkup(await pagina({ searchParams: Promise.resolve({}) }));
+  for (const alvo of ['button', 'a']) {
+    for (const eixo of ['w', 'h']) assert.ok(elementos.cardBox.includes(`[&_${alvo}]:min-${eixo}-toque!`));
+  }
+  assert.match(elementos.cardBox, /max-md:h-auto!/);
+  assert.match(elementos.profileSection__danger, /hidden/);
+});
