@@ -48,3 +48,30 @@ Três aberturas passaram de 2 s. Na abertura de 3.377 ms, o navegador chegou a m
 Em uma das 20 aberturas, o contador exibiu falha. Duas consultas de notificações receberam 401 com cerca de 1,1 s de intervalo. Em teste separado por clique, o aviso persistiu ao abrir o plano e desapareceu posteriormente. O retorno pelo link no conteúdo não se completou em uma tentativa. Pelo cabeçalho, o retorno levou 593 ms. Os registros disponíveis não identificam o motivo da recusa da sessão.
 
 Para separar os casos, registrar apenas a categoria de recusa fornecida pelo serviço de autenticação nos redirecionamentos e erros dos contadores, com uma lista fechada de categorias. Medir também a espera entre resposta e conteúdo visível no navegador. Não registrar cabeçalhos completos, dados de usuário nem URLs com parâmetros.
+
+## Autenticação, notificações e retorno ao painel
+
+As duas primeiras tentativas de correção ainda apresentaram desvios. Na primeira, repetir a validação do mesmo jeito devolveu o erro interno do Clerk. Na seguinte, consultar as chaves públicas sob demanda após a recusa não eliminou as falhas. Em 20 aberturas dessa segunda versão houve duas passagens pela entrada e duas falhas de contagem.
+
+O código cbf1cac usa as chaves públicas de assinatura já configuradas na Cloudflare para o Clerk verificar as leituras de Minha conta, conversas e notificações. Se houver indício de rotação de chave, o próprio Clerk repete a verificação pelo caminho normal. Os controles de acesso continuam ativos. A recuperação não repete gravações.
+
+Após uma recusa 401, os contadores compartilham a renovação e enviam a nova credencial apenas ao domínio do site, sem seguir redirecionamentos. A prévia do sino usa a mesma rotina. O link do cabeçalho e o de retorno no conteúdo abrem diretamente o destino, com recarregamento completo da página.
+
+### Manutenção das chaves
+
+Ao trocar ou revogar chaves de assinatura na instância de produção, sincronizar a variável CLERK_JWT_KEY com as chaves públicas de assinatura RS256 vigentes de https://clerk.mercadodaregiao.com.br/.well-known/jwks.json. A configuração publicada usa as chaves SPKI em Base64 separadas por vírgulas. Retirar as chaves revogadas imediatamente. Não usar chaves privadas. Se a variável for removida, o Clerk retorna à verificação padrão. Conferir o acesso com e sem sessão após a troca.
+
+### Resultado após a publicação
+
+A versão 557d78de-8fe4-4e91-a06b-2ce6e5c5c875 recebeu 100% do tráfego. O teste incluiu 20 aberturas na janela padrão do navegador interno e 20 com largura de 360 px. Os tempos incluem a automação até o título ficar visível. Em todas as 40 aberturas, o título apareceu e o sino mostrou uma contagem. Não foi observado desvio para a entrada nem aviso de falha de contagem.
+
+| Tela | Janela | Aberturas | Mediana | Máximo |
+|---|---|---:|---:|---:|
+| Meus anúncios | Padrão | 10 | 707 ms | 1.071 ms |
+| Meu plano | Padrão | 10 | 726 ms | 939 ms |
+| Meus anúncios | 360 px | 10 | 821 ms | 1.772 ms |
+| Meu plano | 360 px | 10 | 710 ms | 899 ms |
+
+Os cinco retornos pelo cabeçalho ou pelo conteúdo levaram de 741 a 986 ms. A prévia do sino abriu nas duas larguras. Na amostra de registros do servidor, as 53 respostas concluídas dos contadores foram 200. Outras cinco consultas ficaram sem código de resposta. A amostragem não permite concluir que as falhas nunca mais ocorrerão.
+
+Sem login, Minha conta, Meus anúncios e Meu plano responderam com redirecionamento. Os dois contadores recusaram a leitura com 401. Foram conferidos 41 arquivos de nove rotas. Passaram 1.128 testes locais e as verificações de tipos, lint, design e classes. O teste não incluiu uma loja com muitos anúncios ativos nem alteração de dados da conta.
