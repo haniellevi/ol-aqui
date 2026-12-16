@@ -117,11 +117,9 @@ export function FormLoja({
     <form ref={formulario} onSubmit={aoEnviar(acao)} className="flex flex-col gap-2 sm:gap-3" noValidate>
       <header>
         <h1 className="text-titulo leading-tight font-semibold text-beringela">Dados da loja</h1>
-        <p className="mt-1 text-sm text-texto-suave">
-          {manterAnuncios ? "Seus anúncios continuam no ar." : "Crie uma vitrine com link próprio para divulgar."}
-        </p>
+        {manterAnuncios && <p className="mt-1 text-sm text-texto-suave">Seus anúncios continuam no ar.</p>}
+        <AvisoErro mensagem={estado?.erro?.mensagem} />
       </header>
-      <AvisoErro mensagem={estado?.erro?.mensagem} />
 
       <fieldset className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao px-3 pb-3 sm:px-4">
         <legend className="ml-1 px-1 text-sm font-semibold text-beringela">Vitrine</legend>
@@ -183,11 +181,11 @@ export function FormLoja({
         <legend className="ml-1 px-1 text-sm font-semibold text-beringela">Local e contato</legend>
         <Campo
           tamanho="toque"
-          rotulo="WhatsApp da loja"
+          rotulo="WhatsApp da loja com DDD"
           name="whatsapp"
           {...fone.campo}
           erro={fone.erro ?? erroDe("whatsapp")}
-          dica="Inclua o DDD. Se trocar o número, o atual fica visível até a equipe aprovar o novo."
+          dica={whatsappInicial ? "O número atual fica visível até aprovarmos a troca." : undefined}
         />
 
         {cidades.length ? (

@@ -33,7 +33,8 @@ test('etapa de redes oferece pular sem mostrar geração', () => {
 
 test('etapa final oferece materiais, consentimentos separados e geração', () => {
   const html = renderToStaticMarkup(React.createElement(FormLojaIa, { ...props, rascunho: { ...props.rascunho, entrada: { ...entrada, nome: 'Loja', cidade: 'Cidade', site: 'https://exemplo.com' } } }));
-  assert.match(html, /Descrição da loja/);
+  assert.match(html, /Descrição da loja[^<]*<span[^>]*>\(opcional\)/);
+  assert.doesNotMatch(html, /Descreva a loja em pelo menos/);
   assert.match(html, /Logo/);
   assert.match(html, /Foto/);
   assert.match(html, /Gerar rascunho/);
@@ -45,6 +46,8 @@ test('logo e foto têm botões visíveis e seletores acessíveis com formatos ac
   const html = renderToStaticMarkup(React.createElement(FormLojaIa, { ...props, rascunho: { ...props.rascunho, entrada: { ...entrada, nome: 'Loja', cidade: 'Cidade', redesConcluidas: true } } }));
   assert.match(html, /<button[^>]*>[\s\S]*?Enviar logo/);
   assert.match(html, /Enviar foto/);
+  assert.doesNotMatch(html, /Descrição da loja[^<]*<span[^>]*>\(opcional\)/);
+  assert.match(html, /Descreva a loja em pelo menos 10 caracteres ou envie uma imagem/);
   assert.equal((html.match(/type="file"/g) || []).length, 2);
   assert.equal((html.match(/accept="image\/jpeg,image\/png,image\/webp"/g) || []).length, 2);
   assert.match(html, /JPEG, PNG ou WebP de até 20 MB/);

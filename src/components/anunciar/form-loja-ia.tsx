@@ -53,6 +53,8 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
   const [imagens, setImagens] = useState(imagensIniciais);
   const [enviandoImagem, setEnviandoImagem] = useState<"logo" | "foto" | null>(null);
   const seletores = useRef<Record<string, HTMLInputElement | null>>({});
+  const temOutraFonte = [entrada.site, entrada.instagram, entrada.facebook, cnpjDisponivel ? entrada.cnpj : ""].some((valor) => valor?.trim())
+    || entrada.materiais.length > 0 || (whatsappConfirmado && whatsappConsultaDisponivel && entrada.consultarWhatsapp);
   const atualizar = (mudanca: Partial<EntradaColetaLojaIa>) => setEntrada((anterior) => ({ ...anterior, ...mudanca }));
 
   async function avancar(destino: number, gerar = false) {
@@ -61,7 +63,7 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
       setErro("Informe o nome e a cidade da loja para continuar.");
       return;
     }
-    if (gerar && ![entrada.site, entrada.instagram, entrada.facebook, cnpjDisponivel ? entrada.cnpj : "", (entrada.descricao?.trim().length ?? 0) >= 10 ? entrada.descricao : ""].some((valor) => valor?.trim()) && !entrada.materiais.length && !(whatsappConfirmado && whatsappConsultaDisponivel && entrada.consultarWhatsapp)) {
+    if (gerar && !temOutraFonte && (entrada.descricao?.trim().length ?? 0) < 10) {
       setErro("Conte em pelo menos 10 caracteres o que sua loja faz ou informe uma fonte.");
       return;
     }
@@ -149,12 +151,12 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
         <Campo tamanho="toque" rotulo="Facebook" name="facebook" value={entrada.facebook ?? ""} onChange={(e) => atualizar({ facebook: e.target.value })} opcional />
       </div>}
       {etapa === 2 && <div className="flex flex-col gap-2 sm:gap-3">
-        <p className="text-sm text-texto-suave">Sem outra fonte, descreva a loja em pelo menos 10 caracteres.</p>
         {(cnpjDisponivel || rascunho.entrada.cnpj) && (
           <Campo tamanho="toque" rotulo="CNPJ" name="cnpj" value={entrada.cnpj ?? ""} onChange={(e) => atualizar({ cnpj: e.target.value })} opcional
             dica={!cnpjDisponivel ? "A consulta deste CNPJ está indisponível." : undefined} />
         )}
-        <Campo tamanho="toque" rotulo="Descrição da loja" name="descricao" rows={3} value={entrada.descricao ?? ""} onChange={(e) => atualizar({ descricao: e.target.value })} multilinha opcional />
+        <Campo tamanho="toque" rotulo="Descrição da loja" name="descricao" rows={3} value={entrada.descricao ?? ""} onChange={(e) => atualizar({ descricao: e.target.value })}
+          multilinha opcional={temOutraFonte} dica={!temOutraFonte ? "Descreva a loja em pelo menos 10 caracteres ou envie uma imagem." : undefined} />
         <div className="grid grid-cols-2 gap-2">
           {([['logo', 'Logo'], ['foto', 'Foto']] as const).map(([tipo, rotulo]) => (
             <div key={tipo} className="flex min-w-0 flex-col items-stretch gap-1">
