@@ -52,7 +52,7 @@ export function RastreioVisitas() {
   if (!rotaNeutra(caminho) && caminho !== "/privacidade") return null;
 
   return (
-    <section aria-label="Preferências de privacidade" className="border-b border-borda bg-cartao p-4 pb-reserva-nav text-base text-texto md:pb-4">
+    <section data-preferencias-privacidade aria-label="Preferências de privacidade" className="border-b border-borda bg-cartao p-4 pb-reserva-nav text-base text-texto md:pb-4">
       <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-2">
         <p className="text-sm text-texto-suave">Estatísticas e marketing só com sua autorização.</p>
         <BotaoPreferencias />
