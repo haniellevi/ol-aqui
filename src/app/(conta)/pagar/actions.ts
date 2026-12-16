@@ -9,7 +9,7 @@ import { traduzirErro } from "@/lib/erros";
 import { ehUuid } from "@/lib/formato";
 import { documentoValido } from "@/lib/cpf-cnpj";
 import { pagamentoDisponivel } from "@/lib/asaas";
-import { ErroCobranca, apagarCanceladasNoAsaas, cobrarMeuPagamento, situacaoMeuPagamento } from "@/lib/cobranca-pagamento";
+import { ErroCobranca, descartarPedido, apagarCanceladasNoAsaas, cobrarMeuPagamento, situacaoMeuPagamento } from "@/lib/cobranca-pagamento";
 import type { Resultado } from "@/lib/tipos";
 import type { FormaPagamento, MeuPagamento, RespostaCobranca } from "@/lib/tipos-cobranca";
 
@@ -116,5 +116,17 @@ export async function verificarCobranca(pagamentoId: string, perguntarAoAsaas: b
     return { ok: true, dados: pagamento };
   } catch {
     return falha("Não foi possível consultar o pagamento. Confira a conexão e tente novamente.");
+  }
+}
+
+export async function descartarPagamento(id: string): Promise<Resultado> {
+  try {
+    const { userId } = await auth();
+    if (!userId || !ehUuid(id)) return falha("Pagamento não encontrado.");
+    await descartarPedido(id, userId);
+    atualizar();
+    return { ok: true, dados: undefined };
+  } catch (e) {
+    return falha(e instanceof ErroCobranca ? e.message : "Não foi possível confirmar o descarte. Atualize o histórico.");
   }
 }

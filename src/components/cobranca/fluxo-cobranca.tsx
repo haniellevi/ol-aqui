@@ -88,6 +88,7 @@ export function FluxoCobranca({
 
   const confirmar = useCallback(
     (p: MeuPagamento) => {
+      versao.current += 1;
       setPagamento(p);
       setEtapa("sucesso");
       setErro(null);
@@ -109,7 +110,7 @@ export function FluxoCobranca({
     setPagamento(r.pagamento);
     setCobranca(r.cobranca);
     setEtapa("aguardando");
-    callbacks.current.aoMudarPagamento?.(r.pagamento.id);
+    if (pagamentoInicial?.id !== r.pagamento.id) callbacks.current.aoMudarPagamento?.(r.pagamento.id);
   }
 
   function pagar(formaEscolhida: FormaPagamento = forma, acao: "pagar" | "trocar" = "pagar") {
@@ -148,10 +149,21 @@ export function FluxoCobranca({
   useEffect(() => {
     if (etapa !== "aguardando" || cobranca || !pagamentoInicial || desligado) return;
     let cancelado = false;
+    const atual = versao.current;
+    const limite = setTimeout(() => {
+      if (atual !== versao.current) return;
+      cancelado = true;
+      setErro({ mensagem: "A cobrança demorou para abrir. Recarregue o mesmo pedido." });
+    }, 20000);
     pagarCobranca(pagamentoInicial.id, pagamentoInicial.forma === "cartao" ? "cartao" : "pix", null)
-      .then((r) => { if (!cancelado) { if (r.ok) receber(r.dados); else setErro(r.erro); } })
-      .catch(() => { if (!cancelado) setErro({ mensagem: "Não foi possível carregar a cobrança. Tente novamente." }); });
-    return () => { cancelado = true; };
+      .then((r) => {
+        if (cancelado || atual !== versao.current) return;
+        if (r.ok) receber(r.dados);
+        else setErro(r.erro);
+      })
+      .catch(() => { if (!cancelado && atual === versao.current) setErro({ mensagem: "Não foi possível carregar a cobrança. Tente novamente." }); })
+      .finally(() => clearTimeout(limite));
+    return () => { cancelado = true; clearTimeout(limite); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- retomada apenas uma vez; as ações seguintes são explícitas
   }, []);
 
@@ -165,17 +177,17 @@ export function FluxoCobranca({
         const r = await verificarCobranca(pagamentoId, perguntarAoAsaas);
         if (atual !== versao.current) return;
         if (!r.ok) { setErro(r.erro); return; }
-        setErro(null);
+        if (cobranca) setErro(null);
         if (r.dados.status === "pago") confirmar(r.dados);
-        else if (r.dados.status !== "pendente") { setPagamento(r.dados); setEtapa("cancelado"); }
+        else if (r.dados.status !== "pendente") { versao.current += 1; setPagamento(r.dados); setEtapa("cancelado"); }
         else if (manual) setConsulta("O pagamento ainda aguarda confirmação. Você pode consultar novamente em instantes.");
       } catch {
         if (atual === versao.current) setErro({ mensagem: "Não foi possível conferir agora. Tente novamente em instantes." });
       }
-    }, [pagamentoId, confirmar],
+    }, [pagamentoId, confirmar, cobranca],
   );
   useEffect(() => {
-    if (etapa !== "aguardando" || !pagamentoId || esgotou) return;
+    if (etapa !== "aguardando" || !pagamentoId || esgotou || (!cobranca && !desligado)) return;
     let vez = 0;
     let parado = false;
     const inicio = Date.now();
@@ -193,7 +205,7 @@ export function FluxoCobranca({
       parado = true;
       clearTimeout(relogio);
     };
-  }, [etapa, pagamentoId, esgotou, conferir]);
+  }, [etapa, pagamentoId, esgotou, conferir, cobranca, desligado]);
 
   function conferirAgora() {
     if (bloqueio.current) return;

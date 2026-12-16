@@ -16,7 +16,7 @@ export function BotaoAceitarTermos({ ids, destino, adiarHref }: { ids: string[];
     if (enviando) return;
     setEnviando(true);
     setErro(null);
-    const r = await aceitarTermos(ids).catch(() => ({ ok: false as const, erro: "Sem conexão agora. Tente de novo.", mudou: false }));
+    const r = await aceitarTermos(ids).catch(() => ({ ok: false as const, erro: navigator.onLine ? "Não foi possível confirmar o aceite. Atualize a página." : "Você está sem conexão. Tente novamente quando voltar.", mudou: false }));
     if (r.ok) {
       router.replace(destino);
       return; // continua "Entrando…" até a próxima tela abrir
@@ -27,10 +27,11 @@ export function BotaoAceitarTermos({ ids, destino, adiarHref }: { ids: string[];
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col items-center gap-2">
       {erro && (
         <Alert variant="destructive" role="alert">
           {erro}
+          <Botao tamanho="toque" variante="texto" onClick={() => window.location.reload()}>Atualizar página</Botao>
         </Alert>
       )}
       <Botao tamanho="toque" larguraTotal carregando={enviando} textoCarregando="Entrando…" onClick={() => void aceitar()}>

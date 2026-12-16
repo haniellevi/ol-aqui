@@ -17,11 +17,12 @@ test('gerente existente percorre Minhas lojas até edição e retirada sem novo 
     '@/app/(conta)/minha-conta/lojas/autosservico-actions': {},
     '@/app/(conta)/_loja/actions': { escolherLoja() {} },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ vitrine: null }) },
-    '@/lib/supabase/server': { createClient: async () => ({ rpc: async nome => ({ data: nome === 'minhas_lojas' ? [{ id, nome: 'Loja Sintética', dono: false }] : null, error: null }) }) },
+    '@/lib/supabase/server': { createClient: async () => ({ rpc: async nome => ({ data: nome === 'minhas_lojas' ? [{ id, nome: 'Loja Sintética', dono: false }] : nome === "responsaveis_das_minhas_lojas" ? [{loja_id:id,responsavel:"Maria Teste"}] : null, error: null }) }) },
   };
   const lista = carregar('src/app/(conta)/minha-conta/lojas/page.tsx', mocks).default;
   const html = render(await lista());
   assert.match(html, /Cuidar dos anúncios/);
+  assert.match(html, /Proprietário: Maria Teste/);
   assert.match(html, /Sair desta loja/);
   assert.match(html, /Cuidar da loja/);
   assert.match(html, /Editar vitrine completa/);

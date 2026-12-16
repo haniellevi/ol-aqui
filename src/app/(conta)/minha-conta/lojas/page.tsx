@@ -1,3 +1,4 @@
+import { responsaveisDasLojas } from "@/lib/dados/loja-ativa";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { ExcluirLoja, LojaNaLixeira } from "@/components/conta/excluir-loja";
 import { EncerrarAcesso } from "@/components/conta/encerrar-acesso";
@@ -22,6 +23,7 @@ export default async function MinhasLojas() {
   const [{ data, error }, { data: rascunhoDados, error: erroRascunho }] = await Promise.all([db.rpc("minhas_lojas"), db.rpc("loja_ia_obter")]);
   const rascunho = rascunhoDados?.id && rascunhoDados?.entrada ? rascunhoDados as RascunhoLoja : null;
   const lojas = (data ?? []) as LojaDaConta[];
+  const nomes = lojas.some((l) => !l.dono) ? await responsaveisDasLojas() : new Map<string, string>();
   return (
     <PaginaConta>
       <TopoConta titulo="Minhas lojas" texto="Encontre sua loja e as vitrines que você ajuda a gerenciar." />
@@ -46,6 +48,7 @@ export default async function MinhasLojas() {
                 <div>
                   <h2 className="text-lg font-semibold break-words">{formatarNome(loja.nome)}</h2>
                   <p className="text-sm text-texto-suave">{loja.dono ? "Sua loja" : "Você é gerente"}</p>
+                  {!loja.dono && <p className="text-sm [overflow-wrap:anywhere]">Proprietário: {nomes.get(loja.id) ?? "nome indisponível"}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {/* A Minha loja segue a loja escolhida: o botão escolhe a própria antes de abrir. */}

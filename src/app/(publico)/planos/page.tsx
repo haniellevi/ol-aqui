@@ -63,6 +63,14 @@ export default async function PaginaPlanos({ searchParams }: Props) {
     (!vendedor || p.publico === "todos" || p.publico === (loja ? "pj" : "pf"));
   const opcoesRadar = planos.filter(paraRadar);
 
+  const elegivel = (p: PlanoPublico) => !vendedor || p.publico === "todos" || p.publico === (loja ? "pj" : "pf");
+  const principais = planos.filter((p) => elegivel(p) && (!vendedor || !p.e_teste || p.codigo === atual));
+  const grupos = [
+    { titulo: vendedor ? "Compare com seu plano" : "Para lojas", planos: vendedor ? principais : planos.filter((p) => p.publico !== "pf") },
+    { titulo: vendedor ? "Outros perfis e períodos de teste" : "Para pessoas físicas", planos: vendedor ? planos.filter((p) => !principais.includes(p)) : planos.filter((p) => p.publico === "pf") },
+  ].filter((g) => g.planos.length);
+  const recomendado = principais.find((p) => p.recomendado && p.codigo !== atual);
+
   function acao(p: PlanoPublico): { href: string; texto: string } | null {
     if (atual === p.codigo) return null;
     if (vendedor && p.publico !== "todos" && p.publico !== (loja ? "pj" : "pf")) return null;
@@ -85,7 +93,7 @@ export default async function PaginaPlanos({ searchParams }: Props) {
           Você ajuda a cuidar de <strong>{ajudada.nome}</strong>. Só o dono pode mudar o plano dessa loja. As opções abaixo são para sua conta.
           <Botao href="/minha-conta/loja" variante="texto" tamanho="toque">Voltar à loja</Botao>
         </p>}
-        <p className="text-base text-texto-suave">Planos pagos sem renovação automática.</p>
+        <p className="text-base text-texto-suave">Compare quantos anúncios pode publicar e se pode responder a pedidos no Radar. Sem renovação automática.</p>
         {origem === "vitrine" && (
           <p className="mt-2 rounded-card bg-selecao p-3 text-sm text-beringela">
             Foto da fachada, seções próprias e produtos no topo da vitrine estão nos planos marcados abaixo.
@@ -110,44 +118,36 @@ export default async function PaginaPlanos({ searchParams }: Props) {
         </Vazio>
       ) : (
         <div className="flex flex-col gap-6">
-          {[
-            { titulo: "Planos com Radar", descricao: "Para responder aos pedidos da região.", planos: opcoesRadar },
-            { titulo: "Para pessoas físicas", descricao: "Para quem quer anunciar itens pessoais.", planos: planos.filter((p) => p.publico === "pf" && p.preco_centavos === 0) },
-            { titulo: "Para começar sua loja", descricao: "Conheça a opção gratuita para sua vitrine.", planos: planos.filter((p) => p.publico !== "pf" && p.preco_centavos === 0) },
-            { titulo: "Para lojas que querem mais recursos", descricao: "Compare os planos pagos para lojistas.", planos: planos.filter((p) => p.preco_centavos > 0 && !paraRadar(p)) },
-          ].filter((grupo) => grupo.planos.length > 0).map((grupo) => (
+          {grupos.map((grupo) => (
           <section key={grupo.titulo} className="flex flex-col gap-3" aria-label={grupo.titulo}>
-            <div className="border-l-4 border-laranja-escuro pl-3">
-              <h2 className="text-lg font-bold text-beringela">{grupo.titulo}</h2>
-              <p className="text-sm text-texto-suave">{grupo.descricao}</p>
-            </div>
-            <ul className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+            <h2 className="text-lg font-bold text-beringela">{grupo.titulo}</h2>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
           {grupo.planos.map((p) => {
             const valor = textoPreco(p);
             const cta = acao(p);
-            const destaque = p.recomendado;
+            const destaque = p === recomendado;
             const eAtual = atual === p.codigo;
             return (
               <li
                 key={p.codigo}
-                className={`flex min-w-0 flex-col gap-3 rounded-card border bg-cartao p-4 ${destaque ? "border-beringela" : "border-borda"}`}
+                className={`flex min-w-0 flex-col gap-2 rounded-card border bg-cartao p-3 sm:p-4 ${destaque ? "border-beringela" : "border-borda"}`}
               >
                 <div className="flex min-w-0 flex-col gap-1">
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                     <h3 className="text-lg font-semibold text-beringela">{p.nome}</h3>
                     {destaque && <Badge>Recomendado</Badge>}
                   </div>
-                  {p.publico !== "todos" && (
+                  {vendedor && !elegivel(p) && (
                     <p className="text-sm text-texto-suave">{p.publico === "pf" ? "Para pessoa física" : "Para lojas e empresas"}</p>
                   )}
                   <p className="flex flex-wrap items-baseline gap-x-1.5">
                     <strong className="text-2xl font-bold text-beringela tabular-nums">{valor.valor}</strong>
                     {valor.periodo && <span className="text-sm text-texto-suave">{valor.periodo}</span>}
                   </p>
-                  {p.descricao && <p className="text-sm text-texto-suave">{p.descricao}</p>}
+
                 </div>
 
-                <ul className="flex flex-col gap-1.5 text-base">
+                <ul className="flex flex-col gap-1.5 text-sm">
                   <Item sim>{p.limite_anuncios === null ? "Anúncios sem limite" : quantos(p.limite_anuncios, "anúncio no ar", "anúncios no ar")}</Item>
                   {/* Só plano pago atende o Radar (pode_atender_radar): teste e grátis não prometem Radar. */}
                   <Item sim={temRadar(p)}>
@@ -157,16 +157,18 @@ export default async function PaginaPlanos({ searchParams }: Props) {
                         : `Radar de Negócios: ${p.propostas_radar_mes} ${p.propostas_radar_mes === 1 ? "proposta" : "propostas"} por mês`
                       : "Sem Radar de Negócios"}
                   </Item>
+                  {(p.vitrine_fixados_max ?? 0) > 0 && p.publico !== "pf" && <Item sim>{quantos(p.vitrine_fixados_max, "produto no topo da loja", "produtos no topo da loja")}</Item>}
                   {temRadar(p) && p.aviso_radar_na_hora && <Item sim>Aviso na hora de pedido novo no Radar</Item>}
                 </ul>
 
-                {p.publico !== "pf" && (
+                {(p.descricao || p.publico !== "pf") && (
                   <details className="group -my-1 border-y border-borda">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-campo text-sm font-semibold text-beringela focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
-                      Recursos da vitrine
+                      {p.publico === "pf" ? "Detalhes do plano" : "Detalhes e recursos da vitrine"}
                       <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
                     </summary>
-                    <ul className="flex flex-col gap-1.5 pb-3 text-sm">
+                    {p.descricao && <p className="pb-2 text-sm text-texto-suave">{p.descricao}</p>}
+                    {p.publico !== "pf" && <ul className="flex flex-col gap-1.5 pb-3 text-sm">
                       <Item sim>Banner modelo e informações da loja</Item>
                       <Item sim={p.vitrine_foto_fachada}>{p.vitrine_foto_fachada ? "Foto da fachada no banner" : "Sem foto da fachada"}</Item>
                       <Item sim={p.vitrine_secoes_max !== 0}>
@@ -175,11 +177,11 @@ export default async function PaginaPlanos({ searchParams }: Props) {
                       <Item sim={p.vitrine_fixados_max !== 0}>
                         {p.vitrine_fixados_max === 0 ? "Sem produtos no topo" : quantos(p.vitrine_fixados_max, "produto no topo", "produtos no topo")}
                       </Item>
-                    </ul>
+                    </ul>}
                   </details>
                 )}
 
-                {(eAtual || cta) && <div>
+                {(eAtual || cta) && <div className="mt-auto">
                   {eAtual ? (
                     <p className="inline-flex min-h-11 items-center font-semibold text-verde-escuro">Seu plano atual</p>
                   ) : cta ? (

@@ -96,6 +96,7 @@ test("Slim vigente/vencido, Full e promoção mantêm cobrança pendente e escol
     const db={from:tabela=>{const q={select:()=>q,eq:()=>q,order:()=>q,range:()=>q,data:tabela==="pagamentos"?[cobranca]:[plano],count:tabela==="pagamentos"?1:0,error:null};return q;},rpc:async()=>({data:[],error:null})};
     let escolhas=0;
     const {default:Pagina}=carregar("src/app/(conta)/minha-conta/plano/page.tsx",{
+      "next/navigation": { useRouter: () => ({}) },
       "@/lib/dados/loja-ativa": { lojaEscolhida: async () => null },
       ...mocks,"@clerk/nextjs/server":{auth:async()=>({userId:"dono"})},
       "@/lib/dados/conta":{meuPerfilEVitrine:async()=>({vitrine,plano,perfil:{},limite:5,ativos:0,rascunhos:0}),lerAcessoPromocional:async()=>codigo==="promocional"?{ativado_em:"2026-11-01",vence_em:"2099-12-01"}:null},
@@ -109,6 +110,7 @@ test("Slim vigente/vencido, Full e promoção mantêm cobrança pendente e escol
     });
     const html=render(await Pagina({searchParams:Promise.resolve({})}));
     assert.match(html,/Retomar pagamento/);
+    assert.match(html,/Descartar pedido/);
     assert.equal(escolhas,codigo==="promocional"?0:1);
     escolhas=0;
     const retorno=render(await Pagina({searchParams:Promise.resolve({p:pagamentoId})}));

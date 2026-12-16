@@ -83,7 +83,7 @@ export function EscolherPlano({ opcoes, assinatura, pagamentoLigado, precisaDocu
       pagamentoInicial={retomado} pedir={() => Promise.resolve({ok:false,erro:{mensagem:"Escolha um plano para iniciar um novo pedido."}})}
       aoMudarPagamento={(id) => router.replace(linkMeuPlano({ pagamentoId: id }), { scroll: false })}
       aoPagar={atualizarPlano} sucesso={resultado} desligado={!pagamentoLigado} />
-    <Botao variante="texto" tamanho="toque" href={linkMeuPlano()}>Ver planos disponíveis</Botao>
+
   </div>;
 
   if (opcoes.length === 0) {

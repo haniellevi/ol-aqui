@@ -10,7 +10,9 @@ import type { LojaOpcao } from "@/lib/dados/loja-ativa";
  * loja (a própria e as que ajuda). Funciona sem JavaScript (formulário comum).
  */
 export function SeletorLoja({ lojas, atual, voltar }: { lojas: LojaOpcao[]; atual: LojaOpcao | null; voltar: "/minha-conta/anuncios" | "/anunciar" | "/minha-conta/loja" }) {
-  if (lojas.length < 2 || !atual) return null;
+  if (!atual) return null;
+  const vinculo = !atual.dono && <span className="block text-sm [overflow-wrap:anywhere] text-texto-suave">Você é gerente · Proprietário: {atual.responsavel ?? "nome indisponível"}</span>;
+  if (lojas.length < 2) return vinculo ? <p className="text-base [overflow-wrap:anywhere]"><strong>{formatarNome(atual.nome)}</strong>{vinculo}</p> : null;
   return (
     <form action={escolherLoja} className="flex flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:flex-row sm:items-end">
       <input type="hidden" name="voltar" value={voltar} />
@@ -19,7 +21,7 @@ export function SeletorLoja({ lojas, atual, voltar }: { lojas: LojaOpcao[]; atua
           <Store className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span className="min-w-0 [overflow-wrap:anywhere]">
             Trabalhando na loja <strong className="text-texto">{formatarNome(atual.nome)}</strong>
-            {!atual.dono && " (você ajuda)"}
+            {vinculo}
           </span>
         </span>
         <NativeSelect name="loja" defaultValue={atual.id} aria-label="Escolher a loja">

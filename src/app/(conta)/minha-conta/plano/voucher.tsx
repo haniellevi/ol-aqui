@@ -12,24 +12,27 @@ type Cupom = { codigo: string; valido_ate: string | null; reservado_em: string |
 
 export function Voucher({ codigos, codigoInicial }: { codigos: Cupom[]; codigoInicial?: string | null }) {
   const [estado, acao, pendente] = useActionState(resgatarVoucher, null);
+  const sugestao = codigoInicial ?? (codigos.length === 1 ? codigos[0].codigo : "");
   return (
-    <Card id="cupom" role="region" aria-labelledby="titulo-cupom" className="scroll-mt-24">
+    <Card id="cupom" role="region" aria-labelledby="titulo-cupom" className="scroll-mt-24 py-0">
+      <details open={!!sugestao || codigos.length > 0 || !!estado}>
+      <summary id="titulo-cupom" className="min-h-toque cursor-pointer px-4 py-3 font-semibold text-beringela">{codigos.length ? "Cupom disponível" : "Usar cupom"}</summary>
       <CardHeader>
-        <h2 id="titulo-cupom" className="text-lg font-semibold">Tem um cupom?</h2>
-        <p className="text-base text-texto-suave">Confira o código e toque em Ativar cupom. Abrir este link não ativa o benefício.</p>
+        <p className="text-sm text-texto-suave">Acesso promocional gratuito. Abrir o link não ativa o benefício.</p>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardContent className="flex flex-col gap-2 pt-2 pb-3">
         {codigos.map((v) => <p key={v.codigo} className="text-base [overflow-wrap:anywhere]">
           Seu cupom <strong>{v.codigo}</strong> dá {v.duracao_dias} {v.duracao_dias === 1 ? "dia" : "dias"} de acesso.
           {v.valido_ate && !v.reservado_em && ` Ative até ${diaDoCupom.format(new Date(Date.parse(v.valido_ate) - 1)).split("-").reverse().join("/")}.`}
         </p>)}
-        <p className="text-sm text-texto-suave">Se você tem um plano pago vigente, ative o cupom depois do vencimento. O cupom não cancela nem altera cobranças pendentes.</p>
+        <p className="text-sm text-texto-suave">Já paga um plano? Ative depois do vencimento. Cobranças pendentes continuam abertas.</p>
         <form action={acao} className="flex flex-col gap-3">
-          <Campo id="codigo-cupom" rotulo="Código do cupom" name="codigo" defaultValue={codigoInicial ?? ""} autoComplete="off" autoCapitalize="characters" spellCheck={false} minLength={4} maxLength={32} tamanho="toque" required erro={estado?.erro} />
+          <Campo id="codigo-cupom" rotulo="Código do cupom" name="codigo" key={sugestao} defaultValue={sugestao} autoComplete="off" autoCapitalize="characters" spellCheck={false} minLength={4} maxLength={32} tamanho="toque" required erro={estado?.erro} />
           <Botao type="submit" variante="secundario" tamanho="toque" className="self-start" carregando={pendente}>Ativar cupom</Botao>
           {estado?.ok && <Aviso tipo="ok">{estado.ok}</Aviso>}
         </form>
       </CardContent>
+      </details>
     </Card>
   );
 }

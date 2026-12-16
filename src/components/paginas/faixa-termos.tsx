@@ -47,7 +47,7 @@ export function FaixaTermos({ aviso }: { aviso: AvisoTermos }) {
     if (enviando) return;
     setEnviando(true);
     setErro(null);
-    const r = await aceitarTermos(ids).catch(() => ({ ok: false as const, erro: "Sem conexão agora. Tente de novo.", mudou: false }));
+    const r = await aceitarTermos(ids).catch(() => ({ ok: false as const, erro: navigator.onLine ? "Não foi possível confirmar o aceite. Atualize a página." : "Você está sem conexão. Tente novamente quando voltar.", mudou: false }));
     setEnviando(false);
     if (r.ok) {
       setFeito(true);

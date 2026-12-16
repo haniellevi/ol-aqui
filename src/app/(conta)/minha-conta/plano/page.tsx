@@ -24,6 +24,9 @@ import { cupomDoLink } from "@/lib/cupons";
 import { Voucher } from "./voucher";
 import { Badge, type TomSelo } from "@/components/ui/badge";
 
+import { DescartarPagamento } from "@/components/cobranca/descartar-pagamento";
+import { JanelaConfirmar } from "@/components/ui/confirmar";
+
 export const metadata: Metadata = { title: "Meu plano" };
 
 // T33 · Meu plano e faturas: plano atual, uso do limite, vencimento, aviso de renovar, troca marcada,
@@ -116,7 +119,7 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
   ]);
   const base = Date.now();
   const ajuda = escolhida && !escolhida.dono ? (
-    <Aviso>Você ajuda a cuidar de {escolhida.nome}. Só o dono pode mudar o plano da loja. Esta página mostra sua conta pessoal.
+    <Aviso>Você gerencia {escolhida.nome}. {escolhida.responsavel && <>Proprietário: {escolhida.responsavel}. </>} Só o dono pode mudar o plano da loja. Esta página mostra sua conta pessoal.
       <Botao href="/minha-conta/loja" variante="secundario" tamanho="toque">Voltar à loja</Botao>
     </Aviso>
   ) : null;
@@ -188,7 +191,8 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
   const suspensa = assinatura?.situacao === "suspensa";
 
   return (
-    <PaginaConta>
+    <PaginaConta larga>
+      <JanelaConfirmar />
       <TopoConta
         titulo="Meu plano"
         acao={<Botao href="#pagamentos" variante="secundario" tamanho="toque">Ver pagamentos</Botao>}
@@ -197,12 +201,16 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
       {ajuda}
       {pagamentoLigado && ambiente === "sandbox" && <Aviso tipo="atencao">Pagamentos em ambiente de teste. Cobranças geradas aqui não têm valor real.</Aviso>}
       {busca.p && (!pagamentoPedido || !retomado || retomado.tipo !== "assinatura") && <Aviso tipo="atencao">Esse pagamento não está disponível nesta conta. Confira seu histórico abaixo.</Aviso>}
-      {/* Plano atual */}
+      <div className={mostrarOpcoes && !suspensa ? "grid items-start gap-4 lg:grid-cols-2 lg:gap-6" : "grid gap-4"}>
+      <div className="flex min-w-0 flex-col gap-3">
       <section aria-labelledby="plano-atual" className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4">
         <div className="space-y-1">
           <h2 id="plano-atual" className="text-sm font-semibold text-texto-suave">Plano atual</h2>
           <p className="text-lg leading-tight font-semibold [overflow-wrap:anywhere] text-beringela">{resumo.nome ?? planoRpc?.nome ?? "Sem plano ativo"}</p>
-          {conta.plano?.descricao && <p className="text-sm text-texto-suave">{conta.plano.descricao}</p>}
+          {conta.plano?.descricao && <details className="text-sm text-texto-suave">
+            <summary className="min-h-toque cursor-pointer py-3 font-semibold text-beringela">Detalhes do plano</summary>
+            <p>{conta.plano.descricao}</p>
+          </details>}
         </div>
 
         {resumo.venceu && (
@@ -299,12 +307,13 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
       {!planoPromocional && promocional && <PrazoPromocional acesso={promocional} titulo="Cupom promocional" bloqueado={suspensa} pago={!suspensa && (conta.plano?.preco_centavos ?? 0) > 0} />}
       <Voucher codigos={vouchers ?? []} codigoInicial={cupomDoLink(busca.cupom)} />
 
+      </div>
       {/* Planos à venda, com período e como o pagamento entra (antes de pagar) */}
       {assinatura && !suspensa && mostrarOpcoes && (
-        <section aria-labelledby="planos" className="flex flex-col gap-3">
+        <section aria-labelledby="planos" className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="planos" tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">
-              {assinatura.situacao === "ativa" ? "Renovar ou trocar de plano" : "Assinar um plano"}
+              {retomado?.tipo === "assinatura" ? "Seu pedido" : assinatura.situacao === "ativa" ? "Renovar ou trocar de plano" : "Assinar um plano"}
             </h2>
             <Link href={LINK_PLANOS} className="inline-flex min-h-toque items-center text-sm font-semibold text-laranja-escuro underline underline-offset-4">
               Comparar todos os planos
@@ -319,12 +328,13 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
             planoInicial={planoPedido === "promocional" ? null : planoPedido}
             pagamentoInicial={retomado?.tipo === "assinatura" ? retomado : null}
           />
-          <p className="text-sm text-texto-suave">
-            A renovação é manual. Você decide quando pagar de novo.
-          </p>
+          {retomado?.tipo === "assinatura" && retomado.status === "pendente" &&
+            <DescartarPagamento id={retomado.id} valor={retomado.valor_centavos} aberto />}
+          <p className="text-sm text-texto-suave">Sem renovação automática.</p>
         </section>
       )}
 
+      </div>
       {/* Pagamentos */}
       <section aria-labelledby="pagamentos" className="flex flex-col gap-3">
         <h2 id="pagamentos" tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">Pagamentos</h2>
@@ -355,7 +365,8 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
                     <Badge variant={st.cor}>{st.texto}</Badge>
                     <span>{rotuloData} {dataPorExtenso(quando)}{p.forma && ` · ${FORMA[p.forma]}`}</span>
                   </div>
-                  {destino && (
+                  {p.status === "pendente" && <div className="col-span-2 flex flex-wrap items-center gap-x-4">
+                  {destino && p.id !== retomado?.id && (
                     <Botao
                       href={destino}
                       variante="texto"
@@ -368,6 +379,10 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
                       Retomar pagamento
                     </Botao>
                   )}
+                  {p.id === retomado?.id && p.tipo === "assinatura" && !suspensa
+                    ? <Botao href="#planos" variante="texto" tamanho="toque" className="px-0">Ver pedido aberto</Botao>
+                    : <DescartarPagamento id={p.id} valor={p.valor_centavos} aberto={p.id === pagamentoPedido} />}
+                  </div>}
                 </li>
               );
             })}

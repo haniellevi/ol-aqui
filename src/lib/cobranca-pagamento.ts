@@ -302,3 +302,33 @@ export async function situacaoMeuPagamento(pagamentoId: string, perguntarAoAsaas
   if (await conferirNoAsaas(meu.id)) return (await meuPagamento(meu.id)) ?? meu;
   return meu;
 }
+
+// Desistência antes do pagamento. Não reembolsa nem desfaz um plano vigente.
+export async function descartarPedido(id: string, usuario: string) {
+  const db = supabaseAdmin();
+  const preparar = () => db.rpc("preparar_descarte_pagamento", { p_id: id, p_usuario: usuario });
+  const estado = await preparar();
+  if (estado.error) throw new ErroCobranca("Não foi possível conferir o pedido. Tente novamente.");
+  if (estado.data === "cancelado") return;
+  if (estado.data === "conferindo") throw new ErroCobranca("A cobrança ainda está em processamento. Retome o pedido antes de descartá-lo.");
+  const indisponivel = "Este pedido não está mais pendente. Atualize o histórico.";
+  if (estado.data !== "emitido") throw new ErroCobranca(indisponivel);
+  const pg = await lerPagamento(id);
+  if (!pg?.asaas_cobranca_id || pg.status !== "pendente") throw new ErroCobranca(indisponivel);
+  const amb = await ambienteAsaas();
+  if ((process.env.VERCEL_ENV === "production" && amb !== "producao") || !(await cobrancaNoAmbiente(id, amb))) {
+    throw new ErroCobranca("Não foi possível confirmar a origem da cobrança.");
+  }
+  const ref = pg.asaas_cobranca_id;
+  const c = await consultarCobranca(amb, ref);
+  if (c.id !== ref || c.externalReference !== id || Math.round(c.value * 100) !== pg.valor_centavos ||
+      !["PENDING", "OVERDUE"].includes(c.status)) {
+    throw new ErroCobranca("O Asaas não confirmou que esta cobrança está em aberto. Confira o pagamento.");
+  }
+  if (c.deleted !== true && !(await apagarCobranca(amb, ref, true))) {
+    throw new ErroCobranca("O Asaas não confirmou o descarte. Confira o pagamento antes de tentar de novo.");
+  }
+  const baixa = await db.rpc("cancelar_pagamento", { p_asaas_cobranca_id: ref, p_status: "cancelado" });
+  const final = await lerPagamento(id);
+  if (baixa.error || final?.status !== "cancelado") throw new ErroCobranca("Atualize o histórico para conferir a situação final do pagamento.");
+}

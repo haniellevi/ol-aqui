@@ -169,13 +169,14 @@ export async function consultarCobranca(ambiente: AmbienteAsaas, id: string) {
  * true = apagada (ou já não existia). false = o Asaas não apagou (ex.: já foi paga) ou não respondeu.
  * Nunca lança erro: quem chama decide o que mostrar.
  */
-export async function apagarCobranca(ambiente: AmbienteAsaas, id: string): Promise<boolean> {
+export async function apagarCobranca(ambiente: AmbienteAsaas, id: string, exigirConfirmacao = false): Promise<boolean> {
   qrGuardados.delete(`${ambiente}:${id}`);
   try {
-    await chamar(ambiente, `/payments/${encodeURIComponent(id)}`, { method: "DELETE" });
+    const resposta = await chamar<{ deleted?: boolean }>(ambiente, `/payments/${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (exigirConfirmacao) return resposta?.deleted === true;
     return true;
   } catch (e) {
-    return e instanceof ErroAsaas && e.status === 404;
+    return !exigirConfirmacao && e instanceof ErroAsaas && e.status === 404;
   }
 }
 

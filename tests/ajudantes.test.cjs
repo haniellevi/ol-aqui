@@ -6,7 +6,7 @@ const { carregar } = require('./carregar.cjs');
 
 // Etapa P5b-1: ajudante da loja trabalha nos anúncios pelo seletor de loja.
 const propria = { id: '57000000-0000-4000-a000-000000000001', nome: 'Minha Loja', dono: true };
-const ajudada = { id: '57000000-0000-4000-a000-000000000002', nome: 'Loja do Zé', dono: false };
+const ajudada = { id: '57000000-0000-4000-a000-000000000002', nome: 'Loja do Zé', dono: false, responsavel: 'José Teste' };
 const id = '57100000-0000-4000-a000-000000000001';
 
 test('seletor de loja: some com uma loja só e mostra "Trabalhando na loja" com várias', () => {
@@ -15,7 +15,10 @@ test('seletor de loja: some com uma loja só e mostra "Trabalhando na loja" com 
   const html = render(React.createElement(SeletorLoja, { lojas: [propria, ajudada], atual: ajudada, voltar: '/anunciar' }));
   assert.match(html, /Trabalhando na loja/);
   assert.match(html, /Loja do Zé/);
-  assert.match(html, /\(você ajuda\)/);
+  assert.match(html, /Você é gerente · Proprietário: José Teste/);
+  const unica = render(React.createElement(SeletorLoja, {lojas:[ajudada], atual:ajudada, voltar:'/anunciar'}));
+  assert.match(unica, /José Teste/);
+  assert.doesNotMatch(unica, /Trocar de loja/);
   assert.match(html, /Minha Loja \(sua loja\)/);
   assert.match(html, /name="voltar" value="\/anunciar"/);
 });

@@ -41,9 +41,9 @@ export default async function CompletarPerfil({ searchParams }: { searchParams: 
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-5 sm:py-10">
       <Image src={marca.horizontal} alt="Mercado da Região" width={199} height={40} priority className="self-center" />
       <header className="flex flex-col gap-1">
-        <h1 className="text-titulo font-semibold text-beringela">Termos e privacidade</h1>
+        <h1 className="text-titulo font-semibold text-beringela">{pendentes.length === 1 ? NOME_DOCUMENTO[pendentes[0].tipo] : "Termos e privacidade"}</h1>
         <p className="text-sm text-texto-suave">
-          Leia os documentos antes de aceitar.
+          {pendentes.length === 1 ? "Leia o documento antes de aceitar." : "Leia os documentos antes de aceitar."}
         </p>
       </header>
 
@@ -56,7 +56,7 @@ export default async function CompletarPerfil({ searchParams }: { searchParams: 
               className="flex min-h-11 items-center gap-2 rounded-card bg-cartao px-3 py-2 shadow-1 hover:bg-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro"
             >
               <FileText className="size-5 shrink-0 text-laranja-escuro" aria-hidden />
-              <span className="text-base font-semibold">{NOME_DOCUMENTO[p.tipo]}</span>
+              <span className="text-base font-semibold">{pendentes.length === 1 ? "Abrir documento" : NOME_DOCUMENTO[p.tipo]} (nova aba)</span>
             </Link>
           </li>
         ))}
