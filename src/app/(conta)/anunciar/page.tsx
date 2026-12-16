@@ -4,9 +4,10 @@ import { formatarNome } from "@/lib/formatar-nome";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { ChevronRight, FileClock, ImageOff, ShieldAlert } from "lucide-react";
+import { ChevronRight, ImageOff, ShieldAlert } from "lucide-react";
 import { contaDaLoja } from "@/lib/dados/conta";
 import { lojaEscolhida, lojasQueCuido } from "@/lib/dados/loja-ativa";
+import { TopoConta } from "@/components/conta/topo-conta";
 import { SeletorLoja } from "@/components/conta/seletor-loja";
 import { anunciosDaLoja } from "@/lib/dados/anuncios";
 import { categoriaPorId } from "@/lib/dados/categorias";
@@ -20,7 +21,7 @@ import { LimiteAtingido } from "@/components/anunciar/limite-atingido";
 import { EnvioFotos } from "@/components/anunciar/envio-fotos";
 import { CorpoPasso } from "@/components/anunciar/barra-continuar";
 import { BotaoNovoRascunho } from "@/components/anunciar/botao-novo-rascunho";
-import { urlPasso } from "@/components/anunciar/passos";
+import { numeroPasso, PASSOS, TOTAL_PASSOS, urlPasso } from "@/components/anunciar/passos";
 
 export const metadata: Metadata = { title: "Anunciar" };
 
@@ -83,7 +84,7 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
         {rascunhos.length > 0 && (
           <p className="text-center text-base text-texto-suave">
             Seus rascunhos continuam guardados em{" "}
-            <Link href="/minha-conta/anuncios" className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline underline-offset-4">
+            <Link href="/minha-conta/anuncios?aba=rascunhos" className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline underline-offset-4">
               Meus anúncios
             </Link>
             .
@@ -101,10 +102,14 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
     return (
       <CorpoPasso>
         {seletor}
-        <div className="flex flex-col gap-1">
-          <h1 className="text-titulo font-semibold text-beringela">Fotos do anúncio</h1>
-          <p className="text-sm text-texto-suave md:text-base">A primeira foto será a capa. Cada foto enviada fica salva para você continuar depois.</p>
-        </div>
+        <TopoConta
+          voltar="/minha-conta/anuncios"
+          textoVoltar="Meus anúncios"
+          titulo="Fotos do anúncio"
+          acao={<span className="text-sm text-texto-suave">Passo 1 de {TOTAL_PASSOS}</span>}
+        >
+          <p className="text-sm text-texto-suave">A primeira foto é a capa. Cada envio salva o rascunho.</p>
+        </TopoConta>
         {retomar}
         <EnvioFotos id="" inicio={{ vitrine: conta.vitrine.id, assistente }} editar={false} fotosIniciais={[]}
           minimo={minimo ?? 0} maximo={Math.min(maximo ?? 12, 12)} podeEditarComAki={conta.vitrine.tipo === "loja" && !conta.ajudante} />
@@ -121,41 +126,42 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7">
       {seletor}
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-titulo font-semibold text-beringela">Seus rascunhos</h1>
-        <p className="text-sm text-texto-suave md:text-base">Escolha um anúncio para continuar.</p>
+        <BotaoNovoRascunho assistente={assistente} variante="secundario" texto={assistente ? "Criar novo anúncio" : "Novo anúncio"} />
       </div>
       {retomar}
       <ul className="flex flex-col gap-2 md:gap-3">
-        {exibidos.map((r, i) => (
-          <li key={r.id}>
-            <Link
-              href={urlPasso(etapaAnuncio(r, minimoFotos ?? 0, categorias[i]?.categoria.campos, categorias[i]?.filhas.length === 0), r.id, false, false, assistente)}
-              className="flex min-h-toque items-center gap-2 rounded-card border border-borda bg-cartao p-2 hover:bg-fundo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro sm:gap-3"
-            >
-              <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-campo bg-borda text-texto-suave sm:size-14">
-                {r.fotos[0] ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- miniatura simples do Storage
-                  <img src={r.fotos[0]} alt="" width={64} height={64} className="absolute inset-0 size-full object-cover" />
-                ) : (
-                  <ImageOff className="size-6" aria-hidden />
-                )}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere] md:text-base">{formatarNome(r.titulo) || "Anúncio sem título"}</span>
-                <span className="flex items-center gap-1 text-legenda text-texto-suave md:text-sm">
-                  <FileClock className="size-4 shrink-0" aria-hidden />
-                  Editado {tempoRelativo(r.atualizado_em)}
+        {exibidos.map((r, i) => {
+          const passo = etapaAnuncio(r, minimoFotos ?? 0, categorias[i]?.categoria.campos, categorias[i]?.filhas.length === 0);
+          return (
+            <li key={r.id}>
+              <Link
+                href={urlPasso(passo, r.id, false, false, assistente)}
+                className="flex min-h-toque items-center gap-2 rounded-card border border-borda bg-cartao p-2 hover:bg-fundo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro sm:gap-3"
+              >
+                <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-campo bg-borda text-texto-suave sm:size-14">
+                  {r.fotos[0] ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- miniatura simples do Storage
+                    <img src={r.fotos[0]} alt="" width={64} height={64} className="absolute inset-0 size-full object-cover" />
+                  ) : (
+                    <ImageOff className="size-6" aria-hidden />
+                  )}
                 </span>
-              </span>
-              <span className="sr-only sm:not-sr-only sm:text-sm sm:font-semibold sm:text-laranja-escuro">{assistente ? "Continuar anúncio" : "Continuar"}</span>
-              <ChevronRight className="size-5 shrink-0 text-laranja-escuro" aria-hidden />
-            </Link>
-          </li>
-        ))}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere] md:text-base">{formatarNome(r.titulo) || "Anúncio sem título"}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 text-legenda text-texto-suave md:text-sm">
+                    <span className="font-semibold text-laranja-escuro">{assistente ? "Continuar anúncio" : "Continuar"} · {PASSOS[numeroPasso(passo) - 1].titulo}</span>
+                    <span>Editado {tempoRelativo(r.atualizado_em)}</span>
+                  </span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-laranja-escuro" aria-hidden />
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       {rascunhos.length > exibidos.length && <Botao href="/minha-conta/anuncios?aba=rascunhos" variante="texto" tamanho="toque">Ver todos os rascunhos</Botao>}
-      <BotaoNovoRascunho assistente={assistente} variante="secundario" texto={assistente ? "Criar novo anúncio" : undefined} />
     </main>
   );
 }

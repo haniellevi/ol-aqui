@@ -62,7 +62,7 @@ export function CabecalhoPasso({
           {" "}Vale até {horaCurta(equipe.expira_em)}. Cada mudança vai para o histórico do anúncio.
         </p>
       )}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         {salvaAoIr && anterior ? (
           <button type="submit" form={formId} name="acao" value={`ir:${anterior}`} className={`${LINK_TOPO} -ml-2`}>
             <ArrowLeft className="size-4 md:size-5" aria-hidden />
@@ -74,6 +74,10 @@ export function CabecalhoPasso({
             Voltar
           </Link>
         )}
+        <p className="text-sm text-texto-suave">
+          Passo {n} de {TOTAL_PASSOS}<span className="max-md:sr-only"> · {nome}</span>
+          {editar && <span className="ml-1">(editando)</span>}
+        </p>
         {formId && !editar ? (
           <button type="submit" form={formId} name="acao" value="sair" className={`${LINK_TOPO} -mr-2`}>
             Salvar e sair
@@ -88,10 +92,6 @@ export function CabecalhoPasso({
         <h1 className="text-titulo font-semibold [overflow-wrap:anywhere] text-beringela">{titulo}</h1>
         {subtitulo && <p className="text-sm [overflow-wrap:anywhere] text-texto-suave">{subtitulo}</p>}
       </div>
-      <p className="mt-2 text-sm text-texto-suave">
-        Passo {n} de {TOTAL_PASSOS} · {nome}
-        {editar && <span className="ml-1">(editando)</span>}
-      </p>
       <EtapasTocaveis passo={passo} id={id} editar={editar} daRevisao={daRevisao} assistente={assistente} formId={salvaAoIr ? formId : undefined} />
     </header>
   );
@@ -105,7 +105,7 @@ function EtapasTocaveis({ passo, id, editar, daRevisao, assistente, formId }: { 
   const atual = numeroPasso(passo);
   return (
     <nav aria-label="Etapas do anúncio">
-      <ol className="grid grid-cols-6 gap-0.5">
+      <ol className="grid grid-cols-[repeat(auto-fit,minmax(var(--spacing-toque),1fr))] gap-2 sm:grid-cols-6">
         {PASSOS.map((p, i) => {
           const n = i + 1;
           const ehAtual = n === atual;

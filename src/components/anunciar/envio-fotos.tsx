@@ -347,9 +347,8 @@ export function EnvioFotos({
       />
 
       <div className="flex flex-col gap-1 text-sm text-texto-suave">
-        <p>{itens.length} de {maximo} fotos{minimo > 0 && ` · Mín. ${minimo}`}</p>
-        <p>Prefira fotos de 1080 × 1080 px, com o produto centralizado e pouca margem. Até 20 MB por foto.</p>
-        <p className="text-sm">A prévia mostra o recorte usado na busca.</p>
+        <p>{itens.length} de {maximo} fotos{minimo > 0 && ` · Mín. ${minimo}`} · Até 20 MB por foto</p>
+        <p>{itens.length ? "A prévia mostra o recorte da busca." : "Centralize o produto. Prefira fotos de 1080 × 1080 px."}</p>
       </div>
 
       <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -395,25 +394,29 @@ export function EnvioFotos({
                   )}
                 </div>
                 {item.erro && <p className="px-1 text-sm font-semibold text-perigo">{item.erro}</p>}
-                <div className="grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    className={BOTAO_MINI}
-                    onClick={() => mover(item.chave, -1)}
-                    disabled={i === 0 || travado || item.estado !== "pronta"}
-                    aria-label={`Mover ${nome} para antes`}
-                  >
-                    <ArrowLeft className="size-5" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className={BOTAO_MINI}
-                    onClick={() => mover(item.chave, 1)}
-                    disabled={i === itens.length - 1 || travado || item.estado !== "pronta"}
-                    aria-label={`Mover ${nome} para depois`}
-                  >
-                    <ArrowRight className="size-5" aria-hidden />
-                  </button>
+                <div className="grid grid-cols-2 gap-2">
+                  {itens.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        className={BOTAO_MINI}
+                        onClick={() => mover(item.chave, -1)}
+                        disabled={i === 0 || travado || item.estado !== "pronta"}
+                        aria-label={`Mover ${nome} para antes`}
+                      >
+                        <ArrowLeft className="size-5" aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        className={BOTAO_MINI}
+                        onClick={() => mover(item.chave, 1)}
+                        disabled={i === itens.length - 1 || travado || item.estado !== "pronta"}
+                        aria-label={`Mover ${nome} para depois`}
+                      >
+                        <ArrowRight className="size-5" aria-hidden />
+                      </button>
+                    </>
+                  )}
                   {podeEditarComAki && item.estado === "pronta" && item.url && (
                     <button type="button" className={`${BOTAO_MINI} col-span-2 flex items-center justify-center gap-1 text-sm font-semibold`}
                       disabled={travado || (fotoAki !== null && itens.some((f) => f.url === fotoAki))} onClick={() => setFotoAki(item.url ?? null)}
@@ -446,7 +449,7 @@ export function EnvioFotos({
         <BotaoPasso editar={editar} daRevisao={daRevisao} salvando={false} disabled={travado} enviandoFotos={ocupado} />
       </BarraContinuar>}
     </form>
-    {inicio && !id && !travado && <BotaoNovoRascunho variante="secundario" assistente={inicio.assistente} texto="Abrir rascunho sem escolher fotos" />}
+    {inicio && !id && !travado && <BotaoNovoRascunho variante="secundario" assistente={inicio.assistente} texto="Abrir rascunho sem fotos" />}
     </>
   );
 }

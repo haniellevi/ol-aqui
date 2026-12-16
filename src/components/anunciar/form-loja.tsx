@@ -64,6 +64,15 @@ export function FormLoja({
   const [categoria, setCategoria] = useState("");
   const [sobre, setSobre] = useState("");
   const rodada = useRef(0);
+  const formulario = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (!estado?.campos) return;
+    const campo = formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    const secao = campo?.closest("details");
+    if (secao) secao.open = true;
+    campo?.focus();
+  }, [estado]);
 
   // Confere o endereço 0,4 s depois que a pessoa para de digitar.
   useEffect(() => {
@@ -105,7 +114,7 @@ export function FormLoja({
   const status = textoSlug[situacao];
 
   return (
-    <form onSubmit={aoEnviar(acao)} className="flex flex-col gap-3" noValidate>
+    <form ref={formulario} onSubmit={aoEnviar(acao)} className="flex flex-col gap-2 sm:gap-3" noValidate>
       <header>
         <h1 className="text-titulo leading-tight font-semibold text-beringela">Dados da loja</h1>
         <p className="mt-1 text-sm text-texto-suave">
@@ -114,7 +123,7 @@ export function FormLoja({
       </header>
       <AvisoErro mensagem={estado?.erro?.mensagem} />
 
-      <fieldset className="flex min-w-0 flex-col gap-3 rounded-card border border-borda bg-cartao px-3 pb-4 sm:px-4">
+      <fieldset className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao px-3 pb-3 sm:px-4">
         <legend className="ml-1 px-1 text-sm font-semibold text-beringela">Vitrine</legend>
         <Campo
           tamanho="toque"
@@ -147,11 +156,8 @@ export function FormLoja({
             autoCapitalize="none"
             spellCheck={false}
             erro={erroDe("slug")}
-            dica={
-              <>
-                Seu link: <strong className="break-all text-texto">{urlAbsoluta(linkLoja(slug || "nome-da-loja"))}</strong>
-              </>
-            }
+            placeholder="nome-da-loja"
+            dica={slug && <strong className="break-all text-texto">{urlAbsoluta(linkLoja(slug))}</strong>}
           />
           <p className={`flex items-center gap-2 text-sm font-semibold ${status?.cor ?? ""}`} aria-live="polite">
             {situacao === "conferindo" && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />}
@@ -173,7 +179,7 @@ export function FormLoja({
           )}
         </div>
       </fieldset>
-      <fieldset className="flex min-w-0 flex-col gap-3 rounded-card border border-borda bg-cartao px-3 pb-4 sm:px-4">
+      <fieldset className="grid min-w-0 gap-2 rounded-card border border-borda bg-cartao px-3 pb-3 sm:grid-cols-2 sm:gap-3 sm:px-4">
         <legend className="ml-1 px-1 text-sm font-semibold text-beringela">Local e contato</legend>
         <Campo
           tamanho="toque"
@@ -181,7 +187,7 @@ export function FormLoja({
           name="whatsapp"
           {...fone.campo}
           erro={fone.erro ?? erroDe("whatsapp")}
-          dica="Inclua o DDD. Se usar outro número, os clientes verão o WhatsApp confirmado da conta até a equipe conferir o novo."
+          dica="Inclua o DDD. Se trocar o número, o atual fica visível até a equipe aprovar o novo."
         />
 
         {cidades.length ? (
@@ -205,20 +211,24 @@ export function FormLoja({
           <Campo tamanho="toque" rotulo="Cidade da loja" name="cidade" value={cidade} onChange={(e) => setCidade(e.target.value)} maxLength={80} erro={erroDe("cidade")} />
         )}
       </fieldset>
-      <fieldset className="flex min-w-0 flex-col gap-3 rounded-card border border-borda bg-cartao px-3 pb-4 sm:px-4">
-        <legend className="ml-1 px-1 text-sm font-semibold text-beringela">Sobre a loja</legend>
-        <CadastroLojaAki nome={nome} aplicar={(dados) => {
-          setCategoria(dados.categoria);
-          setSobre(dados.descricao);
-        }} />
-        <Campo tamanho="toque" rotulo="Categoria da loja" name="categoria_loja" maxLength={80} opcional
-          value={categoria} onChange={(e) => setCategoria(e.target.value)} erro={erroDe("categoria_loja")} />
-        <Campo multilinha rotulo="Descrição da loja" name="sobre" rows={4} maxLength={1500} opcional
-          value={sobre} onChange={(e) => setSobre(e.target.value)} erro={erroDe("sobre")} />
-      </fieldset>
+      <details className="rounded-card border border-borda bg-cartao px-3 sm:px-4">
+        <summary className="min-h-toque cursor-pointer py-3 text-sm font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">
+          Categoria e descrição <span className="font-normal text-texto-suave">(opcional)</span>
+        </summary>
+        <div className="flex flex-col gap-2 pb-3">
+          <CadastroLojaAki nome={nome} aplicar={(dados) => {
+            setCategoria(dados.categoria);
+            setSobre(dados.descricao);
+          }} />
+          <Campo tamanho="toque" rotulo="Categoria da loja" name="categoria_loja" maxLength={80} opcional
+            value={categoria} onChange={(e) => setCategoria(e.target.value)} erro={erroDe("categoria_loja")} />
+          <Campo multilinha rotulo="Descrição da loja" name="sobre" rows={4} maxLength={1500} opcional
+            value={sobre} onChange={(e) => setSobre(e.target.value)} erro={erroDe("sobre")} />
+        </div>
+      </details>
       {avisoTeste && <p className="rounded-campo bg-selecao px-3 py-2 text-sm text-beringela">{avisoTeste}</p>}
 
-      <Botao type="submit" tamanho="toque" className="w-full" carregando={enviando} textoCarregando="Criando sua loja..." disabled={situacao === "ocupado"}>
+      <Botao type="submit" tamanho="acao" className="w-full" carregando={enviando} textoCarregando="Criando sua loja..." disabled={situacao === "ocupado"}>
         Criar minha loja
       </Botao>
     </form>

@@ -31,7 +31,6 @@ export default async function PassoCategoria({ searchParams }: { searchParams: P
         editar={editar}
         formId={arvore.length ? FORM : undefined}
         titulo="Qual é a categoria?"
-        subtitulo="Assim quem procura acha seu anúncio."
       />
       {sugestao && <SugestaoPendente id={anuncio.id} editar={editar} texto={sugestao.texto} />}
       {arvore.length ? (

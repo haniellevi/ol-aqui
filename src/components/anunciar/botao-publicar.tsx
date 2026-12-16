@@ -49,7 +49,7 @@ export function BotaoPublicar({
       <BarraContinuar aviso={modo === "salvar" ? "As mudanças de cada passo já foram salvas." : undefined}>
         <Botao
           type="submit"
-          tamanho="toque"
+          tamanho="acao"
           className="w-full sm:w-auto sm:min-w-48"
           carregando={enviando}
           textoCarregando={modo === "salvar" ? "Salvando..." : "Publicando..."}

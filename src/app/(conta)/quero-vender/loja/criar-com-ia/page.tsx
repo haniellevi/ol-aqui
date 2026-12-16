@@ -43,7 +43,7 @@ export default async function CriarLojaIa({ searchParams }: { searchParams: Prom
     meuPerfilEVitrine(), db.rpc("loja_ia_obter"), db.rpc("loja_ia_piloto_autorizado"), db.rpc("loja_ia_cnpj_disponivel"), db.rpc("whatsapp_confirmado"),
   ]);
   if (!conta) redirect(opcoes);
-  if (consulta.error || convite.error) return <main className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7"><Aviso tipo="erro">Não foi possível carregar o rascunho. Tente novamente.</Aviso><Botao tamanho="toque" href="/minha-conta/lojas">Voltar para Minhas lojas</Botao></main>;
+  if (consulta.error || convite.error) return <main className="mx-auto flex max-w-xl flex-col gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-4"><Aviso tipo="erro">Não foi possível carregar o rascunho. Tente novamente.</Aviso><Botao tamanho="toque" href="/minha-conta/lojas">Voltar para Minhas lojas</Botao></main>;
   const rascunho = consulta.data as RascunhoLoja | null;
   if (!rascunho) {
     if (conta.vitrine?.tipo !== "loja") redirect(opcoes);
@@ -53,18 +53,14 @@ export default async function CriarLojaIa({ searchParams }: { searchParams: Prom
       </main>
     );
   }
-  const [cidades, teste] = await Promise.all([listarCidades(conta.perfil.microrregiao_id), testeGratis(conta.perfil.microrregiao_id)]);
-  const avisoTeste = (conta.plano?.preco_centavos ?? 0) > 0 ? null : teste.dias
-    ? `Seu teste grátis de ${teste.dias} dias começa ao criar a loja.${teste.limite != null ? ` Até ${teste.limite} anúncios no ar.` : ""}`
-    : "O teste grátis começa assim que você criar a loja.";
   if (rascunho.estado === "processando") {
-    return <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7">
+    return <main className="mx-auto flex w-full max-w-xl flex-col gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-4">
       {voltar}
       <h1 className="text-titulo font-semibold text-beringela">Estamos preparando seu rascunho</h1>
       {aviso === "erro" && <Aviso tipo="erro">Não foi possível retirar a autorização. Tente novamente.</Aviso>}
       <p className="text-sm text-texto-suave">Acompanhe o rascunho aqui ou em Minhas lojas.</p>
-      <div className="flex flex-wrap gap-2 [&>*]:flex-1">
-        <a href={andamento} className={classesBotao("primario", false, "", "toque")}>Atualizar andamento</a>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <a href={andamento} className={classesBotao("primario", false, "", "acao")}>Atualizar andamento</a>
         <Botao tamanho="toque" href="/minha-conta/lojas" variante="secundario">Ir para Minhas lojas</Botao>
       </div>
       {(rascunho.entrada.consultarWhatsapp || rascunho.entrada.avisarWhatsapp) &&
@@ -79,14 +75,22 @@ export default async function CriarLojaIa({ searchParams }: { searchParams: Prom
     if (dado?.valor) ids.add(dado.valor);
     if (dado?.sugestao?.valor) ids.add(dado.sugestao.valor);
   }
-  const pares = await Promise.all([...ids].map(async id => {
-    try { return [id, await urlRevisaoMaterial(rascunho.id, id)] as const; }
-    catch { return null; }
-  }));
+  const regiao = conta.perfil.microrregiao_id;
+  const [cidades, teste, pares] = await Promise.all([
+    listarCidades(regiao),
+    rascunho.estado === "coleta" || (conta.plano?.preco_centavos ?? 0) > 0 ? null : testeGratis(regiao),
+    Promise.all([...ids].map(async id => {
+      try { return [id, await urlRevisaoMaterial(rascunho.id, id)] as const; }
+      catch { return null; }
+    })),
+  ]);
   const imagens = Object.fromEntries(pares.filter((par): par is readonly [string, string] => par !== null));
   if (rascunho.estado === "coleta") {
-    if (convite.data !== true) return <main className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7"><Aviso tipo="erro">A coleta está indisponível para esta conta.</Aviso><Botao tamanho="toque" href={comAssistente("/quero-vender/loja?manual=1", assistente)}>Preencher manualmente</Botao></main>;
-    return <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-4 sm:px-6 sm:py-7">{voltar}<FormLojaIa andamento={andamento} rascunho={rascunho} cidades={cidades} imagens={imagens} whatsappConfirmado={!whatsapp.error && whatsapp.data === true} whatsappConsultaDisponivel={consultaWhatsappDisponivel()} cnpjDisponivel={!cnpj.error && cnpj.data === true} salvar={salvarColeta} prepararEnvio={prepararEnvio} finalizarEnvio={finalizarEnvio} iniciar={iniciarRascunho} /></main>;
+    if (convite.data !== true) return <main className="mx-auto flex max-w-xl flex-col gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-4"><Aviso tipo="erro">A coleta está indisponível para esta conta.</Aviso><Botao tamanho="toque" href={comAssistente("/quero-vender/loja?manual=1", assistente)}>Preencher manualmente</Botao></main>;
+    return <main className="mx-auto flex w-full max-w-xl flex-col gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-4">{voltar}<FormLojaIa andamento={andamento} rascunho={rascunho} cidades={cidades} imagens={imagens} whatsappConfirmado={!whatsapp.error && whatsapp.data === true} whatsappConsultaDisponivel={consultaWhatsappDisponivel()} cnpjDisponivel={!cnpj.error && cnpj.data === true} salvar={salvarColeta} prepararEnvio={prepararEnvio} finalizarEnvio={finalizarEnvio} iniciar={iniciarRascunho} /></main>;
   }
-  return <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-4 sm:px-6 sm:py-7">{voltar}<RevisaoLojaIa assistente={assistente} rascunho={rascunho} cidades={cidades} whatsappInicial={conta.perfil.whatsapp ? telefone(conta.perfil.whatsapp) : ""} avisoTeste={avisoTeste} salvar={salvarRevisao} retentar={retentarFonte} confirmar={confirmarLojaIa} imagens={imagens} linkMaps={montarLinkMaps({ nome: rascunho.campos.nome.valor ?? rascunho.entrada.nome, cidade: rascunho.campos.cidade.valor ?? rascunho.entrada.cidade, endereco: rascunho.campos.endereco.valor ?? undefined })} gerarCapa={gerarCapa} revogarWhatsapp={revogarWhatsapp} /></main>;
+  const avisoTeste = (conta.plano?.preco_centavos ?? 0) > 0 ? null : teste?.dias
+    ? `Seu teste grátis de ${teste.dias} dias começa ao criar a loja.${teste.limite != null ? ` Até ${teste.limite} anúncios no ar.` : ""}`
+    : "O teste grátis começa assim que você criar a loja.";
+  return <main className="mx-auto flex w-full max-w-xl flex-col gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-4">{voltar}<RevisaoLojaIa assistente={assistente} rascunho={rascunho} cidades={cidades} whatsappInicial={conta.perfil.whatsapp ? telefone(conta.perfil.whatsapp) : ""} avisoTeste={avisoTeste} salvar={salvarRevisao} retentar={retentarFonte} confirmar={confirmarLojaIa} imagens={imagens} linkMaps={montarLinkMaps({ nome: rascunho.campos.nome.valor ?? rascunho.entrada.nome, cidade: rascunho.campos.cidade.valor ?? rascunho.entrada.cidade, endereco: rascunho.campos.endereco.valor ?? undefined })} gerarCapa={gerarCapa} revogarWhatsapp={revogarWhatsapp} /></main>;
 }

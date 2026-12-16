@@ -75,6 +75,8 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
   if (aba.chave === "lixeira" && contagem.lixeira === 0 && resultado === "restaurado" && alterado && alterado !== "excluido") {
     redirect(`/minha-conta/anuncios?aba=${abaDoStatus(alterado)}&resultado=restaurado&anuncio=${sp.anuncio}`);
   }
+  const primeiroAnuncio = aba.chave === "todos" && lista.length === 0 && !contagem.todos && !contagem.lixeira;
+  const soLixeira = aba.chave === "todos" && lista.length === 0 && !contagem.todos && contagem.lixeira > 0;
   const paginas = Math.max(1, Math.ceil(contagem[aba.chave] / tamanho));
   const destino = (n: number) => `/minha-conta/anuncios?aba=${aba.chave}&pagina=${n}`;
   if (pagina > paginas) redirect(destino(paginas));
@@ -109,7 +111,7 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
   return (
     <PaginaConta larga>
       <TopoConta titulo="Meus anúncios" texto={plano && !ajudante ? plano.uso : undefined}
-        acao={lista.length > 0 || aba.chave !== "todos" ? <Botao href="/anunciar" icone={<Plus />} tamanho="acao">Novo anúncio</Botao> : undefined} />
+        acao={!primeiroAnuncio ? <Botao href="/anunciar" icone={<Plus />} tamanho="acao">Novo anúncio</Botao> : undefined} />
 
       <SeletorLoja lojas={lojas} atual={lojaAtual} voltar="/minha-conta/anuncios" />
 
@@ -136,28 +138,38 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
         </Aviso>
       )}
 
-      <FiltroMeusAnuncios aba={aba.chave} contagem={contagem} />
-      <nav aria-label="Situação dos anúncios" className="hidden min-w-0 sm:block">
-        <ul className="flex flex-wrap gap-2">
-          {ABAS.map((a) => (
-            <li key={a.chave}>
-              <Chip href={`/minha-conta/anuncios?aba=${a.chave}`} ativo={a.chave === aba.chave} scroll={false} tamanho="toque">
-                {a.nome}
-                <span className="ml-1 opacity-80">({contagem[a.chave]})</span>
-              </Chip>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {!primeiroAnuncio && (
+        <>
+          <FiltroMeusAnuncios aba={aba.chave} contagem={contagem} />
+          <nav aria-label="Situação dos anúncios" className="hidden min-w-0 sm:block">
+            <ul className="flex flex-wrap gap-2">
+              {ABAS.map((a) => (
+                <li key={a.chave}>
+                  <Chip href={`/minha-conta/anuncios?aba=${a.chave}`} ativo={a.chave === aba.chave} scroll={false} tamanho="toque">
+                    {a.nome}
+                    <span className="ml-1 opacity-80">({contagem[a.chave]})</span>
+                  </Chip>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </>
+      )}
 
       {aba.chave === "lixeira" && <Aviso>As fotos e o histórico ficam guardados. Ao restaurar, anúncios que estavam no ar voltam pausados. Vendas e bloqueios são preservados.</Aviso>}
       <p className="sr-only" aria-live="polite">{lista.length} {lista.length === 1 ? "anúncio" : "anúncios"} em {aba.nome.toLowerCase()}</p>
-      {lista.length === 0 ? (
-        <Vazio titulo={aba.chave === "lixeira" ? "Sua lixeira está vazia" : aba.chave === "todos" ? "Seus anúncios começam aqui" : `Nenhum anúncio em "${aba.nome}"`}
-          texto={aba.chave === "lixeira" ? "Anúncios movidos para cá poderão ser restaurados." : aba.chave === "todos" ? "Crie um anúncio com fotos, preço e localização para vender na sua região." : "Escolha outra situação para encontrar seus anúncios."}>
-          <Botao href={aba.chave === "todos" ? "/anunciar" : "/minha-conta/anuncios"} variante={aba.chave === "todos" ? "primario" : "secundario"} tamanho="acao" larguraTotal>
-            {aba.chave === "todos" ? "Criar anúncio" : "Ver meus anúncios"}
-          </Botao>
+      {primeiroAnuncio ? (
+        <Vazio titulo="Seus anúncios começam aqui" texto="Adicione fotos, preço e localização para vender na região.">
+          <Botao href="/anunciar" tamanho="acao" larguraTotal icone={<Plus />}>Criar anúncio</Botao>
+        </Vazio>
+      ) : soLixeira ? (
+        <Vazio titulo="Seus anúncios estão na lixeira" texto="Abra a lixeira para escolher o que deseja restaurar.">
+          <Botao href="/minha-conta/anuncios?aba=lixeira" variante="secundario" tamanho="toque" larguraTotal>Ver lixeira</Botao>
+        </Vazio>
+      ) : lista.length === 0 ? (
+        <Vazio titulo={aba.chave === "lixeira" ? "Sua lixeira está vazia" : `Nenhum anúncio em "${aba.nome}"`}
+          texto={aba.chave === "lixeira" ? "Anúncios movidos para cá poderão ser restaurados." : "Escolha outra situação para encontrar seus anúncios."}>
+          <Botao href="/minha-conta/anuncios" variante="secundario" tamanho="toque" larguraTotal>Ver meus anúncios</Botao>
         </Vazio>
       ) : (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
@@ -229,7 +241,8 @@ function LinhaAnuncio({
     <>
       {foto}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="text-lg leading-snug font-bold text-beringela tabular-nums">{preco(a.preco_centavos)}</p>
           <Badge variant={rotulo.cor}>{rotulo.texto}</Badge>
           {a.status === "rascunho" && a.pronto_em && <Badge variant="secondary">Pronto: vai ao ar quando o dono aceitar</Badge>}
           {destaque && <Badge variant="featured">Destaque</Badge>}
@@ -237,14 +250,13 @@ function LinhaAnuncio({
           {fixado && <Badge variant="default">No topo da loja</Badge>}
         </div>
         <h2 className="text-base leading-snug font-semibold [overflow-wrap:anywhere]">{titulo}</h2>
-        <p className="text-lg leading-snug font-bold text-beringela tabular-nums">{preco(a.preco_centavos)}</p>
-        {localEData && <p className="text-sm [overflow-wrap:anywhere] text-texto-suave">{localEData}</p>}
+        {localEData && <p className="text-legenda [overflow-wrap:anywhere] text-texto-suave">{localEData}</p>}
       </div>
     </>
   );
 
   return (
-    <article aria-label={titulo} className="flex w-full min-w-0 flex-col gap-3 rounded-card border border-borda bg-cartao p-3 md:p-4">
+    <article aria-label={titulo} className="flex w-full min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 md:gap-3 md:p-4">
       {publico ? (
         <Link href={linkAnuncio(a.id, a.titulo, a.slug)} aria-label={`Ver anúncio ${titulo}`} className="flex gap-3 rounded-campo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro hover:[&_h2]:underline">
           {resumo}
@@ -264,8 +276,8 @@ function LinhaAnuncio({
       )}
 
       {a.status !== "rascunho" && (
-        <dl className="flex flex-wrap gap-x-4 gap-y-1">
-          <Numero icone={<Eye />} rotulo="visualizações" valor={a.visualizacoes} />
+        <dl className="flex flex-wrap justify-between gap-x-2 gap-y-1">
+          <Numero icone={<Eye />} rotulo="visitas" valor={a.visualizacoes} />
           <Numero icone={<MessageCircle />} rotulo="no WhatsApp" valor={a.cliques_whatsapp} />
           <Numero icone={<Heart />} rotulo="favoritos" valor={a.total_favoritos} />
         </dl>

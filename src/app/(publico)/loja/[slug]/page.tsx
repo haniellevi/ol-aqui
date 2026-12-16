@@ -1,6 +1,6 @@
 import { CampoBusca } from "@/components/busca/campo-busca";
 import { buscarProdutosVitrine } from "@/lib/dados/busca-vitrine";
-import { StoreDetails } from "@/components/ui/store-details";
+import { StoreDetails, StoreInfoLink } from "@/components/ui/store-details";
 import { formatarNome } from "@/lib/formatar-nome";
 import { Voltar } from "@/components/ui/voltar";
 import type { Metadata } from "next";
@@ -176,6 +176,7 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
   const pino = coordenadasValidas(v.lat, v.lng);
   const mapaHref = !nova || v.status !== "ativa" ? null : pino ? "#mapa-loja" : linkComoChegar({ lat: v.lat, lng: v.lng, endereco: v.endereco, cidade: v.cidade });
   const capaComLogo = v.banner_tipo === "foto" && !!v.banner_url && v.banner_aki_posicao != null && !!v.logo_url;
+  const mostrarRegiaoNoMenu = !produtos || anuncios.length > 0 || !!busca || pagina > 1 || (v.e_dono && v.status === "ativa");
   const temBarra = !!whatsapp || !!mapaHref;
   const informacoes = v.status === "ativa" ? v : {
     ...v, instagram: null, endereco: null, lat: null, lng: null, site_url: null, telefone_publico: null,
@@ -211,11 +212,11 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
       </header>
 
       <nav aria-label={nova ? "Categorias desta loja" : "Nesta loja"} className="olaki-material sticky top-13 z-20 min-w-0 md:top-14 md:rounded-card">
-        <ul className="flex gap-2 overflow-x-auto px-4 py-2 md:px-0">
+        <ul className="flex gap-2 overflow-x-auto px-4 py-1 md:px-0">
           <li className="flex shrink-0"><Voltar /></li>
-          <li className="flex shrink-0"><Chip href="/busca" tamanho="toque" className="whitespace-nowrap">Ver região</Chip></li>
-          <li className="flex shrink-0"><Chip href="#informacoes-loja" tamanho="toque" className="whitespace-nowrap">Informações</Chip></li>
-          {!nova && <li className="flex shrink-0"><Chip href="#produtos-loja" tamanho="toque" className="whitespace-nowrap">Ver anúncios ({inteiro(v.total_anuncios)})</Chip></li>}
+          <li className="flex shrink-0"><StoreInfoLink /></li>
+          {mostrarRegiaoNoMenu && <li className="flex shrink-0"><Chip href="/busca" tamanho="toque" className="whitespace-nowrap">Ver região</Chip></li>}
+          {!nova && v.total_anuncios > 0 && <li className="flex shrink-0"><Chip href="#produtos-loja" tamanho="toque" className="whitespace-nowrap">Ver anúncios ({inteiro(v.total_anuncios)})</Chip></li>}
           {v.total_anuncios > 1 && <>
             <li className="flex shrink-0"><Chip href={linkPagina(base, "recentes", 1, previa, busca)} tamanho="toque" ativo={ordem === "recentes"} scroll={false} replace className="whitespace-nowrap">Vitrine da loja</Chip></li>
             <li className="flex shrink-0"><Chip href={linkPagina(base, "menor_preco", 1, previa, busca)} tamanho="toque" ativo={ordem === "menor_preco"} scroll={false} replace className="whitespace-nowrap">Menor preço</Chip></li>
@@ -245,7 +246,7 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
                 </Botao>
               </Vazio>
             ) : (
-            <Vazio titulo="Esta loja ainda não tem anúncio no ar." texto="Volte daqui a pouco ou veja outros anúncios da região.">
+            <Vazio titulo="Esta loja ainda não tem anúncio no ar.">
               <Botao href="/busca" variante="secundario" tamanho="toque" larguraTotal>
                 Ver anúncios da região
               </Botao>

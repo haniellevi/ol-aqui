@@ -86,7 +86,7 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
   async function adicionar(arquivo: File | undefined, tipo: "logo" | "foto") {
     if (!arquivo || ocupado) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(arquivo.type) || !arquivo.size || arquivo.size > 20 * 1024 * 1024) {
-      setErro("Escolha uma imagem JPEG, PNG ou WebP de até 20 MB.");
+      setErro("Escolha uma imagem JPEG, PNG ou WebP de até 20 MB. Use imagens próprias ou autorizadas.");
       return;
     }
     setOcupado(true);
@@ -114,27 +114,27 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
   }
 
   if (iniciado) return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-2 sm:gap-3">
       <div role="status">
         <h1 className="text-titulo font-semibold text-beringela">Estamos preparando seu rascunho</h1>
         <p className="mt-1 text-sm text-texto-suave">Acompanhe o rascunho aqui ou em Minhas lojas.</p>
       </div>
-      <div className="flex flex-wrap gap-2 [&>*]:flex-1">
-        <a href={andamento} className={classesBotao("primario", false, "", "toque")}>Atualizar andamento</a>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <a href={andamento} className={classesBotao("primario", false, "", "acao")}>Atualizar andamento</a>
         <Botao href="/minha-conta/lojas" variante="secundario" tamanho="toque">Ir para Minhas lojas</Botao>
       </div>
     </section>
   );
 
   return (
-    <section className="flex flex-col gap-3" aria-busy={ocupado}>
-      <header>
-        <h1 className="text-titulo leading-tight font-semibold text-beringela">{["Conte sobre sua loja", "Onde encontramos sua loja?", "Mais informações para seu rascunho"][etapa]}</h1>
-        <p className="mt-1 text-sm text-texto-suave" aria-live="polite">Passo {etapa + 1} de 3</p>
+    <section className="flex flex-col gap-2 sm:gap-3" aria-busy={ocupado}>
+      <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <h1 className="text-titulo leading-tight font-semibold text-beringela">{["Dados da loja", "Site e redes sociais", "Sobre a loja"][etapa]}</h1>
+        <p className="text-sm text-texto-suave" aria-live="polite">Passo {etapa + 1} de 3</p>
       </header>
       <AvisoErro mensagem={erro} />
       <fieldset disabled={ocupado} className="min-w-0 rounded-card border border-borda bg-cartao p-3 sm:p-4">
-      {etapa === 0 && <div className="flex flex-col gap-3">
+      {etapa === 0 && <div className="flex flex-col gap-2 sm:gap-3">
         <Campo tamanho="toque" rotulo="Nome da loja" name="nome" value={entrada.nome} onChange={(e) => atualizar({ nome: e.target.value })} required />
         <Seletor tamanho="toque" rotulo="Cidade" id="coleta-cidade" name="cidade" value={entrada.cidade} onChange={(e) => atualizar({ cidade: e.target.value })} required>
           <option value="">Escolha a cidade</option>
@@ -142,16 +142,19 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
         </Seletor>
         {!cidades.length && <p className="text-sm text-perigo">Não há cidades disponíveis agora. Tente novamente mais tarde.</p>}
       </div>}
-      {etapa === 1 && <div className="flex flex-col gap-3">
-        <p className="text-sm text-texto-suave">Informe os links ou nomes dos perfis que quiser compartilhar.</p>
+      {etapa === 1 && <div className="flex flex-col gap-2 sm:gap-3">
+        <p className="text-sm text-texto-suave">Use o link ou o nome do perfil da loja.</p>
         <Campo tamanho="toque" rotulo="Site" name="site" value={entrada.site ?? ""} onChange={(e) => atualizar({ site: e.target.value })} opcional />
         <Campo tamanho="toque" rotulo="Instagram" name="instagram" value={entrada.instagram ?? ""} onChange={(e) => atualizar({ instagram: e.target.value })} opcional />
         <Campo tamanho="toque" rotulo="Facebook" name="facebook" value={entrada.facebook ?? ""} onChange={(e) => atualizar({ facebook: e.target.value })} opcional />
       </div>}
-      {etapa === 2 && <div className="flex flex-col gap-3">
-        <p className="text-sm text-texto-suave">Você pode enviar imagens próprias ou autorizadas para uso. Se não tiver fontes, escreva uma descrição curta da loja.</p>
-        <Campo tamanho="toque" rotulo="CNPJ" name="cnpj" value={entrada.cnpj ?? ""} onChange={(e) => atualizar({ cnpj: e.target.value })} opcional />
-        <Campo tamanho="toque" rotulo="Descrição da loja" name="descricao" value={entrada.descricao ?? ""} onChange={(e) => atualizar({ descricao: e.target.value })} multilinha opcional />
+      {etapa === 2 && <div className="flex flex-col gap-2 sm:gap-3">
+        <p className="text-sm text-texto-suave">Sem outra fonte, descreva a loja em pelo menos 10 caracteres.</p>
+        {(cnpjDisponivel || rascunho.entrada.cnpj) && (
+          <Campo tamanho="toque" rotulo="CNPJ" name="cnpj" value={entrada.cnpj ?? ""} onChange={(e) => atualizar({ cnpj: e.target.value })} opcional
+            dica={!cnpjDisponivel ? "A consulta deste CNPJ está indisponível." : undefined} />
+        )}
+        <Campo tamanho="toque" rotulo="Descrição da loja" name="descricao" rows={3} value={entrada.descricao ?? ""} onChange={(e) => atualizar({ descricao: e.target.value })} multilinha opcional />
         <div className="grid grid-cols-2 gap-2">
           {([['logo', 'Logo'], ['foto', 'Foto']] as const).map(([tipo, rotulo]) => (
             <div key={tipo} className="flex min-w-0 flex-col items-stretch gap-1">
@@ -161,7 +164,7 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
             </div>
           ))}
         </div>
-        <p id="coleta-imagens-dica" className="text-sm text-texto-suave">JPEG, PNG ou WebP de até 20 MB.</p>
+        <p id="coleta-imagens-dica" className="text-sm text-texto-suave">JPEG, PNG ou WebP de até 20 MB. Use imagens próprias ou autorizadas.</p>
         {entrada.materiais.length > 0 && <div className="flex flex-col gap-2" aria-live="polite">
           <p className="text-sm text-texto-suave">{entrada.materiais.length} {entrada.materiais.length === 1 ? "imagem adicionada" : "imagens adicionadas"}.</p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -171,16 +174,16 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
             ))}
           </div>
         </div>}
-        {!whatsappConsultaDisponivel && <p className="text-sm text-texto-suave">A importação do perfil do WhatsApp Business ainda não está habilitada. Use site, redes sociais, imagens ou descrição para gerar seu rascunho.</p>}
+        {!whatsappConsultaDisponivel && <p className="text-sm text-texto-suave">A importação do perfil do WhatsApp Business ainda não está habilitada.</p>}
         {!whatsappConfirmado && <p className="text-sm text-texto-suave">{whatsappConsultaDisponivel ? "Confirme seu WhatsApp para autorizar a consulta do perfil ou receber o aviso." : "Confirme seu WhatsApp para receber o aviso."}</p>}
         {whatsappConsultaDisponivel && <label className="flex min-h-toque items-start gap-2 rounded-campo bg-fundo px-3 py-2 text-sm"><input className="mt-0.5 size-4 shrink-0 accent-beringela" type="checkbox" disabled={!whatsappConfirmado} checked={whatsappConfirmado && entrada.consultarWhatsapp} onChange={(e) => atualizar({ consultarWhatsapp: e.target.checked })} />Autorizo importar os dados comerciais e a foto do perfil do meu WhatsApp Business confirmado para sugerir o logo da loja.</label>}
         <label className="flex min-h-toque items-start gap-2 rounded-campo bg-fundo px-3 py-2 text-sm"><input className="mt-0.5 size-4 shrink-0 accent-beringela" type="checkbox" disabled={!whatsappConfirmado} checked={whatsappConfirmado && entrada.avisarWhatsapp} onChange={(e) => atualizar({ avisarWhatsapp: e.target.checked })} />Me avise quando ficar pronto pelo meu WhatsApp confirmado.</label>
       </div>}
       </fieldset>
-      <div className="flex flex-wrap gap-2 [&>*]:grow">
-        {etapa > 0 && <Botao type="button" tamanho="toque" variante="secundario" disabled={ocupado} onClick={() => void avancar(etapa - 1)}>Voltar</Botao>}
-        {etapa === 1 && <Botao type="button" tamanho="toque" variante="texto" disabled={ocupado} onClick={() => void avancar(2)}>Agora não</Botao>}
-        {etapa < 2 ? <Botao type="button" tamanho="toque" disabled={ocupado || (etapa === 0 && !cidades.length)} onClick={() => void avancar(etapa + 1)}>Continuar</Botao> : <Botao type="button" tamanho="toque" disabled={ocupado} onClick={() => void avancar(2, true)}>Gerar rascunho</Botao>}
+      <div className="flex flex-wrap items-center gap-2 [&>*]:grow">
+        {etapa > 0 && <Botao type="button" tamanho="toque" className="px-2" variante="secundario" disabled={ocupado} onClick={() => void avancar(etapa - 1)}>Voltar</Botao>}
+        {etapa === 1 && <Botao type="button" tamanho="toque" className="px-2" variante="texto" disabled={ocupado} onClick={() => void avancar(2)}>Agora não</Botao>}
+        {etapa < 2 ? <Botao type="button" tamanho="acao" className="px-2" disabled={ocupado || (etapa === 0 && !cidades.length)} onClick={() => void avancar(etapa + 1)}>Continuar</Botao> : <Botao type="button" tamanho="acao" disabled={ocupado} onClick={() => void avancar(2, true)}>Gerar rascunho</Botao>}
       </div>
     </section>
   );

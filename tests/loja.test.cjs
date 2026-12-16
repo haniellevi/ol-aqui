@@ -127,3 +127,10 @@ test('loja: busca sem resultado tem saída, termo e filtros sem repetir seções
  assert.match(h,/name="nova" value="1"/);assert.match(h,/name="ordem" value="menor_preco"/);
  assert.deepEqual(op.buscaArgs,[loja.id,'sofá','menor_preco',1]);
 });
+
+test('loja vazia mantém uma saída para a região sem repetir a ação nem oferecer zero anúncios', async () => {
+  const vazia = await html({ anuncios: [], v: { total_anuncios: 0 } });
+  assert.equal((vazia.match(/href="\/busca"/g) || []).length, 1);
+  assert.match(vazia, /Ver anúncios da região/);
+  assert.doesNotMatch(vazia, /Ver anúncios \(0\)/);
+});

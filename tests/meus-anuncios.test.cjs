@@ -103,10 +103,10 @@ test('todos exclui lixeira e cada estado possui destino e rótulo', () => {
 
 test('dono vê o aviso das categorias sugeridas (loja ou pessoa física), com ou sem a vitrine nova', async () => {
   const desnecessaria = async () => assert.fail('Lista vazia não consulta destaques ou fixação');
-  const pagina = (ativa, total, tipo = 'loja', lista = []) => carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', {
+  const pagina = (ativa, total, tipo = 'loja', lista = [], lixeira = 0) => carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', {
     'next/navigation': { redirect: destino => { throw Error(`redirect:${destino}`); } },
     '@/lib/dados/conta': { contaDaLoja: async () => ({ perfil: { microrregiao_id: 'regiao-1' }, vitrine: { tipo, id: '70000000-0000-4000-a000-000000000009' }, podePublicar: true }) },
-    '@/lib/dados/anuncios': { contagensDaLoja: async () => new Map(), statusDaLoja: async () => null, anunciosDaLoja: async () => lista },
+    '@/lib/dados/anuncios': { contagensDaLoja: async () => new Map([['excluido', lixeira]]), statusDaLoja: async () => null, anunciosDaLoja: async () => lista },
     '@/lib/dados/historico': { ultimasMudancas: async () => new Map() },
     '@/lib/dados/loja-ativa': { lojasQueCuido: async () => [], lojaEscolhida: async () => null },
     '@/components/conta/seletor-loja': { SeletorLoja: () => null },
@@ -122,6 +122,13 @@ test('dono vê o aviso das categorias sugeridas (loja ou pessoa física), com ou
   const fixado = { id, status: 'ativo', titulo: 'Teste', fotos: [], fixado_na_loja: 1 };
   assert.match(render(await pagina(true, 0, 'loja', [fixado])), /No topo da loja/);
   assert.doesNotMatch(render(await pagina(true, 0, 'pf', [fixado])), /No topo da loja/);
+  const vazia = render(await pagina(true, 0));
+  assert.doesNotMatch(vazia, /Situação dos anúncios|Novo anúncio/);
+  assert.match(vazia, /Criar anúncio/);
+  const excluidos = render(await pagina(true, 0, 'loja', [], 1));
+  assert.match(excluidos, /Situação dos anúncios/);
+  assert.match(excluidos, /Ver lixeira/);
+  assert.doesNotMatch(excluidos, /Seus anúncios começam aqui/);
   const ligada = render(await pagina(true, 3));
   assert.match(ligada, /Sugerimos categorias melhores para 3 anúncios/); assert.match(ligada, /href="\/minha-conta\/loja\/categorias"/);
   assert.match(render(await pagina(true, 1)), /uma categoria melhor para 1 anúncio/);

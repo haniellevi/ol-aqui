@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ehUuid } from "@/lib/formato";
 import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
 import { Aviso } from "@/components/conta/aviso";
-import { Botao } from "@/components/ui/botao";
+import { Botao, classesBotao } from "@/components/ui/botao";
 import { FormReceberLoja } from "./form-receber";
 
 // Etapa P5c: o dono abre o link que a equipe mandou e recebe a loja montada para ele.
@@ -25,7 +25,7 @@ type Convite = { loja_id: string; nome: string; cidade: string | null; prontos: 
 export default async function ReceberLoja({ searchParams }: { searchParams: Promise<{ codigo?: string | string[] }> }) {
   const { codigo } = await searchParams;
   if (typeof codigo !== "string" || !ehUuid(codigo)) {
-    return <PaginaConta><TopoConta titulo="Convite inválido" voltar="/" textoVoltar="Voltar ao início" texto="Peça um novo link à equipe Mercado da Região." /><Botao href="/ajuda" variante="texto">Preciso de ajuda com o convite</Botao></PaginaConta>;
+    return <PaginaConta><TopoConta titulo="Convite inválido" voltar="/" textoVoltar="Voltar ao início" texto="Peça um novo link à equipe Mercado da Região." /><Botao href="/ajuda" variante="texto" tamanho="toque">Preciso de ajuda com o convite</Botao></PaginaConta>;
   }
 
   const destino = `/receber-loja?codigo=${codigo}`;
@@ -35,10 +35,10 @@ export default async function ReceberLoja({ searchParams }: { searchParams: Prom
     return (
       <PaginaConta>
         <TopoConta titulo="Sua loja no Mercado da Região" voltar="/" textoVoltar="Voltar ao início"
-          texto="A equipe montou uma loja para você. Entre ou crie sua conta com o mesmo WhatsApp que recebeu este link." />
-        <p className="text-base text-texto-suave">Depois de entrar, confirme seu WhatsApp e confira a loja antes de aceitar. Os dados do convite aparecem apenas para a conta autorizada.</p>
+          texto="Entre com o WhatsApp que recebeu o convite." />
+        <p className="text-base text-texto-suave">Depois de confirmar o número, confira a loja antes de aceitar.</p>
         <Botao href={`/entrar${retorno}`} tamanho="acao" larguraTotal>Entrar ou criar conta</Botao>
-        <Botao href="/ajuda" variante="texto">Preciso de ajuda com o convite</Botao>
+        <Botao href="/ajuda" variante="texto" tamanho="toque">Preciso de ajuda com o convite</Botao>
       </PaginaConta>
     );
   }
@@ -51,12 +51,17 @@ export default async function ReceberLoja({ searchParams }: { searchParams: Prom
 
   return (
     <PaginaConta>
-      <TopoConta titulo={data ? `Receber ${data.nome}` : "Sua loja no Mercado da Região"} voltar="/" textoVoltar="Voltar ao início" />
-      {error ? <Aviso tipo="erro">Não foi possível consultar o convite. Atualize a página para tentar novamente.</Aviso>
+      <TopoConta titulo={data ? `Receber ${data.nome}` : "Sua loja no Mercado da Região"} texto={data?.cidade} voltar="/" textoVoltar="Voltar ao início" />
+      {error ? (
+        <>
+          <Aviso tipo="erro">Não foi possível consultar o convite.</Aviso>
+          <a href={destino} className={classesBotao("primario", true, "", "acao")}>Tentar de novo</a>
+        </>
+      )
         : data?.aceito ? (
           <>
             <Aviso tipo="ok">Você já recebeu esta loja.</Aviso>
-            <Botao href="/minha-conta/loja" larguraTotal>Abrir minha loja</Botao>
+            <Botao href="/minha-conta/loja" tamanho="acao" larguraTotal>Abrir minha loja</Botao>
           </>
         ) : data?.ja_vende ? (
           <Aviso tipo="atencao">
@@ -65,16 +70,12 @@ export default async function ReceberLoja({ searchParams }: { searchParams: Prom
           </Aviso>
         ) : data ? (
           <>
-            <p>
-              A equipe montou a loja <strong>{data.nome}</strong>{data.cidade ? ` em ${data.cidade}` : ""} para você.
-              Ao receber, ela passa a ser sua, com o seu WhatsApp, e vai ao ar.
-            </p>
-            <ul className="flex list-disc flex-col gap-1 pl-5 text-base">
-              <li>O teste grátis começa hoje.</li>
+            <div className="flex flex-col gap-1 text-base">
+              <p>Ao aceitar, a loja passa para sua conta e vai ao ar com seu WhatsApp. O teste grátis começa hoje.</p>
               {data.prontos > 0 && (
-                <li>{data.prontos === 1 ? "1 produto pronto vai ao ar" : `${data.prontos} produtos prontos vão ao ar`} depois da conferência de sempre.</li>
+                <p>{data.prontos === 1 ? "1 produto pronto vai ao ar" : `${data.prontos} produtos prontos vão ao ar`} após a conferência.</p>
               )}
-            </ul>
+            </div>
             <FormReceberLoja codigo={codigo} />
           </>
         ) : (
@@ -85,7 +86,7 @@ export default async function ReceberLoja({ searchParams }: { searchParams: Prom
             </SignOutButton>
           </>
         )}
-      <Botao href="/ajuda" variante="texto">Preciso de ajuda com o convite</Botao>
+      <Botao href="/ajuda" variante="texto" tamanho="toque">Preciso de ajuda com o convite</Botao>
     </PaginaConta>
   );
 }

@@ -22,7 +22,7 @@ export function BotaoPasso({ editar, daRevisao, salvando, disabled, enviandoFoto
 }) {
   const acao = daRevisao ? "salvar-revisao" : editar ? "salvar" : "seguir";
   return (
-    <Botao type="submit" name="acao" value={acao} tamanho="toque" className="w-full sm:w-auto sm:min-w-48" carregando={salvando} textoCarregando="Salvando..." disabled={disabled}>
+    <Botao type="submit" name="acao" value={acao} tamanho="acao" className="w-full sm:w-auto sm:min-w-48" carregando={salvando} textoCarregando="Salvando..." disabled={disabled}>
       {enviandoFotos ? "Enviando fotos..." : acao === "seguir" ? "Continuar" : "Salvar alterações"}
     </Botao>
   );

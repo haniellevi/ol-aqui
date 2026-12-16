@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import type { BannerModelo } from "@/lib/tipos-vitrine";
-import * as QRCode from "qrcode";
+import { Download, Printer, Share2 } from "lucide-react";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { CopiarLinkLoja } from "@/components/vitrine/copiar-link-loja";
 import { AvatarVitrine } from "@/components/vitrine/avatar-vitrine";
@@ -25,7 +25,8 @@ export function KitLoja({ nome, slug, cidade, logo, capa, modelo = "liso", cor =
   useEffect(() => {
     let ativo = true;
     setErroQr(false);
-    QRCode.toDataURL(url, { width: 512, margin: 4, errorCorrectionLevel: "M" })
+    import("qrcode")
+      .then((qrCode) => qrCode.toDataURL(url, { width: 512, margin: 4, errorCorrectionLevel: "M" }))
       .then((imagem) => { if (ativo) setQr(imagem); })
       .catch(() => { if (ativo) setErroQr(true); });
     return () => { ativo = false; };
@@ -37,31 +38,40 @@ export function KitLoja({ nome, slug, cidade, logo, capa, modelo = "liso", cor =
       setAviso("Compartilhamento encerrado. O envio depende da sua escolha.");
     } catch { setAviso("Compartilhamento cancelado ou indisponível. Você pode copiar o link."); }
   }
-  return <section aria-labelledby="titulo-kit" className="flex min-w-0 flex-col gap-3">
-    <h2 id="titulo-kit" className="text-lg font-semibold">Kit da sua loja</h2>
-    <p className="text-sm text-texto-suave">Divulgue a vitrine inteira. Você escolhe quando e para quem enviar.</p>
-    <div className="grid min-w-0 gap-4 md:grid-cols-2">
-      <div data-kit-preview className="min-w-0 overflow-hidden rounded-card border border-borda bg-cartao print:border-0">
+  return <section aria-labelledby="titulo-kit" className="grid min-w-0 items-center gap-3 md:grid-cols-2 md:gap-4">
+    <div data-kit-preview className="min-w-0 overflow-hidden rounded-card border border-borda bg-cartao print:border-0">
+      <div className="hidden print:block">
         <BannerLoja tipo={capa ? "foto" : "modelo"} url={capa} modelo={modelo} cor={cor} nome={titulo} logo={logo} compacto />
-        <div className="flex flex-col items-start gap-3 p-4">
-          <AvatarVitrine nome={titulo} logo={logo} tamanho="md" />
-          <h3 className="text-titulo font-semibold [overflow-wrap:anywhere] text-beringela">{titulo}</h3>
-          <p className="text-base">{cidade}</p>
-          <p className="text-lg font-semibold text-beringela">Conheça nossa vitrine</p>
-          {qr ? <img src={qr} alt={`QR Code da vitrine ${titulo}`} width={160} height={160} className="size-40" /> : erroQr ? <p role="alert" className="text-sm text-perigo">Não conseguimos gerar o QR. Tente novamente.</p> : <Skeleton className="size-40" aria-label="Preparando QR Code" />}
-          <p className="text-sm break-all">{url}</p>
-          <p className="text-base font-semibold text-beringela">Mercado da Região</p>
+      </div>
+      <div className="flex items-center gap-2 p-2 print:flex-col print:gap-4 print:p-4">
+        <div className="hidden print:block"><AvatarVitrine nome={titulo} logo={logo} tamanho="md" /></div>
+        <div className="min-w-0 flex-1 pl-1 [overflow-wrap:anywhere] print:text-center">
+          <h2 id="titulo-kit" className="text-lg font-semibold text-beringela print:text-titulo">{titulo}</h2>
+          <p className="text-sm text-texto-suave">{cidade}</p>
+          <p className="hidden text-lg font-semibold text-beringela print:block">Conheça nossa vitrine</p>
+          <p className="mt-1 text-legenda text-texto-suave print:text-base">{url}</p>
         </div>
+        {qr ? (
+          <img src={qr} alt={`QR Code da vitrine ${titulo}`} width={160} height={160} className="size-24 shrink-0 print:size-40" />
+        ) : erroQr ? (
+          <p role="alert" className="w-24 text-sm text-perigo">Não foi possível gerar o QR Code.</p>
+        ) : <Skeleton className="size-24 shrink-0" aria-label="Preparando QR Code" />}
+        <p className="hidden text-base font-semibold text-beringela print:block">Mercado da Região</p>
       </div>
-      <div className="flex min-w-0 flex-col gap-3 print:hidden">
-        <CopiarLinkLoja url={url} />
-        <Botao variante="secundario" onClick={() => void compartilhar()}>Compartilhar loja</Botao>
-        <a className={classesBotao("secundario")} href={`${LINK_LOJA_MARKETING}/criativo/loja?formato=feed`} download>Baixar arte da loja</a>
-        {qr && <a href={qr} download="qr-minha-loja.png" className={classesBotao("secundario")}>Baixar QR Code</a>}
-        {erroQr && <Botao variante="secundario" onClick={() => setTentativa((v) => v + 1)}>Gerar QR novamente</Botao>}
-        <Botao variante="secundario" disabled={!qr} onClick={() => window.print()}>Imprimir kit</Botao>
-        <p role="status" className="text-sm text-texto-suave">{aviso}</p>
-      </div>
+    </div>
+    <div className="grid min-w-0 grid-cols-2 items-start gap-2 print:hidden">
+      <CopiarLinkLoja url={url} tamanho="toque" />
+      <Botao variante="secundario" tamanho="toque" icone={<Share2 />} onClick={() => void compartilhar()}>Compartilhar</Botao>
+      <a className={classesBotao("secundario", false, "col-span-2", "toque")} href={`${LINK_LOJA_MARKETING}/criativo/loja?formato=feed`} download>
+        <Download aria-hidden />Baixar arte da loja
+      </a>
+      {qr ? (
+        <a href={qr} download="qr-minha-loja.png" className={classesBotao("texto", false, "px-2", "toque")}>Baixar QR Code</a>
+      ) : erroQr ? (
+        <Botao variante="texto" tamanho="toque" onClick={() => setTentativa((v) => v + 1)}>Gerar QR novamente</Botao>
+      ) : <Botao variante="texto" tamanho="toque" disabled>Baixar QR Code</Botao>}
+      <Botao variante="texto" tamanho="toque" icone={<Printer />} disabled={!qr} onClick={() => window.print()}>Imprimir kit</Botao>
+      <p role="status" className="col-span-2 text-sm text-texto-suave empty:sr-only">{aviso}</p>
     </div>
   </section>;
 }

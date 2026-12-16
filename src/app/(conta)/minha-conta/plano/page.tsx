@@ -119,8 +119,11 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
   ]);
   const base = Date.now();
   const ajuda = escolhida && !escolhida.dono ? (
-    <Aviso>Você gerencia {escolhida.nome}. {escolhida.responsavel && <>Proprietário: {escolhida.responsavel}. </>} Só o dono pode mudar o plano da loja. Esta página mostra sua conta pessoal.
-      <Botao href="/minha-conta/loja" variante="secundario" tamanho="toque">Voltar à loja</Botao>
+    <Aviso>
+      <span className="[overflow-wrap:anywhere]">Você gerencia {escolhida.nome}</span>
+      {escolhida.responsavel && <span className="text-sm font-normal [overflow-wrap:anywhere] text-texto-suave">Proprietário: {escolhida.responsavel}</span>}
+      <p className="text-sm font-normal">Aqui você cuida do seu plano pessoal. Só o proprietário pode mudar o plano da loja.</p>
+      <Botao href="/minha-conta/loja" variante="texto" tamanho="toque" className="w-fit px-0">Voltar à loja</Botao>
     </Aviso>
   ) : null;
   if (!conta) throw new Error("Não foi possível carregar sua conta.");
@@ -140,7 +143,7 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
       : null;
     return (
       <PaginaConta>
-        <TopoConta titulo="Meu plano" />
+        <TopoConta titulo="Meu plano" acao={<Botao href={LINK_PLANOS} tamanho="toque" variante="secundario">Comparar planos</Botao>} />
         {ajuda}
         {plano && <BeneficiosPromocionais plano={plano} />}
         {resumo && promocional && <PrazoPromocional acesso={promocional} titulo={`Plano ${resumo.nome}`} uso={resumo.uso} />}
@@ -356,22 +359,22 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
                 : null;
               const externo = Boolean(destino && destino === linkSeguro);
               return (
-                <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 p-3 sm:p-4">
+                <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 p-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:gap-x-4 md:px-4">
                   <span className="pt-0.5 text-sm font-semibold [overflow-wrap:anywhere]">
                     {(p.tipo === "assinatura" && p.plano_codigo && nomes.get(p.plano_codigo)) || TIPO_PAGAMENTO[p.tipo]}
                   </span>
-                  <span className="text-right text-lg leading-tight font-bold whitespace-nowrap text-beringela tabular-nums">{preco(p.valor_centavos)}</span>
-                  <div className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave">
+                  <span className="text-right text-lg leading-tight font-bold whitespace-nowrap text-beringela tabular-nums md:col-start-3 md:row-span-2">{preco(p.valor_centavos)}</span>
+                  <div className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave md:col-span-1 md:col-start-1 md:row-start-2">
                     <Badge variant={st.cor}>{st.texto}</Badge>
                     <span>{rotuloData} {dataPorExtenso(quando)}{p.forma && ` · ${FORMA[p.forma]}`}</span>
                   </div>
-                  {p.status === "pendente" && <div className="col-span-2 flex flex-wrap items-center gap-x-4">
+                  {p.status === "pendente" && <div className="col-span-2 flex flex-wrap items-center gap-x-4 md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1">
                   {destino && p.id !== retomado?.id && (
                     <Botao
                       href={destino}
                       variante="texto"
                       tamanho="toque"
-                      className="col-span-2 w-fit px-0"
+                      className="w-fit px-0"
                       target={externo ? "_blank" : undefined}
                       rel={externo ? "noopener noreferrer" : undefined}
                       icone={externo ? <ExternalLink /> : undefined}

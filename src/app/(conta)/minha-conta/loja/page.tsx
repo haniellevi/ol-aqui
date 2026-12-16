@@ -11,7 +11,6 @@ import { linkLoja, preco } from "@/lib/formato";
 import { formatarNome } from "@/lib/formatar-nome";
 import { LINK_DESTACAR_LOJA, LINK_LOJA_BANNER, LINK_LOJA_CATEGORIAS, LINK_LOJA_DESEMPENHO, LINK_LOJA_FIXADOS, LINK_LOJA_HISTORICO, LINK_LOJA_INFORMACOES, LINK_LOJA_SECOES, LINK_LOJA_VERIFICAR, linkDestacarLoja } from "@/lib/rotas";
 import { LojaPronta } from "@/components/anunciar/loja-pronta";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
 import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
@@ -58,7 +57,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
   }
   // P5b-2b: o ajudante não vê verificação, Destacar, destaques, exclusão nem a revisão de categorias pela IA (são do dono).
   const ajudante = v.ajudante === true;
-  const [cidades, recursos, planos, destaques, verificacaoR, envioR, exclusaoR, lojas, lojaAtual, prontos] = await Promise.all([
+  const [cidades, recursos, planos, destaques, verificacaoR, envioR, exclusaoR, lojas, lojaAtual, prontos, vitrineNova, historico] = await Promise.all([
     listarCidades(v.microrregiao_id),
     meusRecursosVitrine(true),
     planosPublicos(),
@@ -70,12 +69,9 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
     lojaEscolhida(),
     // P5c: o aceite pode ter parado depois de mudar as fotos e antes de publicar os prontos.
     ajudante || v.status !== "ativa" || v.pasta_montagem ? Promise.resolve(0) : prontosPendentes(v.id),
+    vitrineNovaAtiva(v.microrregiao_id).catch(() => false),
+    lerHistorico({ loja: v.id }, 1).catch(() => null),
   ]);
-  const vitrineNova = await vitrineNovaAtiva(v.microrregiao_id).catch(() => false);
-  // Vitrine com IA (etapa 4): sugestões de categoria, só com a vitrine nova ligada.
-  const sugestoesIA = vitrineNova && !ajudante ? await minhasSugestoesCategoria(v.id) : undefined;
-  // Última mudança nos dados da loja (Etapa P5a). Falha → o item mostra só o texto padrão.
-  const ultimaMudanca = (await lerHistorico({ loja: v.id }, 1).catch(() => null))?.[0];
   const exclusao = !exclusaoR || exclusaoR.error ? null : (exclusaoR.data as ExclusaoLoja | null);
   if (exclusao?.na_lixeira) {
     return (
@@ -85,6 +81,9 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
       </PaginaConta>
     );
   }
+  const ultimaMudanca = historico?.[0];
+  const sugestoesIA = vitrineNova && !ajudante ? await minhasSugestoesCategoria(v.id) : undefined;
+  const seletorMostraNome = lojaAtual && (lojas.length > 1 || !lojaAtual.dono);
   const verificacao = verificacaoR && !verificacaoR.error && Array.isArray(verificacaoR.data)
     ? verificacaoR.data[0] as { estado: string; motivo: string | null } | undefined
     : undefined;
@@ -112,36 +111,28 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
         : `${recursos.fixados_total} de ${recursos.fixados_max} no topo`;
 
   return (
-    <PaginaConta>
+    <PaginaConta larga>
       <TopoConta titulo="Minha loja" acao={v.status === "ativa" ? (
           <Botao href={linkLoja(v.slug)} variante="secundario" tamanho="toque" icone={<ExternalLink />} className="max-w-full">
             Ver vitrine
           </Botao>
       ) : undefined} />
-      <SeletorLoja lojas={lojas} atual={lojaAtual} voltar="/minha-conta/loja" />
-
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-borda bg-cartao p-3">
-        <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
-          <AvatarVitrine nome={v.nome} logo={v.logo_url} tamanho="md" />
-          <div className="min-w-0 [overflow-wrap:anywhere]">
-            <h2 className="text-lg font-semibold text-beringela">{formatarNome(v.nome)}</h2>
-            <p className="text-sm text-texto-suave">{[v.bairro, v.cidade].filter(Boolean).join(", ")}</p>
+      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between">
+        <SeletorLoja lojas={lojas} atual={lojaAtual} voltar="/minha-conta/loja" />
+        {!seletorMostraNome && (
+          <div className="flex min-w-0 items-center gap-3">
+            <AvatarVitrine nome={v.nome} logo={v.logo_url} tamanho="md" />
+            <div className="min-w-0 [overflow-wrap:anywhere]">
+              <h2 className="text-lg font-semibold text-beringela">{formatarNome(v.nome)}</h2>
+              <p className="text-sm text-texto-suave">{[v.bairro, v.cidade].filter(Boolean).join(", ")}</p>
+            </div>
           </div>
+        )}
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {v.status === "ativa" && <Botao href="/minha-conta/anuncios" variante="secundario" tamanho="toque">Meus anúncios</Botao>}
+          <Botao href="#dados-da-loja" variante="texto" tamanho="toque">Editar dados</Botao>
         </div>
-        <Botao href="#dados-da-loja" variante="texto" tamanho="toque">Editar dados</Botao>
       </div>
-
-      {v.status === "ativa" && <Card>
-        <CardHeader><h2 className="text-lg font-semibold">Prepare sua loja para divulgar</h2></CardHeader>
-        <CardContent>
-          <ol className="flex list-decimal flex-col gap-2 pl-5 text-base">
-            <li><Link href="#dados-da-loja" className="inline-flex min-h-toque items-center text-laranja-escuro underline">Confira nome, foto e contato</Link></li>
-            <li><Link href={LINK_LOJA_INFORMACOES} className="inline-flex min-h-toque items-center text-laranja-escuro underline">{v.endereco ? "Confira endereço e horários" : "Adicione endereço e horários"}</Link></li>
-            <li><Link href="/minha-conta/anuncios" className="inline-flex min-h-toque items-center text-laranja-escuro underline">Confira seus anúncios e publique o primeiro</Link></li>
-            <li><Link href={linkLoja(v.slug)} className="inline-flex min-h-toque items-center text-laranja-escuro underline">Abra a vitrine e compartilhe o link</Link></li>
-          </ol>
-        </CardContent>
-      </Card>}
 
       {/* P5c: loja montada pela equipe (só ela vê) e loja recém-recebida pelo dono. */}
       {v.status === "montagem" ? (
@@ -168,9 +159,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
           <LojaPronta slug={v.slug} recebida />
         </>
       )}
-      {v.status === "montagem" ? null : ajudante ? (
-        <Aviso tipo="info">Você ajuda nesta loja. Nome, WhatsApp, plano, Destacar e excluir a loja ficam com o dono.</Aviso>
-      ) : verificacao?.estado === "aprovada" ? (
+      {v.status === "montagem" || ajudante ? null : verificacao?.estado === "aprovada" ? (
         <Aviso tipo="ok">Loja verificada.</Aviso>
       ) : verificacao?.estado === "pendente" ? (
         <Aviso tipo="info">
@@ -196,96 +185,104 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
         </Aviso>
       )}
 
-      <section aria-labelledby="titulo-vitrine" className="flex flex-col gap-3">
-        <h2 id="titulo-vitrine" className="text-lg font-semibold text-beringela">
-          Sua vitrine
-        </h2>
-        <div className="mx-auto w-2/3 max-w-sm overflow-hidden rounded-card border border-borda md:w-full md:max-w-none">
-          <BannerLoja
-            tipo={recursos.foto_fachada ? v.banner_tipo : "modelo"}
-            url={v.banner_url}
-            modelo={v.banner_modelo}
-            cor={v.banner_cor}
-            nome={v.nome}
-            logo={v.logo_url}
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        <section aria-labelledby="titulo-gestao-loja" className="flex min-w-0 flex-col gap-2">
+          <h2 id="titulo-gestao-loja" className="text-lg font-semibold text-beringela">Gestão da loja</h2>
+          <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
+            {vitrineNova && (
+              <ItemMenu href={LINK_LOJA_DESEMPENHO} icone={<ChartNoAxesColumn />} titulo="Desempenho da loja" detalhe="Visitas, cliques no WhatsApp e dicas" />
+            )}
+            <ItemMenu href={LINK_LOJA_MARKETING} icone={<Megaphone />} titulo="Meu marketing" detalhe="Link, QR Code e artes para divulgar" />
+            <ItemMenu href={LINK_LOJA_HISTORICO} icone={<History />} titulo="Histórico da loja"
+              detalhe={ultimaMudanca ? fraseHistorico(ultimaMudanca, new Date(), "loja") : "Últimas alterações"} />
+          </ul>
+        </section>
+        <section aria-labelledby="titulo-vitrine" className="flex min-w-0 flex-col gap-2">
+          <h2 id="titulo-vitrine" className="text-lg font-semibold text-beringela">
+            Sua vitrine
+          </h2>
+          <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
+            <ItemMenu href={LINK_LOJA_BANNER} icone={<IconeImagem />} titulo="Capa da loja" detalhe={fotoGuardadaSemPlano ? "Modelo em uso. Foto guardada." : v.banner_tipo === "foto" ? "Foto da fachada" : "Modelo com cor"} />
+            <ItemMenu href={LINK_LOJA_INFORMACOES} icone={<Store />} titulo="Horários e informações" detalhe={v.endereco ? "Endereço, redes sociais e entrega" : "Adicione endereço e horários"} />
+            <ItemMenu href={LINK_LOJA_SECOES} icone={<LayoutList />} titulo="Seções próprias" detalhe={usoSecoes} />
+            <ItemMenu href={LINK_LOJA_FIXADOS} icone={<Pin />} titulo="Produtos no topo" detalhe={usoFixados} />
+            {sugestoesIA !== undefined && (
+              <ItemMenu href={LINK_LOJA_CATEGORIAS} icone={<Tags />} titulo="Revise suas categorias"
+                detalhe={sugestoesIA === null ? "Nicho e categorias sugeridos pela IA" : sugestoesIA.length === 0 ? "Tudo organizado" : sugestoesIA.length === 1 ? "1 sugestão da IA" : `${sugestoesIA.length} sugestões da IA`} />
+            )}
+          </ul>
+          <details>
+            <summary className="min-h-toque cursor-pointer rounded-campo py-3 text-sm font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">Prévia da capa</summary>
+            <div className="overflow-hidden rounded-card border border-borda">
+              <BannerLoja
+                tipo={recursos.foto_fachada ? v.banner_tipo : "modelo"}
+                url={v.banner_url}
+                modelo={v.banner_modelo}
+                cor={v.banner_cor}
+                nome={v.nome}
+                logo={v.logo_url}
+              />
+            </div>
+          </details>
+        </section>
+        <section aria-labelledby="dados-da-loja" className="flex min-w-0 flex-col gap-3">
+          <h2 id="dados-da-loja" tabIndex={-1} className="scroll-mt-20 text-lg font-semibold text-beringela">
+            Dados da loja
+          </h2>
+          {ajudante && v.status !== "montagem" && (
+            <p className="text-sm text-texto-suave">Você ajuda nesta loja. Pode trocar o logo, a cidade e o bairro.</p>
+          )}
+          {/* key: ao trocar de loja no seletor, o formulário recomeça com os dados da loja nova. */}
+          <FormMinhaLoja
+            key={v.id}
+            loja={{
+              nome: v.nome,
+              whatsapp: v.whatsapp,
+              cidade: v.cidade,
+              bairro: v.bairro,
+              logo_url: v.logo_url,
+            }}
+            cidades={cidades}
+            ajudante={ajudante}
           />
-        </div>
-        <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
-          <ItemMenu href={LINK_LOJA_BANNER} icone={<IconeImagem />} titulo="Capa da loja" detalhe={fotoGuardadaSemPlano ? "Modelo em uso. Foto guardada." : v.banner_tipo === "foto" ? "Foto da fachada" : "Modelo com cor"} />
-          <ItemMenu href={LINK_LOJA_INFORMACOES} icone={<Store />} titulo="Horários e informações" detalhe="Endereço, Instagram, pagamento e entrega" />
-          <ItemMenu href={LINK_LOJA_SECOES} icone={<LayoutList />} titulo="Seções próprias" detalhe={usoSecoes} />
-          <ItemMenu href={LINK_LOJA_FIXADOS} icone={<Pin />} titulo="Produtos no topo" detalhe={usoFixados} />
-          {sugestoesIA !== undefined && (
-            <ItemMenu href={LINK_LOJA_CATEGORIAS} icone={<Tags />} titulo="Revise suas categorias"
-              detalhe={sugestoesIA === null ? "Nicho e categorias sugeridos pela IA" : sugestoesIA.length === 0 ? "Tudo organizado" : sugestoesIA.length === 1 ? "1 sugestão da IA" : `${sugestoesIA.length} sugestões da IA`} />
-          )}
-        </ul>
-      </section>
-
-      <section aria-labelledby="titulo-gestao-loja" className="flex flex-col gap-3">
-        <h2 id="titulo-gestao-loja" className="text-lg font-semibold text-beringela">Gestão da loja</h2>
-        <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
-          {vitrineNova && (
-            <ItemMenu href={LINK_LOJA_DESEMPENHO} icone={<ChartNoAxesColumn />} titulo="Desempenho da loja" detalhe="Visitas, cliques no WhatsApp e dicas" />
-          )}
-          <ItemMenu href={LINK_LOJA_MARKETING} icone={<Megaphone />} titulo="Meu marketing" detalhe="Artes para divulgar e produtos procurados na região" />
-          <ItemMenu href={LINK_LOJA_HISTORICO} icone={<History />} titulo="Histórico da loja"
-            detalhe={ultimaMudanca ? fraseHistorico(ultimaMudanca, new Date(), "loja") : "Quem mudou os dados da loja e quando"} />
-        </ul>
-      </section>
-      <section aria-labelledby="dados-da-loja" className="flex flex-col gap-3">
-        <h2 id="dados-da-loja" tabIndex={-1} className="scroll-mt-20 text-lg font-semibold text-beringela">
-          Dados da loja
-        </h2>
-        {/* key: ao trocar de loja no seletor, o formulário recomeça com os dados da loja nova. */}
-        <FormMinhaLoja
-          key={v.id}
-          loja={{
-            nome: v.nome,
-            whatsapp: v.whatsapp,
-            cidade: v.cidade,
-            bairro: v.bairro,
-            logo_url: v.logo_url,
-          }}
-          cidades={cidades}
-          ajudante={ajudante}
-        />
-      </section>
-      {v.status === "ativa" && !ajudante && (
-        <section aria-labelledby="titulo-destacar-loja" className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4">
-          <h2 id="titulo-destacar-loja" className="flex items-center gap-2 text-lg font-semibold">
-            <Sparkles className="size-5 text-laranja-escuro" aria-hidden />
-            Destacar minha loja
-          </h2>
-          <p className="text-base text-texto-suave">Apareça em Destaques da Região na página inicial.</p>
-          {lojaPendente ? (
-            <>
-              <Alert variant="warning" role="note" className="flex items-start gap-2">
-                <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
-                Pagamento pendente: {lojaPendente.tipo_nome} ({preco(lojaPendente.preco_centavos)})
-              </Alert>
-              <Botao href={linkDestacarLoja(lojaPendente.id)} variante="secundario" tamanho="toque" larguraTotal className="sm:w-fit">
-                Continuar o pagamento
-              </Botao>
-            </>
-          ) : (
-            <Botao href={LINK_DESTACAR_LOJA} variante="secundario" tamanho="toque" larguraTotal icone={<Sparkles />} className="sm:w-fit">
-              Ver opções de destaque
-            </Botao>
-          )}
         </section>
-      )}
-      <DestaquesAtivos lista={destaquesLoja} titulo="Destaques da loja" />
-      {exclusao && !ajudante && v.status !== "suspensa" && (
-        <section aria-labelledby="titulo-excluir-loja" className="flex flex-col gap-3">
-          <h2 id="titulo-excluir-loja" className="text-lg font-semibold text-beringela">
-            Excluir loja
-          </h2>
-          <p className="text-base text-texto-suave">Tira a vitrine e os anúncios da loja do ar. Você tem 30 dias para desistir.</p>
-          {/* Loja com pagamento atrasado também pode sair; só a suspensa pela equipe não. */}
-          <ExcluirLoja temPagamentos={exclusao.tem_pagamentos} />
-        </section>
-      )}
+        {!ajudante && (
+          <div className="flex min-w-0 flex-col gap-4">
+            {v.status === "ativa" && (
+              <section aria-labelledby="titulo-destacar-loja" className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4">
+                <h2 id="titulo-destacar-loja" className="flex items-center gap-2 text-lg font-semibold">
+                  <Sparkles className="size-5 text-laranja-escuro" aria-hidden />
+                  Destacar minha loja
+                </h2>
+                <p className="text-base text-texto-suave">Apareça em Destaques da Região na página inicial.</p>
+                {lojaPendente ? (
+                  <>
+                    <Alert variant="warning" role="note" className="flex items-start gap-2">
+                      <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                      Pagamento pendente: {lojaPendente.tipo_nome} ({preco(lojaPendente.preco_centavos)})
+                    </Alert>
+                    <Botao href={linkDestacarLoja(lojaPendente.id)} variante="secundario" tamanho="toque" larguraTotal className="sm:w-fit">
+                      Continuar o pagamento
+                    </Botao>
+                  </>
+                ) : (
+                  <Botao href={LINK_DESTACAR_LOJA} variante="secundario" tamanho="toque" larguraTotal icone={<Sparkles />} className="sm:w-fit">
+                    Ver opções de destaque
+                  </Botao>
+                )}
+              </section>
+            )}
+            <DestaquesAtivos lista={destaquesLoja} titulo="Destaques da loja" />
+            {exclusao && v.status !== "suspensa" && (
+              <details className="border-t border-borda">
+                <summary className="min-h-toque cursor-pointer rounded-campo py-3 font-semibold text-perigo focus-visible:outline-3 focus-visible:outline-laranja-escuro">Excluir loja</summary>
+                <p className="mb-3 text-base text-texto-suave">Tira a vitrine e os anúncios da loja do ar. Você tem 30 dias para desistir.</p>
+                <ExcluirLoja temPagamentos={exclusao.tem_pagamentos} />
+              </details>
+            )}
+          </div>
+        )}
+      </div>
     </PaginaConta>
   );
 }
@@ -303,6 +300,7 @@ function ItemMenu({ href, icone, titulo, detalhe }: { href: string; icone: React
     <li>
       <Link
         href={href}
+        prefetch={false}
         className="flex min-h-toque items-center gap-3 rounded-campo px-3 py-2 hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro"
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-campo bg-selecao text-beringela [&>svg]:size-4" aria-hidden>

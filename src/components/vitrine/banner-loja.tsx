@@ -70,13 +70,14 @@ export function BannerLoja({
       </div>
     );
   }
+  const apenasCor = compacto && modeloCompacto && !mostrarLogoModelo && !DESENHO[modelo];
   const fundo = corSegura(cor);
   const texto = corDoTextoSobre(fundo);
   const desenho = DESENHO[modelo] ?? undefined;
   return (
     <div
       aria-hidden={modeloCompacto || undefined}
-      className={`relative w-full overflow-hidden ${compacto ? "grid h-16 place-items-center" : modeloCompacto ? "grid h-14 place-items-center md:h-20" : "flex aspect-[3/1] items-center justify-center gap-3 px-6"} ${className}`}
+      className={`relative w-full overflow-hidden ${apenasCor ? "h-5 md:h-8" : compacto ? "grid h-16 place-items-center" : modeloCompacto ? "grid h-14 place-items-center md:h-20" : "flex aspect-[3/1] items-center justify-center gap-3 px-6"} ${className}`}
       style={{
         backgroundColor: fundo,
         backgroundImage: desenho,

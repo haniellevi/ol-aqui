@@ -72,15 +72,19 @@ test('Minha conta mantém Sair na coluna de Perfil e suporte em todos os tipos d
     return null;
   }
   const Sair = ({ children }) => children;
-  for (const vitrine of [null, { tipo: 'pf', nome: 'Pessoa física' }, { tipo: 'loja', nome: 'Loja' }]) {
+  for (const [vitrine, gerente] of [[null, false], [null, true], [{ tipo: 'pf', nome: 'Pessoa física' }, false], [{ tipo: 'loja', nome: 'Loja' }, false]]) {
     const { default: Pagina } = carregar('src/app/(conta)/minha-conta/page.tsx', {
       '@clerk/nextjs': { SignOutButton: Sair },
       '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { nome: 'Conta de teste' }, vitrine, rascunhos: 0 }) },
+      '@/lib/dados/navegacao-lojista': { atalhoLoja: async () => gerente ? lojaA : null },
       '@/lib/dados/radar': { avisosNaoLidos: async () => 0 },
       '@/components/conta/resumo-plano': { resumoPlano: () => null },
     });
     const pagina = await Pagina();
     const grade = localizar(pagina, el => el.props?.className?.includes('md:grid-cols-3'));
+    const vendas = localizar(grade, el => el.props?.titulo === 'Lojas e vendas');
+    assert.equal(vendas.props.itens.some(i => i.href === '/minha-conta/anuncios'), !!vitrine || gerente);
+    if (gerente) assert.ok(vendas.props.itens.some(i => i.href === '/quero-vender'));
     const coluna = React.Children.toArray(grade.props.children).find(el => el.type === 'div' && localizar(el, filho => filho.props?.titulo === 'Perfil e suporte'));
     assert.ok(coluna, 'Perfil e suporte deve ter uma coluna própria');
     const sair = localizar(coluna, el => el.type === Sair);
