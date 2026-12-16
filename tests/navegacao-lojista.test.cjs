@@ -39,8 +39,10 @@ test('navegação: falha da consulta e registro inválido usam navegação padr�
 
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
+const linkDoRoteador = { default: ({ children, href }) => React.createElement('a', { href, 'data-roteador': true }, children) };
 function barra(loja, caminho = '/minha-conta/loja') {
   const { BarraInferior } = carregar('src/components/ui/barra-inferior.tsx', {
+    'next/link': linkDoRoteador,
     'next/navigation': { usePathname: () => caminho },
     '@/app/(conta)/_loja/actions': { escolherLoja: () => {} },
   });
@@ -97,6 +99,7 @@ test('Minha conta mantém Sair na coluna de Perfil e suporte em todos os tipos d
 
 async function contaRenderizada({ vitrine = null, promocional, conversasLigadas = async () => true } = {}) {
   const { default: Pagina } = carregar('src/app/(conta)/minha-conta/page.tsx', {
+    'next/link': linkDoRoteador,
     '@clerk/nextjs': { SignOutButton: ({ children }) => children },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({
       perfil: { nome: 'Ana' }, vitrine, promocional, rascunhos: 1, ativos: 2, limite: 3,
@@ -107,6 +110,20 @@ async function contaRenderizada({ vitrine = null, promocional, conversasLigadas 
   });
   return renderToStaticMarkup(await Pagina());
 }
+
+test('Conta na barra e atalhos do perfil abrem mesmo com uma transição de rota pendente', async () => {
+  const menu = await contaRenderizada();
+  const inferior = barra(null, '/minha-conta/atendimento');
+  assert.match(inferior, /href="\/busca" data-roteador/);
+  for (const [html, destino] of [
+    [inferior, '/minha-conta'], [menu, '/minha-conta/atendimento'], [menu, '/conversas'],
+    [menu, '/minha-conta/favoritos'], [menu, '/minha-conta/dados'],
+  ]) {
+    const link = html.match(new RegExp('<a [^>]*href="' + destino + '"[^>]*>'))?.[0];
+    assert.ok(link, destino);
+    assert.doesNotMatch(link, /data-roteador/);
+  }
+});
 
 test('Minha conta prioriza favoritos para o comprador e mantém uma entrada para editar dados, foto e WhatsApp', async () => {
   const html = await contaRenderizada({ promocional: { vence_em: '2026-12-24T02:00:00Z' } });

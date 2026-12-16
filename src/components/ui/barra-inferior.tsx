@@ -60,6 +60,9 @@ export function BarraInferior({ loja = null, destacarAtalho = false }: { loja?: 
                   <input type="hidden" name="voltar" value={loja.href} />
                   <button type="submit" aria-current={atual ? "page" : undefined} className={classe}>{conteudo}</button>
                 </form>
+              ) : href === "/minha-conta" ? (
+                // Como no cabeçalho, entrar na conta independe da transição da tela anterior.
+                <a href={href} aria-current={atual ? "page" : undefined} className={classe}>{conteudo}</a>
               ) : <Link href={href} prefetch={false} aria-current={atual ? "page" : undefined} className={classe}>{conteudo}</Link>}
             </li>
           );

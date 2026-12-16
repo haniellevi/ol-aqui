@@ -1,6 +1,5 @@
 import { formatarNome } from "@/lib/formatar-nome";
 import { Voltar } from "@/components/ui/voltar";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { SignOutButton } from "@clerk/nextjs";
 import {
@@ -106,8 +105,7 @@ export default async function PaginaMinhaConta() {
           <Voltar compacto />
           <h1 className="text-titulo font-semibold text-beringela">Minha conta</h1>
         </div>
-        <Link
-          prefetch={false}
+        <a
           href="/minha-conta/dados"
           className="flex min-h-toque items-center gap-2 rounded-card bg-beringela p-3 text-white hover:brightness-110 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro max-[19rem]:flex-col md:gap-3 md:p-4"
         >
@@ -136,7 +134,7 @@ export default async function PaginaMinhaConta() {
             </span>
             <span className="text-legenda text-white/85">Foto e WhatsApp</span>
           </span>
-        </Link>
+        </a>
       </header>
 
       <div className="grid min-w-0 items-start gap-3 md:grid-cols-3 md:gap-4">
@@ -174,8 +172,7 @@ function Lista({ titulo, itens, children }: { titulo: string; itens: Item[]; chi
       <ul className="grid grid-cols-2 gap-2 overflow-hidden rounded-card bg-cartao px-1 ring-1 ring-borda max-[19rem]:grid-cols-1 md:grid-cols-1">
         {itens.map((i) => (
           <li key={i.href} className="min-w-0 last:odd:col-span-full">
-            <Link
-              prefetch={false}
+            <a
               href={i.href}
               className="flex h-full min-h-toque items-center gap-2 rounded-campo px-2 py-1 text-base font-semibold hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro md:gap-3"
             >
@@ -187,7 +184,7 @@ function Lista({ titulo, itens, children }: { titulo: string; itens: Item[]; chi
                 {i.detalhe && <span className="text-legenda font-normal text-texto-suave">{i.detalhe}</span>}
               </span>
               <ChevronRight className="hidden size-4 shrink-0 text-texto-suave md:block" aria-hidden />
-            </Link>
+            </a>
           </li>
         ))}
       </ul>
