@@ -8,6 +8,7 @@ const campos = Object.fromEntries(nomes.map(c => [c, { valor: null, editado: fal
 campos.nome = { valor:'Loja', editado:false, origem:{fonte:'informado',rotulo:'Informado pelo lojista'}, sugestao:{valor:'Nova Loja',origem:{fonte:'site',rotulo:'Site'}} };
 const rascunho = { id:'r', revisao:1, estado:'pronto', campos, entrada: { nome:'Loja', cidade:'Recife', materiais:['imagem'], consultarWhatsapp:false, avisarWhatsapp:false }, fontes:{ site:{estado:'indisponivel',motivo:'Página indisponível'} }, vitrineId:null };
 const ok = dados => ({ ok: true, dados });
+const semDom = { './use-foco-erro-loja': { useFocoErroLoja: () => null } };
 const props = { rascunho, cidades:[{nome:'Recife',uf:'PE'}], whatsappInicial:'', avisoTeste:null, imagens:{imagem:'/imagem'}, linkMaps:'https://www.google.com/maps/search/?api=1&query=Loja', salvar:async()=>ok(rascunho), retentar:async()=>ok(rascunho), confirmar:async()=>null };
 
 test('exibe todos campos, origem, sugestão e falha com opção de retentar', () => {
@@ -22,6 +23,23 @@ test('envia apenas alterações explícitas, incluindo limpeza', () => {
  const iniciais = valoresIniciais(rascunho, '');
  assert.deepEqual(edicoesPendentes(iniciais, iniciais), {});
  assert.deepEqual(edicoesPendentes(iniciais, { ...iniciais, nome:'', site:'https://loja.exemplo' }), { nome:null, site:'https://loja.exemplo' });
+});
+
+test('revisão recolhe blocos vazios sem ocultar dados ou sugestões que podem ser publicados', () => {
+ const { RevisaoLojaIa } = carregar('src/components/anunciar/revisao-loja-ia.tsx');
+ const exibir = alteracoes => renderToStaticMarkup(React.createElement(RevisaoLojaIa, {
+   ...props, rascunho: { ...rascunho, campos: { ...campos, ...alteracoes } },
+ }));
+ const vazia = exibir({});
+ assert.equal((vazia.match(/<details\b/g) || []).length, 2);
+ assert.doesNotMatch(vazia, /<details[^>]* open/);
+ const completa = exibir({
+   sobre: { ...campos.sobre, valor: 'Flores e arranjos' },
+   logo: { ...campos.logo, sugestao: { valor: 'imagem', origem: { fonte: 'materiais', rotulo: 'Minha foto' } } },
+ });
+ assert.equal((completa.match(/<details[^>]* open/g) || []).length, 2);
+ assert.match(completa, /Flores e arranjos/);
+ assert.match(completa, /Sugestão de logo/);
 });
 
 test('monta formulário de confirmação com nomes atuais e imagens escolhidas', () => {
@@ -62,7 +80,7 @@ test('oferece referência pública de origem e rejeita URL insegura', () => {
 test('gera capa e salva a escolha no rascunho', async () => {
  const states = []; let cursor = 0;
  const react = { ...React, useState: (initial) => { const i = cursor++; if (!(i in states)) states[i] = typeof initial === 'function' ? initial() : initial; return [states[i], v => { states[i] = typeof v === 'function' ? v(states[i]) : v; }]; } };
- const { RevisaoLojaIa } = carregar('src/components/anunciar/revisao-loja-ia.tsx', { react });
+ const { RevisaoLojaIa } = carregar('src/components/anunciar/revisao-loja-ia.tsx', { react, ...semDom });
  const chamadas = [];
  const p = { ...props, gerarCapa:async()=>ok({id:'gerada',url:'/gerada'}), salvar:async(_id,_rev,e)=>{ chamadas.push(e); return ok({ ...rascunho, revisao:2, campos:{...campos,capa:{...campos.capa,valor:e.capa,editado:true}} }); } };
  const render = () => { cursor = 0; return RevisaoLojaIa(p); };
@@ -76,7 +94,7 @@ test('gera capa e salva a escolha no rascunho', async () => {
 test('atualiza andamento somente depois de salvar a edição pendente', async () => {
  const states = []; let cursor = 0;
  const react = { ...React, useState: initial => { const i = cursor++; if (!(i in states)) states[i] = typeof initial === 'function' ? initial() : initial; return [states[i], v => { states[i] = typeof v === 'function' ? v(states[i]) : v; }]; } };
- const { RevisaoLojaIa } = carregar('src/components/anunciar/revisao-loja-ia.tsx', { react });
+ const { RevisaoLojaIa } = carregar('src/components/anunciar/revisao-loja-ia.tsx', { react, ...semDom });
  const eventos = []; const anterior = global.window; global.window = { location:{ reload:()=>eventos.push('atualizou') } };
  try {
   const p = { ...props, rascunho:{...rascunho,estado:'processando'}, salvar:async(_id,_rev,e)=>{ eventos.push(e); return ok({ ...rascunho,revisao:2, campos:{...campos,nome:{...campos.nome,valor:e.nome,editado:true}} }); } };

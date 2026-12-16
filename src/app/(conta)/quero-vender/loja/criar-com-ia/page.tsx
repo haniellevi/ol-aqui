@@ -1,4 +1,3 @@
-import { ArrowLeft } from "lucide-react";
 import { comAssistente, tentativaAssistente } from "@/lib/assistente";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -11,6 +10,7 @@ import { urlRevisaoMaterial } from "@/lib/loja-ia/imagens";
 import type { RascunhoLoja } from "@/lib/loja-ia/tipos";
 import { FormLojaIa } from "@/components/anunciar/form-loja-ia";
 import { LojaIaConcluida, RevisaoLojaIa } from "@/components/anunciar/revisao-loja-ia";
+import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
 import { Aviso } from "@/components/conta/aviso";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { testeGratis } from "../../_dados";
@@ -37,26 +37,29 @@ export default async function CriarLojaIa({ searchParams }: { searchParams: Prom
   const assistente = tentativaAssistente(tentativa);
   const opcoes = comAssistente("/quero-vender/loja", assistente);
   const andamento = comAssistente("/quero-vender/loja/criar-com-ia", assistente);
-  const voltar = <Botao href={opcoes} variante="texto" tamanho="toque" icone={<ArrowLeft />} className="-ml-3 self-start">Opções de cadastro</Botao>;
   const db = await createClient();
   const [conta, consulta, convite, cnpj, whatsapp] = await Promise.all([
     meuPerfilEVitrine(), db.rpc("loja_ia_obter"), db.rpc("loja_ia_piloto_autorizado"), db.rpc("loja_ia_cnpj_disponivel"), db.rpc("whatsapp_confirmado"),
   ]);
   if (!conta) redirect(opcoes);
-  if (consulta.error || convite.error) return <main className="mx-auto flex max-w-xl flex-col gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-4"><Aviso tipo="erro">Não foi possível carregar o rascunho. Tente novamente.</Aviso><Botao tamanho="toque" href="/minha-conta/lojas">Voltar para Minhas lojas</Botao></main>;
+  if (consulta.error || convite.error) return <PaginaConta compacta>
+    <TopoConta compacto titulo="Criar minha loja" voltar={opcoes} textoVoltar="Opções de cadastro" />
+    <Aviso tipo="erro">Não foi possível carregar o rascunho.</Aviso>
+    <a href={andamento} className={classesBotao("primario", true, "", "acao")}>Tentar de novo</a>
+    <Botao tamanho="toque" variante="texto" href="/minha-conta/lojas">Voltar para Minhas lojas</Botao>
+  </PaginaConta>;
   const rascunho = consulta.data as RascunhoLoja | null;
   if (!rascunho) {
     if (conta.vitrine?.tipo !== "loja") redirect(opcoes);
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-4 sm:px-6 sm:py-7">
+      <PaginaConta compacta>
         <LojaIaConcluida slug={conta.vitrine.slug} assistente={assistente} />
-      </main>
+      </PaginaConta>
     );
   }
   if (rascunho.estado === "processando") {
-    return <main className="mx-auto flex w-full max-w-xl flex-col gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-4">
-      {voltar}
-      <h1 className="text-titulo font-semibold text-beringela">Estamos preparando seu rascunho</h1>
+    return <PaginaConta compacta>
+      <TopoConta compacto titulo="Estamos preparando seu rascunho" voltar={opcoes} textoVoltar="Opções de cadastro" />
       {aviso === "erro" && <Aviso tipo="erro">Não foi possível retirar a autorização. Tente novamente.</Aviso>}
       <p className="text-sm text-texto-suave">Acompanhe o rascunho aqui ou em Minhas lojas.</p>
       <div className="grid gap-2 sm:grid-cols-2">
@@ -67,8 +70,13 @@ export default async function CriarLojaIa({ searchParams }: { searchParams: Prom
         <form action={retirarAutorizacao.bind(null, rascunho.id, assistente)}>
           <Botao type="submit" variante="texto" tamanho="toque">Retirar autorização do WhatsApp</Botao>
         </form>}
-    </main>;
+    </PaginaConta>;
   }
+  if (rascunho.estado === "coleta" && convite.data !== true) return <PaginaConta compacta>
+    <TopoConta compacto titulo="Criar minha loja" voltar={opcoes} textoVoltar="Opções de cadastro" />
+    <Aviso tipo="erro">O cadastro com IA está indisponível para esta conta.</Aviso>
+    <Botao tamanho="acao" larguraTotal href={comAssistente("/quero-vender/loja?manual=1", assistente)}>Preencher manualmente</Botao>
+  </PaginaConta>;
   const ids = new Set(rascunho.entrada.materiais);
   for (const campo of ["logo", "capa"] as const) {
     const dado = rascunho.campos[campo];
@@ -86,11 +94,21 @@ export default async function CriarLojaIa({ searchParams }: { searchParams: Prom
   ]);
   const imagens = Object.fromEntries(pares.filter((par): par is readonly [string, string] => par !== null));
   if (rascunho.estado === "coleta") {
-    if (convite.data !== true) return <main className="mx-auto flex max-w-xl flex-col gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-4"><Aviso tipo="erro">A coleta está indisponível para esta conta.</Aviso><Botao tamanho="toque" href={comAssistente("/quero-vender/loja?manual=1", assistente)}>Preencher manualmente</Botao></main>;
-    return <main className="mx-auto flex w-full max-w-xl flex-col gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-4">{voltar}<FormLojaIa andamento={andamento} rascunho={rascunho} cidades={cidades} imagens={imagens} whatsappConfirmado={!whatsapp.error && whatsapp.data === true} whatsappConsultaDisponivel={consultaWhatsappDisponivel()} cnpjDisponivel={!cnpj.error && cnpj.data === true} salvar={salvarColeta} prepararEnvio={prepararEnvio} finalizarEnvio={finalizarEnvio} iniciar={iniciarRascunho} /></main>;
+    return <PaginaConta compacta>
+      <FormLojaIa opcoes={opcoes} andamento={andamento} rascunho={rascunho} cidades={cidades} imagens={imagens}
+        whatsappConfirmado={!whatsapp.error && whatsapp.data === true} whatsappConsultaDisponivel={consultaWhatsappDisponivel()}
+        cnpjDisponivel={!cnpj.error && cnpj.data === true} salvar={salvarColeta} prepararEnvio={prepararEnvio}
+        finalizarEnvio={finalizarEnvio} iniciar={iniciarRascunho} />
+    </PaginaConta>;
   }
   const avisoTeste = (conta.plano?.preco_centavos ?? 0) > 0 ? null : teste?.dias
     ? `Seu teste grátis de ${teste.dias} dias começa ao criar a loja.${teste.limite != null ? ` Até ${teste.limite} anúncios no ar.` : ""}`
     : "O teste grátis começa assim que você criar a loja.";
-  return <main className="mx-auto flex w-full max-w-xl flex-col gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-4">{voltar}<RevisaoLojaIa assistente={assistente} rascunho={rascunho} cidades={cidades} whatsappInicial={conta.perfil.whatsapp ? telefone(conta.perfil.whatsapp) : ""} avisoTeste={avisoTeste} salvar={salvarRevisao} retentar={retentarFonte} confirmar={confirmarLojaIa} imagens={imagens} linkMaps={montarLinkMaps({ nome: rascunho.campos.nome.valor ?? rascunho.entrada.nome, cidade: rascunho.campos.cidade.valor ?? rascunho.entrada.cidade, endereco: rascunho.campos.endereco.valor ?? undefined })} gerarCapa={gerarCapa} revogarWhatsapp={revogarWhatsapp} /></main>;
+  return <PaginaConta compacta>
+    <RevisaoLojaIa assistente={assistente} rascunho={rascunho} cidades={cidades}
+      whatsappInicial={conta.perfil.whatsapp ? telefone(conta.perfil.whatsapp) : ""} avisoTeste={avisoTeste}
+      salvar={salvarRevisao} retentar={retentarFonte} confirmar={confirmarLojaIa} imagens={imagens}
+      linkMaps={montarLinkMaps({ nome: rascunho.campos.nome.valor ?? rascunho.entrada.nome, cidade: rascunho.campos.cidade.valor ?? rascunho.entrada.cidade, endereco: rascunho.campos.endereco.valor ?? undefined })}
+      gerarCapa={gerarCapa} revogarWhatsapp={revogarWhatsapp} />
+  </PaginaConta>;
 }

@@ -1,19 +1,16 @@
 "use client";
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Search, ShieldAlert, X } from "lucide-react";
-import { classesChip } from "@/components/ui/chip";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, ShieldAlert } from "lucide-react";
+import { CampoBusca } from "@/components/busca/campo-busca";
 import { Markdown, textoPuro } from "@/components/paginas/markdown";
+import { Botao } from "@/components/ui/botao";
+import { Card } from "@/components/ui/card";
+import { Vazio } from "@/components/ui/vazio";
 import type { AjudaCategoria, AjudaPergunta } from "@/lib/tipos-paginas";
 
-// Lista da Central de ajuda: busca na própria página (sem ir ao servidor), atalhos por categoria
-// e cada pergunta abre e fecha (details). "Dicas de segurança" ganha destaque visual.
-
 function normal(t: string) {
-  return t
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
+  return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
 export function ListaAjuda({
@@ -27,110 +24,89 @@ export function ListaAjuda({
   extras?: Record<string, ReactNode>;
 }) {
   const [busca, setBusca] = useState("");
-  const campoBusca = useRef<HTMLInputElement>(null);
+  const lista = useRef<HTMLDivElement>(null);
   const termo = normal(busca.trim());
+  const palavras = termo.split(/\s+/);
 
-  const indice = useMemo(
-    () => new Map(perguntas.map((p) => [p.id, normal(`${p.pergunta} ${textoPuro(p.resposta)}`)])),
-    [perguntas],
-  );
-  const filtradas = termo ? perguntas.filter((p) => termo.split(/\s+/).every((t) => indice.get(p.id)?.includes(t))) : perguntas;
-  const grupos = categorias
-    .map((c) => ({ c, itens: filtradas.filter((p) => p.categoria === c.slug) }))
-    .filter((g) => g.itens.length > 0 || (!termo && extras[g.c.slug]));
+  // Só indexa perguntas de assuntos disponíveis. A busca nunca sai desta página.
+  const assuntos = useMemo(() => categorias.map((c) => ({
+    c,
+    itens: perguntas.filter((p) => p.categoria === c.slug).map((p) => ({
+      p, indice: normal(`${c.nome} ${p.pergunta} ${textoPuro(p.resposta)}`),
+    })),
+  })), [categorias, perguntas]);
+  const grupos = assuntos
+    .map(({ c, itens }) => ({ c, itens: termo ? itens.filter(({ indice }) => palavras.every((t) => indice.includes(t))) : itens }))
+    .filter(({ c, itens }) => itens.length > 0 || (!termo && extras[c.slug]));
+  const total = grupos.reduce((n, grupo) => n + grupo.itens.length, 0);
+
+  // Preserva links de assuntos, perguntas e títulos dentro das respostas.
+  useEffect(() => {
+    function abrirDestino() {
+      const alvo = document.getElementById(window.location.hash.slice(1));
+      if (!alvo || !lista.current?.contains(alvo)) return;
+      let painel = alvo.closest("details");
+      while (painel) {
+        painel.open = true;
+        painel = painel.parentElement?.closest("details") ?? null;
+      }
+      alvo.scrollIntoView({ block: "start" });
+    }
+    abrirDestino();
+    window.addEventListener("hashchange", abrirDestino);
+    return () => window.removeEventListener("hashchange", abrirDestino);
+  }, []);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div role="search" className="flex flex-col gap-2">
-        <label htmlFor="busca-ajuda" className="sr-only">
-          Buscar na ajuda
-        </label>
-        <div className="flex min-h-12 items-center gap-2 rounded-card border border-borda-campo bg-cartao pr-1 pl-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-laranja-escuro">
-          <Search className="size-5 shrink-0 text-beringela" aria-hidden />
-          <input
-            id="busca-ajuda"
-            ref={campoBusca}
-            type="search"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Busque por golpe, Pix ou Radar"
-            maxLength={80}
-            autoComplete="off"
-            className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-texto placeholder:text-texto-suave focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-          />
-          {busca && (
-            <button type="button" aria-label="Limpar busca na Ajuda"
-              onClick={() => { setBusca(""); campoBusca.current?.focus(); }}
-              className="grid size-11 shrink-0 place-items-center rounded-campo text-beringela hover:bg-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro">
-              <X className="size-4" aria-hidden />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {!termo && grupos.length > 1 && (
-        <nav aria-label="Assuntos" className="min-w-0">
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {grupos.map(({ c }) => (
-              <li key={c.slug} className="min-w-0">
-                <a href={`#ajuda-${c.slug}`} className={classesChip(false, "h-full w-full px-2! py-1", "toque")}>
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{c.nome}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+    <div ref={lista} className="flex min-w-0 flex-col gap-2">
+      <CampoBusca id="busca-ajuda" rotulo="Buscar na ajuda" placeholder="Buscar na ajuda" maxLength={80}
+        valor={busca} filtroLocal={{ aoDigitar: setBusca, rotuloLimpar: "Limpar busca na Ajuda" }} />
+      <p role="status" className={termo && total ? "text-sm text-texto-suave" : "sr-only"}>
+        {termo && (total === 1 ? "1 resposta encontrada." : `${total} respostas encontradas.`)}
+      </p>
+      {termo && total === 0 && (
+        <Vazio titulo="Nenhuma resposta encontrada" texto="Tente outra palavra ou fale com a equipe." className="gap-2 p-3">
+          <Botao variante="secundario" tamanho="toque" onClick={() => { setBusca(""); document.getElementById("busca-ajuda")?.focus(); }}>
+            Ver todos os assuntos
+          </Botao>
+        </Vazio>
       )}
 
-      {termo && (
-        <p role="status" className="text-base text-texto-suave">
-          {filtradas.length === 0
-            ? `Nenhuma resposta para “${busca.trim()}”. Tente outra palavra.`
-            : filtradas.length === 1
-              ? "1 resposta encontrada."
-              : `${filtradas.length} respostas encontradas.`}
-        </p>
-      )}
-
-      {grupos.map(({ c, itens }) => {
-        const seguranca = c.slug === "seguranca";
-        return (
-          <section
-            key={c.slug}
-            id={`ajuda-${c.slug}`}
-            aria-labelledby={`titulo-ajuda-${c.slug}`}
-            className={`flex scroll-mt-20 flex-col gap-2 ${seguranca ? "rounded-card bg-aviso-fundo p-3" : ""}`}
-          >
-            <div className="flex items-start gap-2">
-              {seguranca && <ShieldAlert className="mt-0.5 size-5 shrink-0 text-laranja-escuro" aria-hidden />}
-              <div className="flex flex-col">
-                <h2 id={`titulo-ajuda-${c.slug}`} className="text-lg leading-6 font-semibold">
-                  {c.nome}
+      {grupos.length > 0 && (
+        <Card className="gap-2 py-0">
+          {grupos.map(({ c, itens }) => (
+            <details key={c.slug} id={`ajuda-${c.slug}`} className="group/assunto scroll-mt-20" open={!!termo}>
+              <summary className={`cursor-pointer list-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden ${c.slug === "seguranca" ? "bg-aviso-fundo" : "hover:bg-fundo"}`}>
+                <h2 id={`titulo-ajuda-${c.slug}`} className="flex min-h-toque scroll-mt-20 items-center gap-2 px-3 py-1 text-base font-semibold text-beringela">
+                  {c.slug === "seguranca" && <ShieldAlert className="size-5 shrink-0 text-laranja-escuro" aria-hidden />}
+                  <span className="min-w-0 flex-1">{c.nome}</span>
+                  {itens.length > 0 && (
+                    <span className="text-legenda font-normal text-texto-suave tabular-nums">
+                      {itens.length}<span className="sr-only">{itens.length === 1 ? " pergunta" : " perguntas"}</span>
+                    </span>
+                  )}
+                  <ChevronDown className="size-4 shrink-0 group-open/assunto:rotate-180" aria-hidden />
                 </h2>
+              </summary>
+              <div className="flex flex-col gap-2 px-3 pt-2 pb-3">
                 {c.descricao && <p className="text-sm text-texto-suave">{c.descricao}</p>}
-              </div>
-            </div>
-            {itens.length > 0 && (
-              <ul className="overflow-hidden rounded-card border border-borda bg-cartao">
-                {itens.map((p) => (
-                  <li key={p.id} className="border-b border-borda last:border-0">
-                    <details className="group" open={!!termo && filtradas.length <= 3}>
-                      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-base font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
-                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{p.pergunta}</span>
-                        <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
-                      </summary>
-                      <div className="px-3 pb-3">
-                        <Markdown texto={p.resposta} prefixo={`resposta-${p.id}-`} />
-                      </div>
-                    </details>
-                  </li>
+                {itens.map(({ p }) => (
+                  <details key={p.id} id={`pergunta-${p.id}`} className="group/pergunta scroll-mt-20 border-t border-borda" open={!!termo && total <= 3}>
+                    <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 py-1 text-base font-semibold focus-visible:outline-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
+                      <span className="min-w-0 flex-1">{p.pergunta}</span>
+                      <ChevronDown className="size-4 shrink-0 group-open/pergunta:rotate-180" aria-hidden />
+                    </summary>
+                    <div id={`resposta-${p.id}`} className="scroll-mt-20 pt-2">
+                      <Markdown texto={p.resposta} prefixo={`resposta-${p.id}-`} />
+                    </div>
+                  </details>
                 ))}
-              </ul>
-            )}
-            {!termo && extras[c.slug]}
-          </section>
-        );
-      })}
+                {extras[c.slug]}
+              </div>
+            </details>
+          ))}
+        </Card>
+      )}
     </div>
   );
 }

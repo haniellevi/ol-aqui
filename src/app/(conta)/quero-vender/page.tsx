@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowLeft, Package, Store } from "lucide-react";
+import { Package, Store } from "lucide-react";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
+import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
 import { Botao } from "@/components/ui/botao";
+import { Card } from "@/components/ui/card";
 import { Vazio } from "@/components/ui/vazio";
 import { BotaoVenderCoisas } from "@/components/anunciar/botao-vender-coisas";
 import { planoInicialPf, testeGratis } from "./_dados";
@@ -16,7 +18,7 @@ export default async function PaginaQueroVender() {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-6">
         <Vazio titulo="Algo deu errado" texto="Não conseguimos abrir sua conta agora. Tente de novo.">
-          <Botao href="/quero-vender" larguraTotal>Tentar de novo</Botao>
+          <Botao href="/quero-vender" larguraTotal tamanho="acao">Tentar de novo</Botao>
         </Vazio>
       </main>
     );
@@ -35,21 +37,13 @@ export default async function PaginaQueroVender() {
   ].filter(Boolean);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col items-start gap-4 px-4 py-4 sm:px-6 sm:py-7">
-      <Botao href="/" variante="texto" tamanho="toque" icone={<ArrowLeft />} className="-ml-3">
-        Voltar ao início
-      </Botao>
-      <header>
-        <h1 className="text-titulo leading-tight font-semibold text-beringela">Como você quer vender?</h1>
-        <p className="mt-1 text-sm text-texto-suave">Você pode criar uma loja depois e manter seus anúncios.</p>
-      </header>
+    <PaginaConta compacta>
+      <TopoConta compacto titulo="Como você quer vender?" voltar="/" textoVoltar="Voltar ao início" />
 
-      <div className="w-full divide-y divide-borda rounded-card border border-borda bg-cartao">
-        <section aria-labelledby="titulo-pf" className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-campo bg-selecao text-beringela" aria-hidden>
-              <Package className="size-5" />
-            </span>
+      <Card className="gap-0 divide-y divide-borda py-0 wrap-anywhere">
+        <section aria-labelledby="titulo-pf" className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4">
+          <div className="flex min-w-0 items-start gap-2">
+            <Package className="mt-0.5 size-5 shrink-0 text-beringela" aria-hidden />
             <div className="min-w-0">
               <h2 id="titulo-pf" className="text-lg font-semibold text-beringela">Venda particular</h2>
               <p className="mt-0.5 text-sm text-texto-suave">{textoPf}</p>
@@ -58,11 +52,9 @@ export default async function PaginaQueroVender() {
           <div className="sm:w-48 sm:shrink-0"><BotaoVenderCoisas /></div>
         </section>
 
-        <section aria-labelledby="titulo-loja" className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-campo bg-selecao text-beringela" aria-hidden>
-              <Store className="size-5" />
-            </span>
+        <section aria-labelledby="titulo-loja" className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4">
+          <div className="flex min-w-0 items-start gap-2">
+            <Store className="mt-0.5 size-5 shrink-0 text-beringela" aria-hidden />
             <div className="min-w-0">
               <h2 id="titulo-loja" className="text-lg font-semibold text-beringela">Loja ou negócio</h2>
               <p className="mt-0.5 text-sm text-texto-suave">Vitrine própria. {partesTeste.join(", ")}.</p>
@@ -72,8 +64,9 @@ export default async function PaginaQueroVender() {
             Criar minha loja
           </Botao>
         </section>
-      </div>
-      <p className="text-legenda leading-relaxed text-texto-suave">Para responder no Radar, a loja precisa ser verificada e ter acesso pelo plano ou por cortesia.</p>
-    </main>
+      </Card>
+      <p className="text-sm text-texto-suave">Você pode abrir a loja depois e manter seus anúncios.</p>
+      <p className="text-legenda text-texto-suave">Para responder no Radar, a loja precisa ser verificada e ter acesso pelo plano ou por cortesia.</p>
+    </PaginaConta>
   );
 }

@@ -10,7 +10,7 @@ import { apagarFoto, criarUrlEnvioFoto } from "@/lib/dados/fotos";
 import { adicionarFotoRascunho, apagarMinhasConversas } from "@/lib/aki/acoes";
 import { DESCANSANDO, mensagemBloqueio } from "@/lib/aki/textos";
 import type { EstadoAki, EventoAki, MensagemAki, PedidoAki } from "@/lib/aki/tipos";
-import { LINK_ATENDIMENTO, LINK_CONFIGURACOES } from "@/lib/rotas";
+import { LINK_ATENDIMENTO, LINK_CONFIGURACOES, LINK_PRIVACIDADE, LINK_TERMOS } from "@/lib/rotas";
 import { MascoteAki } from "./mascote";
 import {
   EVENTO_ABRIR_AKI,
@@ -386,7 +386,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
   const elevado = caminho.startsWith("/anunciar/") || caminho.startsWith("/anuncio/");
   // No celular, a ação da página tem precedência sobre o atalho flutuante.
   const semAtalhoMovel = [
-    LINK_ATENDIMENTO, LINK_CONFIGURACOES, "/minha-conta/dados", "/anunciar", "/quero-vender/loja", "/minha-conta/plano", "/c/", "/categorias", "/loja/", "/ajuda", "/anuncio/", "/radar", "/conversas", "/minha-conta/notificacoes",
+    LINK_ATENDIMENTO, LINK_CONFIGURACOES, LINK_TERMOS, LINK_PRIVACIDADE, "/minha-conta/dados", "/anunciar", "/quero-vender", "/minha-conta/plano", "/c/", "/categorias", "/loja/", "/ajuda", "/anuncio/", "/radar", "/conversas", "/minha-conta/notificacoes",
   ].some((rota) => caminho.startsWith(rota)) ? "max-md:hidden" : "";
   const posicao = elevado
     ? "bottom-[calc(8rem+env(safe-area-inset-bottom))] md:bottom-28"

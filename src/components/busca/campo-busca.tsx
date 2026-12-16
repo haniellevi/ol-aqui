@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { classesEntradaGrupo, classesGrupoCampo } from "@/components/ui/input";
 import { manterFiltros, type ParametrosUrl } from "@/components/busca/parametros";
@@ -22,6 +22,7 @@ export function CampoBusca({
   placeholder,
   rotulo = "O que você procura?",
   maxLength = 120,
+  filtroLocal,
   children,
   camposOcultos = {},
 }: {
@@ -41,11 +42,20 @@ export function CampoBusca({
   placeholder?: string;
   rotulo?: string;
   maxLength?: number;
+  /** Filtra uma lista já carregada, sem enviar o texto para a busca de anúncios. */
+  filtroLocal?: { aoDigitar: (texto: string) => void; rotuloLimpar: string };
   /** Filtro adicional incluído no mesmo envio da busca (ex.: categoria da loja). */
   children?: ReactNode;
 }) {
   return (
-    <form action={caminho} method="get" role="search" aria-label={children ? rotulo : undefined} className={children ? "flex flex-col gap-2 sm:flex-row sm:items-end" : "flex flex-col gap-2"}>
+    <form action={filtroLocal ? undefined : caminho} method="get" role="search" aria-label={children || filtroLocal ? rotulo : undefined}
+      onSubmit={filtroLocal && ((e) => {
+        e.preventDefault();
+        const campo = document.getElementById(id);
+        if (valor.trim()) campo?.blur();
+        else campo?.focus();
+      })}
+      className={children ? "flex flex-col gap-2 sm:flex-row sm:items-end" : "flex flex-col gap-2"}>
       {children}
       <label htmlFor={id} className={rotuloVisivel ? "text-titulo font-semibold" : "sr-only"}>
         {rotulo}
@@ -55,29 +65,32 @@ export function CampoBusca({
       )}
       {Object.entries(camposOcultos).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       <div className={classesGrupoCampo}>
-        {sugestoes ? (
+        {sugestoes && !filtroLocal ? (
           <EntradaComSugestoes key={`${regiao}|${valor}`} id={id} valor={valor} autoFocus={autoFocus} className={classesEntradaGrupo} placeholder={placeholder ?? rotulo} />
         ) : (
           <input
             id={id}
             type="search"
-            name="q"
-            defaultValue={valor}
+            {...(filtroLocal ? { value: valor, onChange: (e) => filtroLocal.aoDigitar(e.target.value) } : { name: "q", defaultValue: valor })}
             placeholder={placeholder ?? rotulo}
             enterKeyHint="search"
             autoComplete="off"
             maxLength={maxLength}
             autoFocus={autoFocus}
-            className={classesEntradaGrupo}
+            className={filtroLocal ? `${classesEntradaGrupo} [&::-webkit-search-cancel-button]:hidden` : classesEntradaGrupo}
           />
         )}
-        <button
-          type="submit"
-          aria-label="Buscar"
-          className={buttonVariants({ variant: "busca", size: "icon-lg" })}
-        >
-          <Search className="size-5" aria-hidden />
-        </button>
+        {filtroLocal && valor ? (
+          <button type="button" aria-label={filtroLocal.rotuloLimpar}
+            onClick={() => { filtroLocal.aoDigitar(""); document.getElementById(id)?.focus(); }}
+            className={buttonVariants({ variant: "busca", size: "icon-lg" })}>
+            <X className="size-5" aria-hidden />
+          </button>
+        ) : (
+          <button type="submit" aria-label="Buscar" className={buttonVariants({ variant: "busca", size: "icon-lg" })}>
+            <Search className="size-5" aria-hidden />
+          </button>
+        )}
       </div>
     </form>
   );

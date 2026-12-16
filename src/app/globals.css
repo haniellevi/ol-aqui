@@ -391,8 +391,12 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
   .publico > #conteudo { padding-bottom: 1rem; }
 }
 
-/* O kit imprime somente a identidade e o QR local, sem navegação da conta. */
+/* Impressão sem navegação, com todas as seções do documento. */
 @media print {
+  .publico:has(#texto-documento) > :not(#conteudo),
+  main:has(#texto-documento) > header button { display: none; }
+  #texto-documento details::details-content { content-visibility: visible; display: block; }
+
   body:has([data-kit-preview]) * { visibility: hidden; }
   body:has([data-kit-preview]) [data-kit-preview],
   body:has([data-kit-preview]) [data-kit-preview] * { visibility: visible; }

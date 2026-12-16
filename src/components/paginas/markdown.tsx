@@ -92,7 +92,7 @@ export function linkSeguro(url: string): string | null {
   return null;
 }
 
-const CLASSE_LINK = "font-semibold text-laranja-escuro underline underline-offset-4";
+const CLASSE_LINK = "inline-flex min-h-toque min-w-toque max-w-full items-center font-semibold text-laranja-escuro underline underline-offset-4";
 
 function emLinha(texto: string, chave: string): ReactNode[] {
   const partes: ReactNode[] = [];
@@ -127,11 +127,23 @@ function emLinha(texto: string, chave: string): ReactNode[] {
   return partes;
 }
 
-/** Títulos de nível 1 e 2 do texto (para o "Nesta página"). */
-export function titulosDoTexto(md: string): { id: string; texto: string }[] {
-  return separar(md)
-    .filter((b): b is Extract<Bloco, { tipo: "titulo" }> => b.tipo === "titulo" && b.nivel <= 2)
-    .map((b) => ({ id: b.id, texto: textoPuro(b.texto) }));
+/** Mantém a introdução e cada subtítulo com a seção à qual pertence. */
+export function separarDocumento(md: string) {
+  const blocos = separar(md);
+  const abertura: Bloco[] = [];
+  const secoes: { id: string; titulo: ReactNode; corpo: Bloco[] }[] = [];
+  for (const b of blocos) {
+    if (b.tipo === "titulo" && b.nivel <= 2) {
+      secoes.push({ id: b.id, titulo: emLinha(b.texto, b.id), corpo: [] });
+    } else {
+      (secoes.at(-1)?.corpo ?? abertura).push(b);
+    }
+  }
+  // Textos curtos e títulos com links mantêm a leitura contínua.
+  if (secoes.length < 2 || blocos.some((b) => b.tipo === "titulo" && b.nivel <= 2 && b.texto.includes("]("))) {
+    return { abertura: blocos, secoes: [] };
+  }
+  return { abertura, secoes };
 }
 
 /** Texto sem marcação (busca da ajuda). */
@@ -144,7 +156,10 @@ export function textoPuro(md: string) {
 }
 
 export function Markdown({ texto, className = "", prefixo = "" }: { texto: string; className?: string; prefixo?: string }) {
-  const blocos = separar(texto);
+  return <BlocosMarkdown blocos={separar(texto)} className={className} prefixo={prefixo} />;
+}
+
+export function BlocosMarkdown({ blocos, className = "", prefixo = "" }: { blocos: Bloco[]; className?: string; prefixo?: string }) {
   return (
     <div className={`flex flex-col gap-3 text-base leading-6 text-texto [overflow-wrap:anywhere] ${className}`}>
       {blocos.map((b, i) => {

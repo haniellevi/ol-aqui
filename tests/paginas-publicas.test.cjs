@@ -4,12 +4,12 @@ const React = require('react');
 const { renderToStaticMarkup: render } = require('react-dom/server');
 const { carregar } = require('./carregar.cjs');
 
-test('índice do documento aponta para âncoras únicas e preserva as existentes', () => {
-  const { Markdown, titulosDoTexto } = carregar('src/components/paginas/markdown.tsx');
+test('seções do documento têm âncoras únicas e preservam as existentes', () => {
+  const { Markdown, separarDocumento } = carregar('src/components/paginas/markdown.tsx');
   const texto = '## Dados\n\n### Dados\n\n## Dados 2\n\n## **Dados**\n\n## ⚠\n\n## ⚠';
   const ids = [...render(React.createElement(Markdown, { texto })).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids, ['dados', 'dados-3', 'dados-2', 'dados-4', 'secao', 'secao-2']);
-  assert.deepEqual(titulosDoTexto(texto).map((t) => t.id), ids.filter((id) => id !== 'dados-3'));
+  assert.deepEqual(separarDocumento(texto).secoes.map((t) => t.id), ids.filter((id) => id !== 'dados-3'));
 });
 
 test('uma versão legal específica mantém o texto correto e distingue ausência de falha', async () => {
@@ -55,4 +55,32 @@ test('planos só oferecem contratação para o público elegível e mantêm a or
   assert.doesNotMatch(pf, /plano=full/);
   assert.match(await abrir('loja'), /\/minha-conta\/plano\?origem=radar&amp;plano=full/);
   assert.match(await abrir(null), /redirect_url=%2Fplanos%3Forigem%3Dradar/);
+});
+
+test('leitura por seção mantém introdução, subtítulos, listas, texto e links do documento completo', async () => {
+  const { Markdown } = carregar('src/components/paginas/markdown.tsx');
+  const conteudo = 'Antes das seções.\n\n## **Dados**\n\n- Nome\n- Cidade\n\n### Outros dados\n\n[Ajuda](/ajuda)\n\n## Direitos\n\nFim do texto.';
+  const { PaginaDocumento } = carregar('src/components/paginas/pagina-documento.tsx', {
+    '@/lib/dados/paginas': {
+      documentoAtivo: async () => ({ id: 'doc', titulo: 'Privacidade', versao: 1, ativo: true, publicado_em: '2026-12-16', conteudo }),
+      versoesDocumento: async () => [],
+    },
+  });
+  const pagina = render(await PaginaDocumento({ tipo: 'privacidade', versao: null }));
+  const artigo = pagina.match(/<article[^>]*>([\s\S]*?)<\/article>/)[1];
+  const texto = html => html.replace(/<[^>]*>/g, '');
+  assert.equal(texto(artigo), texto(render(React.createElement(Markdown, { texto: conteudo }))));
+  assert.match(pagina, /Ler tudo/);
+  assert.doesNotMatch(pagina, /Histórico/);
+  assert.equal(artigo.match(/<details/g).length, 2);
+  assert.match(artigo, /id="outros-dados".*href="\/ajuda".*<\/details>.*id="direitos"/);
+});
+
+test('documentos sem capítulos ou com links no título continuam com leitura direta', () => {
+  const { separarDocumento } = carregar('src/components/paginas/markdown.tsx');
+  for (const texto of ['Só texto', '## Único\n\nDetalhes', '## [Contato](/ajuda)\n\nTexto\n\n## Outro título']) {
+    const { abertura, secoes } = separarDocumento(texto);
+    assert.ok(abertura.length);
+    assert.equal(secoes.length, 0);
+  }
 });

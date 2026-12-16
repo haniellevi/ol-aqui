@@ -1,16 +1,18 @@
-import { ChevronDown, FileText, History } from "lucide-react";
+import { ChevronDown, FileText } from "lucide-react";
 import { Voltar } from "@/components/ui/voltar";
 import { documentoAtivo, documentoVersao, versoesDocumento } from "@/lib/dados/paginas";
 import { linkDocumentoLegal, LINK_AJUDA } from "@/lib/rotas";
 import { NOME_DOCUMENTO, type TipoDocumento } from "@/lib/tipos-paginas";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
-import { Markdown, titulosDoTexto } from "./markdown";
+import { BlocosMarkdown, separarDocumento } from "./markdown";
+import { LeituraDocumento } from "./leitura-documento";
+import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 
 const data = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "America/Fortaleza" });
-const pagina = "mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 py-4 [overflow-wrap:anywhere]";
+const pagina = "mx-auto flex w-full max-w-xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] md:gap-3 md:py-5";
 
 export function versaoPedida(v: string | string[] | undefined): number | null {
   const t = Array.isArray(v) ? v[0] : v;
@@ -27,7 +29,6 @@ export async function PaginaDocumento({ tipo, versao }: { tipo: TipoDocumento; v
   const doc = versao ? pedida : atual;
   const href = linkDocumentoLegal(tipo);
   const outro: TipoDocumento = tipo === "termos" ? "privacidade" : "termos";
-  const historico = versoes.length > 1;
 
   if (!doc) {
     const inexistente = versao !== null && pedida === null;
@@ -50,13 +51,39 @@ export async function PaginaDocumento({ tipo, versao }: { tipo: TipoDocumento; v
     );
   }
 
-  const indice = titulosDoTexto(doc.conteudo);
+  const { abertura, secoes } = separarDocumento(doc.conteudo);
+  const historico = versoes.length > 1 && (
+    <details id="versoes-documento" className="group col-span-full scroll-mt-20 min-[19rem]:row-start-1">
+      <summary className={classesBotao("texto", false, `flex w-full cursor-pointer list-none px-1 [&::-webkit-details-marker]:hidden ${secoes.length ? "min-[19rem]:ml-auto min-[19rem]:w-1/2" : ""}`, "toque")}>
+        Histórico <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
+      </summary>
+      <ul className="mt-2 divide-y divide-borda rounded-card border border-borda bg-cartao">
+        {versoes.map((v) => (
+          <li key={v.id}>
+            <a
+              href={linkDocumentoLegal(tipo, v.ativo ? null : v.versao)}
+              aria-current={v.id === doc.id ? "page" : undefined}
+              className="flex min-h-toque flex-wrap items-center gap-x-2 gap-y-1 rounded-campo px-3 py-2 hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro"
+            >
+              <span className="text-base font-semibold">{`Versão ${v.versao}`}{v.ativo ? " · vigente" : ""}</span>
+              <span className="text-sm text-texto-suave">
+                <time dateTime={v.publicado_em}>{data.format(new Date(v.publicado_em))}</time>
+                {v.resumo_mudancas ? ` · ${v.resumo_mudancas}` : ""}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
 
   return (
     <main className={pagina}>
-      <Voltar />
       <header className="flex flex-col gap-1">
-        <h1 className="text-titulo font-semibold text-beringela">{doc.titulo}</h1>
+        <div className="flex items-center gap-2">
+          <Voltar compacto />
+          <h1 className="min-w-0 text-titulo font-semibold text-balance text-beringela">{doc.titulo}</h1>
+        </div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave">
           <Badge variant={doc.ativo ? "success" : "secondary"}>{doc.ativo ? "Versão vigente" : "Versão arquivada"}</Badge>
           <p>Versão {doc.versao} · <time dateTime={doc.publicado_em}>{data.format(new Date(doc.publicado_em))}</time></p>
@@ -70,64 +97,30 @@ export async function PaginaDocumento({ tipo, versao }: { tipo: TipoDocumento; v
         </Alert>
       )}
 
-      {(indice.length > 0 || historico) && (
-        <nav aria-label="Navegação do documento" className="flex flex-wrap items-start gap-2">
-          {indice.length > 0 && (
-            <details className="group min-w-0 flex-1 basis-40 rounded-card border border-borda bg-cartao">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-campo px-3 text-sm font-semibold text-beringela focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
-                Nesta página <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
-              </summary>
-              <ol className="border-t border-borda px-1 py-1">
-                {indice.map((t) => (
-                  <li key={t.id}>
-                    <a href={`#${t.id}`} className="flex min-h-11 items-center rounded-campo px-2 py-1 text-sm text-beringela underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro">
-                      {t.texto}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          )}
-          {historico && (
-            <a href="#versoes-documento" className={classesBotao("secundario", false, "", "toque")}>
-              <History className="size-4 shrink-0" aria-hidden /> Histórico
-            </a>
-          )}
-        </nav>
-      )}
-
-      <article aria-label={NOME_DOCUMENTO[tipo]} className="rounded-card border border-borda bg-cartao p-4 sm:p-6">
-        <Markdown texto={doc.conteudo} className="text-lg!" />
-      </article>
-
-      {historico && (
-        <section id="versoes-documento" aria-labelledby="titulo-versoes" className="flex scroll-mt-20 flex-col gap-2">
-          <h2 id="titulo-versoes" className="text-lg font-semibold text-beringela">Histórico de versões</h2>
-          <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
-            {versoes.map((v) => (
-              <li key={v.id}>
-                <a
-                  href={linkDocumentoLegal(tipo, v.ativo ? null : v.versao)}
-                  aria-current={v.id === doc.id ? "page" : undefined}
-                  className="flex min-h-11 flex-col justify-center gap-0.5 rounded-campo px-3 py-2 hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro"
-                >
-                  <span className="text-base font-semibold">{`Versão ${v.versao}`}{v.ativo ? " · vigente" : ""}</span>
-                  <span className="text-sm text-texto-suave">
-                    <time dateTime={v.publicado_em}>{data.format(new Date(v.publicado_em))}</time>
-                    {v.resumo_mudancas ? ` · ${v.resumo_mudancas}` : ""}
-                  </span>
-                </a>
-              </li>
+      <LeituraDocumento key={doc.id} nome={NOME_DOCUMENTO[tipo]} porSecao={secoes.length > 0} historico={historico}>
+        {abertura.length > 0 && <BlocosMarkdown blocos={abertura} className="leading-normal" />}
+        {secoes.length > 0 && (
+          <Card className="gap-2 py-0 print:block print:overflow-visible print:ring-0">
+            {secoes.map((secao) => (
+              <details key={secao.id} className="group">
+                <summary className="cursor-pointer list-none hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
+                  <h2 id={secao.id} tabIndex={-1} className="flex min-h-toque scroll-mt-20 items-center justify-between gap-2 px-3 py-1 text-base font-semibold text-beringela">
+                    <span className="min-w-0">{secao.titulo}</span>
+                    <ChevronDown className="size-4 shrink-0 group-open:rotate-180 print:hidden" aria-hidden />
+                  </h2>
+                </summary>
+                <BlocosMarkdown blocos={secao.corpo} className="gap-2 px-3 pt-1 pb-3 leading-normal" />
+              </details>
             ))}
-          </ul>
-        </section>
-      )}
+          </Card>
+        )}
+      </LeituraDocumento>
 
-      <nav aria-label="Outros textos" className="flex flex-wrap gap-2">
-        <Botao href={linkDocumentoLegal(outro)} variante="secundario" tamanho="toque" icone={<FileText />}>
-          Ler {NOME_DOCUMENTO[outro].toLowerCase()}
+      <nav aria-label="Outros textos" className="flex flex-wrap justify-center gap-2 print:hidden">
+        <Botao href={linkDocumentoLegal(outro)} variante="texto" tamanho="toque" className="max-w-full px-1">
+          {NOME_DOCUMENTO[outro]}
         </Botao>
-        <Botao href={LINK_AJUDA} variante="texto" tamanho="toque">Ir para a Ajuda</Botao>
+        <Botao href={LINK_AJUDA} variante="texto" tamanho="toque" className="max-w-full px-1">Ajuda</Botao>
       </nav>
     </main>
   );

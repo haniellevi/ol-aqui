@@ -33,11 +33,11 @@ export async function anunciarPelaVitrinePropria(valor: string, escolha: string)
   redirect(comAssistente("/anunciar", tentativa));
 }
 
-/** O endereço mercadodaregiao.com.br/loja/<slug> está livre? null = formato inválido. */
-export async function verificarSlug(slug: string): Promise<boolean | null> {
+/** null indica formato inválido. A confirmação final do link ocorre ao criar a loja. */
+export async function verificarSlug(slug: string): Promise<boolean | null | "indisponivel"> {
   const s = String(slug ?? "").trim().toLowerCase();
   if (!SLUG_LOJA.test(s)) return null;
-  return slugDisponivel(s);
+  return (await slugDisponivel(s)) ?? "indisponivel";
 }
 
 /** "Tenho uma loja": cria a vitrine (ou transforma a de pessoa física) e começa o teste grátis. */

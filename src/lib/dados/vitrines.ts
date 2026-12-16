@@ -26,11 +26,11 @@ export const vitrinePorSlug = cache(async (slug: string): Promise<Vitrine | null
   }, null);
 });
 
-/** O endereço da loja está livre (ou já é do usuário)? Em erro responde false. */
-export async function slugDisponivel(slug: string): Promise<boolean> {
+/** A falta de resposta não significa que o endereço já está em uso. */
+export async function slugDisponivel(slug: string): Promise<boolean | null> {
   return seguro(async () => {
     const db = await createClient();
     const { data, error } = await db.rpc("slug_disponivel", { slug });
-    return !error && data === true;
-  }, false);
+    return !error && typeof data === "boolean" ? data : null;
+  }, null);
 }

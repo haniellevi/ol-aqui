@@ -32,7 +32,7 @@ export default async function AtendimentoConta({ searchParams }: { searchParams:
       <Botao href={LINK_AJUDA} variante="texto" tamanho="toque" icone={<LifeBuoy />} className="max-w-full px-2">Ajuda</Botao>
     )} />
     <div className="grid min-w-0 items-start gap-3 md:grid-cols-2 md:gap-4">
-      <ContatoSuporte compacto contato={contato} />
+      <ContatoSuporte contato={contato} />
       {!atendimentos || atendimentos.error ? (
         <Aviso tipo="erro">
           <span>Não foi possível abrir suas conversas.</span>

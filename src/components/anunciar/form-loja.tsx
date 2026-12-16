@@ -1,7 +1,5 @@
 "use client";
 
-import { LojaPronta } from "./loja-pronta";
-
 import { useActionState, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { Botao } from "@/components/ui/botao";
@@ -11,9 +9,11 @@ import { Seletor } from "@/components/conta/seletor";
 import { avisoComoVaiAparecer } from "@/lib/formatar-nome";
 import { useCampoTelefone } from "@/components/ui/use-campo-telefone";
 import { criarLoja, verificarSlug, type EstadoLoja } from "@/app/(conta)/quero-vender/actions";
-import { linkLoja, slugDoTitulo, urlAbsoluta } from "@/lib/formato";
+import { linkLoja, slugTexto, urlAbsoluta } from "@/lib/formato";
 import { AvisoErro } from "./aviso-erro";
-import { aoEnviar } from "./enviar";
+import { LojaPronta } from "./loja-pronta";
+import { aoEnviar, envioRecuperavel } from "./enviar";
+import { useFocoErroLoja } from "./use-foco-erro-loja";
 
 // T15 · Dados da loja: nome, link (com conferência na hora se está livre), WhatsApp e cidade.
 // Depois mostra "Sua vitrine: mercadodaregiao.com.br/loja/..." com Compartilhar e "Criar primeiro anúncio".
@@ -34,8 +34,6 @@ function limparSlug(t: string): string {
     .slice(0, 60);
 }
 
-
-
 export function FormLoja({
   cidades,
   cidadeInicial,
@@ -54,25 +52,19 @@ export function FormLoja({
   avisoTeste: string | null;
   assistente?: string;
 }) {
-  const [estado, acao, enviando] = useActionState<EstadoLoja, FormData>(criarLoja, null);
+  const [estado, acao, enviando] = useActionState<EstadoLoja, FormData>(
+    (antes, dados) => envioRecuperavel(criarLoja, antes, dados), null,
+  );
   const [nome, setNome] = useState(nomeInicial);
-  const [slug, setSlug] = useState(nomeInicial ? limparSlug(slugDoTitulo(nomeInicial)) : "");
+  const [slug, setSlug] = useState(slugTexto(nomeInicial));
   const [slugEditado, setSlugEditado] = useState(false);
   const [situacao, setSituacao] = useState<Situacao>("vazio");
-  const fone = useCampoTelefone(whatsappInicial, { aceitaFixo: true });
+  const fone = useCampoTelefone(whatsappInicial, { aceitaFixo: true, obrigatorio: !whatsappInicial });
   const [cidade, setCidade] = useState(cidadeInicial);
   const [categoria, setCategoria] = useState("");
   const [sobre, setSobre] = useState("");
   const rodada = useRef(0);
-  const formulario = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    if (!estado?.campos) return;
-    const campo = formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
-    const secao = campo?.closest("details");
-    if (secao) secao.open = true;
-    campo?.focus();
-  }, [estado]);
+  const formulario = useFocoErroLoja<HTMLFormElement>(estado);
 
   // Confere o endereço 0,4 s depois que a pessoa para de digitar.
   useEffect(() => {
@@ -90,7 +82,8 @@ export function FormLoja({
       try {
         const livre = await verificarSlug(slug);
         if (minha !== rodada.current) return;
-        setSituacao(livre === null ? "invalido" : livre ? "livre" : "ocupado");
+        if (livre === "indisponivel") setSituacao("falhou");
+        else setSituacao(livre === null ? "invalido" : livre ? "livre" : "ocupado");
       } catch {
         if (minha === rodada.current) setSituacao("falhou");
       }
@@ -102,7 +95,7 @@ export function FormLoja({
   if (feito) return <LojaPronta slug={feito.slug} assistente={assistente} testeAte={feito.teste_expira_em} />;
 
   const erroDe = (campo: string) => estado?.campos?.[campo];
-  const sugestao = situacao === "ocupado" ? limparSlug(`${slug}-${slugDoTitulo(cidade)}`) : null;
+  const sugestao = situacao === "ocupado" && cidade ? slugTexto(`${slug}-${cidade}`) : null;
   const textoSlug: Record<Situacao, { texto: string; cor: string } | null> = {
     vazio: null,
     conferindo: { texto: "Conferindo se está livre...", cor: "text-texto-suave" },
@@ -114,15 +107,10 @@ export function FormLoja({
   const status = textoSlug[situacao];
 
   return (
-    <form ref={formulario} onSubmit={aoEnviar(acao)} className="flex flex-col gap-2 sm:gap-3" noValidate>
-      <header>
-        <h1 className="text-titulo leading-tight font-semibold text-beringela">Dados da loja</h1>
-        {manterAnuncios && <p className="mt-1 text-sm text-texto-suave">Seus anúncios continuam no ar.</p>}
-        <AvisoErro mensagem={estado?.erro?.mensagem} />
-      </header>
-
-      <fieldset className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao px-3 pb-3 sm:px-4">
-        <legend className="ml-1 px-1 text-sm font-semibold text-beringela">Vitrine</legend>
+    <form ref={formulario} onSubmit={aoEnviar(acao)} className="flex flex-col gap-2 wrap-anywhere sm:gap-3" noValidate>
+      {manterAnuncios && <p className="text-sm text-texto-suave">Seus anúncios continuam no ar.</p>}
+      <fieldset className="grid min-w-0 gap-2 rounded-card border border-borda bg-cartao p-3 sm:grid-cols-2 sm:gap-3 sm:p-4">
+        <legend className="sr-only">Dados da vitrine</legend>
         <Campo
           tamanho="toque"
           rotulo="Nome da loja"
@@ -130,16 +118,17 @@ export function FormLoja({
           value={nome}
           onChange={(e) => {
             setNome(e.target.value);
-            if (!slugEditado) setSlug(e.target.value.trim() ? limparSlug(slugDoTitulo(e.target.value)) : "");
+            if (!slugEditado) setSlug(slugTexto(e.target.value));
           }}
           maxLength={80}
+          required
           autoComplete="organization"
           placeholder="Ex.: João Moto Peças"
           erro={erroDe("nome_loja")}
           dica={avisoComoVaiAparecer(nome)}
         />
 
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
           <Campo
             tamanho="toque"
             rotulo="Link da sua loja"
@@ -150,14 +139,16 @@ export function FormLoja({
               setSlug(limparSlug(e.target.value));
             }}
             maxLength={60}
+            required
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
+            aria-describedby="situacao-link"
             erro={erroDe("slug")}
             placeholder="nome-da-loja"
-            dica={slug && <strong className="break-all text-texto">{urlAbsoluta(linkLoja(slug))}</strong>}
+            dica={slug && urlAbsoluta(linkLoja(slug))}
           />
-          <p className={`flex items-center gap-2 text-sm font-semibold ${status?.cor ?? ""}`} aria-live="polite">
+          <p id="situacao-link" className={`flex items-center gap-2 text-sm font-semibold empty:hidden [&>svg]:shrink-0 ${status?.cor ?? ""}`} aria-live="polite">
             {situacao === "conferindo" && <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />}
             {situacao === "livre" && <CheckCircle2 className="size-4" aria-hidden />}
             {(situacao === "ocupado" || situacao === "invalido") && <XCircle className="size-4" aria-hidden />}
@@ -176,16 +167,15 @@ export function FormLoja({
             </Botao>
           )}
         </div>
-      </fieldset>
-      <fieldset className="grid min-w-0 gap-2 rounded-card border border-borda bg-cartao px-3 pb-3 sm:grid-cols-2 sm:gap-3 sm:px-4">
-        <legend className="ml-1 px-1 text-sm font-semibold text-beringela">Local e contato</legend>
         <Campo
           tamanho="toque"
-          rotulo="WhatsApp da loja com DDD"
+          rotulo="WhatsApp com DDD"
           name="whatsapp"
           {...fone.campo}
           erro={fone.erro ?? erroDe("whatsapp")}
-          dica={whatsappInicial ? "O número atual fica visível até aprovarmos a troca." : undefined}
+          dica={whatsappInicial && fone.campo.value !== whatsappInicial
+            ? fone.campo.value ? "O número atual fica visível até aprovarmos a troca." : "A loja usará o WhatsApp da sua conta."
+            : undefined}
         />
 
         {cidades.length ? (
@@ -194,6 +184,7 @@ export function FormLoja({
             rotulo="Cidade da loja"
             id="campo-cidade"
             name="cidade"
+            required
             value={cidade}
             onChange={(e) => setCidade(e.target.value)}
             erro={erroDe("cidade")}
@@ -206,7 +197,7 @@ export function FormLoja({
             ))}
           </Seletor>
         ) : (
-          <Campo tamanho="toque" rotulo="Cidade da loja" name="cidade" value={cidade} onChange={(e) => setCidade(e.target.value)} maxLength={80} erro={erroDe("cidade")} />
+          <Campo tamanho="toque" rotulo="Cidade da loja" name="cidade" required value={cidade} onChange={(e) => setCidade(e.target.value)} maxLength={80} erro={erroDe("cidade")} />
         )}
       </fieldset>
       <details className="rounded-card border border-borda bg-cartao px-3 sm:px-4">
@@ -226,9 +217,12 @@ export function FormLoja({
       </details>
       {avisoTeste && <p className="rounded-campo bg-selecao px-3 py-2 text-sm text-beringela">{avisoTeste}</p>}
 
-      <Botao type="submit" tamanho="acao" className="w-full" carregando={enviando} textoCarregando="Criando sua loja..." disabled={situacao === "ocupado"}>
-        Criar minha loja
-      </Botao>
+      <div>
+        <AvisoErro mensagem={estado?.erro?.mensagem} />
+        <Botao type="submit" tamanho="acao" larguraTotal className={estado?.erro ? "mt-2" : ""} carregando={enviando} textoCarregando="Criando sua loja..." disabled={situacao === "ocupado"}>
+          Criar minha loja
+        </Botao>
+      </div>
     </form>
   );
 }

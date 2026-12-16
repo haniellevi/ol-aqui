@@ -10,9 +10,9 @@ import type { EstadoForm } from "./passos";
 export function BotaoVenderCoisas({ assistente }: { assistente?: string } = {}) {
   const [estado, acao, enviando] = useActionState<EstadoForm, FormData>(async () => queroVenderPf(assistente), null);
   return (
-    <form action={acao} className="flex flex-col gap-2">
+    <form action={acao} className="flex flex-col gap-2 [&>div:empty]:hidden">
       <AvisoErro mensagem={estado?.erro?.mensagem} />
-      <Botao type="submit" larguraTotal tamanho="toque" carregando={enviando} textoCarregando="Abrindo...">
+      <Botao type="submit" larguraTotal tamanho="acao" carregando={enviando} textoCarregando="Abrindo...">
         Vender minhas coisas
       </Botao>
     </form>

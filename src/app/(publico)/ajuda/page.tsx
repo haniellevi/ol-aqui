@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Voltar } from "@/components/ui/voltar";
-import { FileText, LifeBuoy } from "lucide-react";
+import { LifeBuoy } from "lucide-react";
 import { regiaoAtual } from "@/lib/dados/regiao";
 import { ajudaCompleta, contatoEquipe, precosDestaqueAjuda } from "@/lib/dados/paginas";
 import { planosPublicos } from "@/lib/dados/vitrine-completa";
@@ -27,11 +27,12 @@ function dias(n: number | null) {
 }
 
 export default async function PaginaAjuda() {
-  const regiao = await regiaoAtual();
-  const [ajuda, contato, destaques, planos] = await Promise.all([
+  const local = regiaoAtual();
+  const [regiao, ajuda, contato, destaques, planos] = await Promise.all([
+    local,
     ajudaCompleta(),
-    contatoEquipe(regiao?.id ?? null),
-    precosDestaqueAjuda(regiao?.id ?? null),
+    local.then((r) => contatoEquipe(r?.id ?? null)),
+    local.then((r) => precosDestaqueAjuda(r?.id ?? null)),
     planosPublicos(),
   ]);
   const lugar = lugarDaRegiao(regiao);
@@ -72,11 +73,11 @@ export default async function PaginaAjuda() {
     ) : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-4 [overflow-wrap:anywhere]">
-      <Voltar />
-      <header className="flex flex-wrap items-center justify-between gap-x-2">
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-2 px-4 pt-2 pb-1 [overflow-wrap:anywhere] md:gap-4 md:py-5">
+      <header className="flex flex-wrap items-center gap-2">
+        <Voltar compacto />
         <h1 className="text-titulo font-semibold text-beringela">Ajuda</h1>
-        <a href="#titulo-contato" className={classesBotao("texto", false, "", "toque")}>
+        <a href="#titulo-contato" className={classesBotao("texto", false, "ml-auto max-w-full px-2", "toque")}>
           <LifeBuoy className="size-4 shrink-0" aria-hidden /> Falar com a equipe
         </a>
       </header>
@@ -91,11 +92,11 @@ export default async function PaginaAjuda() {
         </Vazio>
       )}
 
-      <ContatoSuporte contato={contato} />
+      <ContatoSuporte contato={contato} naAjuda />
 
-      <nav aria-label="Textos do Mercado da Região" className="flex flex-wrap gap-2">
-        <Botao href={LINK_TERMOS} variante="secundario" tamanho="toque" icone={<FileText />}>Termos de uso</Botao>
-        <Botao href={LINK_PRIVACIDADE} variante="secundario" tamanho="toque" icone={<FileText />}>Política de privacidade</Botao>
+      <nav aria-label="Documentos" className="flex flex-wrap justify-center gap-2">
+        <Botao href={LINK_TERMOS} variante="texto" tamanho="toque" className="max-w-full px-1">Termos de uso</Botao>
+        <Botao href={LINK_PRIVACIDADE} variante="texto" tamanho="toque" className="max-w-full px-1">Política de privacidade</Botao>
       </nav>
     </main>
   );

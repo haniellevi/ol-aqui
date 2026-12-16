@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { Campo } from "@/components/ui/campo";
 import { Seletor } from "@/components/conta/seletor";
+import { TopoConta } from "@/components/conta/topo-conta";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { AvisoErro } from "./aviso-erro";
 import { enviarFoto, reduzirFoto } from "@/lib/fotos";
@@ -24,6 +25,7 @@ export type EntradaColetaLojaIa = {
 };
 
 type Props = {
+  opcoes?: string;
   andamento?: string;
   rascunho: { id: string; revisao: number; entrada: EntradaColetaLojaIa };
   cidades: { nome: string; uf: string }[];
@@ -43,7 +45,7 @@ export function etapaInicial(entrada: EntradaColetaLojaIa): number {
   return 1;
 }
 
-export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rascunho, cidades, whatsappConfirmado, whatsappConsultaDisponivel, cnpjDisponivel, imagens: imagensIniciais = {}, salvar, prepararEnvio, finalizarEnvio, iniciar }: Props) {
+export function FormLojaIa({ opcoes = "/quero-vender/loja", andamento = "/quero-vender/loja/criar-com-ia", rascunho, cidades, whatsappConfirmado, whatsappConsultaDisponivel, cnpjDisponivel, imagens: imagensIniciais = {}, salvar, prepararEnvio, finalizarEnvio, iniciar }: Props) {
   const [entrada, setEntrada] = useState<EntradaColetaLojaIa>({ ...rascunho.entrada, materiais: rascunho.entrada.materiais ?? [] });
   const [etapa, setEtapa] = useState(() => etapaInicial(rascunho.entrada));
   const [revisao, setRevisao] = useState(rascunho.revisao);
@@ -117,10 +119,8 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
 
   if (iniciado) return (
     <section className="flex flex-col gap-2 sm:gap-3">
-      <div role="status">
-        <h1 className="text-titulo font-semibold text-beringela">Estamos preparando seu rascunho</h1>
-        <p className="mt-1 text-sm text-texto-suave">Acompanhe o rascunho aqui ou em Minhas lojas.</p>
-      </div>
+      <TopoConta compacto titulo="Estamos preparando seu rascunho" voltar={opcoes} textoVoltar="Opções de cadastro" />
+      <p role="status" className="text-sm text-texto-suave">Acompanhe o rascunho aqui ou em Minhas lojas.</p>
       <div className="grid gap-2 sm:grid-cols-2">
         <a href={andamento} className={classesBotao("primario", false, "", "acao")}>Atualizar andamento</a>
         <Botao href="/minha-conta/lojas" variante="secundario" tamanho="toque">Ir para Minhas lojas</Botao>
@@ -129,15 +129,12 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
   );
 
   return (
-    <section className="flex flex-col gap-2 sm:gap-3" aria-busy={ocupado}>
-      <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <h1 className="text-titulo leading-tight font-semibold text-beringela">{["Dados da loja", "Site e redes sociais", "Sobre a loja"][etapa]}</h1>
-        <p className="text-sm text-texto-suave" aria-live="polite">Passo {etapa + 1} de 3</p>
-      </header>
-      <AvisoErro mensagem={erro} />
+    <section className="flex flex-col gap-2 wrap-anywhere sm:gap-3" aria-busy={ocupado}>
+      <TopoConta compacto titulo={["Dados da loja", "Site e redes sociais", "Sobre a loja"][etapa]} voltar={opcoes}
+        textoVoltar="Opções de cadastro" acao={<p className="text-sm text-texto-suave" aria-live="polite">Passo {etapa + 1} de 3</p>} />
       <fieldset disabled={ocupado} className="min-w-0 rounded-card border border-borda bg-cartao p-3 sm:p-4">
       {etapa === 0 && <div className="flex flex-col gap-2 sm:gap-3">
-        <Campo tamanho="toque" rotulo="Nome da loja" name="nome" value={entrada.nome} onChange={(e) => atualizar({ nome: e.target.value })} required />
+        <Campo tamanho="toque" rotulo="Nome da loja" name="nome" autoComplete="organization" value={entrada.nome} onChange={(e) => atualizar({ nome: e.target.value })} required />
         <Seletor tamanho="toque" rotulo="Cidade" id="coleta-cidade" name="cidade" value={entrada.cidade} onChange={(e) => atualizar({ cidade: e.target.value })} required>
           <option value="">Escolha a cidade</option>
           {cidades.map((cidade) => <option key={`${cidade.nome}-${cidade.uf}`} value={cidade.nome}>{cidade.nome} - {cidade.uf}</option>)}
@@ -146,9 +143,9 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
       </div>}
       {etapa === 1 && <div className="flex flex-col gap-2 sm:gap-3">
         <p className="text-sm text-texto-suave">Use o link ou o nome do perfil da loja.</p>
-        <Campo tamanho="toque" rotulo="Site" name="site" value={entrada.site ?? ""} onChange={(e) => atualizar({ site: e.target.value })} opcional />
-        <Campo tamanho="toque" rotulo="Instagram" name="instagram" value={entrada.instagram ?? ""} onChange={(e) => atualizar({ instagram: e.target.value })} opcional />
-        <Campo tamanho="toque" rotulo="Facebook" name="facebook" value={entrada.facebook ?? ""} onChange={(e) => atualizar({ facebook: e.target.value })} opcional />
+        <Campo tamanho="toque" rotulo="Site" name="site" inputMode="url" autoCapitalize="none" spellCheck={false} value={entrada.site ?? ""} onChange={(e) => atualizar({ site: e.target.value })} opcional />
+        <Campo tamanho="toque" rotulo="Instagram" name="instagram" autoCapitalize="none" spellCheck={false} value={entrada.instagram ?? ""} onChange={(e) => atualizar({ instagram: e.target.value })} opcional />
+        <Campo tamanho="toque" rotulo="Facebook" name="facebook" autoCapitalize="none" spellCheck={false} value={entrada.facebook ?? ""} onChange={(e) => atualizar({ facebook: e.target.value })} opcional />
       </div>}
       {etapa === 2 && <div className="flex flex-col gap-2 sm:gap-3">
         {(cnpjDisponivel || rascunho.entrada.cnpj) && (
@@ -157,12 +154,12 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
         )}
         <Campo tamanho="toque" rotulo="Descrição da loja" name="descricao" rows={3} value={entrada.descricao ?? ""} onChange={(e) => atualizar({ descricao: e.target.value })}
           multilinha opcional={temOutraFonte} dica={!temOutraFonte ? "Descreva a loja em pelo menos 10 caracteres ou envie uma imagem." : undefined} />
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1">
           {([['logo', 'Logo'], ['foto', 'Foto']] as const).map(([tipo, rotulo]) => (
             <div key={tipo} className="flex min-w-0 flex-col items-stretch gap-1">
               <span className="text-sm font-semibold">{rotulo} <span className="font-normal text-texto-suave">(opcional)</span></span>
               <input ref={(elemento) => { seletores.current[tipo] = elemento; }} type="file" accept="image/jpeg,image/png,image/webp" aria-label={`Selecionar ${tipo}`} aria-describedby="coleta-imagens-dica" tabIndex={-1} disabled={ocupado} onChange={(e) => { const arquivo = e.target.files?.[0]; e.target.value = ''; void adicionar(arquivo, tipo); }} className="sr-only" />
-              <Botao variante="secundario" tamanho="toque" icone={<ImagePlus />} disabled={ocupado} carregando={enviandoImagem === tipo} textoCarregando="Enviando..." onClick={() => seletores.current[tipo]?.click()}>Enviar {tipo}</Botao>
+              <Botao variante="secundario" tamanho="toque" className="px-2" icone={<ImagePlus />} disabled={ocupado} carregando={enviandoImagem === tipo} textoCarregando="Enviando..." onClick={() => seletores.current[tipo]?.click()}>Enviar {tipo}</Botao>
             </div>
           ))}
         </div>
@@ -182,9 +179,10 @@ export function FormLojaIa({ andamento = "/quero-vender/loja/criar-com-ia", rasc
         <label className="flex min-h-toque items-start gap-2 rounded-campo bg-fundo px-3 py-2 text-sm"><input className="mt-0.5 size-4 shrink-0 accent-beringela" type="checkbox" disabled={!whatsappConfirmado} checked={whatsappConfirmado && entrada.avisarWhatsapp} onChange={(e) => atualizar({ avisarWhatsapp: e.target.checked })} />Me avise quando ficar pronto pelo meu WhatsApp confirmado.</label>
       </div>}
       </fieldset>
-      <div className="flex flex-wrap items-center gap-2 [&>*]:grow">
+      {erro && <AvisoErro mensagem={erro} />}
+      <div className="flex flex-wrap items-center gap-2 max-[19rem]:flex-col max-[19rem]:items-stretch [&>*]:grow">
         {etapa > 0 && <Botao type="button" tamanho="toque" className="px-2" variante="secundario" disabled={ocupado} onClick={() => void avancar(etapa - 1)}>Voltar</Botao>}
-        {etapa === 1 && <Botao type="button" tamanho="toque" className="px-2" variante="texto" disabled={ocupado} onClick={() => void avancar(2)}>Agora não</Botao>}
+        {etapa === 1 && !entrada.site && !entrada.instagram && !entrada.facebook && <Botao type="button" tamanho="toque" className="px-2" variante="texto" disabled={ocupado} onClick={() => void avancar(2)}>Agora não</Botao>}
         {etapa < 2 ? <Botao type="button" tamanho="acao" className="px-2" disabled={ocupado || (etapa === 0 && !cidades.length)} onClick={() => void avancar(etapa + 1)}>Continuar</Botao> : <Botao type="button" tamanho="acao" disabled={ocupado} onClick={() => void avancar(2, true)}>Gerar rascunho</Botao>}
       </div>
     </section>
