@@ -150,6 +150,8 @@ test('não lidas usa o total filtrado e preserva a página ao abrir e fechar pre
   const lista = await tela(busca, { total: 61, avisos: [{ id, titulo: 'Proposta', texto: 'Confira.', criado_em: '2026-12-15T10:30:00Z', link: destino }] });
   assert.deepEqual(lista.consultas, [['lista', 2, true]]);
   assert.match(lista.html, /Não lidas \(61\)/);
+  assert.match(lista.html, /<a [^>]*href="\/minha-conta\/notificacoes\?filtro=nao-lidas"[^>]*aria-current="page"/);
+  assert.equal(lista.html.match(/aria-current="page"/g)?.length, 1);
   assert.match(lista.html, /pagina=2&amp;filtro=nao-lidas&amp;preferencias=1/);
   assert.match(lista.html, /pagina=3&amp;filtro=nao-lidas/);
   const opcoes = await tela({ ...busca, preferencias: '1' });

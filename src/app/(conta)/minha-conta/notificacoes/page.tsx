@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Bell, ChevronDown, Radar } from "lucide-react";
+import { Bell, Check, ChevronDown, Radar } from "lucide-react";
 import { Botao, classesBotao } from "@/components/ui/botao";
-import { Chip } from "@/components/ui/chip";
+import { classesChip } from "@/components/ui/chip";
 import { Vazio } from "@/components/ui/vazio";
 import { Aviso } from "@/components/conta/aviso";
 import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
@@ -50,8 +50,14 @@ export default async function PaginaNotificacoes({ searchParams }: { searchParam
     <section className="flex min-w-0 flex-col gap-2" aria-label="Seus avisos">
       {(voltar || dados?.total !== 0 || !!naoLidos) && <div className="flex flex-wrap items-center justify-between gap-2">
         <nav className="flex min-w-0 flex-wrap gap-2" aria-label="Filtrar notificações">
-          <Chip href={LINK_AVISOS} tamanho="toque" prefetch={false} ativo={!somenteNaoLidas}>Todas</Chip>
-          <Chip href={`${LINK_AVISOS}?filtro=nao-lidas`} tamanho="toque" prefetch={false} ativo={somenteNaoLidas}>Não lidas{naoLidos !== null ? ` (${naoLidos})` : ""}</Chip>
+          <a href={LINK_AVISOS} className={classesChip(!somenteNaoLidas, "", "toque")} aria-current={!somenteNaoLidas ? "page" : undefined}>
+            {!somenteNaoLidas && <Check className="size-4 shrink-0" aria-hidden />}
+            Todas
+          </a>
+          <a href={`${LINK_AVISOS}?filtro=nao-lidas`} className={classesChip(somenteNaoLidas, "", "toque")} aria-current={somenteNaoLidas ? "page" : undefined}>
+            {somenteNaoLidas && <Check className="size-4 shrink-0" aria-hidden />}
+            <span className="min-w-0 [overflow-wrap:anywhere]">Não lidas{naoLidos !== null ? ` (${naoLidos})` : ""}</span>
+          </a>
         </nav>
         <MarcarAvisos desabilitado={!naoLidos} />
       </div>}
@@ -59,16 +65,20 @@ export default async function PaginaNotificacoes({ searchParams }: { searchParam
       {!dados ? <Aviso tipo="erro">Não conseguimos carregar seus avisos. Toque em Atualizar.</Aviso> : dados.avisos.length === 0 ? (
         <Vazio titulo={pagina > 1 ? "Nenhum aviso nesta página" : somenteNaoLidas ? "Tudo lido" : "Nenhum aviso por enquanto"} icone={<Bell />}
           texto={voltar ? undefined : "As propostas e novidades do Radar aparecem aqui."} className="gap-2 p-3">
-          <Botao href={voltar ? LINK_AVISOS : LINK_RADAR} tamanho="acao" larguraTotal icone={voltar ? <Bell /> : <Radar />}>{voltar ? "Ver todos os avisos" : "Ir para o Radar"}</Botao>
+          {voltar ? (
+            <a href={LINK_AVISOS} className={classesBotao("primario", true, "", "acao")}><Bell className="size-4" aria-hidden />Ver todos os avisos</a>
+          ) : (
+            <Botao href={LINK_RADAR} tamanho="acao" larguraTotal icone={<Radar />}>Ir para o Radar</Botao>
+          )}
         </Vazio>
       ) : <>
         <ul className="flex min-w-0 flex-col divide-y divide-borda overflow-hidden rounded-card border border-borda bg-cartao">
           {dados.avisos.map((a) => <li key={a.id}><LinhaAviso aviso={a} /></li>)}
         </ul>
         {totalPaginas > 1 && <nav aria-label="Páginas de notificações" className="flex flex-wrap items-center justify-between gap-2">
-          {pagina > 1 && <Botao href={linkPagina(pagina - 1)} tamanho="toque" variante="secundario">Anterior</Botao>}
+          {pagina > 1 && <a href={linkPagina(pagina - 1)} className={classesBotao("secundario", false, "", "toque")}>Anterior</a>}
           <span className="text-sm text-texto-suave tabular-nums">Página {pagina} de {totalPaginas}</span>
-          {pagina < totalPaginas && <Botao href={linkPagina(pagina + 1)} tamanho="toque" variante="secundario">Próxima</Botao>}
+          {pagina < totalPaginas && <a href={linkPagina(pagina + 1)} className={classesBotao("secundario", false, "", "toque")}>Próxima</a>}
         </nav>}
       </>}
     </section>
