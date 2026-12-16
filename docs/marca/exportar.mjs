@@ -1,17 +1,20 @@
 // Execute na raiz, após atualizar os SVGs com gerar-logos.mjs.
 import sharp from "sharp";
-import { writeFileSync } from "node:fs";
+import { copyFileSync, writeFileSync } from "node:fs";
 
 const base = "public/logo/mercado-da-regiao-";
 const app = base + "icone-app.svg";
 for (const lado of [180, 192, 512]) {
-  await sharp(app).resize(lado).png().toFile(lado === 180 ? "src/app/apple-icon.png" : `public/icone-${lado}.png`);
+  await sharp(app).resize(lado).png().toFile(lado === 180 ? "public/apple-icon.png" : `public/icone-${lado}.png`);
 }
 await sharp("docs/marca/mercado-da-regiao-compartilhar.svg").png().toFile("src/app/opengraph-image.png");
 
+copyFileSync("public/apple-icon.png", "public/apple-touch-icon.png");
+copyFileSync("public/icon.svg", "public/favicon-feira-01.svg");
+
 // Contêiner ICO com as três resoluções em PNG.
 const lados = [48, 32, 16];
-const imagens = await Promise.all(lados.map(lado => sharp("src/app/icon.svg").resize(lado).png().toBuffer()));
+const imagens = await Promise.all(lados.map(lado => sharp("public/icon.svg").resize(lado).png().toBuffer()));
 const cabecalho = Buffer.alloc(6 + 16 * lados.length);
 cabecalho.writeUInt16LE(1, 2);
 cabecalho.writeUInt16LE(lados.length, 4);

@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { marca } from "@/lib/marca";
+import cores from "@/lib/cores-arte.json";
 
 // Ícone do app (PWA): toldo branco com o pin laranja no quadrado beringela (docs/MARCA.md).
 export default function manifest(): MetadataRoute.Manifest {
@@ -8,11 +10,11 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Aqui a sua cidade aparece",
     start_url: "/",
     display: "standalone",
-    background_color: "#F6F4F7",
-    theme_color: "#4B1248",
+    background_color: cores.fundo,
+    theme_color: cores.beringela,
     icons: [
-      { src: "/icone-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/icone-512.png", sizes: "512x512", type: "image/png" },
+      { src: marca.pequena, sizes: "192x192", type: "image/png" },
+      { src: marca.grande, sizes: "512x512", type: "image/png" },
     ],
   };
 }

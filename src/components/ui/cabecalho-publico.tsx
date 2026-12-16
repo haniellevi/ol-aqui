@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { marca } from "@/lib/marca";
 import { AvisosConta } from "@/components/conta/avisos-conta";
 import { conversasLigadas } from "@/lib/dados/conversas";
 import Link from "next/link";
@@ -50,9 +51,9 @@ export async function CabecalhoPublico({ destacarAtalho = true }: { destacarAtal
       </a>
       <div className="linha-cabecalho mx-auto flex h-13 max-w-6xl items-center gap-2 px-3 md:h-14 md:px-4">
         <Link prefetch={false} href="/" className="flex h-controle min-w-toque shrink-0 items-center justify-center rounded-card focus-visible:outline-3 focus-visible:outline-laranja-escuro" aria-label="Mercado da Região, página inicial">
-          <Image src="/logo/mercado-da-regiao-marca.svg" alt="Mercado da Região" width={179} height={36} priority className="logo-nome h-8 w-auto sm:h-9" />
+          <Image src={marca.horizontal} alt="Mercado da Região" width={179} height={36} priority className="logo-nome h-8 w-auto sm:h-9" />
           {/* Celular com a conta aberta (conversas, avisos e conta à direita): só o símbolo, para a cidade caber. */}
-          <Image src="/logo/mercado-da-regiao-simbolo.svg" alt="Mercado da Região" width={32} height={32} className="logo-simbolo hidden h-8 w-auto" />
+          <Image src={marca.simbolo} alt="Mercado da Região" width={32} height={32} className="logo-simbolo hidden h-8 w-auto" />
         </Link>
 
         <MenuCidades cidade={cidade} regiao={regiao?.id} cidades={cidades} />

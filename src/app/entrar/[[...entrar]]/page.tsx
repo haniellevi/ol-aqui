@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { marca } from "@/lib/marca";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { classesBotao } from "@/components/ui/botao";
@@ -67,7 +68,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
       <Link href="/" className={`${classesBotao("texto", false, "", "toque")} self-start`}>
         <ArrowLeft aria-hidden className="size-4" /> Voltar ao início
       </Link>
-      <Image src="/logo/mercado-da-regiao-logo.svg" alt="Mercado da Região, aqui a sua cidade aparece" width={200} height={52} priority />
+      <Image src={marca.comFrase} alt="Mercado da Região, aqui a sua cidade aparece" width={200} height={52} priority />
       <SignIn
         path="/entrar"
         routing="path"

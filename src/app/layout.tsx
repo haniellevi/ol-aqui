@@ -5,6 +5,8 @@ import { ptBR } from "@clerk/localizations";
 import { SITE } from "@/lib/formato";
 import { AvisoSemInternet } from "@/components/paginas/aviso-sem-internet";
 import { RastreioVisitas } from "@/components/paginas/rastreio-visitas";
+import { marca } from "@/lib/marca";
+import cores from "@/lib/cores-arte.json";
 import "./globals.css";
 
 // Fonte única do site (DESIGN.md, seção 3): Figtree em 400, 600 e 700.
@@ -16,12 +18,19 @@ const figtree = Figtree({
 });
 
 export const metadata: Metadata = {
+  icons: {
+    icon: [
+      { url: marca.ico, sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+      { url: marca.favicon, sizes: "any", type: "image/svg+xml" },
+    ],
+    apple: { url: marca.apple, sizes: "180x180", type: "image/png" },
+  },
   metadataBase: new URL(SITE),
   title: { default: "Mercado da Região · aqui a sua cidade aparece", template: "%s · Mercado da Região" },
   description: "Shopping digital e classificados da sua região. Compre, venda e peça no Radar de Negócios.",
 };
 
-export const viewport: Viewport = { themeColor: "#ff6a13", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: cores.beringela, width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -46,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       signInUrl="/entrar"
       signUpUrl="/entrar"
       appearance={{
+        options: { logoImageUrl: new URL(marca.horizontal, SITE).href },
         // Mesmos valores dos tokens de globals.css (o Clerk não lê as classes do Tailwind).
         variables: {
           colorPrimary: "#ff6a13",

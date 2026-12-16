@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { marca } from "@/lib/marca";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
@@ -38,7 +39,7 @@ export default async function CompletarPerfil({ searchParams }: { searchParams: 
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-5 sm:py-10">
-      <Image src="/logo/mercado-da-regiao-marca.svg" alt="Mercado da Região" width={199} height={40} priority className="self-center" />
+      <Image src={marca.horizontal} alt="Mercado da Região" width={199} height={40} priority className="self-center" />
       <header className="flex flex-col gap-1">
         <h1 className="text-titulo font-semibold text-beringela">Termos e privacidade</h1>
         <p className="text-sm text-texto-suave">

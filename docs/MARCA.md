@@ -29,8 +29,8 @@ Na marca **Feira**, o toldo da loja envolve o **pin** da Região. O pin laranja 
 | Marca, fundo escuro | `public/logo/mercado-da-regiao-marca-fundo-escuro.svg` | Rodapé escuro |
 | Marca em uma linha | `public/logo/mercado-da-regiao-linha.svg` | Assinatura de e-mail, rodapé, documento |
 | Só o símbolo | `public/logo/mercado-da-regiao-simbolo.svg` | Selo, marca d'água, espaço quadrado |
-| Ícone do app | `public/logo/mercado-da-regiao-icone-app.svg`, `public/icone-192.png`, `public/icone-512.png`, `src/app/apple-icon.png` | Tela inicial do celular |
-| Ícone do site (favicon) | `src/app/icon.svg` | Aba do navegador |
+| Ícone do app | `public/logo/mercado-da-regiao-icone-app.svg`, `public/icone-192.png`, `public/icone-512.png`, `public/apple-icon.png`, `public/apple-touch-icon.png` | Tela inicial do celular |
+| Ícone do site (favicon) | `public/icon.svg`, `public/favicon-feira-01.svg`, `public/favicon.ico` | Aba do navegador |
 | Imagem de compartilhar | `src/app/opengraph-image.png` (1200 × 630) | Link colado no WhatsApp e redes |
 | Franquia (exemplo) | `docs/marca/mercado-da-regiao-franquia-corrente.svg` | Material da unidade de cada cidade |
 
@@ -57,9 +57,9 @@ Valores e contraste completos no `DESIGN.md`, seção 2.
 
 | Cor | Valor | Papel na marca |
 |---|---|---|
-| Beringela | `#4B1248` | "Mercado", o M, textos de título, fundo do ícone |
+| Beringela | `#4B1248` | Nome completo, toldo, textos de título, fundo do ícone |
 | Laranja | `#FF6A13` | O pin e o fundo do botão principal; nunca como cor de letra |
-| Branco | `#FFFFFF` | M e "Mercado" no fundo escuro |
+| Branco | `#FFFFFF` | Toldo e nome completo no fundo escuro |
 | Fundo | `#F7F8FA` | Fundo das telas |
 
 - Botão principal: **laranja com texto beringela** (branco no laranja reprova no contraste).
@@ -95,6 +95,8 @@ Apresentação: "Oi! Eu sou a Lia, a assistente do Mercado da Região."
 Nomes internos que ninguém de fora vê não foram trocados, para não quebrar nada: o repositório `ol-aqui`, o projeto na Vercel, o banco no Supabase,
 colunas como `vendido_pelo_olaki`, a flag `olaki.sistema`, os jobs `olaki-*` do cron, classes de estilo `olaki-*` e o endereço de prévia `ol-aqui.vercel.app`.
 Os logos antigos seguem em `docs/logo-opcoes/` como histórico.
+
+A versão pública fica em `src/lib/marca.ts`. A cada troca, atualize também o nome do favicon no exportador. No Clerk de produção, atualize o logo e o favicon em Settings > Branding e confira o portal e os e-mails.
 
 ## 8. Pendências da marca
 

@@ -224,12 +224,12 @@ export async function estenderPedido(id: string): Promise<Resultado<{ expiraEm: 
   return { ok: true, expiraEm: data };
 }
 
-/** Comprador resolve o pedido: com uma loja (propostaId) ou "resolvi fora do Olaki" (fora). */
+/** Comprador resolve o pedido: com uma loja (propostaId) ou "resolvi por outro meio" (fora). */
 export async function resolverPedido(id: string, propostaId: string | null, fora: boolean): Promise<Resultado<{ mensagem?: string }>> {
   const { userId } = await auth();
   if (!userId) return { ok: false, erro: SEM_LOGIN };
   if (!ehUuid(id) || (propostaId !== null && !ehUuid(propostaId)) || typeof fora !== "boolean") return { ok: false, erro: "Pedido não encontrado." };
-  if (propostaId !== null && fora) return { ok: false, erro: "Escolha uma loja ou \"Resolvi fora do Olaki\", não as duas.", campo: "proposta" };
+  if (propostaId !== null && fora) return { ok: false, erro: "Escolha uma loja ou indique que resolveu por outro meio.", campo: "proposta" };
   const db = await createClient();
   const { error } = await db.rpc("resolver_pedido_radar", { p_id: id, p_proposta_id: propostaId, p_fora: fora });
   if (error) return { ok: false, ...mensagemDe(error) };
