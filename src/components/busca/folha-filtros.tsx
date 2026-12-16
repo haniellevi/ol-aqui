@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check, X } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
 import { classesBotao } from "@/components/ui/botao";
-import { ID_FOLHA, ID_RESULTADOS, ORDENS, comParametros, lerEstadoBusca, paramCampo, type EstadoBusca } from "@/components/busca/parametros";
+import { ID_FOLHA, ID_RESULTADOS, ORDENS, lerEstadoBusca, limparFiltros, paramCampo, type EstadoBusca } from "@/components/busca/parametros";
 import { inteiro, valorDoCampo } from "@/lib/formato";
 import { nomeCaminho, percorrer } from "@/lib/categorias-arvore";
 import type { CampoCategoria, CategoriaComFilhas, Cidade, FacetaBusca, FacetasBusca } from "@/lib/tipos";
@@ -17,10 +17,10 @@ import { classesCampo } from "@/components/ui/input";
 const ENTRADA = `${classesCampo} h-toque!`;
 // Opção com caixa de marcar escondida, no visual do <Chip>: selecionado = borda beringela, fundo `selecao` e ✓.
 const OPCAO =
-  "group inline-flex min-h-controle cursor-pointer items-center gap-2 rounded-full border border-borda-campo bg-cartao px-4 text-base font-semibold text-beringela " +
+  "group inline-flex min-h-toque min-w-toque max-w-full cursor-pointer items-center gap-2 rounded-full border border-borda-campo bg-cartao px-3 text-sm font-semibold [overflow-wrap:anywhere] text-beringela md:text-base " +
   "has-checked:border-beringela has-checked:bg-selecao " +
   "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-laranja-escuro";
-const LEGENDA = "mb-2 text-base font-semibold";
+const LEGENDA = "mb-1 text-rotulo font-semibold [overflow-wrap:anywhere] md:mb-2 md:text-base";
 
 export function FolhaFiltros({
   caminho,
@@ -60,7 +60,7 @@ export function FolhaFiltros({
   const filtraveis = (categorias ? (escolhida && !escolhida.filhas.length ? escolhida.campos : []) : campos).filter((c) => c.filtro);
   const estadoCampos = categoria === estado.categoria ? estado : { ...estado, valores: {} };
   const facetasAtuais = categoria === estado.categoria ? facetas : null;
-  const limpar = comParametros(caminho, { q: estado.q, visualizacao: estado.visualizacao, sem_ia: semIa ? "1" : undefined });
+  const limpar = limparFiltros(caminho, estado, ia, semIa);
   const prefixo = lateral ? "lateral-" : "";
 
   useEffect(() => {
@@ -152,20 +152,20 @@ export function FolhaFiltros({
         {!lateral && <a
           href={`#${ID_RESULTADOS}`}
           aria-label="Fechar filtros"
-          className="grid size-11 place-items-center rounded-full hover:bg-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro"
+          className="grid size-toque place-items-center rounded-full hover:bg-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro"
         >
           <X className="size-6" aria-hidden />
         </a>}
       </div>
 
-      <div className={`flex min-h-0 flex-1 flex-col px-4 py-4 ${lateral ? "gap-4" : "gap-4 overflow-y-auto overscroll-contain"}`}>
+      <div className={`flex min-h-0 flex-1 flex-col gap-3 p-3 md:gap-4 md:p-4 ${lateral ? "" : "overflow-y-auto overscroll-contain"}`}>
         {estado.q && <input type="hidden" name="q" value={estado.q} />}
         {ia && <input type="hidden" name="ia" value={ia} />}
         {semIa && <input type="hidden" name="sem_ia" value="1" />}
         {estado.visualizacao && <input type="hidden" name="visualizacao" value={estado.visualizacao} />}
 
         {categorias && (
-          <fieldset id={`${prefixo}filtro-categoria`} className="scroll-mt-4">
+          <fieldset id={`${prefixo}filtro-categoria`} className="min-w-0 scroll-mt-4">
             <legend className={LEGENDA}>Categoria</legend>
             <label htmlFor={`${prefixo}f-categoria`} className="sr-only">
               Categoria
@@ -183,14 +183,14 @@ export function FolhaFiltros({
               ))}
             </NativeSelect>
             {escolhida && escolhida.filhas.length > 0 && (
-              <ul aria-label={`Dentro de ${escolhida.nome}`} className="mt-3 flex flex-wrap gap-2">
-                <li>
+              <ul aria-label={`Dentro de ${escolhida.nome}`} className="mt-2 flex snap-x [scrollbar-width:thin] gap-2 overflow-x-auto">
+                <li className="max-w-full shrink-0 snap-start">
                   <Chip tamanho="toque" ativo={categoria === escolhida.slug} onClick={() => setCategoria(escolhida.slug)}>
                     Tudo em {escolhida.nome}
                   </Chip>
                 </li>
                 {escolhida.filhas.map((f) => (
-                  <li key={f.id}>
+                  <li key={f.id} className="max-w-full shrink-0 snap-start">
                     <Chip tamanho="toque" ativo={categoria === f.slug} onClick={() => setCategoria(f.slug)}>
                       {f.nome}
                     </Chip>
@@ -202,7 +202,7 @@ export function FolhaFiltros({
           </fieldset>
         )}
 
-        <fieldset id={`${prefixo}filtro-cidade`} className="scroll-mt-4">
+        <fieldset id={`${prefixo}filtro-cidade`} className="min-w-0 scroll-mt-4">
           <legend className={LEGENDA}>Cidade</legend>
           <label htmlFor={`${prefixo}f-cidade`} className="sr-only">
             Cidade
@@ -220,9 +220,9 @@ export function FolhaFiltros({
           </NativeSelect>
         </fieldset>
 
-        <fieldset id={`${prefixo}filtro-preco`} className="scroll-mt-4">
+        <fieldset id={`${prefixo}filtro-preco`} className="min-w-0 scroll-mt-4">
           <legend className={LEGENDA}>Preço</legend>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-2 md:gap-3 @2xs/comprador:grid-cols-2">
             <CaixaNumero prefixo={prefixo} rotulo="De (R$)" name="preco_min" valor={estado.precoMinTexto} exemplo="0" erro={erros.preco_min} />
             <CaixaNumero prefixo={prefixo} rotulo="Até (R$)" name="preco_max" valor={estado.precoMaxTexto} exemplo="Sem limite" erro={erros.preco_max} />
           </div>
@@ -234,9 +234,9 @@ export function FolhaFiltros({
           return <FiltroCampo key={`${categoria}-${c.chave}`} campo={c} prefixo={prefixo} estado={estadoCampos} erros={erros} faceta={facetasAtuais ? faceta ?? {} : undefined} />;
         })}
 
-        <fieldset id={`${prefixo}filtro-ordem`} className="scroll-mt-4">
+        <fieldset id={`${prefixo}filtro-ordem`} className="min-w-0 scroll-mt-4">
           <legend className={LEGENDA}>Ordenar por</legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-1 gap-2 md:flex md:flex-wrap @2xs/comprador:grid-cols-2">
             {ORDENS.map((o) => (
               <label key={o.valor} className={OPCAO}>
                 <input
@@ -292,8 +292,8 @@ export function FolhaFiltros({
 function CaixaNumero({ prefixo, rotulo, name, valor, exemplo, erro }: { prefixo: string; rotulo: string; name: string; valor: string; exemplo?: string; erro?: string }) {
   const id = `${prefixo}f-${name}`;
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-base text-texto-suave">
+    <div className="flex min-w-0 flex-col gap-1 md:gap-2">
+      <label htmlFor={id} className="text-sm [overflow-wrap:anywhere] text-texto-suave md:text-base">
         {rotulo}
       </label>
       <input id={id} name={name} defaultValue={valor} inputMode="decimal" placeholder={exemplo} maxLength={20} aria-invalid={!!erro || undefined} aria-describedby={erro ? `${id}-erro` : undefined} className={ENTRADA} />
@@ -310,7 +310,7 @@ function FiltroCampo({ campo: c, prefixo, estado, erros, faceta }: {
   if (c.tipo === "numero") {
     const unidade = c.unidade ? ` (${c.unidade})` : "";
     return (
-      <fieldset id={id} className="scroll-mt-4">
+      <fieldset id={id} className="min-w-0 scroll-mt-4">
         <legend className={LEGENDA}>{c.rotulo}</legend>
         {faceta?.min != null && faceta.max != null && (
           <p className="mb-2 text-sm text-texto-suave">
@@ -319,7 +319,7 @@ function FiltroCampo({ campo: c, prefixo, estado, erros, faceta }: {
               : `Disponível de ${valorDoCampo(c, faceta.min)} a ${valorDoCampo(c, faceta.max)}`}
           </p>
         )}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-2 md:gap-3 @2xs/comprador:grid-cols-2">
           <CaixaNumero
             prefixo={prefixo}
             rotulo={`De${unidade}`}
@@ -345,7 +345,7 @@ function FiltroCampo({ campo: c, prefixo, estado, erros, faceta }: {
     const opcoes = (c.opcoes ?? []).filter((o) => !faceta || marcados.has(o) || quantidadeNaFaceta(faceta, o) > 0);
     const erro = erros[paramCampo(c.chave)];
     return (
-      <fieldset id={id} className="scroll-mt-4" aria-describedby={erro ? `${id}-erro` : undefined}>
+      <fieldset id={id} className="min-w-0 scroll-mt-4" aria-describedby={erro ? `${id}-erro` : undefined}>
         <legend className={LEGENDA}>
           {c.rotulo} <span className="font-normal text-texto-suave">(pode marcar mais de um)</span>
         </legend>
@@ -370,7 +370,7 @@ function FiltroCampo({ campo: c, prefixo, estado, erros, faceta }: {
       { v: "nao", r: "Não" },
     ].filter((o) => !faceta || !o.v || o.v === atual || quantidadeNaFaceta(faceta, o.v) > 0);
     return (
-      <fieldset id={id} className="scroll-mt-4">
+      <fieldset id={id} className="min-w-0 scroll-mt-4">
         <legend className={LEGENDA}>{c.rotulo}</legend>
         <div className="flex flex-wrap gap-2">
           {opcoes.map((o) => (
@@ -386,7 +386,7 @@ function FiltroCampo({ campo: c, prefixo, estado, erros, faceta }: {
   }
   const idEntrada = `${prefixo}f-${c.chave}`;
   return (
-    <fieldset id={id} className="scroll-mt-4">
+    <fieldset id={id} className="min-w-0 scroll-mt-4">
       <legend className={LEGENDA}>{c.rotulo}</legend>
       <label htmlFor={idEntrada} className="sr-only">
         {c.rotulo}

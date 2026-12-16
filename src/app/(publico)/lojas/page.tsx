@@ -1,9 +1,9 @@
 import { formatarNome } from "@/lib/formatar-nome";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Campo } from "@/components/ui/campo";
+import { CampoBusca } from "@/components/busca/campo-busca";
 import { Botao } from "@/components/ui/botao";
-import { Seletor } from "@/components/conta/seletor";
+import { NativeSelect } from "@/components/ui/native-select";
 import { GradeAnuncios } from "@/components/anuncio/grade-anuncios";
 import { Vazio } from "@/components/ui/vazio";
 import { SeloLoja } from "@/components/vitrine/selos";
@@ -34,7 +34,10 @@ export default async function CatalogoLojas({ searchParams }: {
     busca ? Promise.resolve([]) : anunciosCatalogo(regiao, "lojas", LIMITE, nicho, (paginaProdutos - 1) * LIMITE),
   ]) : [[], []];
 
+  const totalLojas = Number(lojas[0]?.total ?? 0);
+
   function paginar(tipo: "lojas" | "produtos", pagina: number, total: number) {
+    if (pagina === 1 && total <= LIMITE) return null;
     function destino(n: number) {
       const parametros = new URLSearchParams();
       if (busca) parametros.set("q", busca);
@@ -52,34 +55,38 @@ export default async function CatalogoLojas({ searchParams }: {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-4">
-      <header>
-        <Botao href="/" variante="texto" tamanho="toque" className="-ml-2 px-2" icone={<ChevronLeft />}>Voltar ao início</Botao>
+    <main data-comprador className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-2 md:gap-3 md:py-4">
+      <header className="flex items-center gap-2">
+        <Botao href="/" variante="texto" tamanho="toque" className="gap-0 px-2 md:gap-2" icone={<ChevronLeft />}>
+          <span className="sr-only md:not-sr-only">Voltar ao início</span>
+        </Botao>
         <h1 className="text-titulo font-semibold [overflow-wrap:anywhere] text-beringela">Lojas de {lugarDaRegiao(regiao)}</h1>
       </header>
-      <form method="get" action="/lojas" role="search" aria-label="Buscar lojas" className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-        <Campo id="busca-loja" name="q" type="search" rotulo="Nome da loja" placeholder="Digite o nome" tamanho="toque" defaultValue={busca} maxLength={80} className="col-span-2 min-w-0 sm:col-span-1" />
-        <div className="min-w-0">
-          <Seletor name="nicho" rotulo="Categoria" tamanho="toque" defaultValue={nicho ?? ""}>
-            <option value="">Todas as categorias</option>
-            {categorias.map((c) => (
-              <optgroup key={c.id} label={c.nome}>
-                <option value={c.slug}>Todos em {c.nome}</option>
-                {c.filhas.map((f) => <option key={f.id} value={f.slug}>{f.nome}</option>)}
-              </optgroup>
-            ))}
-          </Seletor>
-        </div>
-        <Botao type="submit" tamanho="toque">Buscar</Botao>
-      </form>
-      {busca && lojas.length > 0 && (
-        <Botao href={nicho ? `/lojas?nicho=${encodeURIComponent(nicho)}` : "/lojas"} variante="texto" tamanho="toque" className="self-start">
-          Limpar busca
-        </Botao>
-      )}
-      <p className="text-sm text-texto-suave">Lojas com produtos primeiro; depois, proximidade e verificação.</p>
+      <CampoBusca key={`${nicho ?? ""}|${busca}`} caminho="/lojas" id="busca-loja" rotulo="Buscar lojas pelo nome" placeholder="Buscar pelo nome da loja" valor={busca} maxLength={80}>
+        <NativeSelect name="nicho" aria-label="Categoria da loja" defaultValue={nicho ?? ""} className="sm:max-w-xs [&>select]:h-toque!">
+          <option value="">Todas as categorias</option>
+          {categorias.map((c) => (
+            <optgroup key={c.id} label={c.nome}>
+              <option value={c.slug}>Todos em {c.nome}</option>
+              {c.filhas.map((f) => <option key={f.id} value={f.slug}>{f.nome}</option>)}
+            </optgroup>
+          ))}
+        </NativeSelect>
+      </CampoBusca>
       <section id="lojas" aria-labelledby="titulo-lojas" className="scroll-mt-20 space-y-2">
-        <h2 id="titulo-lojas" className="sr-only">Lojas encontradas</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="titulo-lojas" className={totalLojas ? "text-base font-semibold text-beringela tabular-nums" : "sr-only"}>
+            {totalLojas ? `${totalLojas} ${totalLojas === 1 ? "loja" : "lojas"}` : "Lojas encontradas"}
+          </h2>
+          {lojas.length > 0 && (busca || nicho) && (
+            <Botao href={busca && nicho ? `/lojas?nicho=${encodeURIComponent(nicho)}` : "/lojas"} variante="texto" tamanho="toque" className="px-1">
+              {busca ? "Limpar busca" : "Limpar categoria"}
+            </Botao>
+          )}
+          {produtos.length > 0 && (
+            <Botao href="#produtos" variante="texto" tamanho="toque" className="px-1">Ver produtos</Botao>
+          )}
+        </div>
         {lojas.length === 0 ? (
           <Vazio titulo={busca ? `Nenhuma loja encontrada para “${busca}”` : "Nenhuma loja nesta seleção"}>
             <Botao href={busca && nicho ? `/lojas?nicho=${encodeURIComponent(nicho)}` : "/lojas"} variante="secundario" tamanho="toque">
@@ -90,13 +97,14 @@ export default async function CatalogoLojas({ searchParams }: {
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {lojas.map((l) => (
               <li key={l.id} className="min-w-0">
-                <Link prefetch={false} href={linkLoja(l.slug)} className="flex h-full min-h-16 items-center gap-2.5 rounded-card border border-borda bg-cartao px-3 py-2 hover:border-laranja-escuro focus-visible:outline-3 focus-visible:outline-laranja-escuro">
-                  <AvatarVitrine nome={l.nome} logo={l.logo_url} tamanho="md" />
+                <Link prefetch={false} href={linkLoja(l.slug)} className="flex h-full min-h-toque items-center gap-2 rounded-card border border-borda bg-cartao px-3 py-2 hover:border-laranja-escuro focus-visible:outline-3 focus-visible:outline-laranja-escuro">
+                  <AvatarVitrine nome={l.nome} logo={l.logo_url} tamanho="sm" />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5 [overflow-wrap:anywhere]">
                     <strong className="text-base font-semibold text-beringela">{formatarNome(l.nome)}</strong>
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave">
-                      {l.cidade}{l.verificada && <SeloLoja />}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-legenda text-texto-suave">
+                      <span>{l.cidade}</span>
                       <span>{l.produtos_ativos > 0 ? `${l.produtos_ativos} ${l.produtos_ativos === 1 ? "produto ativo" : "produtos ativos"}` : "Ainda sem produtos ativos"}</span>
+                      {l.verificada && <SeloLoja />}
                     </span>
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-laranja-escuro" aria-hidden />
@@ -105,11 +113,11 @@ export default async function CatalogoLojas({ searchParams }: {
             ))}
           </ul>
         )}
-        {paginar("lojas", paginaLojas, Number(lojas[0]?.total ?? 0))}
+        {paginar("lojas", paginaLojas, totalLojas)}
       </section>
       {!busca && <section id="produtos" aria-labelledby="titulo-produtos" className="scroll-mt-20 space-y-2">
-        <h2 id="titulo-produtos" className="text-lg font-semibold text-beringela">Produtos das lojas</h2>
-        <GradeAnuncios anuncios={produtos} vazio={<p className="text-texto-suave">Nenhum produto neste recorte.</p>} />
+        <h2 id="titulo-produtos" className={produtos.length ? "text-lg font-semibold text-beringela" : "sr-only"}>Produtos das lojas</h2>
+        <GradeAnuncios anuncios={produtos} prioridade={lojas.length >= 12 ? 0 : 2} vazio={paginaProdutos > 1 ? <p className="text-sm text-texto-suave">Não há mais produtos aqui.</p> : null} />
         {paginar("produtos", paginaProdutos, Number(produtos[0]?.total ?? 0))}
       </section>}
     </main>

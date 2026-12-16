@@ -163,6 +163,12 @@ export function lerEstadoBusca(sp: ParametrosUrl, campos: CampoCategoria[] = [],
   };
 }
 
+/** Restaurar as palavras originais impede que a busca reaplique os filtros automáticos ao limpar. */
+export function limparFiltros(caminho: string, estado: EstadoBusca, ia?: string, semIa = false) {
+  const original = um(ia);
+  return comParametros(caminho, { q: original || estado.q, visualizacao: estado.visualizacao, sem_ia: original || semIa ? "1" : undefined });
+}
+
 /** Texto curto da faixa de preço para o chip: "Até R$ 60 mil", "De R$ 1 mil a R$ 5 mil". */
 export function textoPreco(min: number | null, max: number | null): string | null {
   if (min != null && max != null) return `${precoFalado(min)} a ${precoFalado(max)}`;

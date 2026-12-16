@@ -17,23 +17,23 @@ export default async function PaginaFavoritos({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const pagina = typeof sp.pagina === "string" && /^\d{1,6}$/.test(sp.pagina) ? Math.max(1, Math.min(100000, Number(sp.pagina))) : 1;
   // A chave da vitrine nova vale pela região da pessoa (a mesma que o lembrete no sino usa).
-  const [dados, conta] = await Promise.all([meusFavoritos(pagina).catch(() => null), meuPerfilEVitrine().catch(() => null)]);
-  const radar = conta ? await vitrineNovaAtiva(conta.perfil.microrregiao_id).catch(() => false) : false;
+  const [dados, conta] = await Promise.all([meusFavoritos(pagina).catch(() => null), meuPerfilEVitrine(true).catch(() => null)]);
+  const radar = conta && dados?.itens.length ? await vitrineNovaAtiva(conta.perfil.microrregiao_id).catch(() => false) : false;
   const paginas = dados ? Math.max(1, Math.ceil(dados.total / FAVORITOS_POR_PAGINA)) : 1;
   // A remoção do último item de uma página volta para a última página ainda existente.
   if (dados && pagina > paginas) redirect(`${caminho}?pagina=${paginas}`);
   return <PaginaConta larga>
-    <TopoConta titulo="Favoritos" texto="Guarde o que chamou sua atenção e encontre de novo quando quiser." />
+    <TopoConta
+      titulo="Favoritos"
+      texto={dados?.total ? `${dados.total} ${dados.total === 1 ? "anúncio salvo" : "anúncios salvos"}` : undefined}
+      acao={dados?.total ? <Botao href="/busca" tamanho="toque" variante="secundario" icone={<Search />}>Buscar mais</Botao> : undefined}
+    />
     {!dados ? <Vazio titulo="Não conseguimos carregar seus favoritos" texto="Sua lista continua guardada. Tente carregar novamente." icone={<Heart />}>
       <Botao href={`${caminho}?pagina=${pagina}`} tamanho="acao" larguraTotal>Tentar novamente</Botao>
     </Vazio> : dados.total === 0 ?
-      <Vazio titulo="Você ainda não tem favoritos" texto="Abra um anúncio e toque no coração para salvar. Seus favoritos ficam disponíveis na sua conta." icone={<Heart />} className="mx-auto w-full max-w-xl">
+      <Vazio titulo="Você ainda não tem favoritos" texto="Toque no coração dos anúncios que gostar." icone={<Heart />} className="mx-auto w-full max-w-xl">
         <Botao href="/busca" tamanho="acao" larguraTotal icone={<Search />}>Encontrar anúncios</Botao>
       </Vazio> : <>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="text-lg font-semibold">{dados.total} {dados.total === 1 ? "anúncio salvo" : "anúncios salvos"}</h2><p className="text-sm text-texto-suave">Mais recentes primeiro. Abra um card para ver os detalhes.</p></div>
-          <Botao href="/busca" variante="secundario" icone={<Search />}>Buscar mais anúncios</Botao>
-        </div>
         <ListaFavoritos itens={dados.itens} radar={radar} />
         {paginas > 1 && <nav aria-label="Páginas dos favoritos" className="flex flex-wrap items-center justify-center gap-3 py-2">
           {pagina > 1 && <Botao href={`${caminho}?pagina=${pagina - 1}`} variante="secundario">Anterior</Botao>}

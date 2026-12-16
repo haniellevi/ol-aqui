@@ -12,7 +12,7 @@ import { Alert } from "@/components/ui/alert";
 // Corpo comum da busca (T5) e das listas de categoria (T4):
 // chips de filtro, "N anúncios em ...", grade, paginação e a folha de filtros.
 
-const controle = "inline-flex min-h-controle items-center gap-1 rounded-campo px-1 text-legenda sm:text-sm sm:gap-1.5 sm:px-2 font-semibold text-beringela hover:bg-selecao focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro";
+const controle = "inline-flex min-h-toque min-w-toque items-center gap-1 rounded-campo px-1 text-legenda sm:text-sm sm:gap-1.5 sm:px-2 font-semibold text-beringela hover:bg-selecao focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro";
 
 export function ResultadosBusca({
   caminho,
@@ -26,6 +26,7 @@ export function ResultadosBusca({
   lugar,
   anuncios,
   total,
+  temParecidos = false,
   vazio,
 }: {
   caminho: string;
@@ -42,9 +43,11 @@ export function ResultadosBusca({
   lugar: string;
   anuncios: AnuncioCard[];
   total: number;
+  temParecidos?: boolean;
   /** O que mostrar quando não há nada. */
   vazio: ReactNode;
 }) {
+  const temAnuncios = anuncios.length > 0;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
   const faixa = textoPreco(estado.precoMin, estado.precoMax);
   const ordem = ORDENS.find((o) => o.valor === estado.ordem);
@@ -70,53 +73,58 @@ export function ResultadosBusca({
   const voltarHref = comParametros(caminho, sp, { pagina: paginaAtual });
 
   return (
-    <div className={emCategoria ? "grid min-w-0 items-start gap-4 md:grid-cols-[minmax(14rem,16rem)_minmax(0,1fr)] md:gap-5" : "flex min-w-0 flex-col gap-2 md:gap-4"}>
+    <div className={emCategoria ? "grid min-w-0 grid-cols-1 items-start gap-2 md:grid-cols-[minmax(14rem,16rem)_minmax(0,1fr)] md:gap-5" : "flex min-w-0 flex-col gap-2 md:gap-4"}>
       {emCategoria && <FolhaFiltros key={`lateral-${voltarHref}`} {...filtros} lateral />}
       <div className="flex min-w-0 flex-col gap-2 md:gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="@container flex flex-wrap items-center justify-between gap-2">
           <nav aria-label="Filtros da busca" className={emCategoria ? "md:hidden" : undefined}>
             <ul className="flex flex-wrap items-center gap-2">
               <li>
                 <a href={`#${ID_FOLHA}`} className={controle}>
-                  <SlidersHorizontal className="size-4" aria-hidden />
+                  <SlidersHorizontal className="hidden size-4 @xs:block" aria-hidden />
                   Filtros{ativos.length > 0 ? ` (${ativos.length})` : ""}
                 </a>
               </li>
-              <li>
-                <a href="#filtro-ordem" className={controle}>
-                  <ArrowDownUp className="size-4" aria-hidden />
-                  {estado.ordem !== "relevancia" ? ordem?.rotulo : "Ordenar"}
-                </a>
-              </li>
+              {temAnuncios && (
+                <li>
+                  <a href="#filtro-ordem" className={controle}>
+                    <ArrowDownUp className="hidden size-4 @xs:block" aria-hidden />
+                    {estado.ordem !== "relevancia" ? ordem?.rotulo : "Ordenar"}
+                  </a>
+                </li>
+              )}
             </ul>
           </nav>
-          <nav aria-label="Visualização dos resultados" className="inline-flex gap-2 rounded-campo bg-cartao ring-1 ring-borda">
-            {([{ modo: "lista", texto: "Lista", Icone: List }, { modo: "grade", texto: "Grade", Icone: LayoutGrid }] as const).map(({ modo, texto, Icone }) => {
-              const selecionada = grade === (modo === "grade");
-              return (
-                <Link
-                  key={modo}
-                  prefetch={false}
-                  href={comParametros(caminho, sp, { visualizacao: modo === "grade" ? modo : null, pagina: paginaAtual })}
-                  aria-current={selecionada ? "true" : undefined}
-                  className={`inline-flex min-h-controle items-center gap-1 rounded-campo px-1 text-legenda sm:text-sm sm:px-2 font-semibold text-beringela hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro ${selecionada ? "bg-selecao" : ""}`}
-                >
-                  {selecionada ? <Check className="size-4" aria-hidden /> : <Icone className="size-4" aria-hidden />} {texto}
-                </Link>
-              );
-            })}
-          </nav>
+          {(temAnuncios || temParecidos) && (
+            <nav aria-label="Visualização dos resultados" className="inline-flex gap-2 rounded-campo bg-cartao ring-1 ring-borda">
+              {([{ modo: "lista", texto: "Lista", Icone: List }, { modo: "grade", texto: "Grade", Icone: LayoutGrid }] as const).map(({ modo, texto, Icone }) => {
+                const selecionada = grade === (modo === "grade");
+                return (
+                  <Link
+                    key={modo}
+                    prefetch={false}
+                    href={comParametros(caminho, sp, { visualizacao: modo === "grade" ? modo : null, pagina: paginaAtual })}
+                    aria-current={selecionada ? "true" : undefined}
+                    className={`inline-flex min-h-toque min-w-toque items-center gap-1 rounded-campo px-1 text-legenda sm:text-sm sm:px-2 font-semibold text-beringela hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro ${selecionada ? "bg-selecao" : ""}`}
+                  >
+                    {selecionada ? <Check className="size-4" aria-hidden /> : <Icone className="size-4" aria-hidden />} {texto}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
         </div>
 
         {ativos.length > 0 && (
-          <nav aria-label="Filtros ativos">
-            <ul className="flex flex-wrap gap-2">
+          <nav aria-label="Filtros ativos" className="min-w-0">
+            <ul className="flex snap-x [scrollbar-width:thin] gap-2 overflow-x-auto md:flex-wrap">
               {ativos.map((a) => (
-                <li key={a.parametros[0]} className="max-w-full">
+                <li key={a.parametros[0]} className="max-w-full shrink-0 snap-start">
                   <Link
+                    prefetch={false}
                     href={comParametros(caminho, sp, Object.fromEntries(a.parametros.map((p) => [p, null])))}
                     aria-label={`Remover filtro: ${a.rotulo}`}
-                    className="flex h-full min-h-controle items-center gap-2 rounded-full bg-selecao px-2.5 py-1 text-sm leading-tight text-beringela hover:bg-borda focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro"
+                    className="flex h-full min-h-toque min-w-toque items-center gap-2 rounded-full bg-selecao px-2.5 py-1 text-sm leading-tight text-beringela hover:bg-borda focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro"
                   >
                     <span className="min-w-0 [overflow-wrap:anywhere]">{a.rotulo.replace(/^(Cidade|Preço): /, "")}</span><X className="size-3 shrink-0" aria-hidden />
                   </Link>
@@ -127,7 +135,7 @@ export function ResultadosBusca({
         )}
 
         <section id={ID_RESULTADOS} data-vazio-busca={!erros.length && total === 0 ? "" : undefined} aria-labelledby="total-resultados" className="flex scroll-mt-20 flex-col gap-2 md:gap-3">
-          <p id="total-resultados" className="text-rotulo text-texto-suave md:text-base" aria-live="polite">
+          <p id="total-resultados" className={temAnuncios ? "text-rotulo [overflow-wrap:anywhere] text-texto-suave md:text-base" : "sr-only"} aria-live="polite">
             {erros.length ? "Revise os filtros para ver os anúncios" : total === 0 ? (
               <>Nenhum anúncio em {ondeTexto}</>
             ) : (
@@ -141,7 +149,7 @@ export function ResultadosBusca({
           </p>
 
           {erros.length > 0 ? (
-            <Alert variant="destructive" role="alert" className="flex flex-col items-start gap-3">
+            <Alert variant="destructive" role="alert" className="flex flex-col items-start gap-2 [overflow-wrap:anywhere]">
               <h2 className="text-lg font-semibold">Não foi possível aplicar os filtros</h2>
               <ul className="list-inside list-disc text-base">{erros.map((erro) => <li key={erro}>{erro}</li>)}</ul>
               <a href={`#${ID_FOLHA}`} className={classesBotao("secundario", false, emCategoria ? "md:hidden" : "", "toque")}>Corrigir filtros</a>
@@ -169,7 +177,7 @@ export function ResultadosBusca({
 function Paginacao({ caminho, sp, pagina, paginas }: { caminho: string; sp: ParametrosUrl; pagina: number; paginas: number }) {
   const link = (p: number) => comParametros(caminho, sp, { pagina: p > 1 ? String(p) : null });
   return (
-    <nav aria-label="Páginas" className="mt-2 grid grid-cols-2 items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
+    <nav aria-label="Páginas" className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[1fr_auto_1fr]">
       {pagina > 1 ? (
         <Link href={link(pagina - 1)} rel="prev" className={classesBotao("secundario", false, "order-2 justify-self-start sm:order-1", "toque")}>
           <ChevronLeft className="hidden size-5 sm:inline" aria-hidden /> Anterior

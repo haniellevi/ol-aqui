@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ControlesDestaques } from "@/components/destaques/controles-destaques";
 import { CardAnuncio } from "@/components/anuncio/card-anuncio";
 import { lerVistos, limparVistos, type AnuncioVisto } from "@/lib/vistos";
 
@@ -11,9 +12,10 @@ export function VistosRecentemente({ voltarHref }: { voltarHref?: string } = {})
   if (vistos.length === 0) return null;
 
   return (
-    <section id="vistos" aria-labelledby="titulo-vistos" className="flex scroll-mt-20 flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="titulo-vistos" className="text-lg font-semibold">Você viu há pouco</h2>
+    <section id="vistos" aria-labelledby="titulo-vistos" className="flex scroll-mt-20 flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="titulo-vistos" className="text-base font-semibold md:text-lg">Vistos há pouco</h2>
+        {vistos.length > 2 && <ControlesDestaques vistos />}
         <button
           type="button"
           onClick={() => { limparVistos(); setVistos([]); }}
@@ -22,9 +24,9 @@ export function VistosRecentemente({ voltarHref }: { voltarHref?: string } = {})
           Limpar
         </button>
       </div>
-      <ul className="grid grid-cols-2 gap-3 md:-mx-4 md:flex md:snap-x md:snap-mandatory md:[scrollbar-width:none] md:flex-row md:gap-3 md:overflow-x-auto md:px-4 md:pb-1 lg:mx-0 lg:px-0">
+      <ul id="trilho-vistos" className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 md:gap-3">
         {vistos.map((a) => (
-          <li key={a.id} className="flex md:w-44 md:shrink-0 md:snap-start">
+          <li key={a.id} className="flex w-2/5 shrink-0 snap-start md:w-44">
             <div className="flex w-full flex-col [&>article]:flex-1">
               <CardAnuncio anuncio={a} voltarHref={voltarHref} />
             </div>

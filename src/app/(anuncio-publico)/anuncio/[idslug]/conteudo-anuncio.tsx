@@ -52,6 +52,7 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
   const quando = tempoRelativo(a.criado_em);
   const descricao = (a.descricao ?? "").trim();
   const mostrarBarra = ativo && !a.e_dono;
+  const vendedor = <CartaoVendedor v={a} />;
   const compartilhar = publico(a) ? <CompartilharAnuncio anuncioId={a.id} titulo={titulo} url={urlAbsoluta(caminho)} /> : null;
 
   const jsonLd = publico(a)
@@ -74,9 +75,12 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
 
   return (
     <main data-comprador data-detalhe-anuncio className={`mx-auto w-full max-w-6xl px-3 md:px-4 md:py-4 ${whatsappHref ? "pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8" : "pb-8"}`}>
-      <Link prefetch={false} href={voltarHref} className="inline-flex min-h-controle items-center gap-2 rounded-campo px-1 text-base font-semibold text-beringela focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro">
-        <ArrowLeft className="size-5" aria-hidden /> Voltar
-      </Link>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <Link prefetch={false} href={voltarHref} className="inline-flex min-h-toque items-center gap-1 rounded-campo text-sm font-semibold text-beringela focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro md:text-base">
+          <ArrowLeft className="size-5" aria-hidden /> Voltar
+        </Link>
+        {compartilhar}
+      </div>
       {jsonLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       )}
@@ -118,11 +122,6 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
         <Alert variant="warning" role="status" className="mb-3 flex flex-col gap-2">
           <p className="text-base font-semibold">Prévia: só você vê esta página.</p>
           <p className="text-base">{STATUS_PREVIA[a.status] ?? "Fora do ar."}</p>
-          {a.e_dono && (
-            <Link href="/minha-conta/anuncios" className="inline-flex min-h-controle items-center self-start font-semibold underline underline-offset-4">
-              Ir para Meus anúncios
-            </Link>
-          )}
         </Alert>
       )}
 
@@ -141,7 +140,7 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
               <Badge variant="featured" className="font-semibold">Patrocinado</Badge>
             )}
           </div>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-legenda text-texto-suave md:text-sm">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-legenda text-texto-suave md:text-sm">
             {a.cidade && (
               <span className="inline-flex max-w-full min-w-0 items-center gap-1">
                 <MapPin className="size-4 shrink-0" aria-hidden />
@@ -151,13 +150,13 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
             {quando && (
               <span className="inline-flex items-center gap-1">
                 <Clock className="size-4" aria-hidden />
-                {a.status === "rascunho" ? "Criado" : "Publicado"}{" "}
+                <span className="sr-only md:not-sr-only">{a.status === "rascunho" ? "Criado" : "Publicado"} </span>
                 <time dateTime={a.criado_em} suppressHydrationWarning>
                   {quando}
                 </time>
               </span>
             )}
-            {a.aceita_troca && (
+            {!vendido && a.aceita_troca && (
               <span className="inline-flex items-center gap-1 font-semibold text-verde-escuro">
                 <Repeat className="size-4 shrink-0" aria-hidden /> Aceita troca
               </span>
@@ -171,7 +170,7 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
           </p>
 
           {vendido && (
-            <div role="status" className="text-sm text-texto-suave">
+            <div role="status" className="flex flex-wrap items-center gap-x-3 text-sm text-texto-suave">
               <p>Este anúncio já foi vendido.</p>
               {Array.isArray(parecidos) && parecidos.length > 0 && (
                 <a href="#parecidos" className={classesBotao("texto", false, "-ml-2", "toque")}>Ver parecidos</a>
@@ -185,9 +184,7 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
         </div>
 
         <aside aria-label="Vendedor e contato" className="flex min-w-0 flex-col gap-2 md:col-start-2 md:row-start-2 md:gap-3">
-          <CartaoVendedor v={a} />
-
-          {mostrarBarra && (
+          {mostrarBarra ? (
             <BarraContato
               anuncioId={a.id}
               whatsappHref={whatsappHref}
@@ -196,10 +193,9 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
               logado={logado}
               entrarHref={entrarHref}
               conversar={conversas}
-              compartilhar={compartilhar}
+              vendedor={vendedor}
             />
-          )}
-          {!mostrarBarra && compartilhar}
+          ) : vendedor}
           {a.e_dono && (
             <Link href="/minha-conta/anuncios" className={classesBotao("secundario", true, "", "toque")}>
               Este anúncio é seu: ver Meus anúncios
@@ -207,10 +203,10 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
           )}
         </aside>
 
-        <div className="flex min-w-0 flex-col gap-3 md:col-start-1 md:row-start-3 md:gap-5">
+        <div className="flex min-w-0 flex-col gap-2 empty:hidden md:col-start-1 md:row-start-3 md:gap-4">
           {descricao && (
             <section aria-labelledby="titulo-descricao" className="flex flex-col gap-1 md:gap-2">
-              <h2 id="titulo-descricao" className="text-base font-semibold text-beringela md:text-lg">
+              <h2 id="titulo-descricao" className="text-lg font-semibold text-beringela">
                 Descrição
               </h2>
               <DescricaoAnuncio texto={descricao} />
@@ -219,34 +215,33 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
 
           {detalhes.length > 0 && (
             <section aria-labelledby="titulo-detalhes" className="flex flex-col gap-2">
-              <h2 id="titulo-detalhes" className="text-lg font-semibold text-beringela">
+              <h2 id="titulo-detalhes" className="sr-only text-lg font-semibold text-beringela md:not-sr-only">
                 Detalhes
               </h2>
-              <dl className="grid grid-cols-2 gap-3 rounded-card border border-borda bg-cartao p-3">
+              <dl className="grid grid-cols-2 gap-2 rounded-card border border-borda bg-cartao p-3 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3">
                 {detalhes.map(({ c, texto }) => (
                   <div key={c.chave} className="flex min-w-0 flex-col">
-                    <dt className="text-sm text-texto-suave">{c.rotulo}</dt>
+                    <dt className="text-legenda [overflow-wrap:anywhere] text-texto-suave">{c.rotulo}</dt>
                     <dd className="text-base font-semibold [overflow-wrap:anywhere]">{texto}</dd>
                   </div>
                 ))}
               </dl>
             </section>
           )}
-
+        </div>
+        <div className="flex min-w-0 flex-col gap-2 md:col-start-2 md:row-start-3">
           <Alert variant="warning" role="note" aria-label="Dica de segurança" className="flex gap-2 text-sm">
             <ShieldAlert className="mt-0.5 size-5 shrink-0 text-aviso" aria-hidden />
             <p>
-              <strong className="font-semibold">Nunca pague nada antes de ver o produto.</strong> Desconfie de preço muito abaixo do normal e
-              combine a entrega em lugar movimentado.
+              <strong className="font-semibold">Nunca pague antes de ver o produto.</strong> Desconfie de preços muito baixos e combine a entrega em local movimentado.
             </p>
           </Alert>
 
-          <Suspense fallback={null}>
-            <Parecidos anuncios={parecidos} categoria={a} voltarHref={voltarHref} />
-          </Suspense>
-
           {publico(a) && !a.e_dono && <Denunciar anuncioId={a.id} logado={logado} entrarHref={`/entrar?redirect_url=${encodeURIComponent(`${caminhoComVolta}#denunciar`)}`} />}
         </div>
+        <Suspense fallback={null}>
+          <Parecidos anuncios={parecidos} categoria={a} voltarHref={voltarHref} />
+        </Suspense>
       </div>
     </main>
   );
@@ -260,7 +255,7 @@ async function Parecidos({ anuncios, categoria: a, voltarHref }: {
   const parecidos = await anuncios;
   if (!parecidos.length) return null;
   return (
-    <section id="parecidos" aria-labelledby="titulo-parecidos" className="flex scroll-mt-20 flex-col gap-3">
+    <section id="parecidos" aria-labelledby="titulo-parecidos" className="flex min-w-0 scroll-mt-20 flex-col gap-2 md:col-span-2 md:gap-3">
       <h2 id="titulo-parecidos" className="text-lg font-semibold text-beringela">
         Parecidos na região
       </h2>

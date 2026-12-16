@@ -222,12 +222,13 @@ test('busca interpretada sem resultados leva o termo original e filtros ao Radar
   assert.equal(voltar.searchParams.get('sem_ia'), '1');
 });
 
-test('busca inicia os resultados sem aguardar a lista de cidades', async () => {
+test('busca inicia os resultados sem aguardar cidades nem categorias', async () => {
   const cidades = Promise.withResolvers();
+  const categorias = Promise.withResolvers();
   let consultou = false;
   const { Listagem } = carregar('src/components/busca/listagem.tsx', {
     '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'r', nome: 'Corrente' }), listarCidades: () => cidades.promise },
-    '@/lib/dados/categorias': { listarCategorias: async () => [] },
+    '@/lib/dados/categorias': { listarCategorias: () => categorias.promise },
     '@/lib/dados/anuncios': { buscarAnuncios: async () => {
       consultou = true;
       return { anuncios: [{ id: 'a' }], total: 1 };
@@ -237,6 +238,44 @@ test('busca inicia os resultados sem aguardar a lista de cidades', async () => {
   await new Promise(setImmediate);
   const emParalelo = consultou;
   cidades.resolve([]);
+  categorias.resolve([]);
   await tela;
   assert.ok(emParalelo);
+});
+
+test('Limpar no painel volta às palavras originais sem pedir a interpretação outra vez', () => {
+  const { FolhaFiltros } = carregar('src/components/busca/folha-filtros.tsx');
+  const ia = 'geladeira inox até 500';
+  const estado = lerEstadoBusca({ q: 'inox', ia, preco_max: '500', cidade: 'Corrente', visualizacao: 'grade', pagina: '3' });
+  const html = render(React.createElement(FolhaFiltros, { caminho: '/busca', estado, campos: [], cidades: [], ia }));
+  const limpar = (html.match(/<a\b[^>]*>Limpar<\/a>/g) ?? [])[0];
+  assert.deepEqual(Object.fromEntries(parametrosDoLink(limpar)), { q: ia, visualizacao: 'grade', sem_ia: '1' });
+});
+
+test('busca vazia mantém filtros, Radar e Lia, mas só oferece lista e grade se houver anúncios', () => {
+  const { VazioBusca } = carregar('src/components/busca/vazio-busca.tsx', {
+    '@/components/aki/botao-abrir-aki': { BotaoAbrirAki: ({ children }) => React.createElement('button', null, children) },
+  });
+  const vazio = React.createElement(VazioBusca, { termo: 'moto', limparHref: '/busca?q=moto' });
+  const { ResultadosBusca } = carregar('src/components/busca/resultados-busca.tsx');
+  const props = { caminho: '/busca', sp: {}, estado: lerEstadoBusca({}), campos: [], cidades: [], lugar: 'Corrente e região', anuncios: [], total: 0, vazio };
+  const html = render(React.createElement(ResultadosBusca, props));
+  assert.match(html, /href="#filtros"/);
+  assert.match(html, /Pedir no Radar/);
+  assert.match(html, /Fale com a Lia/);
+  assert.match(html, /Tirar filtros/);
+  assert.doesNotMatch(html, /Visualização dos resultados|href="#filtro-ordem"/);
+  assert.match(render(React.createElement(ResultadosBusca, { ...props, temParecidos: true })), /Visualização dos resultados/);
+});
+
+test('sem região cadastrada não repete a mesma busca nacional', async () => {
+  let consultas = 0;
+  const { Listagem } = carregar('src/components/busca/listagem.tsx', {
+    '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
+    '@/lib/dados/regiao': { regiaoAtual: async () => null },
+    '@/lib/dados/anuncios': { buscarAnuncios: async () => { consultas++; return { anuncios: [], total: 0 }; } },
+    '@/components/busca/vazio-busca': { VazioBusca: () => null },
+  });
+  await Listagem({ caminho: '/c/veiculos/carros', sp: {}, categoria: encontrada, categoriaPeloEndereco: true, topo: null });
+  assert.equal(consultas, 1);
 });

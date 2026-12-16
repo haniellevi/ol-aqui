@@ -3,8 +3,13 @@
   background: var(--color-fundo);
 }
 
-.vazio > span {
-  background: var(--color-selecao);
+.vazio[class] {
+  padding: 0.75rem;
+  gap: 0.5rem;
+}
+
+.vazio [data-slot="empty-icon"] {
+  display: none;
 }
 
 /* Linha da coluna da esquerda (atalhos). */

@@ -56,17 +56,17 @@ export default async function PaginaBusca({ searchParams }: Props) {
         termoDigitado={entendeu ? q : undefined}
         topo={
           <>
-            <div className="flex items-center gap-2 md:flex-col md:items-start md:gap-4">
+            <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start md:gap-4">
               <Voltar compacto />
-              <h1 className="sr-only md:not-sr-only md:text-titulo md:font-semibold">{q ? `Resultados para “${q}”` : "Buscar anúncios"}</h1>
-              <div className="min-w-0 flex-1 md:w-full"><CampoBusca valor={q} manter={sp} sugestoes /></div>
+              <h1 className="sr-only md:not-sr-only md:text-titulo md:font-semibold md:[overflow-wrap:anywhere]">{q ? `Resultados para “${q}”` : "Buscar anúncios"}</h1>
+              <div className="min-w-0 flex-1 basis-40 md:w-full md:basis-auto"><CampoBusca valor={q} manter={sp} sugestoes /></div>
             </div>
             {entendeu && (
-              <p className="text-sm text-texto-suave">
-                Aplicamos filtros a partir da sua busca.{" "}
+              <p className="flex flex-wrap items-center justify-between gap-x-2 text-sm text-texto-suave">
+                Filtros automáticos
                 <Link
                   href={comParametros("/busca", { q: texto(sp.ia), sem_ia: "1", visualizacao: sp.visualizacao })}
-                  className="inline-flex min-h-11 items-center font-semibold text-laranja-escuro underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-laranja-escuro"
+                  className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-laranja-escuro"
                 >
                   Buscar só pelas palavras
                 </Link>

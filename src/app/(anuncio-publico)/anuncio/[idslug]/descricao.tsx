@@ -1,5 +1,6 @@
 "use client";
 
+import { Botao } from "@/components/ui/botao";
 import { useEffect, useId, useRef, useState } from "react";
 
 export function DescricaoAnuncio({ texto }: { texto: string }) {
@@ -20,11 +21,11 @@ export function DescricaoAnuncio({ texto }: { texto: string }) {
 
   return (
     <div>
-      <p ref={paragrafo} id={id} className={`whitespace-pre-line text-sm leading-5 [overflow-wrap:anywhere] md:text-base md:leading-6 ${aberta ? "" : "line-clamp-3 md:line-clamp-5"}`}>{texto}</p>
+      <p ref={paragrafo} id={id} className={`whitespace-pre-line text-base leading-5 [overflow-wrap:anywhere] md:leading-6 ${aberta ? "" : "line-clamp-3 md:line-clamp-5"}`}>{texto}</p>
       {(cortada || aberta) && (
-        <button type="button" aria-expanded={aberta} aria-controls={id} onClick={() => setAberta(!aberta)} className="inline-flex min-h-12 items-center rounded-card px-1 text-sm font-semibold text-laranja-escuro underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-laranja-escuro">
+        <Botao variante="texto" tamanho="toque" aria-expanded={aberta} aria-controls={id} onClick={() => setAberta(!aberta)} className="px-0 text-sm">
           {aberta ? "Ver menos" : "Ver descrição completa"}
-        </button>
+        </Botao>
       )}
     </div>
   );

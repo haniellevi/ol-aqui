@@ -14,7 +14,7 @@ import { BotaoConversar } from "@/components/conversas/botao-conversar";
 // O WhatsApp é um link comum: funciona sem JavaScript; com JavaScript também conta o clique.
 
 const CORACAO =
-  "grid size-11 shrink-0 place-items-center rounded-campo border border-borda bg-cartao text-beringela hover:bg-fundo active:brightness-90 " +
+  "grid size-toque shrink-0 place-items-center rounded-campo border border-borda bg-cartao text-beringela hover:bg-fundo active:brightness-90 " +
   "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro disabled:opacity-60";
 
 export function BarraContato({
@@ -25,7 +25,7 @@ export function BarraContato({
   logado,
   entrarHref,
   conversar = false,
-  compartilhar,
+  vendedor,
 }: {
   anuncioId: string;
   /** Link wa.me com a mensagem pronta (null = vendedor sem WhatsApp). */
@@ -37,7 +37,7 @@ export function BarraContato({
   entrarHref: string;
   /** Botão "Conversar" (conversas ligadas e a barra só aparece para quem não é o dono). */
   conversar?: boolean;
-  compartilhar?: ReactNode;
+  vendedor: ReactNode;
 }) {
   const router = useRouter();
   const [favorito, setFavorito] = useState(favoritoInicial);
@@ -79,25 +79,8 @@ export function BarraContato({
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      {whatsappHref ? (
-        <div role="region" aria-label="Contato com o vendedor" className="olaki-material fixed inset-x-0 bottom-0 z-30 border-t border-borda px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:static md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
-          <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => void registrarEvento(anuncioId, "clique_whatsapp").catch(() => undefined)}
-            aria-label="Chamar o vendedor no WhatsApp (abre em nova aba)"
-            className={classesBotao("whatsapp", false, "w-full", "acao")}
-          >
-            <MessageCircle className="size-5" aria-hidden />
-            Chamar no WhatsApp
-          </a>
-        </div>
-      ) : (
-        !conversar && <p className="flex min-h-controle min-w-0 flex-1 items-center text-sm text-texto-suave">Contato por WhatsApp indisponível neste anúncio.</p>
-      )}
-      {conversar && <BotaoConversar anuncioId={anuncioId} logado={logado} entrarHref={entrarHref} onErro={(m) => mostrar(m, true)} />}
-      <div className="flex min-w-0 flex-wrap items-start gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1 basis-52">{vendedor}</div>
         {podeFavoritar &&
           (logado ? (
             <button
@@ -116,11 +99,28 @@ export function BarraContato({
               <Heart className="size-5" aria-hidden />
             </Link>
           ))}
-        {compartilhar}
       </div>
-      {podeFavoritar && logado && <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 text-sm">
+      {whatsappHref ? (
+        <div role="region" aria-label="Contato com o vendedor" className="olaki-material fixed inset-x-0 bottom-0 z-30 border-t border-borda px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:static md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => void registrarEvento(anuncioId, "clique_whatsapp").catch(() => undefined)}
+            aria-label="Chamar o vendedor no WhatsApp (abre em nova aba)"
+            className={classesBotao("whatsapp", false, "w-full", "acao")}
+          >
+            <MessageCircle className="size-5" aria-hidden />
+            Chamar no WhatsApp
+          </a>
+        </div>
+      ) : (
+        !conversar && <p className="flex min-h-controle min-w-0 flex-1 items-center text-sm text-texto-suave">Contato por WhatsApp indisponível neste anúncio.</p>
+      )}
+      {conversar && <BotaoConversar anuncioId={anuncioId} logado={logado} entrarHref={entrarHref} onErro={(m) => mostrar(m, true)} />}
+      {podeFavoritar && logado && <div className={`mx-auto max-w-6xl flex-wrap items-center gap-x-3 text-sm ${favorito === null ? "flex" : "hidden md:flex"}`}>
         {favorito === null && <><span role="alert" className="text-perigo">Não conseguimos consultar seu favorito.</span><button type="button" onClick={() => router.refresh()} className="min-h-controle rounded-campo font-semibold text-laranja-escuro underline focus-visible:outline-3 focus-visible:outline-laranja-escuro">Tentar novamente</button></>}
-        <Link href="/minha-conta/favoritos" className="hidden min-h-controle-pequeno items-center rounded-campo font-semibold text-laranja-escuro underline focus-visible:outline-3 focus-visible:outline-laranja-escuro md:inline-flex">Ver meus favoritos</Link>
+        <Link href="/minha-conta/favoritos" className="hidden min-h-toque items-center rounded-campo font-semibold text-laranja-escuro underline focus-visible:outline-3 focus-visible:outline-laranja-escuro md:inline-flex">Ver meus favoritos</Link>
       </div>}
       <p
         role={aviso?.erro ? "alert" : "status"}

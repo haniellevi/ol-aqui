@@ -226,3 +226,15 @@ test('painel novo: para quem procura some a vazia e a com mais anúncios vem pri
   // a versão leve leva só o que o painel usa
   assert.deepEqual(Object.keys(enxugarArvore(arvore)[0]).sort(), ['filhas', 'icone', 'id', 'nome', 'slug']);
 });
+
+test('todas as categorias conserva os caminhos públicos de pais, subcategorias e folhas', async () => {
+  const { default: Pagina } = carregar('src/app/(publico)/categorias/page.tsx', {
+    '@/lib/dados/categorias': cats,
+  });
+  const html = render(await Pagina());
+  assert.match(html, /<summary[^>]*>[\s\S]*?Pet<\/h2>/);
+  for (const url of ['/c/pet', '/c/pet/produtos-para-pets', '/c/moveis']) {
+    assert.ok(html.includes(`href="${url}"`));
+  }
+  assert.doesNotMatch(html, /eletronicos|brinquedos-antigos/);
+});

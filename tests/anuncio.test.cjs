@@ -33,11 +33,26 @@ for (const whatsapp of [null, '', 'abc', '551', 'https://outro.local']) {
 }
 test('vendido e prévia do dono não oferecem contato para uma venda indisponível', () => {
   const vendido = conteudo({ status: 'vendido' });
-  assert.match(vendido, /Este anúncio já foi vendido/); assert.doesNotMatch(vendido, /https:\/\/wa.me\//);
+  assert.match(vendido, /Este anúncio já foi vendido/); assert.doesNotMatch(vendido, /https:\/\/wa.me\/|Aceita troca/);
   const dono = conteudo({ status: 'rascunho', e_dono: true });
   assert.match(dono, /Prévia: só você vê/); assert.match(dono, /Este anúncio é seu/);
+  assert.equal((dono.match(/href="\/minha-conta\/anuncios"/g) || []).length, 1);
   assert.doesNotMatch(dono, /https:\/\/wa.me\/|Copiar link|application\/ld\+json/);
 });
+test('ações do comprador ficam acessíveis sem repetir o contato ou expor o nome completo', () => {
+  const html = render(React.createElement(ConteudoAnuncio, {
+    a: anuncio, favorito: true, logado: true, conversas: true, parecidos: [],
+  }));
+  assert.equal((html.match(/href="https:\/\/wa.me\//g) || []).length, 1);
+  assert.match(html, /Tirar dos favoritos/);
+  assert.match(html, /Conversar/);
+  assert.match(html, /Desde outubro de 2026/);
+  assert.doesNotMatch(html, /Vendedor Fictício/);
+  assert.ok(html.indexOf('Copiar link') < html.indexOf('<h1'));
+  assert.match(html, /Nunca pague antes de ver o produto/);
+  assert.match(html, /Denunciar este anúncio/);
+});
+
 test('anúncio volta à mesma busca com filtros repetidos, ordenação e página', async () => {
   const { default: Pagina } = carregar(caminho + 'page.tsx', { ...mocks, '@clerk/nextjs/server': { auth: async () => ({ userId: null }) }, '@/lib/supabase/server': {}, '@/lib/dados/paginas': {}, '@/lib/dados/anuncios': { anuncioPublico: async () => anuncio, buscarAnuncios: async () => ({ anuncios: [] }) } });
   const idslug = linkAnuncio(anuncio.id, anuncio.titulo).split('/').pop();

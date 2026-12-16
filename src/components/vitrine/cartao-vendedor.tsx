@@ -1,6 +1,5 @@
 import { formatarNome } from "@/lib/formatar-nome";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
 import { AvatarVitrine } from "@/components/vitrine/avatar-vitrine";
 import { SeloLoja, SeloNegociador } from "@/components/vitrine/selos";
 import { desde, linkVendedor, primeiroNome } from "@/components/vitrine/util";
@@ -17,7 +16,7 @@ export function CartaoVendedor({ v }: { v: Dados }) {
   const loja = v.vitrine_tipo === "loja";
   const nome = loja ? formatarNome(v.vitrine_nome) : primeiroNome(v.vitrine_nome);
   const href = loja ? linkLoja(v.vitrine_slug) : linkVendedor(v.vitrine_id);
-  const desdeTexto = desde(v.vitrine_desde);
+  const desdeTexto = desde(v.vitrine_desde, true);
 
   return (
     <Link
@@ -37,8 +36,7 @@ export function CartaoVendedor({ v }: { v: Dados }) {
         </span>
         {desdeTexto && <span className="text-legenda text-texto-suave">{desdeTexto}</span>}
       </span>
-      <span className="text-sm font-semibold text-laranja-escuro">{loja ? "Ver loja" : "Ver anúncios"}</span>
-      <ChevronRight className="size-4 shrink-0 text-laranja-escuro" aria-hidden />
+      <span className="text-rotulo font-semibold text-laranja-escuro">{loja ? "Ver loja" : "Ver anúncios"}</span>
     </Link>
   );
 }

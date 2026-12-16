@@ -6,10 +6,10 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight, ImageOff, Maximize2, X } from "lucide-react";
 
 // Galeria do anúncio (T7/T8): deslizar com o dedo (scroll-snap, funciona sem JavaScript),
-// contador "1/8", setas no computador e tela cheia ao tocar na foto.
+// contador, setas e tela cheia ao tocar na foto.
 
 const BOTAO_REDONDO =
-  "grid size-11 place-items-center rounded-full bg-cartao/90 text-beringela shadow-1 hover:bg-cartao active:brightness-90 " +
+  "grid size-toque place-items-center rounded-full bg-cartao/90 text-beringela shadow-1 hover:bg-cartao active:brightness-90 " +
   "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro disabled:opacity-60";
 
 export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) {
@@ -33,6 +33,10 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
   function irPara(el: HTMLUListElement | null, i: number) {
     if (!el) return;
     const alvo = Math.min(total - 1, Math.max(0, i));
+    // O foco acompanha a foto ao navegar por teclado. Enter deve abrir a foto visível.
+    if (el === trilho.current && el.contains(document.activeElement)) {
+      el.children[alvo]?.querySelector("button")?.focus({ preventScroll: true });
+    }
     el.scrollTo({ left: alvo * el.clientWidth, behavior: !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto" });
   }
 
@@ -93,11 +97,9 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
 
   if (total === 0) {
     return (
-      <div className="grid min-h-24 w-full place-items-center rounded-card border border-borda bg-cartao text-texto-suave">
-        <span className="flex flex-col items-center gap-2">
-          <ImageOff className="size-6" aria-hidden />
-          Anúncio sem foto
-        </span>
+      <div className="flex min-h-toque w-full items-center justify-center gap-2 rounded-card border border-borda bg-cartao text-sm text-texto-suave">
+        <ImageOff className="size-5" aria-hidden />
+        Anúncio sem foto
       </div>
     );
   }
@@ -144,8 +146,8 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
           </div>
         </>
       )}
-      <span className="pointer-events-none absolute bottom-3 left-3 grid size-9 place-items-center rounded-full bg-beringela/80 text-white" aria-hidden>
-        <Maximize2 className="size-4" />
+      <span className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-beringela/80 px-2 py-1 text-legenda font-semibold text-white" aria-hidden>
+        <Maximize2 className="size-4" /> Ampliar
       </span>
 
       <dialog
@@ -161,7 +163,7 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
             <button
               type="button"
               onClick={fechar}
-              className="grid size-11 place-items-center rounded-full bg-white/15 hover:bg-white/25 focus-visible:outline-3 focus-visible:outline-laranja active:bg-white/25"
+              className="grid size-toque place-items-center rounded-full bg-white/15 hover:bg-white/25 focus-visible:outline-3 focus-visible:outline-laranja active:bg-white/25"
               aria-label="Fechar fotos"
               autoFocus
             >

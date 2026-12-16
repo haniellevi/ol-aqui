@@ -378,7 +378,7 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
   }
   .navegacao-inferior li span:last-child { padding-inline: 0; }
   .grade-produtos { grid-template-columns: minmax(0, 1fr); }
-  #trilho-destaques > li { flex-basis: 90%; }
+  :is(#trilho-destaques, #trilho-vistos) > li { flex-basis: 90%; }
   [data-detalhe-anuncio] [aria-roledescription="galeria"] > span[aria-hidden] { display: none; }
   [data-detalhe-anuncio] [aria-roledescription="galeria"] > span[aria-live] {
     right: 50%;

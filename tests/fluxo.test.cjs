@@ -22,7 +22,7 @@ function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul
     '@/lib/dados/regiao': { regiaoAtual: async () => regiao },
     '@/lib/dados/categorias': { listarCategorias: async () => CATEGORIAS, totaisCategorias: async () => null },
     '@/lib/dados/catalogo': {
-      lojasCatalogo: async () => lojas,
+      lojasComOferta: async () => lojas.map(l => ({ produtos_ativos: 2, ...l })),
       categoriasDasLojas: async () => categoriasLojas,
       anunciosCatalogo: async (r, modo, limite) => {
         assert.equal(r, regiao);
@@ -57,7 +57,7 @@ test('início apresenta região, busca GET acessível e destinos das categorias'
 });
 test('início mantém os destaques regionais no feed, com tipo de loja e um só "Ver todas"', async () => {
   const html = await htmlInicio({ lojas: LOJAS, categoriasLojas: new Map([['l1', ['c21', 'c21']], ['l2', ['c1']]]), anuncios: [{ id: 'a1', titulo: 'Mesa' }] });
-  assert.match(html, /id="titulo-lojas"[^>]*>DESTAQUES DA REGIÃO<\/h2><a\b[^>]*href="\/lojas"[^>]*>(<span[^>]*>)?Ver todas<\//);
+  assert.match(html, /id="titulo-lojas"[^>]*>Lojas da região<\/h2><a\b[^>]*href="\/lojas"[^>]*>(<span[^>]*>)?Ver todas<\//);
   assert.equal((html.match(/href="\/lojas"/g) ?? []).length, 1);
   assert.doesNotMatch(html, /busca-loja|Buscar loja/);
   assert.match(html, /role="group" aria-label="Tipo de loja"/);
@@ -101,15 +101,35 @@ test('início mantém Criar anúncio na barra e guarda a explicação do Radar e
     assert.doesNotMatch(html, /titulo-vender|>Anunciar<|>Exemplo<|Anunciar grátis|Tem algo parado em casa/);
     assert.ok(html.indexOf('action="/busca"') < html.indexOf('href="/anunciar"'));
     assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('titulo-lojas'));
-    assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('aria-label="Filtros rápidos"'));
-    assert.ok(html.indexOf('aria-label="Filtros rápidos"') < html.indexOf('titulo-recentes'));
+    if (anuncios.length) {
+      assert.ok(html.indexOf('href="/anunciar"') < html.indexOf('aria-label="Filtros rápidos"'));
+      assert.ok(html.indexOf('aria-label="Filtros rápidos"') < html.indexOf('titulo-recentes'));
+    } else {
+      assert.doesNotMatch(html, /Filtros rápidos/);
+      assert.equal((html.match(/href="\/anunciar"/g) ?? []).length, 1);
+    }
   }
 });
 test('início vazio mostra a grade vazia com saída para anunciar', async () => {
   const html = await htmlInicio();
-  assert.match(html, /Seu anúncio pode ser o primeiro/);
+  assert.match(html, /Ainda não há anúncios por aqui/);
   assert.match(html, /id="titulo-recentes"/);
   assert.doesNotMatch(html, /<article/);
+});
+test('lista vazia não oculta filtros ativos e permite sair de uma página que ficou sem itens', async () => {
+  const filtrado = await htmlInicio({}, { cidade: 'minha' });
+  assert.match(filtrado, /Filtros rápidos/);
+  assert.equal((filtrado.match(/Limpar filtros/g) ?? []).length, 1);
+  assert.equal((filtrado.match(/href="\/radar\/pedir"/g) ?? []).length, 1);
+  const ultima = await htmlInicio({}, { pagina: '4', ordem: 'menor_preco' });
+  assert.doesNotMatch(ultima, /Ainda não há anúncios por aqui/);
+  assert.match(ultima, /href="\/\?ordem=menor_preco#anuncios"/);
+  assert.match(ultima, /Voltar ao início da lista/);
+});
+test('loja única exibe o total real e não repete o filtro de tipos', async () => {
+  const html = await htmlInicio({ lojas: [{ ...LOJAS[0], produtos_ativos: 1 }] });
+  assert.doesNotMatch(html, /aria-label="Tipo de loja"/);
+  assert.match(html, />1(<!-- -->)? (<!-- -->)?anúncio</);
 });
 test('início com anúncios mantém destaques e paginação sem mostrar estado vazio', async () => {
   const anuncios = [{ id: 'a1', titulo: 'Mesa da região' }, { id: 'a2', titulo: 'Bicicleta da região' }];
@@ -118,7 +138,7 @@ test('início com anúncios mantém destaques e paginação sem mostrar estado v
     for (const titulo of ['Destaque da região', 'Mesa da região', 'Bicicleta da região']) assert.ok(html.includes(titulo));
     assert.equal((html.match(/<article/g) ?? []).length, 3);
     assert.equal(html.includes('/?pagina=2#anuncios'), total > 24);
-    assert.doesNotMatch(html, /Seu anúncio pode ser o primeiro/);
+    assert.doesNotMatch(html, /Ainda não há anúncios por aqui/);
   }
 });
 test('início respeita textos, ordem e visibilidade definidos no painel', async () => {

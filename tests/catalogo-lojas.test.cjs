@@ -65,3 +65,15 @@ test('catálogo: oferta ativa e vazio têm indicação honesta com rota direta',
  const {html}=await pagina({},[{id:'a',slug:'cheia',nome:'Cheia',cidade:'Corrente',produtos_ativos:8,total:2},{id:'b',slug:'vazia',nome:'Vazia',cidade:'Corrente',produtos_ativos:0,total:2}]);
  assert.match(html,/8 produtos ativos/);assert.match(html,/Ainda sem produtos ativos/);assert.match(html,/href="\/loja\/vazia"/);
 });
+
+test('catálogo usa uma única busca de lojas com categoria e limite iguais aos do servidor', async () => {
+  const { html } = await pagina({ q: 'a'.repeat(90), nicho: 'moveis' }, [
+    { id: '1', slug: 'ateliê', nome: 'Ateliê', cidade: 'Corrente', produtos_ativos: 1, total: 1 },
+  ]);
+  assert.equal((html.match(/role="search"/g) || []).length, 1);
+  assert.match(html, /<form[^>]*action="\/lojas"[^>]*method="get"[^>]*>[\s\S]*<select[^>]*name="nicho"[^>]*>[\s\S]*<option[^>]*value="moveis"[^>]*selected/);
+  assert.match(html, /<input[^>]*maxLength="80"[^>]*value="a{80}"/i);
+  assert.match(html, /href="\/lojas\?nicho=moveis"/);
+  assert.match(html, />1 loja</);
+  assert.doesNotMatch(html, /href="#produtos"/);
+});

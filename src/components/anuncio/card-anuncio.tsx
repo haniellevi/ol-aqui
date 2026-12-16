@@ -63,7 +63,7 @@ export function CardAnuncio({ anuncio: a, prioridade = false, acao, compacto = f
         )}
       </div>
       <div className={`flex min-w-0 flex-1 flex-col px-2 py-1.5 md:px-2.5 md:pt-2 md:pb-2.5 ${horizontal ? "md:px-4 md:py-3" : ""} ${compacto ? "max-md:justify-center max-md:px-2" : ""}`}>
-        <h3 className={`line-clamp-2 text-rotulo leading-4 font-normal text-texto md:text-base md:leading-5 [overflow-wrap:anywhere] ${compacto || horizontal ? "" : "min-h-8 md:min-h-10"}`}>{formatarNome(a.titulo)}</h3>
+        <h3 className={`line-clamp-2 font-normal text-texto md:text-base md:leading-5 [overflow-wrap:anywhere] ${compacto || horizontal ? "text-base leading-snug" : "text-rotulo leading-4 max-md:mb-auto md:min-h-10"}`}>{formatarNome(a.titulo)}</h3>
         <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 md:mt-1">
           {antes != null && (
             <s className="text-legenda leading-4 text-texto-suave tabular-nums">
@@ -76,21 +76,18 @@ export function CardAnuncio({ anuncio: a, prioridade = false, acao, compacto = f
             {preco(a.preco_centavos)}
           </span>
         </p>
-        <span className={`mt-auto pt-0.5 text-legenda leading-4 text-balance md:pt-1 text-texto-suave [overflow-wrap:anywhere] ${compacto ? "max-md:mt-0 max-md:pt-0 max-md:text-legenda max-md:leading-4" : ""}`}>
-          {quando && (compacto ? (
-            <span className="hidden md:inline">
-              <time dateTime={a.criado_em} suppressHydrationWarning>{quando}</time>
-              {" · "}
-            </span>
-          ) : (
+        <span className={`pt-0.5 text-legenda leading-4 text-balance md:pt-1 text-texto-suave [overflow-wrap:anywhere] ${horizontal ? "mt-auto" : "md:mt-auto"} ${compacto ? "max-md:pt-0" : ""}`}>
+          {quando && (
             <>
               <time dateTime={a.criado_em} suppressHydrationWarning>{quando}</time>
               {" · "}
             </>
-          ))}
+          )}
           {cidadeUf(formatarNome(a.cidade), a.uf)}
           {compacto && a.destaque && <span className="ml-1.5 font-semibold text-beringela md:hidden">Patrocinado</span>}
-          {compacto && (pfVerificado || a.vitrine_selo) && <ShieldCheck className="ml-1 inline size-3.5 text-verde-escuro md:hidden" aria-label={a.vitrine_selo ? "Loja verificada" : "Vendedor verificado"} role="img" />}
+          {compacto && mostrarVendedor && (pfVerificado || a.vitrine_selo) && (
+            <span className="block text-legenda md:hidden">{a.vitrine_selo ? "Loja verificada" : "Vendedor verificado"}</span>
+          )}
         </span>
         {!mostrarVendedor ? null : pfVerificado ? (
           <span className={`flex items-start gap-1 text-legenda text-texto-suave ${compacto ? "max-md:hidden" : ""}`}>
@@ -101,8 +98,8 @@ export function CardAnuncio({ anuncio: a, prioridade = false, acao, compacto = f
           <span className={`flex min-w-0 items-start gap-1 text-legenda text-texto-suave ${compacto ? "max-md:hidden" : ""}`}>
             {a.vitrine_selo && <ShieldCheck className="size-4 shrink-0 text-verde-escuro" aria-hidden />}
             <span className="min-w-0 [overflow-wrap:anywhere]">
-              {formatarNome(a.vitrine_nome)}
-              {a.vitrine_selo && <span className="sr-only"> · Loja verificada</span>}
+              <span className="line-clamp-1">{formatarNome(a.vitrine_nome)}</span>
+              {a.vitrine_selo && <span>Loja verificada</span>}
             </span>
           </span>
         ) : null}

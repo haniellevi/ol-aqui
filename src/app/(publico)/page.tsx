@@ -28,12 +28,11 @@ import { preco } from "@/lib/formato";
 import { atalhoPrecoInicio, blocosHome } from "@/lib/dados/paginas";
 import { CriarAnuncioInicio, RadarInicio } from "@/components/paginas/acoes-inicio";
 import { RodapeInicio } from "@/components/paginas/rodape-inicio";
-import { linkPedirRadar } from "@/lib/rotas";
 import type { AnuncioCard } from "@/lib/tipos";
 import type { BlocoHome } from "@/lib/tipos-paginas";
 import estilos from "./inicio.module.css";
 
-// As categorias ficam na busca. O Radar explica o pedido na lateral ou acima dos filtros no celular.
+// O Radar ocupa o espaço dos resultados quando ainda não há anúncios na região.
 const POR_VEZ = 24;
 
 type Filtros = { minha: boolean; ate: number | null; menorPreco: boolean };
@@ -64,9 +63,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<Params> }) {
   const regiaoPendente = regiaoAtual();
-  const [regiao, todasCategorias, blocos, params, { userId }, atalho] = await Promise.all([
+  const [regiao, todasCategorias, blocos, params, { userId }, atalho, contagem] = await Promise.all([
     regiaoPendente, listarCategorias("menu"), blocosHome(), searchParams, auth(),
     atalhoPrecoInicio(regiaoPendente.then((r) => r?.id ?? null)),
+    regiaoPendente.then((r) => r ? totaisCategorias(r.id) : null),
   ]);
   const logado = !!userId;
   const pagina = typeof params.pagina === "string" && /^\d{1,4}$/.test(params.pagina) ? Math.max(1, Number(params.pagina)) : 1;
@@ -82,8 +82,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   const ativos = blocos.filter((b) => b.ativo);
   const blocoLojas = ativos.find((b) => b.chave === "lojas_regiao");
   // A contagem das categorias e a faixa de lojas não dependem dos produtos da página.
-  const [normais, destaques, contagem, lojas] = regiao ? await Promise.all([
-    filtrando
+  const [normais, destaques, lojas] = await Promise.all([
+    !regiao ? [] : filtrando
       ? buscarAnuncios({
           cidade: filtros.minha ? cidade : null,
           precoMax: filtros.ate,
@@ -92,10 +92,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
           deslocamento: (pagina - 1) * POR_VEZ,
         }).then((r) => r.anuncios)
       : anunciosCatalogo(regiao, "feed", POR_VEZ, null, (pagina - 1) * POR_VEZ),
-    ativos.some(b => b.chave === "destaques") ? anunciosCatalogo(regiao, "patrocinados", 12) : [],
-    totaisCategorias(regiao.id),
-    blocoLojas ? carregarLojasDaRegiao(regiao, enxugarArvore(todasCategorias)) : null,
-  ]) : [[], [], null, null];
+    regiao && ativos.some(b => b.chave === "destaques") ? anunciosCatalogo(regiao, "patrocinados", 12) : [],
+    regiao && blocoLojas ? carregarLojasDaRegiao(regiao, enxugarArvore(todasCategorias)) : null,
+  ]);
   const categorias = enxugarArvore(arvoreComAnuncios(todasCategorias, contagem?.size ? contagem : null));
   const total = Number(normais[0]?.total ?? 0);
   const salvosLidos = await favoritosEntre([...normais, ...destaques].map((a) => a.id), userId);
@@ -104,6 +103,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
     <CoracaoCard anuncioId={a.id} titulo={formatarNome(a.titulo)} logado={logado} inicial={salvos.has(a.id)} />
   );
 
+  const semOfertas = pagina === 1 && !filtrando && !normais.length && !destaques.length;
   const radar = ativos.find((b) => b.chave === "radar");
   const chamadaRadar = radar ? {
     titulo: textoDe(["Não achou?", "Não achou o que queria?"].includes(radar.titulo ?? "") ? null : radar.titulo, "Procurando algo?", lugar),
@@ -114,10 +114,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
     ].includes(radar.texto ?? "") ? null : radar.texto, "Diga o que você procura. Lojas da região podem responder com ofertas.", lugar),
     botao: textoDe(["Estou procurando…", "Estou procurando..."].includes(radar.botao ?? "") ? null : radar.botao, "Pedir no Radar", lugar),
   } : null;
+  const radarNoVazio = semOfertas && chamadaRadar && ativos.some((b) => b.chave === "recentes");
   const tituloAnterior = blocoLojas?.titulo ?? null;
   const tituloLojas = textoDe(
-    ["LOJAS DESTAQUE DA REGIÃO", "Lojas de {lugar}", "Lojas da região"].includes(tituloAnterior ?? "") ? null : tituloAnterior,
-    "DESTAQUES DA REGIÃO",
+    ["LOJAS DESTAQUE DA REGIÃO", "DESTAQUES DA REGIÃO", "Lojas de {lugar}", "Lojas da região"].includes(tituloAnterior ?? "") ? null : tituloAnterior,
+    "Lojas da região",
     lugar,
   );
   const base = linkFiltros(filtros);
@@ -139,7 +140,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
         </div>
       </div>
 
-      <main className="mx-auto grid w-full max-w-6xl items-start gap-4 px-3 pb-3 md:gap-5 md:px-4 md:py-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <main className="mx-auto grid w-full max-w-6xl items-start gap-2 px-3 pb-3 md:gap-5 md:px-4 md:py-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <Suspense fallback={null}>
           <SalvarAoVoltar logado={logado} />
         </Suspense>
@@ -160,7 +161,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
               </div>
               <EntradaAssistente dono={userId} />
             </div>
-            <div role="group" aria-label="Filtros rápidos" className="flex gap-2 overflow-x-auto md:flex-wrap md:pb-1 max-md:[&>a]:grow max-md:[&>a]:justify-center max-md:[&>a]:px-1.5">
+            {!semOfertas && <div role="group" aria-label="Filtros rápidos" className="flex gap-2 overflow-x-auto md:flex-wrap md:pb-1 max-md:[&>a]:grow max-md:[&>a]:justify-center max-md:[&>a]:px-1.5">
               {cidade && (
                 <Chip prefetch={false} href={linkFiltros({ ...filtros, minha: !filtros.minha })} ativo={filtros.minha} tamanho="toque" scroll={false}>
                   Só em {formatarNome(cidade)}
@@ -174,12 +175,12 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
               <Chip prefetch={false} href={linkFiltros({ ...filtros, menorPreco: !filtros.menorPreco })} ativo={filtros.menorPreco} tamanho="toque" scroll={false}>
                 Menor preço
               </Chip>
-              {filtrando && (
+              {filtrando && normais.length > 0 && (
                 <Link prefetch={false} href="/" scroll={false} className="inline-flex min-h-toque shrink-0 items-center rounded-campo px-2 text-rotulo font-semibold text-laranja-escuro underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-laranja-escuro">
                   Limpar filtros
                 </Link>
               )}
-            </div>
+            </div>}
           </div>
 
           {ativos.map((bloco) => {
@@ -210,11 +211,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
               case "lojas_regiao":
                 return null;
 
-              case "recentes":
+              case "recentes": {
+                const tituloPadrao = !bloco.titulo || bloco.titulo === "Mais recentes em {lugar}";
+                const textoVazio = bloco.texto === "Seja o primeiro: anunciar é rápido e você recebe as conversas no WhatsApp." ? null : bloco.texto;
                 return (
                   <div key={bloco.chave} className="flex min-w-0 flex-col gap-3">
                     <section id="anuncios" aria-labelledby="titulo-recentes" className="flex scroll-mt-20 flex-col gap-2 md:gap-3">
-                      <h2 id="titulo-recentes" className="text-base font-semibold text-beringela md:text-lg">
+                      <h2 id="titulo-recentes" className={tituloPadrao && !filtrando && !destaques.length ? "sr-only" : "text-base font-semibold text-beringela md:text-lg"}>
                         {filtrando
                           ? filtros.menorPreco ? "Menor preço primeiro" : "Anúncios com esses filtros"
                           : textoDe(bloco.titulo, "Mais recentes em {lugar}", lugar)}
@@ -227,30 +230,29 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                         voltarHref={voltarHref}
                         className="xl:grid-cols-4!"
                         vazio={
-                          filtrando ? (
-                            <Vazio
-                              className={estilos.vazio}
-                              titulo="Nada com esses filtros"
-                              texto="Tire um filtro para ver mais anúncios."
-                            >
+                          pagina > 1 ? (
+                            <Vazio titulo="Não há mais anúncios nesta página">
+                              <Botao href={linkPagina(1)} variante="secundario" tamanho="toque" larguraTotal>Voltar ao início da lista</Botao>
+                            </Vazio>
+                          ) : filtrando ? (
+                            <Vazio className={estilos.vazio} titulo="Nada com esses filtros" texto="Tire um filtro para ver mais anúncios.">
                               <Botao href="/" variante="secundario" tamanho="toque" larguraTotal>Limpar filtros</Botao>
-                              {radar && <Botao href={linkPedirRadar()} variante="secundario" tamanho="toque" larguraTotal>Pedir no Radar</Botao>}
                             </Vazio>
                           ) : (
                             <Vazio
                               className={estilos.vazio}
-                              titulo="Seu anúncio pode ser o primeiro"
-                              texto={textoDe(bloco.texto, "Seja o primeiro: anunciar é rápido e você recebe as conversas no WhatsApp.", lugar)}
+                              titulo={semOfertas ? "Ainda não há anúncios por aqui" : "Nenhum outro anúncio por enquanto"}
+                              texto={textoDe(textoVazio, chamadaRadar?.texto ?? "Veja as categorias ou crie o primeiro anúncio.", lugar)}
                             >
-                              <Botao href="/anunciar" variante="secundario" larguraTotal>
-                                Anunciar agora
-                              </Botao>
+                              {radarNoVazio && chamadaRadar
+                                ? <RadarInicio {...chamadaRadar} noVazio />
+                                : <Botao href="/categorias" variante="secundario" tamanho="toque" larguraTotal>Ver categorias</Botao>}
                             </Vazio>
                           )
                         }
                       />
                       <div className="flex flex-wrap justify-center gap-3 empty:hidden">
-                        {pagina > 1 && <Botao href={linkPagina(pagina - 1)} variante="secundario">Anterior</Botao>}
+                        {pagina > 1 && normais.length > 0 && <Botao href={linkPagina(pagina - 1)} variante="secundario">Anterior</Botao>}
                         {total > pagina * POR_VEZ && pagina < 9999 && (
                           <Botao href={linkPagina(pagina + 1)} variante="secundario">Ver mais anúncios</Botao>
                         )}
@@ -259,6 +261,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                     {!filtrando && <div className="[&:empty]:hidden"><VistosRecentemente voltarHref={voltarHref} /></div>}
                   </div>
                 );
+              }
 
               default:
                 return null;
@@ -275,8 +278,8 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
           )}
         </div>
 
-        <aside className={`flex min-w-0 flex-col gap-3 lg:sticky lg:top-20 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start`}>
-          {chamadaRadar && <RadarInicio {...chamadaRadar} />}
+        <aside className={`${chamadaRadar && !radarNoVazio ? "flex" : "hidden lg:flex"} min-w-0 flex-col gap-3 lg:sticky lg:top-20 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start`}>
+          {chamadaRadar && !radarNoVazio && <RadarInicio {...chamadaRadar} />}
           <nav aria-labelledby="titulo-atalhos" className="hidden rounded-card border border-borda bg-cartao p-2 lg:block">
             <h2 id="titulo-atalhos" className="px-2 pt-1 pb-1 text-legenda font-semibold tracking-wide text-texto-suave uppercase">Para você</h2>
             <ul className="flex flex-col">

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Search } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { classesEntradaGrupo, classesGrupoCampo } from "@/components/ui/input";
@@ -19,6 +20,9 @@ export function CampoBusca({
   sugestoes = false,
   regiao = "",
   placeholder,
+  rotulo = "O que você procura?",
+  maxLength = 120,
+  children,
   camposOcultos = {},
 }: {
   camposOcultos?: Record<string, string>;
@@ -35,11 +39,16 @@ export function CampoBusca({
   /** Cidade escolhida: ao trocar, o campo recomeça e esquece as sugestões da cidade anterior. */
   regiao?: string;
   placeholder?: string;
+  rotulo?: string;
+  maxLength?: number;
+  /** Filtro adicional incluído no mesmo envio da busca (ex.: categoria da loja). */
+  children?: ReactNode;
 }) {
   return (
-    <form action={caminho} method="get" role="search" className="flex flex-col gap-2">
+    <form action={caminho} method="get" role="search" aria-label={children ? rotulo : undefined} className={children ? "flex flex-col gap-2 sm:flex-row sm:items-end" : "flex flex-col gap-2"}>
+      {children}
       <label htmlFor={id} className={rotuloVisivel ? "text-titulo font-semibold" : "sr-only"}>
-        O que você procura?
+        {rotulo}
       </label>
       {Object.entries(manterFiltros(manter)).flatMap(([k, v]) =>
         (Array.isArray(v) ? v : v ? [v] : []).filter(Boolean).map((valor, i) => <input key={`${k}-${i}`} type="hidden" name={k} value={valor} />),
@@ -47,17 +56,17 @@ export function CampoBusca({
       {Object.entries(camposOcultos).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       <div className={classesGrupoCampo}>
         {sugestoes ? (
-          <EntradaComSugestoes key={`${regiao}|${valor}`} id={id} valor={valor} autoFocus={autoFocus} className={classesEntradaGrupo} placeholder={placeholder ?? "O que você procura?"} />
+          <EntradaComSugestoes key={`${regiao}|${valor}`} id={id} valor={valor} autoFocus={autoFocus} className={classesEntradaGrupo} placeholder={placeholder ?? rotulo} />
         ) : (
           <input
             id={id}
             type="search"
             name="q"
             defaultValue={valor}
-            placeholder={placeholder ?? "O que você procura?"}
+            placeholder={placeholder ?? rotulo}
             enterKeyHint="search"
             autoComplete="off"
-            maxLength={120}
+            maxLength={maxLength}
             autoFocus={autoFocus}
             className={classesEntradaGrupo}
           />

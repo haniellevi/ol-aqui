@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Copy, Share2 } from "lucide-react";
+import { Campo } from "@/components/ui/campo";
 import { classesBotao } from "@/components/ui/botao";
 import { registrarEvento } from "./actions";
 
@@ -30,11 +31,11 @@ export function CompartilharAnuncio({ anuncioId, titulo, url }: { anuncioId: str
     } finally { setPendente(false); }
   }
   return <div className="flex min-w-0 flex-col gap-1">
-    <div className="flex flex-wrap gap-1">
-      <button type="button" disabled={pendente} onClick={() => void compartilhar(false)} className={classesBotao("texto", false, "px-2!", "toque")}><Share2 className="size-4" aria-hidden />Compartilhar</button>
-      <button type="button" disabled={pendente} onClick={() => void compartilhar(true)} className={classesBotao("texto", false, "px-2!", "toque")}><Copy className="size-4" aria-hidden />Copiar link</button>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" disabled={pendente} onClick={() => void compartilhar(false)} className={classesBotao("texto", false, "gap-1 px-1! text-sm md:px-3! md:text-base", "toque")}><Share2 className="size-4" aria-hidden />Compartilhar</button>
+      <button type="button" disabled={pendente} onClick={() => void compartilhar(true)} className={classesBotao("texto", false, "gap-1 px-1! text-sm md:px-3! md:text-base", "toque")}><Copy className="size-4" aria-hidden />Copiar link</button>
     </div>
     <p role="status" className={aviso ? "text-sm text-texto-suave" : "sr-only"}>{aviso}</p>
-    {manual && <label className="flex flex-col gap-1 text-sm">Link do anúncio<input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="h-10 min-w-0 rounded-campo border border-borda bg-cartao px-3 text-base focus-visible:outline-laranja-escuro" /></label>}
+    {manual && <Campo name="link-anuncio" rotulo="Link do anúncio" tamanho="toque" readOnly value={url} onFocus={(e) => e.currentTarget.select()} />}
   </div>;
 }

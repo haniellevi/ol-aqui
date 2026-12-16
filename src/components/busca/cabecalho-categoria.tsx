@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { Voltar } from "@/components/ui/voltar";
 import { Chip } from "@/components/ui/chip";
 import { CampoBusca } from "@/components/busca/campo-busca";
 import { linkCategoria } from "@/lib/formato";
@@ -9,7 +10,7 @@ import { comParametros, manterFiltros, type ParametrosUrl } from "@/components/b
 
 // Topo da lista de categoria (T4): caminho (Categorias › Pet › Produtos para pets › Ração),
 // título, busca dentro da categoria e as filhas da categoria atual em chips.
-const LINK = "inline-flex min-h-11 min-w-0 items-center px-1 [overflow-wrap:anywhere] underline-offset-4 hover:underline";
+const LINK = "inline-flex min-h-toque min-w-toque items-center px-1 [overflow-wrap:anywhere] underline-offset-4 hover:underline";
 
 export function CabecalhoCategoria({ achada, q, sp = {} }: { achada: CategoriaEncontrada; q?: string; sp?: ParametrosUrl }) {
   const { categoria, caminho } = achada;
@@ -25,7 +26,7 @@ export function CabecalhoCategoria({ achada, q, sp = {} }: { achada: CategoriaEn
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <nav aria-label="Você está em" className="text-sm text-texto-suave">
-        <ol className="flex flex-wrap items-center gap-1">
+        <ol className="flex flex-wrap items-center gap-x-2">
           <li>
             <Link href="/categorias" className={LINK}>
               Categorias
@@ -48,19 +49,24 @@ export function CabecalhoCategoria({ achada, q, sp = {} }: { achada: CategoriaEn
         </ol>
       </nav>
 
-      <CampoBusca valor={q} manter={sp} caminho={caminhoBusca} id="busca-categoria" />
+      <div className="flex flex-wrap items-center gap-2">
+        <Voltar compacto />
+        <div className="min-w-0 flex-1 basis-40">
+          <CampoBusca valor={q} manter={sp} caminho={caminhoBusca} id="busca-categoria" />
+        </div>
+      </div>
 
       {grupo && chips.length > 0 && (
         <nav aria-label={`Dentro de ${grupo.nome}`} className="min-w-0">
-          <ul className="flex [scrollbar-width:thin] gap-2 overflow-x-auto py-1">
-            <li className="shrink-0">
+          <ul className="flex snap-x [scrollbar-width:thin] gap-2 overflow-x-auto">
+            <li className="max-w-full shrink-0 snap-start">
               <Chip href={comParametros(linkCanonico(caminhoGrupo), { ...filtrosGerais, q })} tamanho="toque" ativo={grupo === categoria}>
                 Tudo
               </Chip>
             </li>
             {[...chips].sort((a, b) => Number(b.id === categoria.id) - Number(a.id === categoria.id)).map((f) => (
-              <li key={f.id} className="shrink-0">
-                <Chip href={linkFilha(f.slug)} tamanho="toque" ativo={f.id === categoria.id} className="shrink-0">
+              <li key={f.id} className="max-w-full shrink-0 snap-start">
+                <Chip href={linkFilha(f.slug)} tamanho="toque" ativo={f.id === categoria.id}>
                   {f.nome}
                 </Chip>
               </li>
