@@ -33,7 +33,7 @@ function conferirForma(forma: string, documento: string | null) {
   return null;
 }
 
-async function cobrar(pagamentoId: string, forma: FormaPagamento, documento: string | null): Promise<ResultadoCobranca> {
+async function cobrar(pagamentoId: string, forma: FormaPagamento | null, documento: string | null): Promise<ResultadoCobranca> {
   try {
     const resposta = await cobrarMeuPagamento(pagamentoId, forma, documento);
     if (resposta.etapa === "pago") atualizar();
@@ -91,6 +91,11 @@ export async function pedirAvulso(anuncioId: string, forma: string, documento: s
 }
 
 /** Paga uma cobrança que já existe (voltou depois, trocou Pix por cartão, faltava o CPF). */
+export async function retomarCobranca(id: string): Promise<ResultadoCobranca> {
+  if (!ehUuid(id) || !(await pagamentoDisponivel())) return falha("Não foi possível acessar a cobrança.");
+  return cobrar(id, null, null);
+}
+
 export async function pagarCobranca(pagamentoId: string, forma: string, documento: string | null): Promise<ResultadoCobranca> {
   try {
     const { userId } = await auth();

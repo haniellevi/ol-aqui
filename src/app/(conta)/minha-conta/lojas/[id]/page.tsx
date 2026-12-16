@@ -1,4 +1,5 @@
 import { PropostasRetiraveisLoja } from "@/components/radar/propostas-retiraveis-loja";
+import { responsaveisDasLojas } from "@/lib/dados/loja-ativa";
 import { formatarNome } from "@/lib/formatar-nome";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -30,12 +31,15 @@ export default async function GerenciarLoja({ params }: { params: Promise<{ id: 
   const voltar = "/minha-conta/lojas";
 
   if (!loja.dono) {
-    const { data: dados, error: erroDados } = await db.rpc("dados_loja_gerenciada", { p_loja: id }).maybeSingle<DadosGerente>();
+    const [{ data: dados, error: erroDados }, nomes] = await Promise.all([
+      db.rpc("dados_loja_gerenciada", { p_loja: id }).maybeSingle<DadosGerente>(),
+      responsaveisDasLojas(),
+    ]);
     if (erroDados) throw new Error("Não foi possível carregar as informações da vitrine.");
     if (!dados) notFound();
     return (
       <PaginaConta>
-        <TopoConta titulo={formatarNome(loja.nome)} texto="Edite endereço, horários, descrição e entrega da vitrine." voltar={voltar} textoVoltar="Minhas lojas" />
+        <TopoConta titulo={formatarNome(loja.nome)} texto={`Você é gerente · Proprietário: ${nomes.get(id) ?? "nome indisponível"}`} voltar={voltar} textoVoltar="Minhas lojas" />
         <FormInformacoes dados={{ ...dados, instagram: null, formas_pagamento: [] }}
           formasDoPainel={[]} salvarComoGerente={salvarVitrineGerenciada.bind(null, id)} />
         <PropostasRetiraveisLoja loja={id} />

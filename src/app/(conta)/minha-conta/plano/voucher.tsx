@@ -15,10 +15,10 @@ export function Voucher({ codigos, codigoInicial }: { codigos: Cupom[]; codigoIn
   const sugestao = codigoInicial ?? (codigos.length === 1 ? codigos[0].codigo : "");
   return (
     <Card id="cupom" role="region" aria-labelledby="titulo-cupom" className="scroll-mt-24 py-0">
-      <details open={!!sugestao || codigos.length > 0 || !!estado}>
-      <summary id="titulo-cupom" className="min-h-toque cursor-pointer px-4 py-3 font-semibold text-beringela">{codigos.length ? "Cupom disponível" : "Usar cupom"}</summary>
+      <details open={!!codigoInicial || !!estado}>
+      <summary id="titulo-cupom" className="min-h-toque cursor-pointer px-4 py-3 font-semibold text-beringela">{codigos.length === 1 ? `Cupom disponível · ${codigos[0].duracao_dias} ${codigos[0].duracao_dias === 1 ? "dia grátis" : "dias grátis"}` : codigos.length ? "Cupons disponíveis" : "Usar cupom"}</summary>
       <CardHeader>
-        <p className="text-sm text-texto-suave">Acesso promocional gratuito. Abrir o link não ativa o benefício.</p>
+        <p className="text-sm text-texto-suave">Abrir o link não ativa o benefício.</p>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 pt-2 pb-3">
         {codigos.map((v) => <p key={v.codigo} className="text-base [overflow-wrap:anywhere]">

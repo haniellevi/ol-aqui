@@ -9,7 +9,7 @@ import { Aviso } from "@/components/conta/aviso";
 import { PagarPix } from "@/components/destaques/escolher-destaque";
 import { preco } from "@/lib/formato";
 import { documentoValido, mascaraDocumento } from "@/lib/cpf-cnpj";
-import { pagarCobranca, verificarCobranca } from "@/app/(conta)/pagar/actions";
+import { pagarCobranca, retomarCobranca, verificarCobranca } from "@/app/(conta)/pagar/actions";
 import type { ResultadoCobranca } from "@/app/(conta)/pagar/actions";
 import type { Cobranca, FormaPagamento, MeuPagamento, RespostaCobranca } from "@/lib/tipos-cobranca";
 import { Alert } from "@/components/ui/alert";
@@ -117,7 +117,7 @@ export function FluxoCobranca({
     if (bloqueio.current || desligado) return;
     setErro(null);
     setErroDoc(null);
-    if (pedirDoc && !documentoValido(documento)) {
+    if (etapa === "escolher" && pedirDoc && !documentoValido(documento)) {
       setErroDoc("CPF ou CNPJ inválido. Confira os números.");
       return;
     }
@@ -128,7 +128,9 @@ export function FluxoCobranca({
     iniciar(async () => {
       try {
         const doc = pedirDoc ? documento : null;
-        const r = pagamentoId ? await pagarCobranca(pagamentoId, formaEscolhida, doc) : await pedir(formaEscolhida, doc);
+        const r = pagamentoId && etapa === "aguardando" && !cobranca
+          ? await retomarCobranca(pagamentoId)
+          : pagamentoId ? await pagarCobranca(pagamentoId, formaEscolhida, doc) : await pedir(formaEscolhida, doc);
         if (atual !== versao.current) return;
         if (r.ok) { setForma(formaEscolhida); receber(r.dados); }
         else {
@@ -155,7 +157,7 @@ export function FluxoCobranca({
       cancelado = true;
       setErro({ mensagem: "A cobrança demorou para abrir. Recarregue o mesmo pedido." });
     }, 20000);
-    pagarCobranca(pagamentoInicial.id, pagamentoInicial.forma === "cartao" ? "cartao" : "pix", null)
+    retomarCobranca(pagamentoInicial.id)
       .then((r) => {
         if (cancelado || atual !== versao.current) return;
         if (r.ok) receber(r.dados);

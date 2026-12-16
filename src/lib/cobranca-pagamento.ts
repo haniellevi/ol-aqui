@@ -263,7 +263,7 @@ async function motivoParaNaoCobrar(pagamentoId: string): Promise<string | null> 
  * Cria (ou reaproveita) a cobrança no Asaas de um pagamento de plano ou de anúncio avulso do
  * vendedor logado e devolve o Pix ou o link do cartão. Já pago → { etapa: "pago" }.
  */
-export async function cobrarMeuPagamento(pagamentoId: string, forma: FormaPagamento, documento?: string | null): Promise<RespostaCobranca> {
+export async function cobrarMeuPagamento(pagamentoId: string, forma: FormaPagamento | null, documento?: string | null): Promise<RespostaCobranca> {
   const { userId } = await auth();
   if (!userId) throw new ErroCobranca("Entre na sua conta para continuar.");
   const meu = await meuPagamento(pagamentoId); // RLS: só o dono enxerga
@@ -280,6 +280,17 @@ export async function cobrarMeuPagamento(pagamentoId: string, forma: FormaPagame
   const amb = await ambienteAsaas();
   let pg = await lerPagamento(meu.id);
   if (!pg || pg.status !== "pendente") throw new ErroCobranca("Esta cobrança não está mais esperando pagamento.");
+  // Retomar é somente leitura. Não cria nem troca a forma ao abrir um link antigo.
+  if (forma === null) {
+    if (!pg.asaas_cobranca_id || (pg.forma !== "pix" && pg.forma !== "cartao")) {
+      throw new ErroCobranca("Não encontramos a cobrança. Atualize o histórico antes de continuar.");
+    }
+    const { data: vitrine, error } = await supabaseAdmin().from("vitrines_lojas").select("dono_id").eq("id", pg.vitrine_id).maybeSingle();
+    if (error || vitrine?.dono_id !== userId || !(await cobrancaNoAmbiente(pg.id, amb))) {
+      throw new ErroCobranca("Não foi possível confirmar a cobrança desta conta.");
+    }
+    return { etapa: "cobranca", pagamento: meu, cobranca: await montarCobranca(amb, pg, pg.forma) };
+  }
   const r = await garantirCobranca({ amb, pg, userId, forma, documento, descricao: descricaoDe(meu), naoEncontrado: "Pagamento não encontrado." });
   if (r === "precisa_documento") return { etapa: "precisa_documento", pagamentoId: meu.id };
 

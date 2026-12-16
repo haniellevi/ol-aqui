@@ -70,3 +70,20 @@ test("Aceite repete uma falha transitória com as mesmas versões e não aprova 
   assert.equal((await aceitarTermos([id])).mudou,true);
   assert.equal(chamadas.length,3);
 });
+
+test("Retomar lê a forma atual e não emite nem troca uma cobrança", async()=>{
+  const pg={id, vitrine_id:"v",status:"pendente",forma:"pix",asaas_cobranca_id:"pay_teste",link_pagamento:null};
+  const db={from(tabela){return {select(){return this},eq(){return this},maybeSingle:async()=>({data:tabela==="pagamentos"?pg:{dono_id:"dono"}})}}};
+  const {cobrarMeuPagamento}=carregar("src/lib/cobranca-pagamento.ts",{
+    "@clerk/nextjs/server":{auth:async()=>({userId:"dono"})},
+    "@/lib/dados/cobranca":{meuPagamento:async()=>({id,status:"pendente",tipo:"assinatura",forma:"cartao"})},
+    "@/lib/supabase/server":{createClient:async()=>({rpc:async()=>({data:null})})},
+    "@/lib/supabase/admin":{supabaseAdmin:()=>db},
+    "@/lib/asaas":{asaasConfigurado:()=>true,ambienteAsaas:async()=>"producao",cobrancaNoAmbiente:async()=>true,
+      qrCodePix:async()=>({payload:"pix_teste"}),criarCobranca:()=>assert.fail("criou"),trocarForma:()=>assert.fail("trocou")},
+  });
+  const r=await cobrarMeuPagamento(id,null);
+  assert.equal(r.cobranca.copiaECola,"pix_teste");
+  pg.asaas_cobranca_id=null;
+  await assert.rejects(cobrarMeuPagamento(id,null),/Não encontramos/);
+});

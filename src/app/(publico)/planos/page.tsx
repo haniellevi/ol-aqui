@@ -70,6 +70,8 @@ export default async function PaginaPlanos({ searchParams }: Props) {
     { titulo: vendedor ? "Outros perfis e períodos de teste" : "Para pessoas físicas", planos: vendedor ? planos.filter((p) => !principais.includes(p)) : planos.filter((p) => p.publico === "pf") },
   ].filter((g) => g.planos.length);
   const recomendado = principais.find((p) => p.recomendado && p.codigo !== atual);
+  const prioridade = (p: PlanoPublico) => paraRadar(p) ? 0 : p.codigo === atual ? 1 : p === recomendado ? 2 : p.preco_centavos > 0 ? 3 : 4;
+  for (const grupo of grupos) grupo.planos.sort((a, b) => prioridade(a) - prioridade(b));
 
   function acao(p: PlanoPublico): { href: string; texto: string } | null {
     if (atual === p.codigo) return null;
@@ -85,15 +87,19 @@ export default async function PaginaPlanos({ searchParams }: Props) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4 [overflow-wrap:anywhere]">
-      <Voltar />
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-2 [overflow-wrap:anywhere] sm:py-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        {ajudada ? <Botao href="/minha-conta/loja" variante="texto" tamanho="toque">Voltar à loja</Botao> : <Voltar />}
+        <Botao href={userId ? linkCupom : `/entrar?redirect_url=${encodeURIComponent(linkCupom)}`} variante="texto" tamanho="toque">
+          Usar cupom
+        </Botao>
+      </div>
       <header className="flex flex-col gap-1">
-        <h1 className="text-titulo font-semibold text-beringela">Planos do Mercado da Região</h1>
-        {ajudada && <p className="text-base">
-          Você ajuda a cuidar de <strong>{ajudada.nome}</strong>. Só o dono pode mudar o plano dessa loja. As opções abaixo são para sua conta.
-          <Botao href="/minha-conta/loja" variante="texto" tamanho="toque">Voltar à loja</Botao>
+        <h1 className="text-titulo font-semibold text-beringela">Compare os planos</h1>
+        {ajudada && <p className="text-sm">
+          Planos para sua conta. Só o proprietário pode mudar o plano de <strong>{ajudada.nome}</strong>.
         </p>}
-        <p className="text-base text-texto-suave">Compare quantos anúncios pode publicar e se pode responder a pedidos no Radar. Sem renovação automática.</p>
+        <p className="text-sm text-texto-suave">Sem renovação automática.</p>
         {origem === "vitrine" && (
           <p className="mt-2 rounded-card bg-selecao p-3 text-sm text-beringela">
             Foto da fachada, seções próprias e produtos no topo da vitrine estão nos planos marcados abaixo.
@@ -106,10 +112,6 @@ export default async function PaginaPlanos({ searchParams }: Props) {
         )}
       </header>
 
-      <Botao href={userId ? linkCupom : `/entrar?redirect_url=${encodeURIComponent(linkCupom)}`} variante="texto" tamanho="toque" className="self-start">
-        Tem um cupom?
-      </Botao>
-
       {planos.length === 0 ? (
         <Vazio titulo="Os planos estão sendo atualizados" texto="Volte daqui a pouco ou fale com o suporte do Mercado da Região.">
           <Botao href="/ajuda" tamanho="toque">
@@ -121,7 +123,7 @@ export default async function PaginaPlanos({ searchParams }: Props) {
           {grupos.map((grupo) => (
           <section key={grupo.titulo} className="flex flex-col gap-3" aria-label={grupo.titulo}>
             <h2 className="text-lg font-bold text-beringela">{grupo.titulo}</h2>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+            <ul className={grupo.planos.length === 2 ? "grid gap-3 sm:grid-cols-2 lg:gap-4" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4"}>
           {grupo.planos.map((p) => {
             const valor = textoPreco(p);
             const cta = acao(p);
@@ -153,7 +155,7 @@ export default async function PaginaPlanos({ searchParams }: Props) {
                   <Item sim={temRadar(p)}>
                     {temRadar(p)
                       ? p.propostas_radar_mes === null
-                        ? "Radar de Negócios: propostas sem limite"
+                        ? "Responda a pedidos no Radar sem limite de propostas"
                         : `Radar de Negócios: ${p.propostas_radar_mes} ${p.propostas_radar_mes === 1 ? "proposta" : "propostas"} por mês`
                       : "Sem Radar de Negócios"}
                   </Item>
