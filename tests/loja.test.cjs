@@ -4,7 +4,7 @@ const {loja,produto}=require('./fixtures/loja.cjs');
 const caminho='src/app/(publico)/loja/[slug]/';
 const nav={notFound(){throw Error('404');},useRouter(){return {push(){},refresh(){}};}};
 function dados(op={}) {let chamadas=[]; const banco={rpc:async(n,p)=>{chamadas.push([n,p]);if(op.rede)throw Error('offline');return {data:op.data,error:op.error??null};},from:()=>({select(){return this;},eq:async()=>({data:op.config??[],error:op.error??null})})};return {chamadas,...carregar('src/lib/dados/vitrine-completa.ts',{'@/lib/supabase/server':{createClient:async()=>banco},'@clerk/nextjs/server':{}})};}
-function tela(op={}) {return carregar(caminho+'page.tsx',{'next/navigation':nav,'@/lib/dados/busca-vitrine':{buscarProdutosVitrine:async(...args)=>{op.buscaArgs=args;return op.resultados??[];}},'@/lib/dados/vitrine-completa':{vitrinePublica:async()=>{if(op.erroLoja)throw Error('interno');return op.v===null?null:{...loja,...op.v};},anunciosVitrine:async()=>{if(op.erroProdutos)throw Error('interno');return op.anuncios??[produto(1),produto(2),produto(3)];},anunciosPorPaginaVitrine:async()=>{if(op.erroConfig)throw Error('interno');return op.tamanho??2;},vitrineNovaAtiva:async()=>!!op.nova},'@clerk/nextjs/server':{auth:async()=>({userId:op.usuario??null})},'@/lib/dados/favoritos':{favoritosEntre:async(ids)=>{op.idsFavoritos=ids;return op.favoritos===undefined?new Set():op.favoritos;}},'@/app/(conta)/minha-conta/favoritos/actions':{definirFavorito:async()=>({ok:true,dados:{favorito:true}})}});}
+function tela(op={}) {op.leituras=[];return carregar(caminho+'page.tsx',{'next/navigation':nav,'@/lib/dados/busca-vitrine':{buscarProdutosVitrine:async(...args)=>{op.buscaArgs=args;return op.resultados??[];}},'@/lib/dados/vitrine-completa':{vitrinePublica:async()=>{op.leituras.push('vitrine');if(op.erroLoja)throw Error('interno');return op.v===null?null:{...loja,...op.v};},anunciosVitrine:async()=>{op.leituras.push('produtos');if(op.erroProdutos)throw Error('interno');return op.anuncios??[produto(1),produto(2),produto(3)];},anunciosPorPaginaVitrine:async()=>{op.leituras.push('paginação');if(op.erroConfig)throw Error('interno');return op.tamanho??2;},vitrineNovaAtiva:async()=>!!op.nova},'@clerk/nextjs/server':{auth:async()=>({userId:op.usuario??null})},'@/lib/dados/favoritos':{favoritosEntre:async(ids)=>{op.idsFavoritos=ids;return op.favoritos===undefined?new Set():op.favoritos;}},'@/app/(conta)/minha-conta/favoritos/actions':{definirFavorito:async()=>({ok:true,dados:{favorito:true}})}});}
 async function html(op={}) {return render(await tela(op).default({params:Promise.resolve({slug:'loja-teste'}),searchParams:Promise.resolve(op.sp??{})}));}
 test('loja: leitura distingue inexistente de falha e rejeita resposta malformada',async()=>{
  assert.equal(await dados({data:null}).vitrinePublica('loja-teste'),null);
@@ -133,4 +133,43 @@ test('loja vazia mantém uma saída para a região sem repetir a ação nem ofer
   assert.equal((vazia.match(/href="\/busca"/g) || []).length, 1);
   assert.match(vazia, /Ver anúncios da região/);
   assert.doesNotMatch(vazia, /Ver anúncios \(0\)/);
+});
+
+test('loja sem ativos dispensa produtos, paginação e favoritos e abre informações em um único lugar', async () => {
+  const op = {
+    nova: true, usuario: 'user_1', v: { total_anuncios: 0, secoes: [{ id: 'a', nome: 'Sem itens', anuncios: [] }] },
+    erroProdutos: true, erroConfig: true,
+  };
+  const h = await html(op);
+  assert.deepEqual(op.leituras, ['vitrine']);
+  assert.equal(op.idsFavoritos, undefined);
+  assert.match(h, /Esta loja ainda não tem anúncio no ar/);
+  assert.match(h, /<summary[^>]*>Informações da loja/);
+  assert.doesNotMatch(h, /href="#informacoes-loja"|Sem itens|Não conseguimos carregar os anúncios/);
+  assert.match(h, /data-barra-loja/);
+  assert.match(h, /data-medir="whatsapp"/);
+});
+
+test('loja: busca, ordem e página sobrevivem à ida ao anúncio e à tentativa após erro', async () => {
+  const op = { v: { total_anuncios: 9 }, sp: { q: ' sofá azul ', ordem: 'menor_preco', pagina: '2' }, resultados: [produto(1)] };
+  const h = await html(op);
+  const produtoHref = h.match(/<article[^>]*><a[^>]*href="([^"]+)"/)[1];
+  const volta = new URL(produtoHref, 'https://exemplo.test').searchParams.get('voltar');
+  assert.equal(volta, '/loja/loja-teste?q=sof%C3%A1+azul&ordem=menor_preco&pagina=2');
+  const limpar = h.match(/<a[^>]*aria-label="Limpar busca[^>]*>/)[0];
+  assert.match(limpar, /href="\/loja\/loja-teste\?ordem=menor_preco"/);
+  assert.match(h, /<label[^>]*>Buscar nesta loja<\/label>/);
+  assert.match(h, /aria-current="true"[^>]*>.*Menor preço/s);
+  for (const erro of [{ erroLoja: true }, { erroConfig: true }]) {
+    const falhou = await html({ ...op, ...erro });
+    assert.ok(falhou.includes('href="' + volta.replaceAll('&', '&amp;') + '"'));
+    assert.match(falhou, /Tentar novamente/);
+  }
+});
+
+test('loja: a situação atual fica visível ao abrir informações e a grade semanal abre à parte', async () => {
+  const h = await html({ nova: true, v: { horarios: { seg: [{ abre: '08:00', fecha: '12:00' }] } } });
+  assert.equal((h.match(/Informações da loja/g) || []).length, 1);
+  assert.match(h, /Horário de funcionamento[\s\S]*?(?:Aberto|Fechado) agora[\s\S]*?<details><summary[^>]*>Horários da semana<\/summary>[\s\S]*?<table/);
+  assert.match(h, /08:00 às 12:00/);
 });

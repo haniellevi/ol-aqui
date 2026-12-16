@@ -65,7 +65,7 @@ test('favoritos: sem confirmação ou com falha não mostra sucesso nem detalhes
  assert.equal((await acao({erro:{code:'XX000'}}).a.removerFavorito(id)).ok,false);
 });
 const nav={useRouter:()=>({refresh(){},push(){}}),redirect:url=>{throw Error('redirect:'+url);}};
-async function pagina(op={}) {const l=await leitura({data:op.data??[linha],count:op.total??1}).a.meusFavoritos();const {default:Page}=carregar('src/app/(conta)/minha-conta/favoritos/page.tsx',{'next/navigation':nav,'@/lib/dados/favoritos':{FAVORITOS_POR_PAGINA:24,meusFavoritos:async()=>{if(op.erro)throw Error('offline');return l;}},'@/app/(conta)/minha-conta/favoritos/actions':{},'@/lib/dados/conta':{meuPerfilEVitrine:async()=>op.semConta?null:({perfil:{microrregiao_id:'regiao-1'}})},'@/lib/dados/vitrine-completa':{vitrineNovaAtiva:async(r)=>{if(op.radar==='erro')throw Error('offline');return op.radar===true&&r==='regiao-1';}}});return render(await Page({searchParams:Promise.resolve({pagina:op.pagina??'1'})}));}
+async function pagina(op={}) {const l=await leitura({data:op.data??[linha],count:op.total??1}).a.meusFavoritos();const {default:Page}=carregar('src/app/(conta)/minha-conta/favoritos/page.tsx',{'next/navigation':nav,'@/lib/dados/favoritos':{FAVORITOS_POR_PAGINA:24,meusFavoritos:async()=>{if(op.erro)throw Error('offline');return l;}},'@/app/(conta)/minha-conta/favoritos/actions':{},'@/lib/dados/conta':{meuPerfilEVitrine:async()=>op.semConta?null:({perfil:{microrregiao_id:'regiao-1'}})},'@/lib/dados/vitrine-completa':{vitrineNovaAtiva:async(r)=>{if(op.radar==='erro')throw Error('offline');return op.radar===true&&r==='regiao-1';}}});const {default:Layout}=carregar('src/app/(conta)/minha-conta/favoritos/layout.tsx');return render(React.createElement(Layout,{},await Page({searchParams:Promise.resolve({pagina:op.pagina??'1'})})));}
 test('favoritos: página exibe erro recuperável diferente do vazio real',async()=>{
  assert.match(await pagina({erro:true}),/Não conseguimos carregar seus favoritos/);assert.doesNotMatch(await pagina({erro:true}),/Você ainda não tem favoritos/);
  const vazio=await pagina({data:[],total:0});assert.match(vazio,/Você ainda não tem favoritos/);assert.match(vazio,/Encontrar anúncios/);
@@ -85,14 +85,78 @@ test('favoritos: link do Radar leva título e categoria; fora do ar vai sem tít
  const l=leitura();await l.a.meusFavoritos();assert.match(l.chamadas.find(c=>c[0]==='select')[1],/categorias!anuncios_categoria_id_fkey\(slug\)/);
 });
 test('favoritos: botão do Radar só com a vitrine nova ligada',async()=>{
- const desligada=await pagina();assert.doesNotMatch(desligada,/radar\/pedir|Estou procurando/);
- assert.doesNotMatch(await pagina({radar:'erro'}),/radar\/pedir|Estou procurando/);
- assert.doesNotMatch(await pagina({radar:true,semConta:true}),/radar\/pedir|Estou procurando/);
- const ligada=await pagina({radar:true});assert.match(ligada,/>Estou procurando…</);assert.match(ligada,/aria-label="Estou procurando algo parecido com Mesa de teste"/);assert.match(ligada,/href="\/radar\/pedir\?q=Mesa%20de%20teste"/);
- const fora=await pagina({radar:true,data:[{...linha,anuncios:null}]});assert.match(fora,/href="\/radar\/pedir"/);assert.match(fora,/aria-label="Estou procurando algo parecido"/);assert.match(fora,/Peça parecido no Radar/);
+ const desligada=await pagina();assert.doesNotMatch(desligada,/radar\/pedir|Pedir no Radar/);
+ assert.doesNotMatch(await pagina({radar:'erro'}),/radar\/pedir|Pedir no Radar/);
+ assert.doesNotMatch(await pagina({radar:true,semConta:true}),/radar\/pedir|Pedir no Radar/);
+ const ligada=await pagina({radar:true});assert.match(ligada,/>Pedir no Radar</);assert.match(ligada,/aria-label="Pedir no Radar algo parecido com Mesa de teste"/);assert.match(ligada,/href="\/radar\/pedir\?q=Mesa%20de%20teste"/);
+ const fora=await pagina({radar:true,data:[{...linha,anuncios:null}]});assert.match(fora,/href="\/radar\/pedir"/);assert.match(fora,/aria-label="Pedir no Radar"/);assert.match(fora,/Peça algo parecido no Radar/);
 });
 test('anúncio: estado desconhecido bloqueia alteração e oferece consulta novamente',()=>{
  const {BarraContato}=carregar('src/app/(anuncio-publico)/anuncio/[idslug]/barra-contato.tsx',{'next/navigation':nav,'./actions':{}});
  const html=render(React.createElement(BarraContato,{anuncioId:id,favoritoInicial:null,podeFavoritar:true,logado:true,whatsappHref:null,entrarHref:'/entrar'}));
  assert.match(html,/Não conseguimos consultar seu favorito/);assert.match(html,/Tentar novamente/);assert.match(html,/Ver meus favoritos/);assert.match(html,/disabled=""/);assert.doesNotMatch(html,/aria-label="Salvar nos favoritos"/);
+});
+
+test('favoritos: volta do anúncio preserva a página e o coração fica fora do link', async () => {
+ const primeira=await pagina();
+ assert.match(primeira, /\?voltar=%2Fminha-conta%2Ffavoritos"/);
+ const segunda=await pagina({total:25,pagina:'2',data:[{...linha,anuncios:{...linha.anuncios,status:'vendido'}}]});
+ assert.match(segunda, /\?voltar=%2Fminha-conta%2Ffavoritos%3Fpagina%3D2"/);
+ assert.match(segunda, /Vendido/);
+ assert.match(segunda, /<article[^>]*><a[^>]*>.*?<\/a><div[^>]*><button[^>]*aria-label="Remover/);
+ assert.match(await pagina({erro:true,pagina:'2'}), /href="\/minha-conta\/favoritos\?pagina=2"/);
+});
+
+function botaoFavorito({ativo=true,confirmar=async()=>true,remover,salvar}={}) {
+ const avisos=[], rotas=[];
+ const {BotaoRemoverFavorito}=carregar('src/components/conta/botao-remover-favorito.tsx',{
+  react:{...React,useRef:current=>({current}),useState:x=>[x,()=>{}]},
+  'next/navigation':{useRouter:()=>({push:url=>rotas.push(url)})},
+  '@base-ui/react/toast':{Toast:{useToastManager:()=>({add:aviso=>String(avisos.push(aviso)),close(){}})}},
+  '@/components/ui/confirmar':{useConfirmar:()=>confirmar},
+  '@/app/(conta)/minha-conta/favoritos/actions':{removerFavorito:remover,definirFavorito:salvar},
+ });
+ const botao=BotaoRemoverFavorito({anuncioId:id,titulo:'Mesa',ativo,voltarHref:'/minha-conta/favoritos?pagina=2'});
+ return {clicar:botao.props.onClick,avisos,rotas};
+}
+
+test('favoritos: toque duplo remove uma vez e Desfazer salva o anúncio ativo novamente', async () => {
+ const chamadas=[];
+ const {clicar,avisos}=botaoFavorito({
+  remover:async a=>{chamadas.push([a,false]);return {ok:true};},
+  salvar:async (...args)=>{chamadas.push(args);return {ok:true};},
+ });
+ await Promise.all([clicar(),clicar()]);
+ assert.deepEqual(chamadas,[[id,false]]);
+ assert.equal(avisos[0].actionProps.children,'Desfazer');
+ await avisos[0].actionProps.onClick();
+ assert.deepEqual(chamadas,[[id,false],[id,true]]);
+ assert.equal(avisos[1].actionProps,undefined);
+});
+
+test('favoritos: vendidos e indisponíveis exigem confirmação e não oferecem restauração impossível', async () => {
+ let aceitou=false,remocoes=0;
+ const {clicar,avisos}=botaoFavorito({ativo:false,confirmar:async()=>aceitou,remover:async()=>{remocoes++;return {ok:true};}});
+ await clicar();
+ assert.equal(remocoes,0);
+ assert.equal(avisos.length,0);
+ aceitou=true;
+ await clicar();
+ assert.equal(remocoes,1);
+ assert.equal(avisos[0].actionProps,undefined);
+});
+
+test('favoritos: falha ao desfazer permite nova tentativa e sessão vencida oferece retorno à lista', async () => {
+ let chamadas=0;
+ const {clicar,avisos,rotas}=botaoFavorito({remover:async()=>({ok:true}),salvar:async()=>{
+  if (++chamadas===1) throw Error('offline');
+  return {ok:false,erro:{codigo:'28000',mensagem:'Entre novamente.'}};
+ }});
+ await clicar();
+ await avisos[0].actionProps.onClick();
+ assert.equal(avisos[1].actionProps.children,'Tentar novamente');
+ await avisos[1].actionProps.onClick();
+ assert.equal(avisos[2].actionProps.children,'Entrar novamente');
+ avisos[2].actionProps.onClick();
+ assert.deepEqual(rotas,['/entrar?redirect_url=%2Fminha-conta%2Ffavoritos%3Fpagina%3D2']);
 });

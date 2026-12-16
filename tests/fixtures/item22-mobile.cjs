@@ -38,6 +38,8 @@ async function main() {
     plano: { codigo: 'promocional', nome: 'Promocional', limite_anuncios: null }, limite: null, ativos: 0, rascunhos: 0, podePublicar: false,
     promocional: { codigo: 'SINTETICO', ativado_em: '2026-11-24T00:00:00Z', vence_em: '2026-12-24T00:00:00Z' } };
   const contaPage = carregar('src/app/(conta)/minha-conta/page.tsx', { ...baseMocks,
+    '@/lib/dados/conversas': { conversasLigadas: async () => true },
+    '@/lib/dados/navegacao-lojista': { atalhoLoja: async () => null },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => conta }, '@/lib/dados/radar': { avisosNaoLidos: async () => 0 },
     '@clerk/nextjs': { SignOutButton: ({ children }) => children },
   }).default;

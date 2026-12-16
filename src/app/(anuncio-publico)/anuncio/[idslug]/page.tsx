@@ -70,9 +70,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 function destinoDeVolta(voltar: string | string[] | undefined) {
-  if (typeof voltar !== "string" || voltar.length > 8192) return "/busca";
-  if (!/^\/(?:busca|c\/[a-z0-9-]+(?:\/[a-z0-9-]+)?)?(?:\?[^#]*)?$/.test(voltar) || /[\\\u0000-\u001f]/.test(voltar)) return "/busca";
-  return voltar;
+  if (typeof voltar !== "string" || voltar.length > 8192 || /[\\#\u0000-\u001f]/.test(voltar)) return "/busca";
+  if (/^\/minha-conta\/favoritos(?:\?pagina=(?:[1-9]\d{0,4}|100000))?$/.test(voltar)) return voltar;
+  const caminho = voltar.split("?", 1)[0];
+  return /^\/(?:busca|c\/[a-z0-9-]+(?:\/[a-z0-9-]+)?|loja\/[a-z0-9-]{3,60})?$/.test(caminho) ? voltar : "/busca";
 }
 
 export default async function PaginaAnuncio({ params, searchParams }: Props) {

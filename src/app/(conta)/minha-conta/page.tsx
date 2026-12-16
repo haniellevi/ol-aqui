@@ -7,43 +7,40 @@ import {
   Bell,
   ChevronRight,
   CreditCard,
+  Headphones,
   Heart,
+  LifeBuoy,
+  Lock,
   LogOut,
   Megaphone,
   MessagesSquare,
+  Pencil,
   Radar,
   ShieldCheck,
   Store,
   Tag,
-  UserRound,
-  Lock,
-  LifeBuoy,
-  Pencil,
 } from "lucide-react";
-import { LINK_ATENDIMENTO } from "@/lib/rotas";
+import { LINK_ATENDIMENTO, LINK_CONVERSAS } from "@/lib/rotas";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
+import { conversasLigadas } from "@/lib/dados/conversas";
 import { atalhoLoja } from "@/lib/dados/navegacao-lojista";
 import { avisosNaoLidos } from "@/lib/dados/radar";
 import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
 import { PaginaConta } from "@/components/conta/topo-conta";
-import { resumoPlano } from "@/components/conta/resumo-plano";
+import { diaMesCurto, resumoPlano } from "@/components/conta/resumo-plano";
 
 export const metadata: Metadata = { title: "Minha conta" };
 
 type Item = { href: string; nome: string; icone: React.ReactNode; detalhe?: string };
 
-const CLASSE_ITEM =
-  "flex h-full min-h-acao w-full items-center gap-2 px-2 py-2 md:gap-3 md:px-3 text-left text-base font-semibold hover:bg-fundo " +
-  "focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro";
-
-// T31 · Minha conta: lista simples com ícone + nome. Itens de vendedor só para quem vende.
 export default async function PaginaMinhaConta() {
   // A mesma leitura estrita do layout é compartilhada apenas nesta renderização.
-  const [conta, naoLidos, loja] = await Promise.all([
+  const [conta, naoLidos, loja, comConversas] = await Promise.all([
     meuPerfilEVitrine(true),
     avisosNaoLidos().catch(() => null),
     atalhoLoja(),
+    conversasLigadas().catch(() => false),
   ]);
   if (!conta) {
     return (
@@ -58,6 +55,7 @@ export default async function PaginaMinhaConta() {
 
   const { perfil, vitrine } = conta;
   const plano = resumoPlano(conta);
+  const vende = Boolean(vitrine || loja);
   const ehLoja = vitrine?.tipo === "loja";
   const selo = ehLoja ? vitrine?.selo_loja_verificada : perfil.selo_negociador_certificado;
   const textoSelo = ehLoja ? "Loja verificada" : "Negociador certificado";
@@ -65,22 +63,27 @@ export default async function PaginaMinhaConta() {
 
   const deVendedor: Item[] = [
     { href: "/minha-conta/lojas", nome: "Minhas lojas", icone: <Store /> },
-    ...(vitrine || loja ? [
-        {
-          href: "/minha-conta/anuncios",
-          nome: "Meus anúncios",
-          icone: <Megaphone />,
-          detalhe: conta.rascunhos > 0 ? `${conta.rascunhos} ${conta.rascunhos === 1 ? "rascunho" : "rascunhos"}` : undefined,
-        },
-      ] : []),
-    { href: "/minha-conta/plano", nome: "Meu plano", icone: <CreditCard />, detalhe: plano?.linha },
-    ...(!vitrine && loja ? [{ href: "/quero-vender", nome: "Vender por conta própria", icone: <Tag />, detalhe: conta.promocional ? "Cupom ativo" : undefined }] : []),
+    ...(vende ? [
+      {
+        href: "/minha-conta/anuncios",
+        nome: "Meus anúncios",
+        icone: <Megaphone />,
+        detalhe: conta.rascunhos > 0 ? `${conta.rascunhos} ${conta.rascunhos === 1 ? "rascunho" : "rascunhos"}` : undefined,
+      },
+    ] : []),
+    {
+      href: "/minha-conta/plano",
+      nome: "Meu plano",
+      icone: <CreditCard />,
+      detalhe: !vitrine && conta.promocional ? `Cupom ativo até ${diaMesCurto(conta.promocional.vence_em)}` : plano?.linha,
+    },
+    ...(!vitrine && loja ? [{ href: "/quero-vender", nome: "Vender por conta própria", icone: <Tag /> }] : []),
     ...(vitrine && !ehLoja ? [{ href: "/minha-conta/verificacao", nome: "Verificação de vendedor", icone: <ShieldCheck /> }] : []),
   ];
   const comprasEConversas: Item[] = [
-    { href: LINK_ATENDIMENTO, nome: "Atendimento", icone: <MessagesSquare /> },
-    { href: "/radar", nome: "Radar", icone: <Radar /> },
     { href: "/minha-conta/favoritos", nome: "Favoritos", icone: <Heart /> },
+    { href: "/radar", nome: "Radar", icone: <Radar /> },
+    ...(comConversas ? [{ href: LINK_CONVERSAS, nome: "Conversas", icone: <MessagesSquare /> }] : []),
     {
       href: "/minha-conta/notificacoes",
       nome: "Notificações",
@@ -89,108 +92,106 @@ export default async function PaginaMinhaConta() {
     },
   ];
   const perfilESuporte: Item[] = [
-    { href: "/minha-conta/dados", nome: "Meus dados", icone: <UserRound />, detalhe: "Foto e WhatsApp" },
-    { href: "/minha-conta/privacidade", nome: "Privacidade", icone: <Lock /> },
+    { href: LINK_ATENDIMENTO, nome: "Atendimento", icone: <Headphones /> },
     { href: "/ajuda", nome: "Ajuda", icone: <LifeBuoy /> },
+    { href: "/minha-conta/privacidade", nome: "Privacidade", icone: <Lock /> },
   ];
+
+  const compras = <Lista titulo={comConversas ? "Compras e conversas" : "Compras e avisos"} itens={comprasEConversas} />;
 
   return (
     <PaginaConta larga>
-      <div className="flex items-center gap-2">
-        <Voltar compacto />
-        <h1 className="text-titulo font-semibold text-beringela">Minha conta</h1>
-      </div>
-      <div className="flex flex-col gap-4">
-        <div className="flex min-w-0 flex-col gap-4">
-
-          <section aria-label="Sua conta" className="flex items-center justify-between gap-2 rounded-card bg-beringela p-3 text-white md:gap-4 md:p-4">
-            <div className="flex min-w-0 items-center gap-3 md:flex-1">
-              {perfil.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element -- foto do Clerk, host externo
-                <img src={perfil.avatar_url} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full bg-white/20 object-cover" />
-              ) : (
-                <span className="grid size-12 shrink-0 place-items-center rounded-full bg-laranja text-xl font-semibold text-beringela" aria-hidden>
-                  {iniciais}
-                </span>
-              )}
-              <div className="flex min-w-0 flex-col">
-                <p className="text-base leading-6 font-semibold break-words">{formatarNome(ehLoja && vitrine ? vitrine.nome : perfil.nome)}</p>
-                {ehLoja && <p className="text-sm break-words text-white/85">{formatarNome(perfil.nome)}</p>}
-                {selo && (
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-sm font-semibold text-white">
-                    <ShieldCheck className="size-4 shrink-0" aria-hidden />
-                    {textoSelo}
-                  </p>
-                )}
-              </div>
-            </div>
-            <Link prefetch={false} href="/minha-conta/dados" aria-label="Editar perfil, foto e WhatsApp" className="inline-flex min-h-toque shrink-0 items-center justify-center gap-2 rounded-campo bg-white/10 px-3 py-2 font-semibold hover:bg-white/15 focus-visible:outline-3 focus-visible:outline-laranja">
-              <Pencil className="size-4" aria-hidden />Editar
-            </Link>
-          </section>
-
-          {!vitrine && !loja && (
-            <section className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-4">
-              <p className="text-base font-semibold">{conta.promocional ? "Seu cupom já está ativo. Crie sua vitrine para começar a anunciar." : "Tem algo para vender? Anuncie de graça para a região."}</p>
-              <Botao href="/quero-vender" tamanho="acao" larguraTotal icone={<Tag />}>
-                Quero vender
-              </Botao>
-            </section>
-          )}
-
+      <header className="flex min-w-0 flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <Voltar compacto />
+          <h1 className="text-titulo font-semibold text-beringela">Minha conta</h1>
         </div>
-        <div className="grid min-w-0 items-start gap-4 md:grid-cols-3">
-          {deVendedor.length > 0 && <Lista titulo="Lojas e vendas" itens={deVendedor} />}
-          <Lista titulo="Compras e conversas" itens={comprasEConversas} />
-          <div className="flex min-w-0 flex-col gap-4">
-            <Lista titulo="Perfil e suporte" itens={perfilESuporte} />
-            <div className="overflow-hidden rounded-card border border-borda bg-cartao">
-              <SignOutButton redirectUrl="/">
-                <button type="button" className={`${CLASSE_ITEM} text-perigo`}>
-                  <span className="inline-flex shrink-0 [&>svg]:size-5" aria-hidden>
-                    <LogOut />
-                  </span>
-                  Sair
-                </button>
-              </SignOutButton>
-            </div>
-          </div>
-
-          {vitrine?.tipo === "pf" && (
-            <p className="text-base text-texto-suave md:col-span-2">
-              Tem uma loja?{" "}
-              <Link prefetch={false} href="/quero-vender/loja" className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline underline-offset-4">
-                Abrir minha loja no Mercado da Região
-              </Link>
-            </p>
+        <Link
+          prefetch={false}
+          href="/minha-conta/dados"
+          className="flex min-h-toque items-center gap-2 rounded-card bg-beringela p-3 text-white hover:brightness-110 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro max-[19rem]:flex-col md:gap-3 md:p-4"
+        >
+          {perfil.avatar_url ? (
+            // eslint-disable-next-line @next/next/no-img-element -- foto do Clerk, host externo
+            <img src={perfil.avatar_url} alt="" width={40} height={40} className="size-10 shrink-0 rounded-full bg-white/20 object-cover" />
+          ) : (
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-laranja text-lg font-semibold text-beringela" aria-hidden>
+              {iniciais}
+            </span>
           )}
+          <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere] max-[19rem]:text-center">
+            <span className="text-base font-semibold">{formatarNome(ehLoja && vitrine ? vitrine.nome : perfil.nome)}</span>
+            {ehLoja && <span className="text-rotulo text-white/85">{formatarNome(perfil.nome)}</span>}
+            {selo && (
+              <span className="flex items-center gap-1 text-legenda font-semibold">
+                <ShieldCheck className="size-4 shrink-0" aria-hidden />
+                {textoSelo}
+              </span>
+            )}
+          </span>
+          <span className="flex shrink-0 flex-col items-end gap-1">
+            <span className="inline-flex items-center gap-1 text-base font-semibold">
+              <Pencil className="size-4" aria-hidden />
+              <span className="sr-only">Editar</span> Meus dados
+            </span>
+            <span className="text-legenda text-white/85">Foto e WhatsApp</span>
+          </span>
+        </Link>
+      </header>
 
+      <div className="grid min-w-0 items-start gap-3 md:grid-cols-3 md:gap-4">
+        {!vende && compras}
+        <Lista titulo="Lojas e vendas" itens={deVendedor}>
+          {!vende && (
+            <Botao href="/quero-vender" tamanho="acao" larguraTotal icone={<Tag />}>
+              {conta.promocional ? "Criar vitrine para anunciar" : "Quero vender"}
+            </Botao>
+          )}
+          {vitrine?.tipo === "pf" && (
+            <Botao href="/quero-vender/loja" variante="texto" tamanho="toque" icone={<Store />}>
+              Abrir minha loja
+            </Botao>
+          )}
+        </Lista>
+        {vende && compras}
+        <div className="flex min-w-0 flex-col gap-2">
+          <Lista titulo="Perfil e suporte" itens={perfilESuporte} />
+          <SignOutButton redirectUrl="/">
+            <Botao variante="texto" tamanho="toque" icone={<LogOut />} className="w-fit px-2 text-perigo">
+              Sair
+            </Botao>
+          </SignOutButton>
         </div>
       </div>
     </PaginaConta>
   );
 }
 
-function Lista({ titulo, itens }: { titulo: string; itens: Item[] }) {
+function Lista({ titulo, itens, children }: { titulo: string; itens: Item[]; children?: React.ReactNode }) {
   return (
-    <nav aria-label={titulo} className="flex flex-col gap-2">
+    <nav aria-label={titulo} className="flex min-w-0 flex-col gap-2">
       <h2 className="px-1 text-rotulo font-semibold text-beringela">{titulo}</h2>
-      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-borda bg-borda md:grid-cols-1">
+      <ul className="grid grid-cols-2 gap-2 overflow-hidden rounded-card bg-cartao px-1 ring-1 ring-borda max-[19rem]:grid-cols-1 md:grid-cols-1">
         {itens.map((i) => (
-          <li key={i.href} className="min-w-0 bg-cartao last:odd:col-span-2 md:last:odd:col-span-1">
-            <Link prefetch={false} href={i.href} className={`${CLASSE_ITEM} text-texto`}>
+          <li key={i.href} className="min-w-0 last:odd:col-span-full">
+            <Link
+              prefetch={false}
+              href={i.href}
+              className="flex h-full min-h-toque items-center gap-2 rounded-campo px-2 py-1 text-base font-semibold hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro md:gap-3"
+            >
               <span className="inline-flex shrink-0 text-laranja-escuro [&>svg]:size-5" aria-hidden>
                 {i.icone}
               </span>
               <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere]">
                 <span>{i.nome}</span>
-                {i.detalhe && <span className="text-sm font-normal text-texto-suave">{i.detalhe}</span>}
+                {i.detalhe && <span className="text-legenda font-normal text-texto-suave">{i.detalhe}</span>}
               </span>
-              <ChevronRight className="hidden size-5 shrink-0 text-texto-suave md:block" aria-hidden />
+              <ChevronRight className="hidden size-4 shrink-0 text-texto-suave md:block" aria-hidden />
             </Link>
           </li>
         ))}
       </ul>
+      {children}
     </nav>
   );
 }

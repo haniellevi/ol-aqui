@@ -10,8 +10,8 @@ export function BarraLoja({ whatsappHref, mapaHref }: { whatsappHref: string | n
   if (!whatsappHref && !mapaHref) return null;
   const externo = mapaHref?.startsWith("http");
   return (
-    <div data-barra-loja className="olaki-material fixed inset-x-0 bottom-0 z-20 px-4 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:hidden">
-      <div className="mx-auto flex max-w-6xl items-center gap-2">
+    <div data-barra-loja className="olaki-material inset-x-0 bottom-0 z-20 mt-2 px-3 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:hidden @2xs/comprador:fixed">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 @2xs/comprador:flex-row">
         {whatsappHref && (
           <a
             href={whatsappHref}

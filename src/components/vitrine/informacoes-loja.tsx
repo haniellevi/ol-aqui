@@ -4,6 +4,7 @@ import { telefone as formatarTelefone } from "@/lib/formato";
 import type { ReactNode } from "react";
 import { Clock, CreditCard, Instagram, MapPin, Navigation, Store, Truck } from "lucide-react";
 import { classesBotao } from "@/components/ui/botao";
+import { Badge } from "@/components/ui/badge";
 import { DIAS_EM_ORDEM, NOME_DIA, agoraNaRegiao, faixasDoDia, linkComoChegar, linkInstagram, linkSiteLoja, situacaoAgora, temHorarios, textoDoDia } from "@/components/vitrine/regras";
 import { MapaLoja, coordenadasValidas } from "@/components/vitrine/mapa-loja";
 import type { VitrinePublica } from "@/lib/tipos-vitrine";
@@ -22,15 +23,11 @@ export function InformacoesLoja({ v, agora, mapa = false }: { v: VitrinePublica;
   if (!temAlgo) return null;
 
   return (
-    <section aria-labelledby="titulo-info-loja" className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
-      <h2 id="titulo-info-loja" className="text-lg font-semibold">
-        Informações da loja
-      </h2>
-
+    <div className="flex flex-col gap-2">
       {(site || telefone) && (
-        <div className="flex flex-wrap gap-4">
-          {site && <a href={site} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-laranja-escuro underline">Visitar site da loja</a>}
-          {telefone && <a href={`tel:+${telefone}`} className="inline-flex min-h-11 items-center font-semibold text-laranja-escuro underline">Ligar para {formatarTelefone(telefone)}</a>}
+        <div className="flex flex-wrap gap-2">
+          {site && <a href={site} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline">Visitar site da loja</a>}
+          {telefone && <a href={`tel:+${telefone}`} className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline">Ligar para {formatarTelefone(telefone)}</a>}
         </div>
       )}
       {(v.endereco || comoChegar) && (
@@ -53,27 +50,30 @@ export function InformacoesLoja({ v, agora, mapa = false }: { v: VitrinePublica;
               {situacao.texto}
             </p>
           )}
-          <Table className="text-sm">
-            <TableCaption className="sr-only">Horário de cada dia da semana</TableCaption>
-            <TableBody>
-              {DIAS_EM_ORDEM.map((d) => (
-                <TableRow key={d} className={d === hoje ? "font-semibold" : ""}>
-                  <TableRowHead className={`pl-0 pr-2 whitespace-nowrap ${d === hoje ? "font-semibold" : "font-normal"}`}>
-                    {NOME_DIA[d]}
-                    {d === hoje && <span className="sr-only"> (hoje)</span>}
-                  </TableRowHead>
-                  <TableCell className="px-0 text-right text-balance">{textoDoDia(faixasDoDia(v.horarios, d))}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <p className="text-legenda text-texto-suave">Horário de Brasília (sem horário de verão), como na região.</p>
+          <details>
+            <summary className="min-h-toque cursor-pointer py-3 text-rotulo font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">Horários da semana</summary>
+            <Table className="text-sm">
+              <TableCaption className="sr-only">Horário de cada dia da semana</TableCaption>
+              <TableBody>
+                {DIAS_EM_ORDEM.map((d) => (
+                  <TableRow key={d} className={d === hoje ? "font-semibold" : ""}>
+                    <TableRowHead className={`pl-0 pr-2 ${d === hoje ? "font-semibold" : "font-normal"}`}>
+                      {NOME_DIA[d]}
+                      {d === hoje && <span className="sr-only"> (hoje)</span>}
+                    </TableRowHead>
+                    <TableCell className="px-0 text-right text-balance">{textoDoDia(faixasDoDia(v.horarios, d))}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <p className="text-legenda text-texto-suave">Horário de Brasília.</p>
+          </details>
         </Bloco>
       )}
 
       {insta && (
         <Bloco icone={<Instagram />} titulo="Instagram">
-          <a href={insta} target="_blank" rel="noopener noreferrer" aria-label={`Instagram da loja: @${v.instagram} (abre em nova aba)`} className="inline-flex min-h-11 max-w-full items-center font-semibold break-all text-laranja-escuro underline underline-offset-4">
+          <a href={insta} target="_blank" rel="noopener noreferrer" aria-label={`Instagram da loja: @${v.instagram} (abre em nova aba)`} className="inline-flex min-h-toque max-w-full min-w-toque items-center font-semibold break-all text-laranja-escuro underline underline-offset-4">
             @{v.instagram}
           </a>
         </Bloco>
@@ -83,8 +83,8 @@ export function InformacoesLoja({ v, agora, mapa = false }: { v: VitrinePublica;
         <Bloco icone={<CreditCard />} titulo="Formas de pagamento">
           <ul className="flex flex-wrap gap-2">
             {v.formas_pagamento.map((f) => (
-              <li key={f} className="rounded-full border border-borda bg-fundo px-3 py-1 text-base">
-                {f}
+              <li key={f}>
+                <Badge variant="secondary" className="text-sm font-normal">{f}</Badge>
               </li>
             ))}
           </ul>
@@ -103,13 +103,13 @@ export function InformacoesLoja({ v, agora, mapa = false }: { v: VitrinePublica;
           <p className="text-base leading-relaxed [overflow-wrap:anywhere] whitespace-pre-line">{v.sobre}</p>
         </Bloco>
       )}
-    </section>
+    </div>
   );
 }
 
 function Bloco({ icone, titulo, children }: { icone: ReactNode; titulo: string; children: ReactNode }) {
   return (
-    <div className="flex gap-2 border-t border-borda pt-3 first-of-type:border-0 first-of-type:pt-0">
+    <div className="flex gap-2 border-t border-borda pt-2 first-of-type:border-0 first-of-type:pt-0">
       <span className="mt-0.5 shrink-0 text-laranja-escuro [&>svg]:size-5" aria-hidden>
         {icone}
       </span>

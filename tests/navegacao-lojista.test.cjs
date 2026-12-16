@@ -78,6 +78,7 @@ test('Minha conta mantém Sair na coluna de Perfil e suporte em todos os tipos d
       '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { nome: 'Conta de teste' }, vitrine, rascunhos: 0 }) },
       '@/lib/dados/navegacao-lojista': { atalhoLoja: async () => gerente ? lojaA : null },
       '@/lib/dados/radar': { avisosNaoLidos: async () => 0 },
+      '@/lib/dados/conversas': { conversasLigadas: async () => true },
       '@/components/conta/resumo-plano': { resumoPlano: () => null },
     });
     const pagina = await Pagina();
@@ -91,5 +92,44 @@ test('Minha conta mantém Sair na coluna de Perfil e suporte em todos os tipos d
     assert.ok(sair, 'Sair deve pertencer à coluna de perfil');
     assert.equal(sair.props.redirectUrl, '/');
     assert.ok(React.Children.toArray(coluna.props.children).findIndex(el => localizar(el, filho => filho.type === Sair)) > 0);
+  }
+});
+
+async function contaRenderizada({ vitrine = null, promocional, conversasLigadas = async () => true } = {}) {
+  const { default: Pagina } = carregar('src/app/(conta)/minha-conta/page.tsx', {
+    '@clerk/nextjs': { SignOutButton: ({ children }) => children },
+    '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({
+      perfil: { nome: 'Ana' }, vitrine, promocional, rascunhos: 1, ativos: 2, limite: 3,
+    }) },
+    '@/lib/dados/navegacao-lojista': { atalhoLoja: async () => null },
+    '@/lib/dados/radar': { avisosNaoLidos: async () => 2 },
+    '@/lib/dados/conversas': { conversasLigadas },
+  });
+  return renderToStaticMarkup(await Pagina());
+}
+
+test('Minha conta prioriza favoritos para o comprador e mantém uma entrada para editar dados, foto e WhatsApp', async () => {
+  const html = await contaRenderizada({ promocional: { vence_em: '2026-12-24T02:00:00Z' } });
+  assert.match(html, /href="\/minha-conta\/favoritos"/);
+  assert.ok(html.indexOf('Favoritos') < html.indexOf('Minhas lojas'));
+  assert.equal(html.split('href="/minha-conta/dados"').length, 2);
+  assert.match(html, /Foto e WhatsApp/);
+  assert.match(html, /Cupom ativo até 23\/12/);
+  assert.match(html, /href="\/quero-vender"/);
+  assert.match(html, /2 avisos novos/);
+});
+
+test('Minha conta separa as conversas da loja do atendimento da equipe e respeita a configuração', async () => {
+  const html = await contaRenderizada({ vitrine: { tipo: 'pf' } });
+  assert.ok(html.indexOf('Meus anúncios') < html.indexOf('Favoritos'));
+  assert.match(html, /1 rascunho/);
+  assert.match(html, /href="\/quero-vender\/loja"/);
+  assert.match(html, /href="\/minha-conta\/verificacao"/);
+  assert.match(html, /href="\/conversas"/);
+  assert.match(html, /href="\/minha-conta\/atendimento"/);
+  for (const conversasLigadas of [async () => false, async () => { throw Error('sem conexão'); }]) {
+    const indisponivel = await contaRenderizada({ conversasLigadas });
+    assert.doesNotMatch(indisponivel, /href="\/conversas"/);
+    assert.match(indisponivel, /href="\/minha-conta\/atendimento"/);
   }
 });
