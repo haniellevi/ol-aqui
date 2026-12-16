@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Bell, ChevronDown, Radar } from "lucide-react";
-import { Botao } from "@/components/ui/botao";
+import { Botao, classesBotao } from "@/components/ui/botao";
 import { Chip } from "@/components/ui/chip";
 import { Vazio } from "@/components/ui/vazio";
 import { Aviso } from "@/components/conta/aviso";
@@ -42,7 +42,8 @@ export default async function PaginaNotificacoes({ searchParams }: { searchParam
   return <PaginaConta>
     <TopoConta titulo="Notificações" acao={
       <div className="flex max-w-full flex-wrap items-center gap-2">
-        <Botao href={linkPagina(pagina, true)} tamanho="toque" variante="texto" className="px-1">Preferências</Botao>
+        {/* Navegação direta como na volta, inclusive durante a troca do filtro. */}
+        <a href={linkPagina(pagina, true)} className={classesBotao("texto", false, "px-1", "toque")}>Preferências</a>
         <AtualizarRadar tamanho="toque" className="max-w-full px-2" />
       </div>
     } />
