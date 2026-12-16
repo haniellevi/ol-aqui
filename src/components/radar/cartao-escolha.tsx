@@ -30,14 +30,14 @@ export function CartaoEscolha({
 }) {
   return (
     <div
-      className={`flex flex-col gap-3 rounded-card border p-4 transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-laranja-escuro ${
+      className={`flex flex-col gap-2 rounded-card border p-3 transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-laranja-escuro ${
         marcado ? "border-laranja-escuro bg-selecao" : "border-borda bg-cartao hover:bg-fundo"
       } ${desabilitado ? "opacity-70" : ""}`}
     >
-      <label className={`flex min-h-12 items-start gap-3 ${desabilitado ? "cursor-not-allowed" : "cursor-pointer"}`}>
+      <label className={`flex min-h-12 items-start gap-2 ${desabilitado ? "cursor-not-allowed" : "cursor-pointer"}`}>
         <input type="radio" name={nome} value={valor} checked={marcado} disabled={desabilitado} onChange={onEscolher} className="sr-only" />
         <span
-          className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 ${marcado ? "border-laranja-escuro bg-laranja-escuro text-white" : "border-borda-campo bg-cartao"}`}
+          className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 ${marcado ? "border-beringela bg-beringela text-white" : "border-borda-campo bg-cartao"}`}
           aria-hidden
         >
           {marcado && <Check className="size-4" />}

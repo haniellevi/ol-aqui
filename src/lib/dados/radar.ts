@@ -211,6 +211,8 @@ export const avisosNaoLidos = cache(async (): Promise<number> => {
 const NOMES_AVISO: Record<string, { nome: string; explicacao: string }> = {
   pedido_novo: { nome: "Pedido novo nas suas categorias", explicacao: "Para quem vende com plano pago e tem anúncios ativos na área do pedido." },
   proposta_nova: { nome: "Chegou proposta", explicacao: "Uma loja mandou oferta para o seu pedido." },
+  vai_vencer: { nome: "Pedido perto de vencer", explicacao: "Lembrete antes do fim do prazo do seu pedido no Radar." },
+  indicacao: { nome: "Indicação para meu pedido", explicacao: "Alguém indicou um anúncio para o que você procura." },
   prazo_acabou: { nome: "Prazo do pedido acabou", explicacao: "Resumo das ofertas para você escolher." },
   proposta_escolhida: { nome: "Escolheram minha proposta", explicacao: "Para lojas: o comprador quer falar com você." },
   categoria_sugerida: { nome: "Resposta da sugestão de categoria", explicacao: "Quando a equipe aceita ou junta a categoria que você sugeriu." },

@@ -22,10 +22,12 @@ export function PropostasRecebidas({
   propostas,
   podeEscolher,
   modoPrazo,
+  aberto = true,
 }: {
   propostas: PropostaRecebida[];
   podeEscolher: boolean;
   modoPrazo: boolean;
+  aberto?: boolean;
 }) {
   const [ordem, setOrdem] = useState<Ordem>("preco");
   const lista = useMemo(() => {
@@ -36,24 +38,24 @@ export function PropostasRecebidas({
   }, [propostas, ordem]);
 
   return (
-    <section className="flex min-w-0 flex-col gap-2" aria-labelledby="titulo-propostas">
-      <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+    <section className="@container flex min-w-0 flex-col gap-2" aria-labelledby="titulo-propostas">
+      <header className="flex flex-wrap items-center justify-between gap-2 @2xs:flex-nowrap">
         <h2 id="titulo-propostas" className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-lg font-semibold text-beringela">
           Ofertas recebidas
           <span className="text-sm font-normal text-texto-suave">
             {propostas.length === 1 ? "1 proposta" : `${propostas.length} propostas`}
           </span>
         </h2>
-        <AtualizarRadar tamanho="toque" className="px-2" />
+        {aberto && <AtualizarRadar tamanho="toque" className="max-w-full px-2" />}
       </header>
       {lista.length === 0 ? (
         <Vazio
           className="gap-2 p-3 [&_[data-slot=empty-icon]]:hidden"
           icone={<Inbox />}
-          titulo="Nenhuma proposta ainda"
-          texto={modoPrazo ? "Você recebe um aviso quando chegar uma oferta." : "As lojas que se interessarem vão te chamar no WhatsApp."}
+          titulo={aberto ? "Nenhuma proposta ainda" : "Nenhuma proposta recebida"}
+          texto={!aberto ? undefined : modoPrazo ? "Você recebe um aviso quando chegar uma oferta." : "As lojas que se interessarem vão te chamar no WhatsApp."}
         >
-          <Botao href="/busca" variante="secundario" tamanho="toque">
+          <Botao href="/busca" variante="secundario" tamanho="toque" className="max-w-full">
             Procurar nos anúncios
           </Botao>
         </Vazio>
@@ -69,10 +71,11 @@ export function PropostasRecebidas({
               </Chip>
             </div>
           )}
-          <ul className="flex flex-col gap-2.5">
+          {lista.length > 1 && podeEscolher && <p className="text-sm text-texto-suave">Ao escolher uma oferta, você abre o WhatsApp da loja.</p>}
+          <ul className="flex flex-col gap-2">
             {lista.map((p) => (
               <li key={p.id}>
-                <CartaoProposta p={p} podeEscolher={podeEscolher} />
+                <CartaoProposta p={p} podeEscolher={podeEscolher} unica={lista.length === 1} />
               </li>
             ))}
           </ul>
@@ -82,13 +85,27 @@ export function PropostasRecebidas({
   );
 }
 
-function CartaoProposta({ p, podeEscolher }: { p: PropostaRecebida; podeEscolher: boolean }) {
+function CartaoProposta({ p, podeEscolher, unica }: { p: PropostaRecebida; podeEscolher: boolean; unica: boolean }) {
   const router = useRouter();
   const trava = useRef(false);
   const [linkContato, setLinkContato] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [abrindo, iniciar] = useTransition();
   const foto = p.foto_url ?? p.anuncio_capa;
+  const vendedor = (
+    <>
+      <span className="font-semibold text-beringela">{formatarNome(p.loja_nome)}</span>
+      <span className="flex flex-wrap items-center gap-x-2 text-legenda text-texto-suave">
+        {p.loja_selo && (
+          <span className="inline-flex items-center gap-1 font-semibold text-verde-escuro">
+            <BadgeCheck className="size-4 shrink-0" aria-hidden />
+            Loja verificada
+          </span>
+        )}
+        <span>{tempoRelativo(p.criado_em)}</span>
+      </span>
+    </>
+  );
 
   function chamar() {
     if (trava.current) return;
@@ -118,7 +135,7 @@ function CartaoProposta({ p, podeEscolher }: { p: PropostaRecebida; podeEscolher
   }
 
   return (
-    <article className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:p-4">
+    <article className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 [overflow-wrap:anywhere] sm:p-4">
       <header className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         {p.loja_logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- logo da loja no Storage
@@ -128,24 +145,13 @@ function CartaoProposta({ p, podeEscolher }: { p: PropostaRecebida; podeEscolher
             <Store className="size-4" />
           </span>
         )}
-        <div className="min-w-0 flex-1">
-          {p.loja_slug ? (
-            <Link href={linkLoja(p.loja_slug)} className={`inline-flex min-h-11 max-w-full items-center text-lg font-semibold text-beringela underline-offset-4 hover:underline md:min-h-9 ${FOCO_LINK}`}>
-              <span className="min-w-0 [overflow-wrap:anywhere]">{formatarNome(p.loja_nome)}</span>
-            </Link>
-          ) : (
-            <span className="text-lg font-semibold [overflow-wrap:anywhere]">{formatarNome(p.loja_nome)}</span>
-          )}
-          <p className="flex flex-wrap items-center gap-x-2 text-sm text-texto-suave">
-            {p.loja_selo && (
-              <span className="inline-flex items-center gap-0.5 font-semibold text-verde-escuro">
-                <BadgeCheck className="size-4 shrink-0" aria-hidden />
-                Loja verificada
-              </span>
-            )}
-            <span>{tempoRelativo(p.criado_em)}</span>
-          </p>
-        </div>
+        {p.loja_slug ? (
+          <Link prefetch={false} href={linkLoja(p.loja_slug)} className={`flex min-h-toque min-w-toque flex-1 flex-col justify-center underline-offset-4 hover:underline ${FOCO_LINK}`}>
+            {vendedor}
+          </Link>
+        ) : (
+          <div className="flex min-w-0 flex-1 flex-col">{vendedor}</div>
+        )}
         {p.escolhida && (
           <Badge variant="success">
             <Star className="size-3.5" aria-hidden />
@@ -160,29 +166,29 @@ function CartaoProposta({ p, podeEscolher }: { p: PropostaRecebida; podeEscolher
           <img src={foto} alt={formatarNome(p.anuncio_titulo) || "Foto da oferta"} width={64} height={64} className="size-16 shrink-0 rounded-campo bg-borda object-cover" />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="text-2xl font-bold text-beringela [overflow-wrap:anywhere]">{p.preco_centavos != null ? preco(p.preco_centavos) : "Preço a combinar"}</p>
-          {p.mensagem && <p className="text-lg whitespace-pre-line text-texto [overflow-wrap:anywhere]">{p.mensagem}</p>}
+          <p className="text-lg font-bold [overflow-wrap:anywhere] text-beringela tabular-nums">{p.preco_centavos != null ? preco(p.preco_centavos) : "Preço a combinar"}</p>
+          {p.mensagem && <p className="text-base [overflow-wrap:anywhere] whitespace-pre-line text-texto">{p.mensagem}</p>}
         </div>
       </div>
 
       {(podeEscolher || (p.anuncio_id && p.anuncio_titulo)) && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          {podeEscolher && (
-            <Botao variante="whatsapp" tamanho="toque" icone={<MessageCircle />} onClick={chamar} carregando={abrindo} textoCarregando="Abrindo o WhatsApp...">
-              Chamar no WhatsApp
+        <div className="flex flex-wrap gap-2">
+          {podeEscolher && !linkContato && (
+            <Botao variante={unica ? "whatsapp" : "secundario"} tamanho="acao" className="max-w-full grow px-2 sm:grow-0" icone={<MessageCircle />} onClick={chamar} carregando={abrindo} textoCarregando="Abrindo o WhatsApp...">
+              {unica ? "Chamar no WhatsApp" : p.escolhida ? "Conversar de novo" : "Escolher oferta"}
             </Botao>
           )}
           {p.anuncio_id && p.anuncio_titulo && (
-            <Botao href={linkAnuncio(p.anuncio_id, p.anuncio_titulo, p.anuncio_slug)} aria-label={`Ver anúncio: ${formatarNome(p.anuncio_titulo)}`} variante="secundario" tamanho="toque">
+            <Botao href={linkAnuncio(p.anuncio_id, p.anuncio_titulo, p.anuncio_slug)} aria-label={`Ver anúncio: ${formatarNome(p.anuncio_titulo)}`} variante="secundario" tamanho="toque" className="max-w-full grow px-2 sm:grow-0">
               Ver anúncio
             </Botao>
           )}
           {podeEscolher && linkContato && (
-            <Botao href={linkContato} target="_blank" rel="noopener noreferrer" variante="secundario" tamanho="toque">Continuar no WhatsApp</Botao>
+            <Botao href={linkContato} target="_blank" rel="noopener noreferrer" variante="texto" tamanho="toque" className="max-w-full">Continuar no WhatsApp</Botao>
           )}
         </div>
       )}
-      {erro && <p role="alert" className="text-lg font-semibold text-perigo">{erro}</p>}
+      {erro && <p role="alert" className="text-base font-semibold text-perigo">{erro}</p>}
     </article>
   );
 }

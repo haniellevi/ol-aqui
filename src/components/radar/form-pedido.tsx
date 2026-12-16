@@ -7,7 +7,7 @@ import { progressoAtual, salvarProgresso } from "@/components/assistente/progres
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Hourglass, LogIn, Megaphone } from "lucide-react";
+import { ArrowLeft, ArrowRight, LogIn, Megaphone } from "lucide-react";
 import { Campo } from "@/components/ui/campo";
 import { Seletor } from "@/components/conta/seletor";
 import { Chip } from "@/components/ui/chip";
@@ -42,7 +42,6 @@ import {
 import { BotaoFalar } from "./botao-falar";
 import { EscolherArea } from "./escolher-area";
 import { EscolherVisibilidade } from "./escolher-visibilidade";
-import { CartaoEscolha } from "./cartao-escolha";
 import { PerguntasIA } from "./ia/perguntas-ia";
 import { ParecidosIA } from "./ia/parecidos-ia";
 import { juntarResposta, proximaEtapaIA, respostaAindaVale, type EtapaIA } from "./ia/fluxo-ia";
@@ -83,7 +82,7 @@ const PERGUNTAS: Record<NumeroPasso, string> = {
   1: "O que você está procurando?",
   2: "Onde?",
   3: "Quem pode ver?",
-  4: "Como as lojas falam com você?",
+  4: "Confira seu pedido",
 };
 
 // Erros que aparecem embaixo do próprio campo; o resto vai para o aviso geral.
@@ -130,7 +129,6 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
   const tituloComIA = useRef<string | null>(null);
   // A data final depende da hora do aparelho: calculada só no navegador (evita diferença com o servidor).
   const [agora, setAgora] = useState<number | null>(null);
-  useEffect(() => setAgora(Date.now()), []);
   // Volta do login: o rascunho só existe no aparelho, então é lido depois de montar.
   const [retomado, setRetomado] = useState<EstadoRetomada | null>(null);
 
@@ -181,6 +179,7 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
   function irPara(n: NumeroPasso) {
     trocouPasso.current = true;
     chegouNoPasso4.current = n === TOTAL_PASSOS_PEDIDO ? Date.now() : null;
+    setAgora(chegouNoPasso4.current);
     setPasso(n);
   }
 
@@ -315,8 +314,8 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
   const precoTexto = faixaPreco(centavosDoTexto(precoMin), centavosDoTexto(precoMax));
 
   return (
-    <form ref={formulario} onSubmit={aoEnviarFormulario} noValidate className="flex min-h-0 flex-1 flex-col">
-      <fieldset disabled={enviando || pensando} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto pb-4">
+    <form ref={formulario} onSubmit={aoEnviarFormulario} noValidate className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <fieldset disabled={enviando || pensando} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto pb-2 [overflow-wrap:anywhere]">
         {retomado === "sem_rascunho" ? (
           <Alert variant="warning" role="status" className="text-facil">Não achamos o pedido que você começou. Escreva de novo, é rápido.</Alert>
         ) : retomado === "perdeu_cidades" && passo === 2 ? (
@@ -328,7 +327,7 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
           </Alert>
         ) : null}
         <IndicadorPasso passo={passo} />
-        <h1 ref={pergunta} id="pergunta-passo" tabIndex={-1} className="text-3xl font-semibold text-beringela outline-none">
+        <h1 ref={pergunta} id="pergunta-passo" tabIndex={-1} className="text-facil-titulo font-semibold text-beringela outline-none">
           {etapaIA?.tipo === "pergunta" ? perguntasIA[etapaIA.indice]?.pergunta : etapaIA?.tipo === "parecidos" ? TITULO_PARECIDOS : PERGUNTAS[passo]}
         </h1>
 
@@ -338,8 +337,8 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
         {etapaIA?.tipo === "parecidos" && <ParecidosIA parecidos={parecidosIA} onContinuar={avancarIA} />}
 
         {passo === 1 && !etapaIA && (
-          <div className="flex flex-col gap-3">
-            <p className="text-base text-texto-suave">A resposta depende de vendedores habilitados na sua região. Você pode ficar sem propostas.</p>
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="text-base text-texto-suave">As propostas dependem das lojas da região. Pode não haver ofertas.</p>
             <Campo
               tamanho="grande"
               rotulo="Em poucas palavras"
@@ -358,6 +357,38 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
                 setDetalhes(r.detalhes);
               }}
             />
+            <Seletor
+              tamanho="grande"
+              rotulo={escolha === undefined && sugestao ? "Categoria sugerida" : "Categoria"}
+              name="categoria"
+              value={categoriaId ?? ""}
+              onChange={(e) => setCategoriaId(e.target.value || null)}
+              erro={erroDe("categoria")}
+              dica={opcoes.length ? undefined : "Nenhuma categoria encontrada. Troque ou limpe o filtro."}
+            >
+              <option value="">Escolha uma categoria</option>
+              {opcoes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </Seletor>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <details className="min-w-0 open:w-full">
+                <summary className="min-h-acao cursor-pointer content-center rounded-campo text-base font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">
+                  Filtrar categorias{filtro && ` · ${filtro}`}
+                </summary>
+                <Campo tamanho="grande" rotulo="Nome da categoria" name="filtro-categoria" value={filtro}
+                  onChange={(e) => { setFiltro(e.target.value); setCategoriaId(null); }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      formulario.current?.querySelector<HTMLSelectElement>('select[name="categoria"]')?.focus();
+                    }
+                  }} autoComplete="off" />
+              </details>
+              {geral && !categoriaId && (
+                <Botao type="button" variante="texto" tamanho="toque" className="min-h-acao max-w-full px-2" onClick={() => { setFiltro(""); setCategoriaId(geral.id); }}>
+                  Usar {geral.nome}
+                </Botao>
+              )}
+            </div>
             <Campo
               tamanho="grande"
               rotulo="Detalhes"
@@ -371,39 +402,15 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
               erro={erroDe("detalhes")}
             />
             <details open={precosAbertos} onToggle={(e) => setPrecosAbertos(e.currentTarget.open)}>
-              <summary className="min-h-toque cursor-pointer content-center rounded-campo text-facil font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">Preço (opcional)</summary>
-              <fieldset className="flex flex-col gap-2">
-                <legend className={`${ROTULO_GRUPO} mb-2`}>
-                  Quanto quer pagar? <span className="font-normal text-texto-suave">(opcional)</span>
-                </legend>
-                <div className="grid grid-cols-2 gap-3">
+              <summary className="min-h-acao cursor-pointer content-center rounded-campo text-facil font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">{precoMin || precoMax ? `Preço · ${precoTexto}` : "Preço (opcional)"}</summary>
+              <fieldset className="@container flex flex-col gap-2">
+                <legend className="sr-only">Quanto quer pagar?</legend>
+                <div className="grid gap-2 @2xs:grid-cols-2">
                   <Campo tamanho="grande" rotulo="De" name="preco_min" prefixo="R$" inputMode="decimal" value={precoMin} onChange={(e) => setPrecoMin(e.target.value)} placeholder="0" erro={erroDe("preco_min_centavos")} />
                   <Campo tamanho="grande" rotulo="Até" name="preco_max" prefixo="R$" inputMode="decimal" value={precoMax} onChange={(e) => setPrecoMax(e.target.value)} placeholder="0" erro={erroDe("preco_max_centavos", "preco")} />
                 </div>
               </fieldset>
             </details>
-            <details>
-              <summary className="min-h-toque cursor-pointer content-center font-semibold text-beringela">Filtrar categorias pelo nome</summary>
-              <Campo rotulo="Nome da categoria" name="filtro-categoria" value={filtro}
-                onChange={(e) => { setFiltro(e.target.value); setCategoriaId(null); }} autoComplete="off" />
-            </details>
-            <Seletor
-              tamanho="grande"
-              rotulo={escolha === undefined && sugestao ? "Categoria sugerida" : "Categoria"}
-              name="categoria"
-              value={categoriaId ?? ""}
-              onChange={(e) => setCategoriaId(e.target.value || null)}
-              erro={erroDe("categoria")}
-              dica={opcoes.length ? "Você pode trocar a categoria." : "Nenhuma categoria encontrada. Apague o filtro ou use outra palavra."}
-            >
-              <option value="">Escolha uma categoria</option>
-              {opcoes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-            </Seletor>
-            {geral && !categoriaId && (
-              <Botao type="button" variante="texto" tamanho="toque" onClick={() => { setFiltro(""); setCategoriaId(geral.id); }}>
-                Usar a categoria {geral.nome}
-              </Botao>
-            )}
           </div>
         )}
 
@@ -422,49 +429,41 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
         )}
 
         {passo === 4 && (
-          <div className="flex flex-col gap-6">
-            <div role="radiogroup" aria-labelledby="pergunta-passo" className="flex flex-col gap-3">
-              {temPrazos && (
-                <CartaoEscolha
-                  nome="modo"
-                  valor="propostas_prazo"
-                  marcado
-                  onEscolher={() => undefined}
-                  icone={<Hourglass />}
-                  titulo={`Quero receber propostas aqui${fimPrazo && prazo ? ` até ${fimPrazo}` : ""}`}
-                  ajuda="Você compara preço e foto e só chama quem quiser. Seu número fica escondido."
-                >
-                  <div className="flex flex-col gap-2">
-                    <span className="text-facil font-semibold text-beringela">Receber propostas por</span>
-                    <div role="group" aria-label="Receber propostas por" className="flex flex-wrap gap-2">
-                      {regras.prazosHoras.map((h) => (
-                        <Chip key={h} ativo={prazo === h} onClick={() => setPrazo(h)} tamanho="grande">
-                          {rotuloPrazo(h)}
-                        </Chip>
-                      ))}
-                    </div>
-                    {erroDe("prazo") && <p role="alert" tabIndex={-1} className={TEXTO_ERRO}>{erroDe("prazo")}</p>}
-                  </div>
-                </CartaoEscolha>
-              )}
-            </div>
+          <div className="flex flex-col gap-3">
+            {temPrazos ? (
+              <fieldset className="flex min-w-0 flex-col gap-2">
+                <legend className={`${ROTULO_GRUPO} mb-2`}>Receber propostas por</legend>
+                <div className="flex flex-wrap gap-2">
+                  {regras.prazosHoras.map((h) => (
+                    <Chip key={h} ativo={prazo === h} onClick={() => setPrazo(h)} tamanho="grande" className="max-w-full px-3 whitespace-normal">
+                      {rotuloPrazo(h)}
+                    </Chip>
+                  ))}
+                </div>
+                {fimPrazo && <p role="status" className="text-base text-texto-suave">Até {fimPrazo}, se publicar agora.</p>}
+                {erroDe("prazo") && <p role="alert" tabIndex={-1} className={TEXTO_ERRO}>{erroDe("prazo")}</p>}
+              </fieldset>
+            ) : (
+              <Alert variant="warning" role="alert">Não há prazos disponíveis para publicar. Tente novamente mais tarde.</Alert>
+            )}
 
-            {pedirWhatsapp && (
+            {pedirWhatsapp ? (
               <Campo
-              tamanho="grande"
+                tamanho="grande"
                 rotulo="Seu WhatsApp"
                 name="whatsapp"
                 {...whatsapp.campo}
                 erro={whatsapp.erro ?? erroDe("whatsapp")}
-                dica="Com DDD. Seu número fica oculto; você escolhe com qual loja conversar."
+                dica="Use o DDD. Seu número fica oculto. Você decide com quem falar."
               />
+            ) : (
+              <p className="text-facil text-texto-suave">Seu número fica oculto. Você escolhe com quem conversar.</p>
             )}
 
-            <section aria-labelledby="titulo-resumo" className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
-              <h3 id="titulo-resumo" className="text-facil font-bold text-beringela">Seu pedido</h3>
-              <dl className="flex flex-col gap-3 text-facil">
-                <LinhaResumo rotulo="O que" valor={titulo.trim()} passo={1} irPara={irPara} />
-                <LinhaResumo rotulo="Quanto" valor={precoTexto} passo={1} irPara={irPara} />
+            <section aria-label="Seu pedido" className="rounded-card border border-borda bg-cartao px-3">
+              <dl className="divide-y divide-borda">
+                <LinhaResumo rotulo="Pedido" valor={titulo.trim()} passo={1} irPara={irPara} />
+                <LinhaResumo rotulo="Preço" valor={precoTexto} passo={1} irPara={() => { setPrecosAbertos(true); irPara(1); }} />
                 <LinhaResumo rotulo="Onde" valor={textoArea(area, cidades)} passo={2} irPara={irPara} />
                 <LinhaResumo rotulo="Quem vê" valor={TEXTO_VISIBILIDADE[visibilidade].titulo} passo={3} irPara={irPara} />
               </dl>
@@ -484,9 +483,9 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
         )}
 
       </fieldset>
-      <fieldset disabled={enviando || pensando} className="shrink-0 border-t border-borda bg-fundo pt-2 pb-[env(safe-area-inset-bottom)]">
+      <fieldset disabled={enviando || pensando} className="min-w-0 shrink-0 border-t border-borda bg-fundo pt-2 pb-[env(safe-area-inset-bottom)]">
         <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap gap-3 [&>*]:min-w-fit [&>*]:flex-1">
+          <div className="flex flex-wrap gap-2 [&>*]:min-w-0 [&>*]:flex-auto [&>*]:px-2">
             {passo === 1 && !etapaIA ? <Botao href={LINK_RADAR} variante="secundario" icone={<ArrowLeft />} tamanho="grande">Voltar</Botao> : (
               <Botao variante="secundario" icone={<ArrowLeft />} onClick={voltar} tamanho="grande">
                 Voltar
@@ -497,20 +496,20 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
                 Continuar
               </Botao>
             ) : anonimo ? (
-              <Botao key="entrar" type="submit" icone={<LogIn />} tamanho="grande">
+              <Botao key="entrar" type="submit" disabled={!temPrazos} icone={<LogIn />} tamanho="grande">
                 Entrar para publicar
               </Botao>
             ) : (
-              <Botao key="publicar" type="submit" carregando={enviando} textoCarregando="Publicando..." icone={<Megaphone />} tamanho="grande">
+              <Botao key="publicar" type="submit" disabled={!temPrazos} carregando={enviando} textoCarregando="Publicando..." icone={<Megaphone />} tamanho="grande">
                 Publicar pedido
               </Botao>
             )}
           </div>
           {passo === TOTAL_PASSOS_PEDIDO && anonimo && (
-            <p className="text-center text-facil text-texto-suave">Falta só entrar com seu celular. Seu pedido fica guardado.</p>
+            <p className="text-center text-base text-texto-suave">Ao entrar, você retoma este pedido.</p>
           )}
           {passo === TOTAL_PASSOS_PEDIDO && !anonimo && regras.pedidosAbertosMax != null && (
-            <p className="text-center text-facil text-texto-suave">Você pode ter até {regras.pedidosAbertosMax} pedidos no ar ao mesmo tempo.</p>
+            <p className="text-center text-base text-texto-suave">Limite de {regras.pedidosAbertosMax} {regras.pedidosAbertosMax === 1 ? "pedido ativo" : "pedidos ativos"}.</p>
           )}
         </div>
       </fieldset>
@@ -536,12 +535,12 @@ function IndicadorPasso({ passo }: { passo: NumeroPasso }) {
 
 function LinhaResumo({ rotulo, valor, passo, irPara }: { rotulo: string; valor: string; passo: NumeroPasso; irPara: (n: NumeroPasso) => void }) {
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-col">
-        <dt className="text-texto-suave">{rotulo}</dt>
-        <dd className="font-semibold break-words text-texto">{valor || "—"}</dd>
+    <div className="flex flex-wrap items-center justify-between gap-2 py-1">
+      <div className="flex min-w-0 flex-1 basis-24 flex-col">
+        <dt className="text-rotulo text-texto-suave">{rotulo}</dt>
+        <dd className="text-facil leading-tight font-semibold text-texto">{valor}</dd>
       </div>
-      <Botao variante="texto" onClick={() => irPara(passo)} tamanho="grande">
+      <Botao variante="texto" onClick={() => irPara(passo)} tamanho="grande" className="ml-auto shrink-0 px-1">
         Alterar<span className="sr-only"> {rotulo.toLowerCase()}</span>
       </Botao>
     </div>

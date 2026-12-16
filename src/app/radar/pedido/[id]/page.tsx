@@ -66,9 +66,9 @@ export default async function MeuPedidoPage({
   const visibilidade = TEXTO_VISIBILIDADE[pedido.visibilidade ?? "lojas"];
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] sm:gap-4 sm:px-6">
       {tentativa && userId && <ConcluirAssistente dono={userId} tentativa={tentativa} />}
-      <Link href={`${LINK_RADAR}?aba=meus${arquivado ? "&arquivo=1" : ""}`} className={`inline-flex min-h-11 w-fit items-center gap-1 text-base font-semibold text-laranja-escuro hover:underline ${FOCO_LINK}`}>
+      <Link href={`${LINK_RADAR}?aba=meus${arquivado ? "&arquivo=1" : ""}`} className={`inline-flex min-h-toque w-fit max-w-full items-center gap-1 text-base font-semibold text-laranja-escuro hover:underline ${FOCO_LINK}`}>
         <ChevronLeft className="size-5" aria-hidden />
         {arquivado ? "Arquivados" : "Meus pedidos"}
       </Link>
@@ -78,16 +78,16 @@ export default async function MeuPedidoPage({
           <Alert variant="warning" role="status" className="flex items-start gap-3">
             <ShieldAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
             <div className="flex flex-col gap-1">
-              <p className="text-lg font-bold">Pedido recebido!</p>
-              <p className="text-lg">A equipe vai revisar o pedido antes de mostrá-lo às lojas.</p>
+              <p className="text-base font-semibold">Pedido recebido!</p>
+              <p className="text-base">A equipe vai revisar o pedido antes de mostrá-lo às lojas.</p>
             </div>
           </Alert>
         ) : (
           <Alert variant="success" role="status" className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden />
             <div className="flex flex-col gap-1">
-              <p className="text-lg font-bold">Pedido no ar!</p>
-              <p className="text-lg text-texto">
+              <p className="text-base font-semibold">Pedido no ar!</p>
+              <p className="text-base text-texto">
                 {modoPrazo
                   ? "As propostas aparecem aqui e nas suas notificações."
                   : "As lojas da região já podem te chamar no WhatsApp."}
@@ -99,7 +99,7 @@ export default async function MeuPedidoPage({
       {estendido === "1" && aberto && (
         <Alert variant="success" role="status" className="flex items-start gap-3">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden />
-          <p className="text-lg text-texto">
+          <p className="text-base text-texto">
             <strong>Pronto!</strong> Seu pedido fica no ar até {dataHoraCurta(pedido.expira_em)}.
           </p>
         </Alert>
@@ -115,10 +115,9 @@ export default async function MeuPedidoPage({
           </span>
           {pedido.categoria_nome && <span className="[overflow-wrap:anywhere]">· {pedido.categoria_nome}</span>}
         </div>
-        <h1 id="titulo-pedido" className="text-xl font-semibold [overflow-wrap:anywhere] text-beringela sm:text-2xl">{formatarNome(pedido.titulo)}</h1>
-        {pedido.detalhes && <p className="text-base [overflow-wrap:anywhere] whitespace-pre-line text-texto">{pedido.detalhes}</p>}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base">
-          <p className="font-semibold text-beringela">{faixaPreco(pedido.preco_min_centavos, pedido.preco_max_centavos)}</p>
+        <h1 id="titulo-pedido" className="text-titulo font-semibold text-beringela">{formatarNome(pedido.titulo)}</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <p className="text-lg font-bold text-beringela tabular-nums">{faixaPreco(pedido.preco_min_centavos, pedido.preco_max_centavos)}</p>
           {modoPrazo && pedido.propostas_ate && aberto && (
             <p className="inline-flex items-center gap-1.5 font-semibold text-laranja-escuro">
               <Hourglass className="size-4 shrink-0" aria-hidden />
@@ -133,25 +132,26 @@ export default async function MeuPedidoPage({
           )}
         </div>
         <details className="group">
-          <summary className={`flex min-h-11 w-fit max-w-full cursor-pointer items-center gap-1.5 font-semibold text-texto-suave hover:underline md:min-h-9 ${FOCO_LINK}`}>
+          <summary className={`flex min-h-toque w-fit max-w-full cursor-pointer items-center gap-1.5 text-sm font-semibold text-texto-suave hover:underline ${FOCO_LINK}`}>
             <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
-            <span>Quem vê: {visibilidade.titulo} · Mais detalhes</span>
+            <span>Quem vê: {visibilidade.titulo} · Detalhes</span>
           </summary>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 pb-1 pl-5.5 text-base text-texto-suave">
+          {pedido.detalhes && <p className="mb-2 text-base whitespace-pre-line text-texto">{pedido.detalhes}</p>}
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 pb-1 text-sm text-texto-suave">
             <li className="[overflow-wrap:anywhere]">{visibilidade.ajuda}</li>
             {aberto && <li>{vencimento}</li>}
             <li>Publicado {tempoRelativo(pedido.criado_em)}</li>
           </ul>
         </details>
-        {pedido.moderado_motivo && <p className="text-lg font-semibold [overflow-wrap:anywhere] text-aviso">Motivo da equipe: {pedido.moderado_motivo}</p>}
+        {pedido.moderado_motivo && <p className="text-base font-semibold [overflow-wrap:anywhere] text-aviso">Motivo da equipe: {pedido.moderado_motivo}</p>}
       </section>
 
       {fechado && (pedido.fechado_motivo === "resolvido" || pedido.fechado_motivo === "cancelado") && (
-        <section role="status" className="flex items-start gap-3 rounded-card bg-fundo p-4">
+        <section role="status" className="flex items-start gap-2 rounded-card bg-fundo px-3 py-2">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-verde-escuro" aria-hidden />
           <div className="flex flex-col gap-1">
-            <p className="text-lg font-bold">{pedido.fechado_motivo === "resolvido" ? "Que bom que deu certo!" : "Pedido cancelado"}</p>
-            <p className="text-lg text-texto-suave">As lojas não veem mais este pedido.</p>
+            <p className="text-base font-semibold">{pedido.fechado_motivo === "resolvido" ? "Que bom que deu certo!" : "Pedido cancelado"}</p>
+            <p className="text-base text-texto-suave">As lojas não veem mais este pedido.</p>
           </div>
         </section>
       )}
@@ -159,29 +159,29 @@ export default async function MeuPedidoPage({
       {destaque && <DestaquePrazo pedidoId={pedido.id} propostas={lojas} vencimento={vencimento} />}
 
       {pedirDeNovo && (
-        <section aria-labelledby="titulo-de-novo" className="flex flex-col gap-3 rounded-card bg-fundo p-4">
-          <h2 id="titulo-de-novo" className="text-2xl font-semibold text-beringela">
+        <section aria-labelledby="titulo-de-novo" className="flex flex-col gap-2 rounded-card bg-fundo px-3 py-2">
+          <h2 id="titulo-de-novo" className="text-lg font-semibold text-beringela">
             {fechado ? "Precisa de novo?" : "Este pedido não pode mais ser estendido"}
           </h2>
-          <p className="text-lg text-texto">
+          <p className="text-base text-texto">
             {fechado ? "Faça o mesmo pedido outra vez. O texto já vem preenchido." : `${vencimento}. Se ainda precisa, faça o mesmo pedido outra vez.`}
           </p>
-          <Botao href={linkDeNovo} variante={destaque ? "secundario" : "primario"} icone={<RotateCcw />} tamanho="toque" className="self-start">
+          <Botao href={linkDeNovo} variante={destaque ? "secundario" : "primario"} icone={<RotateCcw />} tamanho={destaque ? "toque" : "acao"} className="max-w-full self-start">
             Pedir de novo
           </Botao>
         </section>
       )}
 
       {pedido.situacao === "prazo_acabou" && (
-        <section className="flex flex-col gap-1 rounded-card bg-fundo p-4 text-beringela">
-          <p className="text-lg font-bold">O prazo acabou</p>
-          <p className="text-lg">
+        <section className="flex flex-col gap-1 rounded-card bg-fundo px-3 py-2 text-beringela">
+          <p className="text-base font-semibold">O prazo acabou</p>
+          <p className="text-base">
             {propostas.length > 0 ? `${resumoPropostas(propostas.length, menor)}. Escolha uma e chame no WhatsApp.` : "Nenhuma loja mandou proposta desta vez."}
           </p>
         </section>
       )}
 
-      <PropostasRecebidas propostas={propostas} podeEscolher={!["em_analise", "congelado"].includes(pedido.status) && !["cancelado", "moderacao"].includes(pedido.fechado_motivo ?? "")} modoPrazo={modoPrazo} />
+      <PropostasRecebidas propostas={propostas} podeEscolher={!["em_analise", "congelado"].includes(pedido.status) && !["cancelado", "moderacao"].includes(pedido.fechado_motivo ?? "")} modoPrazo={modoPrazo} aberto={aberto} />
 
       {indicacoes.length > 0 && <Indicacoes lista={indicacoes} />}
 
@@ -202,8 +202,7 @@ export default async function MeuPedidoPage({
 function Indicacoes({ lista }: { lista: IndicacaoRadar[] }) {
   return (
     <section aria-labelledby="titulo-indicacoes" className="flex flex-col gap-3">
-      <h2 id="titulo-indicacoes" className="text-2xl font-semibold text-beringela">Indicações</h2>
-      <p className="text-lg text-texto-suave">Pessoas da região indicaram onde tem.</p>
+      <h2 id="titulo-indicacoes" className="text-lg font-semibold text-beringela">Indicações</h2>
       <ul className="flex flex-col gap-3">
         {lista.map((i) => (
           <li key={i.anuncio_id} className="flex gap-3 rounded-card border border-borda bg-cartao p-3">
@@ -216,11 +215,11 @@ function Indicacoes({ lista }: { lista: IndicacaoRadar[] }) {
               </span>
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <Link href={linkAnuncio(i.anuncio_id, i.titulo, null)} className={`min-h-11 content-center text-lg font-semibold [overflow-wrap:anywhere] text-laranja-escuro underline underline-offset-4 ${FOCO_LINK}`}>
+              <Link prefetch={false} href={linkAnuncio(i.anuncio_id, i.titulo, null)} className={`min-h-toque content-center text-base font-semibold [overflow-wrap:anywhere] text-laranja-escuro underline underline-offset-4 ${FOCO_LINK}`}>
                 {formatarNome(i.titulo)}
               </Link>
-              <span className="text-lg font-bold text-beringela">{i.preco_centavos != null ? preco(i.preco_centavos) : "Preço a combinar"}</span>
-              <span className="text-lg text-texto-suave">{formatarNome(i.vitrine_nome)} · indicado {tempoRelativo(i.criado_em)}</span>
+              <span className="text-lg font-bold text-beringela tabular-nums">{i.preco_centavos != null ? preco(i.preco_centavos) : "Preço a combinar"}</span>
+              <span className="text-legenda text-texto-suave">{formatarNome(i.vitrine_nome)} · indicado {tempoRelativo(i.criado_em)}</span>
             </div>
           </li>
         ))}

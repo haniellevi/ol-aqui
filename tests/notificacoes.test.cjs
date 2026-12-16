@@ -110,3 +110,66 @@ test('resumo exige login, não usa cache público e distingue falha de zero', as
   assert.equal(p.headers.get('cache-control'), 'private, no-store');
   assert.deepEqual(await p.json(), { avisos: [{ id }] });
 });
+
+async function tela(busca, { total = 0, avisos = [], falhas = [] } = {}) {
+  const consultas = [];
+  function ler(nome, valor) {
+    return async (...parametros) => {
+      consultas.push([nome, ...parametros]);
+      if (falhas.includes(nome)) throw new Error('Sem rede');
+      return valor;
+    };
+  }
+  const pagina = carregar('src/app/(conta)/minha-conta/notificacoes/page.tsx', {
+    'next/navigation': { useRouter: () => ({}) },
+    '@/app/(conta)/minha-conta/notificacoes/actions': {},
+    '@/lib/dados/radar': {
+      AVISOS_POR_PAGINA: 30,
+      minhasNotificacoes: ler('lista', { total, avisos }),
+      avisosNaoLidos: ler('contagem', total),
+      minhasPreferenciasAvisos: ler('site', []),
+      minhaPreferenciaWhatsappRadar: ler('whatsapp', {
+        modo: 'pausado', tipos: { pedido_novo: {}, proposta_nova: {}, proposta_escolhida: {} },
+      }),
+    },
+  }).default;
+  const html = require('react-dom/server').renderToStaticMarkup(await pagina({ searchParams: Promise.resolve(busca) }));
+  return { consultas, html };
+}
+
+test('caixa vazia dispensa preferências e controles sem uso, com saída para o Radar', async () => {
+  const { consultas, html } = await tela({});
+  assert.deepEqual(consultas, [['lista', 1, false], ['contagem']]);
+  assert.match(html, /Ir para o Radar/);
+  assert.match(html, /href="\/minha-conta\/notificacoes\?preferencias=1"/);
+  assert.doesNotMatch(html, /Filtrar notificações|Marcar todas como lidas/);
+});
+
+test('não lidas usa o total filtrado e preserva a página ao abrir e fechar preferências', async () => {
+  const busca = { pagina: '2', filtro: 'nao-lidas' };
+  const lista = await tela(busca, { total: 61, avisos: [{ id, titulo: 'Proposta', texto: 'Confira.', criado_em: '2026-12-15T10:30:00Z', link: destino }] });
+  assert.deepEqual(lista.consultas, [['lista', 2, true]]);
+  assert.match(lista.html, /Não lidas \(61\)/);
+  assert.match(lista.html, /pagina=2&amp;filtro=nao-lidas&amp;preferencias=1/);
+  assert.match(lista.html, /pagina=3&amp;filtro=nao-lidas/);
+  const opcoes = await tela({ ...busca, preferencias: '1' });
+  assert.deepEqual(opcoes.consultas, [['site'], ['whatsapp']]);
+  assert.match(opcoes.html, /href="\/minha-conta\/notificacoes\?pagina=2&amp;filtro=nao-lidas"/);
+  assert.match(opcoes.html, /Radar no WhatsApp/);
+});
+
+test('falha na lista ou em um canal de avisos preserva as demais opções', async () => {
+  const caixa = await tela({ filtro: 'nao-lidas' }, { falhas: ['lista'] });
+  assert.match(caixa.html, /Não conseguimos carregar seus avisos/);
+  assert.doesNotMatch(caixa.html, /Tudo lido|Marcar todas como lidas/);
+  const opcoes = await tela({ preferencias: '1' }, { falhas: ['site'] });
+  assert.match(opcoes.html, /Não conseguimos carregar suas preferências/);
+  assert.match(opcoes.html, /Propostas nos meus pedidos/);
+});
+
+test('preferências do Radar identificam lembretes de prazo e indicações', async () => {
+  const { d } = dados({ data: [] }, { data: ['vai_vencer', 'indicacao'] });
+  const opcoes = await d.minhasPreferenciasAvisos();
+  assert.deepEqual(opcoes.map(p => p.nome), ['Pedido perto de vencer', 'Indicação para meu pedido']);
+  assert.ok(opcoes.every(p => p.explicacao));
+});

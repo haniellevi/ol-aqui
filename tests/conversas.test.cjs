@@ -88,3 +88,59 @@ test('conversa aberta: lista do servidor substitui os cartões e mantém só as 
  assert.deepEqual(reconciliar([],tela).map(x=>x.id),['a','b','c']);
  assert.deepEqual(juntar(tela,[m('c',3),m('d',4)]).map(x=>x.id),['a','b','c','d']);
 });
+
+const React = require('react');
+const {renderToStaticMarkup} = require('react-dom/server');
+const link = {default: ({prefetch, ...props}) => React.createElement('a', props)};
+
+test('lista de conversas oferece saída e distingue conversas não lidas de mensagens novas', async () => {
+ const conversas=[];
+ const pagina=carregar('src/app/(conta)/conversas/page.tsx',{
+  '@clerk/nextjs/server': {auth:async()=>({userId:'cliente'})}, 'next/link':link,
+  '@/lib/dados/conversas': {conversasLigadas:async()=>true,minhasConversas:async()=>conversas},
+ }).default;
+ const vazio=renderToStaticMarkup(await pagina());
+ assert.match(vazio,/Nenhuma conversa ainda/);
+ assert.match(vazio,/href="\/busca"/);
+ conversas.push({id,papel:'cliente',outro_nome:'Loja',nao_lidas:3,ultima_em:'2026-12-16T12:00:00Z',ultima_texto:'Temos o produto.'});
+ const lista=renderToStaticMarkup(await pagina());
+ assert.match(lista,/1 não lida/);
+ assert.match(lista,/3 novas/);
+ assert.match(lista,/Temos o produto/);
+ assert.ok(lista.includes('href="/conversas/'+id+'"'));
+});
+
+test('conversa bloqueada preserva a proteção e omite envio e WhatsApp', async () => {
+ const detalhe={id,papel:'loja',outro_nome:'Ana',whatsapp_liberado:false,whatsapp_cliente:'5511999990000',fui_bloqueado:false,eu_bloqueei:false};
+ const pagina=carregar('src/app/(conta)/conversas/[id]/page.tsx',{
+  '@clerk/nextjs/server':{auth:async()=>({userId:'lojista'})},'next/link':link,
+  'next/navigation':{useRouter:()=>({})},
+  '@/lib/dados/conversas': {conversasLigadas:async()=>true,detalheConversa:async()=>detalhe,mensagensDaConversa:async()=>[]},
+  '@/lib/dados/radar':{}, '@/app/(conta)/conversas/actions':{}, '@/components/conversas/icone-conversas':{},
+  '@/components/ui/confirmar':{useConfirmar:()=>()=>false,JanelaConfirmar:()=>null},
+  '@/components/conversas/menu-seguranca':{MenuSeguranca:()=>null}, '@/components/conversas/faixa-ja-comprei':{},
+ }).default;
+ const tela=async()=>renderToStaticMarkup(await pagina({params:Promise.resolve({id})}));
+ const privada=await tela();
+ assert.doesNotMatch(privada,/wa\.me|5511999990000/);
+ assert.match(privada,/Sua mensagem/);
+ detalhe.whatsapp_liberado=true;
+ assert.match(await tela(),/Chamar no WhatsApp/);
+ detalhe.fui_bloqueado=true;
+ const bloqueada=await tela();
+ assert.match(bloqueada,/Conversa bloqueada/);
+ assert.doesNotMatch(bloqueada,/cliente bloqueou/);
+ assert.match(bloqueada,/Nunca pague adiantado/);
+ assert.doesNotMatch(bloqueada,/wa\.me|5511999990000|<textarea|Enviar/);
+});
+
+test('proposta retirada oculta preço e texto antigos e só o cliente tem link do pedido',()=>{
+ const {CartaoMensagem}=carregar('src/components/conversas/cartao-mensagem.tsx',{'next/link':link});
+ const m={id,tipo:'proposta',lado:'loja',pedido_id:id,criado_em:'2026-12-16T12:00:00Z',proposta_preco_centavos:36000,texto:'Oferta antiga',proposta_retirada:true};
+ const tela=meuLado=>renderToStaticMarkup(React.createElement(CartaoMensagem,{m,meuLado}));
+ const cliente=tela('cliente');
+ assert.match(cliente,/não está mais disponível/);
+ assert.match(cliente,/Ver meu pedido/);
+ assert.doesNotMatch(cliente,/Oferta antiga|360/);
+ assert.doesNotMatch(tela('loja'),/Ver meu pedido/);
+});

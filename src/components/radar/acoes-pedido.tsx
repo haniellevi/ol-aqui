@@ -37,15 +37,15 @@ export function DestaquePrazo({ pedidoId, propostas, vencimento }: { pedidoId: s
 
   return (
     <section aria-labelledby="titulo-achou" className="flex flex-col gap-2 rounded-card border border-laranja-escuro bg-cartao p-3">
-      <h2 id="titulo-achou" className="text-2xl font-semibold text-beringela">Você achou o que procurava?</h2>
-      <p className="text-lg text-texto">{vencimento}. Se ainda precisa, ele fica mais 15 dias no ar.</p>
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <Botao tamanho="toque" icone={<CalendarPlus />} carregando={pendente} textoCarregando="Salvando..." onClick={aindaPreciso}>
+      <h2 id="titulo-achou" className="text-lg font-semibold text-beringela">Você achou o que procurava?</h2>
+      <p className="text-base text-texto">{vencimento}. Se ainda precisa, ele fica mais 15 dias no ar.</p>
+      <div className="flex flex-wrap gap-2 [&>button]:max-w-full [&>button]:grow [&>button]:px-2 sm:[&>button]:grow-0">
+        <Botao tamanho="acao" icone={<CalendarPlus />} carregando={pendente} textoCarregando="Salvando..." onClick={aindaPreciso}>
           Ainda preciso
         </Botao>
         <FolhaResolver pedidoId={pedidoId} propostas={propostas} compacto />
       </div>
-      {erro && <p role="alert" className="text-lg font-semibold text-perigo">{erro}</p>}
+      {erro && <p role="alert" className="text-base font-semibold text-perigo">{erro}</p>}
     </section>
   );
 }
@@ -113,7 +113,7 @@ export function AcoesPedido({
     },
   }[acao];
 
-  return <section className="flex flex-col gap-2 border-t border-borda pt-3 sm:flex-row sm:flex-wrap sm:items-center" aria-label="Ações do pedido">
+  return <section className="flex flex-wrap items-center gap-2 border-t border-borda pt-2 [&>button]:max-w-full [&>button]:grow [&>button]:px-2 sm:[&>button]:grow-0" aria-label="Ações do pedido">
     {podeResolver && <FolhaResolver pedidoId={pedidoId} propostas={propostas} compacto />}
     {podeArquivar && (
       <Botao variante="secundario" tamanho="toque" icone={arquivado ? <ArchiveRestore /> : <Archive />} disabled={pendente}
@@ -125,10 +125,10 @@ export function AcoesPedido({
     <AlertDialog open={janela} onOpenChange={(abrir) => { if (!abrir && !trava.current) setJanela(false); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-2xl">{textos.titulo}</AlertDialogTitle>
-          <AlertDialogDescription className="text-lg">{textos.detalhe}</AlertDialogDescription>
+          <AlertDialogTitle className="text-base">{textos.titulo}</AlertDialogTitle>
+          <AlertDialogDescription className="text-base">{textos.detalhe}</AlertDialogDescription>
         </AlertDialogHeader>
-        {erro && <Alert variant="destructive" className="text-lg">{erro}</Alert>}
+        {erro && <Alert variant="destructive" className="text-base">{erro}</Alert>}
         <AlertDialogFooter>
           <Botao variante="secundario" disabled={pendente} onClick={() => setJanela(false)} tamanho="toque">Voltar</Botao>
           <Botao variante={acao === "cancelado" ? "perigo" : "primario"} carregando={pendente} textoCarregando="Salvando..." onClick={confirmar} tamanho="toque">{textos.botao}</Botao>

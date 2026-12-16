@@ -23,11 +23,12 @@ const ESPERA_JA_COMPREI_MS = 4_500;
 // Conversa aberta: mensagens, envio e (cliente) "Mostrar meu WhatsApp" / (loja) "Chamar no WhatsApp".
 // Busca mensagens novas a cada 10 s com a aba visível e marca como lida ao abrir e ao chegar mensagem.
 // Recarrega a página (dados da conversa e cartões ao vivo) quando chega mensagem nova e a cada minuto.
-export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada, whatsappLiberado, whatsappHref, nomeOutro, depoisDasMensagens }: {
+export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada, euBloqueei, whatsappLiberado, whatsappHref, nomeOutro, depoisDasMensagens }: {
   conversaId: string;
   papel: PapelConversa;
   mensagensIniciais: MensagemConversa[];
   bloqueada: boolean;
+  euBloqueei: boolean;
   whatsappLiberado: boolean;
   /** Link wa.me montado no servidor (só para a loja, depois que o cliente mostrou o número). */
   whatsappHref: string | null;
@@ -64,7 +65,7 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
   }, [conversaId, papel, marcar, router]);
 
   useEffect(() => { marcar(); }, [marcar]);
-  useEffect(() => { fim.current?.scrollIntoView({ block: "end" }); }, [mensagens.length]);
+  useEffect(() => { fim.current?.scrollIntoView({ block: "nearest" }); }, [mensagens.length]);
   useEffect(() => {
     let emCurso = false;
     let buscas = 0;
@@ -83,6 +84,7 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
   }, [buscarNovas, router]);
 
   function enviar() {
+    if (enviando) return;
     const invalida = validarMensagem(texto);
     if (invalida) { setErro(invalida.mensagem); return; }
     setErro(null);
@@ -110,31 +112,35 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
     });
   }
 
-  return <div className="flex flex-col gap-4">
-    <ol className="flex flex-col gap-3" aria-label="Mensagens" aria-live="polite">
+  return <div className="@container flex min-w-0 flex-col gap-2">
+    <ol className="flex flex-col gap-2 empty:hidden" aria-label="Mensagens" aria-live="polite">
       {mensagens.map((m) => <CartaoMensagem key={m.id} m={m} meuLado={papel} />)}
     </ol>
     {desatualizada && <p role="status" className="text-sm text-texto-suave">Sem atualização das mensagens. Vamos tentar de novo.</p>}
     {depoisDasMensagens}
-    <div ref={fim} />
 
-    {bloqueada ? <p className="rounded-card bg-fundo p-4 text-facil text-texto-suave">Conversa bloqueada.</p> : <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <label htmlFor="mensagem-conversa" className="text-facil font-semibold">Sua mensagem</label>
-        <Textarea id="mensagem-conversa" value={texto} maxLength={MENSAGEM_MAX} rows={3} className="text-facil"
-          aria-invalid={erro ? true : undefined} aria-describedby={erro ? "erro-conversa" : undefined}
-          onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviar(); } }} />
+    <div ref={fim} className="flex scroll-mb-reserva-nav flex-col gap-2 md:scroll-mb-0">
+      {bloqueada ? <p className="text-base text-texto-suave">
+        {euBloqueei ? "Você bloqueou esta conversa." : "Conversa bloqueada."}
+      </p> : <>
+        <div className="flex flex-col gap-2 @2xs:flex-row @2xs:items-end">
+          <label htmlFor="mensagem-conversa" className="sr-only">Sua mensagem</label>
+          <Textarea id="mensagem-conversa" value={texto} maxLength={MENSAGEM_MAX} rows={2}
+            placeholder="Sua mensagem" className="field-sizing-content max-h-32 min-h-acao @2xs:flex-1"
+            aria-invalid={erro ? true : undefined} aria-describedby={erro ? "erro-conversa" : undefined}
+            onChange={(e) => setTexto(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviar(); } }} />
+          <Botao type="button" tamanho="acao" className="px-3" onClick={enviar} carregando={enviando} textoCarregando="Enviando..." icone={<Send />}>Enviar</Botao>
+        </div>
         {erro && <p id="erro-conversa" role="alert" className="text-sm font-semibold text-perigo">{erro}</p>}
-      </div>
-      <Botao type="button" tamanho="grande" larguraTotal onClick={enviar} carregando={enviando} textoCarregando="Enviando..." icone={<Send />}>Enviar</Botao>
-      {papel === "cliente" && !whatsappLiberado && <Botao type="button" variante="secundario" tamanho="grande" larguraTotal onClick={() => void mostrarWhatsapp()} carregando={mostrando} textoCarregando="Mostrando..." icone={<Phone />}>Mostrar meu WhatsApp</Botao>}
-      {papel === "cliente" && whatsappLiberado && <p className="text-base text-texto-suave">Você mostrou seu WhatsApp para esta loja.</p>}
-      {papel === "loja" && whatsappHref && <a href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="Chamar o cliente no WhatsApp (abre em nova aba)"
-        className={classesBotao("whatsapp", true, "", "grande")}>
-        <MessageCircle className="size-5" aria-hidden /> Chamar no WhatsApp
-      </a>}
-      {papel === "loja" && !whatsappHref && <p className="text-base text-texto-suave">O WhatsApp do cliente aparece aqui se ele decidir mostrar.</p>}
-    </div>}
+        {papel === "cliente" && !whatsappLiberado && <Botao type="button" variante="secundario" tamanho="toque" larguraTotal onClick={() => void mostrarWhatsapp()} carregando={mostrando} textoCarregando="Mostrando..." icone={<Phone />}>Mostrar meu WhatsApp</Botao>}
+        {papel === "cliente" && whatsappLiberado && <p className="text-sm text-texto-suave">Você mostrou seu WhatsApp para esta loja.</p>}
+        {papel === "loja" && whatsappHref && <a href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="Chamar o cliente no WhatsApp (abre em nova aba)"
+          className={classesBotao("whatsapp", true, "", "acao")}>
+          <MessageCircle className="size-5" aria-hidden /> Chamar no WhatsApp
+        </a>}
+        {papel === "loja" && !whatsappHref && <p className="text-sm text-texto-suave">O WhatsApp aparece se o cliente compartilhar o número.</p>}
+      </>}
+    </div>
   </div>;
 }

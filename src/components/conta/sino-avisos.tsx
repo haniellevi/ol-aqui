@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useClerk } from "@clerk/nextjs";
 import { lerResumo, useContagem } from "@/hooks/use-contagem";
 import { Popover } from "@base-ui/react/popover";
-import { Bell } from "lucide-react";
+import { Bell, X } from "lucide-react";
 import { LINK_AVISOS } from "@/lib/rotas";
 import type { Notificacao } from "@/lib/tipos-radar";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,10 +31,16 @@ function PreviaAvisos({ nome, total }: { nome: string; total: number | null }) {
       <Popover.Portal>
         <Popover.Positioner align="end" sideOffset={6} collisionPadding={8} className="z-50">
           <Popover.Popup initialFocus={titulo} className="flex max-h-[var(--available-height)] w-80 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-card border border-borda bg-cartao shadow-2">
-            <Popover.Title ref={titulo} tabIndex={-1} className="shrink-0 border-b border-borda px-3 py-2.5 text-sm font-semibold text-beringela">Notificações recentes</Popover.Title>
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-borda pl-3">
+              <Popover.Title ref={titulo} tabIndex={-1} className="min-w-0 text-sm font-semibold [overflow-wrap:anywhere] text-beringela">Notificações recentes</Popover.Title>
+              <Popover.Close aria-label="Fechar notificações" className="grid size-toque shrink-0 place-items-center rounded-card text-beringela hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro">
+                <X aria-hidden className="size-4" />
+              </Popover.Close>
+            </div>
             <ListaPrevia fechar={() => setAberto(false)} />
             <Link
               href={LINK_AVISOS}
+              prefetch={false}
               onClick={() => setAberto(false)}
               className="flex min-h-toque shrink-0 items-center justify-center border-t border-borda px-3 text-sm font-semibold text-beringela hover:bg-fundo hover:underline focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro"
             >

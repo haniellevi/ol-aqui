@@ -198,8 +198,8 @@ export function FolhaPropor({ pedidoId, modoPrazo, podeEditar, podeChamar, abrir
       )}
       {podeEditar && (
         <div className="flex flex-col gap-2">
-          <Botao tamanho="toque" className="self-start max-sm:w-full" variante={minha ? "secundario" : "primario"} disabled={ocupado} onClick={() => { setErro(null); setAberta(true); }} icone={minha ? <Pencil /> : <Send />}>
-            {minha ? "Mudar minha proposta" : "Propor Produto"}
+          <Botao tamanho="acao" className="self-start max-sm:w-full" variante={minha ? "secundario" : "primario"} disabled={ocupado} onClick={() => { setErro(null); setAberta(true); }} icone={minha ? <Pencil /> : <Send />}>
+            {minha ? "Mudar minha proposta" : "Mandar oferta"}
           </Botao>
           {!minha && restantes != null && (
             <p className="text-sm text-texto-suave">
@@ -216,13 +216,13 @@ export function FolhaPropor({ pedidoId, modoPrazo, podeEditar, podeChamar, abrir
             </FolhaHeader>
 
             <form ref={formulario} action={enviar} noValidate className="min-w-0">
-              <fieldset disabled={ocupado} className="flex min-w-0 flex-col gap-5">
+              <fieldset disabled={ocupado} className="flex min-w-0 flex-col gap-3 sm:gap-5">
               <fieldset className="flex min-w-0 flex-col gap-2">
                 <legend className="mb-2 max-w-full text-base font-semibold">
                   O que você oferece? {!modoPrazo && <span className="font-normal text-texto-suave">(opcional)</span>}
                 </legend>
                 {anuncios.length > 0 && (
-                  <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto">
+                  <ul className="flex max-h-44 flex-col gap-2 overflow-y-auto sm:max-h-64">
                     {ordenarComDestaques(anuncios, destaques).map(({ anuncio: a, motivo }) => {
                       const ativo = anuncioId === a.id;
                       return (
@@ -299,7 +299,7 @@ export function FolhaPropor({ pedidoId, modoPrazo, podeEditar, podeChamar, abrir
                 value={mensagem}
                 onChange={(e) => setMensagem(e.target.value.slice(0, mensagemMax))}
                 maxLength={mensagemMax}
-                placeholder="Ex.: Tenho pronta entrega e faço entrega na cidade."
+                placeholder="Ex.: Posso entregar hoje à tarde."
                 dica={`${mensagem.length}/${mensagemMax}`}
                 erro={erroCampo("mensagem")}
               />
@@ -312,7 +312,7 @@ export function FolhaPropor({ pedidoId, modoPrazo, podeEditar, podeChamar, abrir
 
               <Botao
                 type="submit"
-                tamanho="toque"
+                tamanho="acao"
                 larguraTotal
                 variante={modoPrazo ? "primario" : "whatsapp"}
                 carregando={enviando}
@@ -320,7 +320,7 @@ export function FolhaPropor({ pedidoId, modoPrazo, podeEditar, podeChamar, abrir
                 textoCarregando="Enviando..."
                 icone={<Send />}
               >
-                {minha ? "Salvar mudanças" : modoPrazo ? "Mandar proposta" : "Propor e chamar no WhatsApp"}
+                {minha ? "Salvar mudanças" : modoPrazo ? "Mandar oferta" : "Propor e chamar no WhatsApp"}
               </Botao>
               </fieldset>
             </form>

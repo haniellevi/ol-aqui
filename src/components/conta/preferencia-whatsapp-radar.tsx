@@ -51,9 +51,9 @@ export function PreferenciaWhatsappRadarBotao({ inicial }: { inicial: Preferenci
         : null;
 
   return (
-    <div className="space-y-3">
-      <p className="text-base text-texto-suave">
-        Os avisos chegam das 8h às 20h. Mantenha ligado também o aviso do sino. Para parar todos pelo WhatsApp, responda SAIR.
+    <div className="space-y-2">
+      <p className="text-sm text-texto-suave">
+        Os avisos chegam das 8h às 20h. Mantenha o mesmo aviso ligado no site. Para parar todos pelo WhatsApp, responda SAIR.
       </p>
       {indisponivel && <p className="text-base text-texto">{indisponivel}</p>}
       <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
@@ -62,22 +62,24 @@ export function PreferenciaWhatsappRadarBotao({ inicial }: { inicial: Preferenci
           const confirmar = inicial.modo === "fechado" && preferencia.ligado && !preferencia.confirmado_para_piloto;
           const estado = confirmar ? "Falta confirmar" : preferencia.ligado ? "Ligado" : "Desligado";
           return (
-            <li key={tipo} className="space-y-2 px-3 py-3">
-              <p tabIndex={-1} ref={(el) => { rotulos.current[tipo] = el; }} className="text-base text-texto">{nomes[tipo]}</p>
-              <p className="text-rotulo text-texto-suave">{estado}</p>
-              <div className="flex flex-wrap gap-2">
+            <li key={tipo} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <div className="min-w-0 flex-1 basis-32 [overflow-wrap:anywhere]">
+                <p tabIndex={-1} ref={(el) => { rotulos.current[tipo] = el; }} className="text-base text-texto">{nomes[tipo]}</p>
+                <p className="text-legenda text-texto-suave">{estado}</p>
+              </div>
+              <div className="flex max-w-full flex-wrap gap-2">
                 {confirmar && inicial.pode_ligar && (
-                  <Botao variante="secundario" tamanho="toque" disabled={pendente} aria-label={`Confirmar: ${nomes[tipo]}`}
+                  <Botao variante="secundario" tamanho="toque" className="max-w-full px-2" disabled={pendente} aria-label={`Confirmar: ${nomes[tipo]}`}
                     onClick={() => salvar(tipo, true, true)}>Confirmar</Botao>
                 )}
-                <Botao variante="secundario" tamanho="toque" disabled={pendente || (!preferencia.ligado && !inicial.pode_ligar)}
+                <Botao variante="secundario" tamanho="toque" className="max-w-full px-2" disabled={pendente || (!preferencia.ligado && !inicial.pode_ligar)}
                   aria-label={`${preferencia.ligado ? "Desligar" : "Ligar"}: ${nomes[tipo]}`}
                   onClick={() => salvar(tipo, !preferencia.ligado)}>
                   {preferencia.ligado ? "Desligar" : "Ligar"}
                 </Botao>
               </div>
               {retorno?.tipo === tipo && (
-                <p role={retorno.ok ? "status" : "alert"} className={retorno.ok ? "text-rotulo text-texto" : "text-rotulo text-perigo"}>
+                <p role={retorno.ok ? "status" : "alert"} className={`w-full text-rotulo ${retorno.ok ? "text-texto" : "text-perigo"}`}>
                   {retorno.texto}
                 </p>
               )}

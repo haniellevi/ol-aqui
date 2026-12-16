@@ -19,7 +19,7 @@ const ESTADO_BASE = {
   mensagens: [],
 };
 
-function renderBalao({ modo = 'balao', estados = {} } = {}) {
+function renderBalao({ modo = 'balao', estados = {}, caminho = '/' } = {}) {
   const valores = [
     estados.estado ?? ESTADO_BASE,
     false,
@@ -38,7 +38,7 @@ function renderBalao({ modo = 'balao', estados = {} } = {}) {
     false,
     false,
     estados.dica ?? null,
-    '/',
+    caminho,
   ];
   let indice = 0;
   const { BalaoAki } = carregar('src/components/aki/balao-aki.tsx', {
@@ -58,7 +58,7 @@ function renderBalao({ modo = 'balao', estados = {} } = {}) {
       useCallback: (fn) => fn,
       useRef: (v) => ({ current: v }),
     },
-    'next/navigation': { usePathname: () => '/' },
+    'next/navigation': { usePathname: () => caminho },
     '@/lib/fotos': { enviarFoto: async () => true, reduzirFoto: async () => ({}) },
     '@/lib/dados/fotos': { apagarFoto: async () => {}, criarUrlEnvioFoto: async () => ({ ok: false, erro: { mensagem: '' } }) },
     '@/lib/aki/acoes': { adicionarFotoRascunho: async () => ({ ok: true }), apagarMinhasConversas: async () => ({ ok: true, mensagem: '' }) },
@@ -173,4 +173,13 @@ test("entrada na própria tentativa não repete Continuar", () => {
   assert.match(entrada(false), /Retomar/);
   assert.doesNotMatch(entrada(true), /Continuar|Retomar/);
   assert.match(entrada(true), /Preciso de ajuda/);
+});
+
+test('atalho e dica da Lia não cobrem respostas e preferências no celular', () => {
+  for (const caminho of ['/conversas', '/conversas/exemplo', '/minha-conta/notificacoes']) {
+    const html = renderBalao({ caminho, estados: { dica: { texto: 'Quer ajuda?', pedido: {} } } });
+    assert.match(html, /data-aki-atalho[^>]*max-md:hidden/);
+    assert.match(html, /data-aki-dica[^>]*max-md:hidden/);
+  }
+  assert.doesNotMatch(renderBalao(), /data-aki-atalho[^>]*max-md:hidden/);
 });

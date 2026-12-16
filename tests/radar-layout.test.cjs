@@ -39,3 +39,48 @@ test('pedido usa casca isolada e demais rotas conservam navegação', () => {
     assert.ok(html.includes('CONTEÚDO'));
   }
 });
+
+test('Radar sem pedidos preserva a busca ao pedir e mantém a saída quando um filtro está ativo', () => {
+  const vazio = render(0,{textoBusca:'mesa'});
+  assert.match(vazio, /href="\/radar\/pedir\?q=mesa"/);
+  assert.match(vazio, /href="\/busca"/);
+  assert.doesNotMatch(vazio, /id="radar-nicho"/);
+  const filtrado = render(0,{nicho:'sem_categoria'});
+  assert.match(filtrado, /id="radar-nicho"/);
+  assert.match(filtrado, /Ver todas as categorias/);
+});
+
+test('as abas identificam o destino atual e só mostram propostas para quem vende', () => {
+  const { AbasRadar } = carregar('src/components/radar/abas-radar.tsx', mocks);
+  const abas = (atual, abas) => renderToStaticMarkup(React.createElement(AbasRadar,{atual, abas}));
+  const comprador = abas('meus',['meus','regiao']);
+  assert.doesNotMatch(comprador, /aba=propostas/);
+  const loja = abas('propostas',['regiao','meus','propostas']);
+  assert.match(loja, /aria-label="Minhas propostas"/);
+  assert.match(loja, /href="\/radar\?aba=propostas"[^>]+aria-current="true"/);
+  assert.equal(loja.match(/aria-current="true"/g).length,1);
+});
+
+test('pedido encerrado sem oferta não promete novas propostas ao comprador', () => {
+  const { ListaMeusPedidos } = carregar('src/components/radar/listas-radar.tsx', mocks);
+  const { PropostasRecebidas } = carregar('src/components/radar/propostas-recebidas.tsx', {
+    ...mocks, '@/app/radar/actions': {}, 'next/navigation': { useRouter: () => ({}) },
+  });
+  const cancelado = {id:'1',titulo:'Mesa',situacao:'fechado',fechado_motivo:'cancelado',total_propostas:0,criado_em:new Date().toISOString()};
+  const resumo = renderToStaticMarkup(React.createElement(ListaMeusPedidos,{pedidos:[cancelado],arquivados:true}));
+  const detalhe = renderToStaticMarkup(React.createElement(PropostasRecebidas,{propostas:[],aberto:false,modoPrazo:true,podeEscolher:false}));
+  assert.match(resumo, /Cancelado/);
+  assert.match(resumo, /Sem propostas/);
+  assert.match(detalhe, /Nenhuma proposta recebida/);
+  assert.doesNotMatch(resumo + detalhe, /Nenhuma proposta ainda|aviso quando chegar|vão te chamar/);
+});
+
+test('os detalhes de lojas ficam restritos e um pedido próprio leva à comparação de ofertas', () => {
+  const privado = {...pedido(1),detalhes:'Informação privada',compradorNome:'Comprador sigiloso'};
+  const bloqueado = render(1,{pedidos:[privado]});
+  assert.doesNotMatch(bloqueado, /Informação privada|Comprador sigiloso/);
+  assert.match(bloqueado, /Detalhes para lojas com acesso ao Radar/);
+  const proprio = render(1,{pedidos:[{...privado,souComprador:true}]});
+  assert.match(proprio, /href="\/radar\/pedido\/1"/);
+  assert.doesNotMatch(proprio, /Mandar oferta|Detalhes para lojas com acesso ao Radar/);
+});

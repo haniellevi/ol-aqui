@@ -39,14 +39,16 @@ export function FaixaJaComprei({ conversaId, pedidoId, pedidoTitulo, lojas }: {
 
   if (escondida) return null;
   return (
-    <section aria-labelledby="titulo-ja-comprei" className="flex flex-col gap-3 rounded-card border border-laranja-escuro bg-cartao p-4 shadow-1">
-      <h2 id="titulo-ja-comprei" className="text-3xl font-semibold text-beringela">Parece que você já resolveu “{pedidoTitulo}”.</h2>
-      <p className="text-facil text-texto">Posso tirar o pedido do Radar?</p>
-      <FolhaResolver pedidoId={pedidoId} propostas={lojas} variante="primario" rotulo="Sim, pode tirar" />
-      <Botao variante="secundario" larguraTotal icone={<Search />} carregando={pendente} textoCarregando="Salvando..." onClick={aindaPreciso} tamanho="grande">
-        Não, ainda preciso
-      </Botao>
-      {erro && <p role="alert" className="text-facil font-semibold text-perigo">{erro}</p>}
+    <section aria-labelledby="titulo-ja-comprei" className="flex flex-col gap-2 rounded-card border border-borda bg-cartao p-3">
+      <h2 id="titulo-ja-comprei" className="text-lg font-semibold [overflow-wrap:anywhere] text-beringela">Parece que você já resolveu “{pedidoTitulo}”.</h2>
+      <p className="text-base text-texto">Posso tirar o pedido do Radar?</p>
+      <div className="flex flex-wrap gap-2 [&>button]:max-w-full">
+        <FolhaResolver pedidoId={pedidoId} propostas={lojas} compacto rotulo="Sim, pode tirar" />
+        <Botao variante="texto" icone={<Search />} carregando={pendente} textoCarregando="Salvando..." onClick={aindaPreciso} tamanho="toque">
+          Não, ainda preciso
+        </Botao>
+      </div>
+      {erro && <p role="alert" className="text-sm font-semibold text-perigo">{erro}</p>}
     </section>
   );
 }

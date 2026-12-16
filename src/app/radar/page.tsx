@@ -2,10 +2,8 @@
 // Server Component: busca os pedidos e decide, NO SERVIDOR, o que o usuário pode ver.
 // Quem não tem acesso ao Radar nunca recebe detalhes nem nome do comprador no HTML.
 // Preços dos planos vêm da tabela `planos` (editável no painel), nunca do código.
-import { Voltar } from "@/components/ui/voltar";
 import { formatarNome } from "@/lib/formatar-nome";
 import { auth } from "@clerk/nextjs/server";
-import { Radar } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { garantirPerfil } from "@/lib/perfil";
 import { listarCategorias } from "@/lib/dados/categorias";
@@ -13,11 +11,10 @@ import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { acessoRadar, meusPedidos, minhasPropostas, planosComRadar } from "@/lib/dados/radar";
 import { linkPedirRadar } from "@/lib/rotas";
 import { Botao } from "@/components/ui/botao";
-import { Chip } from "@/components/ui/chip";
+import { Archive, ChevronLeft } from "lucide-react";
 import { RadarDeNegocios, type PedidoRadar } from "@/components/radar/radar-de-negocios";
-import { AbasRadar, type AbaRadar } from "@/components/radar/abas-radar";
+import { AbasRadar, CabecalhoRadar, type AbaRadar } from "@/components/radar/abas-radar";
 import { ExplicacaoRadar } from "@/components/radar/explicacao-radar";
-import { AtualizarRadar } from "@/components/radar/atualizar-radar";
 import { ListaMeusPedidos, ListaMinhasPropostas } from "@/components/radar/listas-radar";
 import { linkVerificarParaRadar } from "@/components/radar/util";
 
@@ -55,9 +52,8 @@ type LinhaFeed = {
 type ParametrosRadar = Promise<{ aba?: string; q?: string; nicho?: string; pagina?: string; arquivo?: string; "como-funciona"?: string }>;
 
 export default async function RadarPage({ searchParams }: { searchParams: ParametrosRadar }) {
-  const { aba, q, nicho, pagina, arquivo, "como-funciona": comoFunciona } = await searchParams;
+  const [{ aba, q, nicho, pagina, arquivo, "como-funciona": comoFunciona }, { userId }] = await Promise.all([searchParams, auth()]);
   const textoBusca = typeof q === "string" ? q : null;
-  const { userId } = await auth();
 
   // A ajuda também fica disponível para quem já entrou.
   if (!userId || comoFunciona === "1") return <ExplicacaoRadar textoBusca={textoBusca} visitante={!userId} />;
@@ -77,16 +73,18 @@ export default async function RadarPage({ searchParams }: { searchParams: Parame
     const arquivados = arquivo === "1";
     const pedidos = await meusPedidos(arquivados);
     return (
-      <Moldura titulo={arquivados ? "Pedidos arquivados" : "Meus pedidos"} abas={navAbas}>
+      <Moldura abas={navAbas}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <nav aria-label="Histórico de pedidos" className="flex flex-wrap gap-2">
-            <Chip href="/radar?aba=meus" ativo={!arquivados}>Pedidos</Chip>
-            <Chip href="/radar?aba=meus&arquivo=1" ativo={arquivados}>Arquivados</Chip>
-          </nav>
+          {arquivados ? (
+            <>
+              <Botao href="/radar?aba=meus" variante="texto" tamanho="toque" icone={<ChevronLeft />} className="max-w-full px-2">Voltar aos pedidos</Botao>
+              <h2 className="text-lg font-semibold text-beringela">Arquivados</h2>
+            </>
+          ) : (
+            <Botao href="/radar?aba=meus&arquivo=1" variante="texto" tamanho="toque" icone={<Archive />} className="max-w-full px-2">Arquivados</Botao>
+          )}
           {!arquivados && pedidos.length > 0 && (
-            <Botao href={linkPedir}>
-              Estou procurando outra coisa
-            </Botao>
+            <Botao href={linkPedir} tamanho="acao" className="max-w-full px-3">Novo pedido</Botao>
           )}
         </div>
         <ListaMeusPedidos pedidos={pedidos} linkPedir={linkPedir} arquivados={arquivados} />
@@ -97,15 +95,14 @@ export default async function RadarPage({ searchParams }: { searchParams: Parame
   if (atual === "propostas") {
     const propostas = await minhasPropostas();
     return (
-      <Moldura titulo="Minhas propostas" abas={navAbas}>
+      <Moldura abas={navAbas}>
         <ListaMinhasPropostas propostas={propostas} />
       </Moldura>
     );
   }
 
   // Aba "Pedidos na região".
-  const supabase = await createClient();
-  const [{ temAcesso, restantes }, planos, categorias] = await Promise.all([acessoRadar(), planosComRadar(), listarCategorias()]);
+  const [supabase, { temAcesso, restantes }, planos, categorias] = await Promise.all([createClient(), acessoRadar(), planosComRadar(), listarCategorias("menu")]);
   const categoria = categorias.flatMap((c) => [c, ...c.filhas]).find((c) => c.id === nicho);
   let filtro = "todas";
   if (categoria) filtro = "categoria";
@@ -175,19 +172,11 @@ export default async function RadarPage({ searchParams }: { searchParams: Parame
   );
 }
 
-function Moldura({ titulo, abas, children }: { titulo: string; abas: React.ReactNode; children: React.ReactNode }) {
+function Moldura({ abas, children }: { abas: React.ReactNode; children: React.ReactNode }) {
   return (
-    <main className="mx-auto min-h-dvh max-w-3xl bg-fundo pb-6">
-      <div className="px-4 pt-3"><Voltar /></div>
-      <header className="sticky top-13 z-10 border-b border-borda bg-cartao/95 px-4 py-3 backdrop-blur md:top-14">
-        <div className="flex items-center gap-2">
-          <Radar className="size-5 text-laranja-escuro" aria-hidden />
-          <h1 className="text-titulo font-semibold text-beringela">Radar de Negócios</h1>
-        </div>
-        <p className="mt-0.5 text-base text-texto-suave">{titulo}</p>
-        <div className="flex flex-wrap items-end justify-between gap-2">{abas}<AtualizarRadar /></div>
-      </header>
-      <div className="flex flex-col gap-3 px-4 pt-3">{children}</div>
+    <main className="mx-auto max-w-3xl pb-3">
+      <CabecalhoRadar abas={abas} />
+      <div className="flex flex-col gap-2 px-4 pt-2 md:gap-3 md:pt-3">{children}</div>
     </main>
   );
 }

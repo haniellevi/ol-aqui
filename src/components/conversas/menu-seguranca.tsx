@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Ban, Flag } from "lucide-react";
+import { Ban, ChevronDown, Flag, ShieldCheck } from "lucide-react";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { Alert } from "@/components/ui/alert";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,7 +13,7 @@ import { bloquear, denunciar } from "@/app/(conta)/conversas/actions";
 
 // Mesmo desenho da denúncia do anúncio (denunciar.tsx): motivos em botões de rádio grandes.
 const OPCAO =
-  "flex min-h-12 cursor-pointer items-center gap-3 rounded-campo border border-borda bg-cartao px-4 text-facil " +
+  "flex min-h-toque cursor-pointer items-center gap-2 rounded-campo border border-borda bg-cartao px-3 text-base " +
   "has-checked:border-beringela has-checked:bg-selecao has-checked:font-semibold " +
   "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-laranja-escuro";
 
@@ -55,14 +55,20 @@ export function MenuSeguranca({ conversaId, eu_bloqueei, nomeOutro }: { conversa
     });
   }
 
-  return <div className="flex flex-col gap-2">
-    <div className="flex flex-wrap gap-2">
-      <Botao type="button" variante="secundario" tamanho="grande" onClick={() => void alternarBloqueio()} carregando={pendente} textoCarregando="Salvando..." icone={<Ban />}>
+  return <details className="group max-w-full min-w-0">
+    <summary className={classesBotao("texto", false, "cursor-pointer list-none px-2 [&::-webkit-details-marker]:hidden", "toque")}>
+      <ShieldCheck className="size-4" aria-hidden />
+      Segurança
+      <span className="sr-only">{eu_bloqueei ? ", desbloquear ou denunciar" : ", bloquear ou denunciar"}</span>
+      <ChevronDown className="size-4 group-open:rotate-180" aria-hidden />
+    </summary>
+    <div className="mt-2 flex flex-wrap gap-2">
+      <Botao type="button" variante="secundario" tamanho="toque" className="px-3" onClick={() => void alternarBloqueio()} carregando={pendente} textoCarregando="Salvando..." icone={<Ban />}>
         {eu_bloqueei ? "Desbloquear" : "Bloquear"}
       </Botao>
       <Folha>
-        <FolhaTrigger className={classesBotao("perigo", false, "cursor-pointer", "grande")}>
-          <Flag className="size-5" aria-hidden /> Denunciar
+        <FolhaTrigger className={classesBotao("perigo", false, "cursor-pointer px-3", "toque")}>
+          <Flag className="size-4" aria-hidden /> Denunciar
         </FolhaTrigger>
         <FolhaContent>
           <FolhaHeader>
@@ -71,22 +77,22 @@ export function MenuSeguranca({ conversaId, eu_bloqueei, nomeOutro }: { conversa
           </FolhaHeader>
           {denunciado ? <Alert variant="success" role="status">Denúncia enviada. Obrigado por avisar.</Alert> : <div className="flex flex-col gap-3">
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-facil font-semibold">O que aconteceu?</legend>
+              <legend className="mb-1 text-base font-semibold">O que aconteceu?</legend>
               {MOTIVOS_DENUNCIA.map((m) => <label key={m.valor} className={OPCAO}>
                 <input type="radio" name="motivo-conversa" value={m.valor} checked={motivo === m.valor} onChange={() => setMotivo(m.valor)} className="size-5 accent-beringela" />
                 {m.nome}
               </label>)}
             </fieldset>
             <div className="flex flex-col gap-2">
-              <label htmlFor="denuncia-conversa-detalhes" className="text-facil font-semibold">Conte mais <span className="font-normal text-texto-suave">(opcional)</span></label>
+              <label htmlFor="denuncia-conversa-detalhes" className="text-base font-semibold">Conte mais <span className="font-normal text-texto-suave">(opcional)</span></label>
               <Textarea id="denuncia-conversa-detalhes" value={detalhes} maxLength={DETALHES_MAX} rows={3} onChange={(e) => setDetalhes(e.target.value)} />
             </div>
             {erroDenuncia && <Alert variant="destructive" role="alert" className="block">{erroDenuncia}</Alert>}
-            <Botao type="button" variante="perigo" tamanho="grande" larguraTotal onClick={enviarDenuncia} carregando={denunciando} textoCarregando="Enviando...">Enviar denúncia</Botao>
+            <Botao type="button" variante="perigo" tamanho="toque" larguraTotal onClick={enviarDenuncia} carregando={denunciando} textoCarregando="Enviando...">Enviar denúncia</Botao>
           </div>}
         </FolhaContent>
       </Folha>
     </div>
-    {erro && <p role="alert" className="text-sm font-semibold text-perigo">{erro}</p>}
-  </div>;
+    {erro && <p role="alert" className="mt-2 text-sm font-semibold text-perigo">{erro}</p>}
+  </details>;
 }

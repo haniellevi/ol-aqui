@@ -24,7 +24,7 @@ export function EscolherArea({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       <CartaoEscolha
         nome="area"
         valor="regiao"
@@ -50,14 +50,14 @@ export function EscolherArea({
         <div className="flex flex-col gap-2">
           <div role="group" aria-label="Cidades" className="flex flex-wrap gap-2">
             {cidades.map((c) => (
-              <Chip key={c.id} ativo={valor.includes(c.id)} onClick={() => alternar(c.id)} tamanho="grande">
+              <Chip key={c.id} ativo={valor.includes(c.id)} onClick={() => alternar(c.id)} tamanho="grande" className="max-w-full px-3 [overflow-wrap:anywhere] whitespace-normal">
                 {c.nome}
               </Chip>
             ))}
           </div>
           {valor.length === 0 && (
             <p role="status" className="text-facil text-beringela">
-              Marque uma ou mais cidades. Sem nenhuma marcada, o pedido vale para toda a região.
+              Sem cidades marcadas, o pedido vale para toda a região.
             </p>
           )}
         </div>

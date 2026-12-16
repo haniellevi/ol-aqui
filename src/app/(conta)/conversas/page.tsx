@@ -1,7 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
 import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
 import { ListaConversas } from "@/components/conversas/lista-conversas";
@@ -17,10 +19,12 @@ export default async function PaginaConversas() {
   const conversas = await minhasConversas();
   const novas = conversas.filter((c) => c.nao_lidas > 0).length;
   return <PaginaConta>
-    <TopoConta titulo="Conversas" texto={novas > 0 ? `${novas} ${novas === 1 ? "conversa com mensagem nova" : "conversas com mensagem nova"}` : "Suas conversas com lojas e clientes."} />
+    <TopoConta titulo="Conversas" acao={novas > 0 && <Badge variant="solid">{novas} {novas === 1 ? "não lida" : "não lidas"}</Badge>} />
     {conversas.length === 0
-      ? <Vazio titulo="Nenhuma conversa ainda" icone={<MessageSquare />}
-          texto="Abra uma conversa pelo anúncio ou receba respostas aos seus pedidos no Radar." />
+      ? <Vazio titulo="Nenhuma conversa ainda" icone={<MessageSquare />} className="gap-2 p-3 md:p-4 max-md:[&_[data-slot=empty-icon]]:hidden"
+          texto="Para falar com a loja, toque em Conversar no anúncio.">
+          <Botao href="/busca" tamanho="acao" larguraTotal icone={<Search />}>Encontrar anúncios</Botao>
+        </Vazio>
       : <ListaConversas conversas={conversas} />}
   </PaginaConta>;
 }

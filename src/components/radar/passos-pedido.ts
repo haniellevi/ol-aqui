@@ -4,7 +4,7 @@ import type { SituacaoPedido, Visibilidade } from "@/lib/tipos-radar";
 
 export type NumeroPasso = 1 | 2 | 3 | 4;
 export const TOTAL_PASSOS_PEDIDO = 4;
-export const NOMES_PASSOS_PEDIDO = ["O que procura", "Onde", "Quem vê", "Contato"] as const;
+export const NOMES_PASSOS_PEDIDO = ["O que procura", "Onde", "Quem vê", "Revisão"] as const;
 
 /** Passo que tem o campo (o servidor devolve o nome do campo no erro). Sem campo conhecido: passo 4. */
 export function passoDoCampo(campo: string | null | undefined): NumeroPasso {
