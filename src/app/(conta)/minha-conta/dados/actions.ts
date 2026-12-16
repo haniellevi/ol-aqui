@@ -11,7 +11,7 @@ import { dddDoPerfil, numeroComRegiao } from "@/lib/telefone-regiao";
 
 export type EstadoDados = { ok?: boolean; erro?: string; campos?: Record<string, string>; whatsappVinculado?: boolean } | null;
 const SEM_LOGIN = "Entre na sua conta para continuar.";
-const FALHOU = "Não conseguimos salvar agora. Seu preenchimento foi mantido; tente novamente.";
+const FALHOU = "Não conseguimos salvar agora. Seus dados continuam preenchidos. Tente novamente.";
 const texto = (form: FormData, campo: string) => {
   const valor = form.get(campo);
   return typeof valor === "string" ? valor.replace(/\s+/g, " ").trim() : "";
@@ -37,12 +37,16 @@ export async function salvarDados(_antes: EstadoDados, form: FormData): Promise<
     if (Object.keys(campos).length) return { erro: "Confira os campos marcados.", campos };
     const conta = await meuPerfilEVitrine();
     if (conta?.perfil.id !== userId) return { erro: "Não conseguimos abrir sua conta agora. Tente novamente." };
-    const cidades = await listarCidades(conta.perfil.microrregiao_id);
-    if (cidade && !cidades.some((c) => c.nome === cidade)) {
-      return { erro: "Confira a cidade.", campos: { cidade: "Escolha uma cidade disponível na sua região." } };
+    if (cidade) {
+      const cidades = await listarCidades(conta.perfil.microrregiao_id);
+      if (!cidades.some((c) => c.nome === cidade)) {
+        return { erro: "Confira a cidade.", campos: { cidade: "Escolha uma cidade disponível na sua região." } };
+      }
     }
     const db = await createClient();
-    const { data, error } = await db.from("perfis").update({ nome, cidade: cidade || null, bairro: bairro || null })
+    // A opção desativada não entra no FormData. Só “Não informar” envia uma cidade vazia.
+    const dados = { nome, bairro: bairro || null, ...(form.has("cidade") ? { cidade: cidade || null } : {}) };
+    const { data, error } = await db.from("perfis").update(dados)
       .eq("id", userId).select("id").maybeSingle();
     if (error || data?.id !== userId) return { erro: FALHOU };
     atualizarTelas();
@@ -51,13 +55,13 @@ export async function salvarDados(_antes: EstadoDados, form: FormData): Promise<
 }
 
 /** Foto e confirmação vêm somente do usuário autenticado no Clerk, nunca do formulário. */
-export async function atualizarPerfilClerk(): Promise<EstadoDados> {
+export async function atualizarPerfilClerk(fotoAlterada = false): Promise<EstadoDados> {
   try {
     const { userId } = await auth();
     if (!userId) return { erro: SEM_LOGIN };
     const usuario = await currentUser();
     if (!usuario || usuario.id !== userId) return { erro: SEM_LOGIN };
-    const sincronizacao = await sincronizarPerfil(usuario, true);
+    const sincronizacao = await sincronizarPerfil(usuario, fotoAlterada === true);
     atualizarTelas();
     return sincronizacao?.whatsappVinculado ? { ok: true, whatsappVinculado: true } : { ok: true };
   } catch { return { erro: "Não conseguimos atualizar a foto e a confirmação no Mercado da Região. Tente novamente." }; }

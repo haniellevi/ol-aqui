@@ -170,8 +170,54 @@ test('AtendimentoConta exibe canais de contato da equipe e acesso à Ajuda sem b
   assert.match(html, /Fale com a equipe/);
   assert.match(html, /https:\/\/wa\.me\/5589999990000/);
   assert.match(html, /mailto:ajuda@mercadodaregiao\.com\.br/);
-  assert.match(html, /href="\/ajuda"/);
+  assert.equal(html.match(/href="\/ajuda"/g)?.length, 1);
+  assert.ok(html.indexOf('Fale com a equipe') < html.indexOf('Nenhuma conversa'));
+  assert.match(html, /nunca pede o código/);
   assert.doesNotMatch(html, /bg-laranja/);
+});
+
+test('Atendimento mantém os canais e a página do usuário quando a consulta falha', async () => {
+  const { renderToStaticMarkup: render } = require('react-dom/server');
+  const { default: AtendimentoConta } = carregar('src/app/(conta)/minha-conta/atendimento/page.tsx', {
+    '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_anunciante' }) },
+    '@/lib/supabase/server': { createClient: async () => ({}) },
+    '@/lib/dados/atendimento': {
+      paginaAtendimento: Number,
+      listarAtendimentos: async () => { throw new Error('offline'); },
+    },
+    '@/lib/dados/regiao': { regiaoAtual: async () => null },
+    '@/lib/dados/paginas': { contatoEquipe: async () => ({ email: 'equipe@example.org' }) },
+  });
+  const html = render(await AtendimentoConta({ searchParams: Promise.resolve({ pagina: '2' }) }));
+  assert.match(html, /role="alert"/);
+  assert.match(html, /href="mailto:equipe@example.org"/);
+  assert.match(html, /href="\/minha-conta\/atendimento\?pagina=2"/);
+  assert.doesNotMatch(html, /Nenhuma conversa/);
+});
+
+test('a lista paginada abre o anúncio com retorno à mesma página e preserva o fluxo de cadastro', async () => {
+  const { renderToStaticMarkup: render } = require('react-dom/server');
+  const anuncio = { id: conversa, anuncio_id: chave, atualizado_em: '2026-12-01T09:00:00Z' };
+  const mocks = {
+    '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_anunciante' }) },
+    '@/lib/supabase/server': { createClient: async () => ({}) },
+    '@/lib/dados/atendimento': {
+      ...carregar('src/lib/dados/atendimento.ts'),
+      listarAtendimentos: async () => ({ data: [anuncio, { ...anuncio, id: chave, anuncio_id: null }], count: 32 }),
+      meuAtendimento: async () => ({ data: anuncio }),
+    },
+    '@/lib/dados/regiao': { regiaoAtual: async () => null },
+    '@/lib/dados/paginas': { contatoEquipe: async () => ({ email: 'equipe@example.org' }) },
+    '@/components/atendimento/conversa': { ConversaAtendimento: () => null },
+  };
+  const { default: AtendimentoConta } = carregar('src/app/(conta)/minha-conta/atendimento/page.tsx', mocks);
+  const { default: ConversaConta } = carregar('src/app/(conta)/minha-conta/atendimento/[id]/page.tsx', mocks);
+  const pagina = { searchParams: Promise.resolve({ pagina: '2' }), params: Promise.resolve({ id: conversa }) };
+  const html = render(await AtendimentoConta(pagina));
+  assert.ok(html.includes(`href="/minha-conta/atendimento/${conversa}?pagina=2"`));
+  assert.match(html, /href="\/aki\?ajuda=whatsapp&amp;atendimento=1"/);
+  assert.match(html, /Página 2 de 2/);
+  assert.match(render(await ConversaConta(pagina)), /href="\/minha-conta\/atendimento\?pagina=2"/);
 });
 
 test('ContatoSuporte aplica quebra de URLs e tokens longos para evitar overflow horizontal', () => {
@@ -209,4 +255,9 @@ test('ConversaAtendimento mantém indicador visual de expansão no resumo de pri
   assert.match(html, /<details class="group /);
   assert.match(html, /<summary class="[^"]*min-h-toque[^"]*">.*group-open:rotate-180.*Privacidade da conversa/s);
   assert.match(html, /\[overflow-wrap:anywhere\]/);
+  assert.match(html, /overflow-y-auto/);
+  assert.match(html, /<form/);
+  const historico = render(await ConversaAtendimento({ id: conversa, caminho: `/minha-conta/atendimento/${conversa}?pagina=2`, antes: '42', aki: true }));
+  assert.match(historico, /pagina=2".*Mensagens recentes/);
+  assert.doesNotMatch(historico, /overflow-y-auto|<form/);
 });

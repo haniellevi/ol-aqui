@@ -51,7 +51,7 @@ export function ExcluirConta({ temPagamentos }: { temPagamentos: boolean }) {
 
   if (!aberto) {
     return (
-      <Botao variante="perigo" larguraTotal icone={<Trash2 />} onClick={() => setAberto(true)}>
+      <Botao variante="texto" tamanho="toque" className="max-w-full px-1 text-perigo" icone={<Trash2 />} onClick={() => setAberto(true)}>
         Excluir minha conta
       </Botao>
     );
@@ -59,8 +59,8 @@ export function ExcluirConta({ temPagamentos }: { temPagamentos: boolean }) {
 
   const confere = texto.trim().toUpperCase() === PALAVRA;
   return (
-    <form action={acao} className="flex flex-col gap-3 rounded-card border border-perigo bg-perigo-fundo p-4">
-      <h3 className="text-lg font-semibold text-perigo">Tem certeza?</h3>
+    <form action={acao} className="flex w-full min-w-0 flex-col gap-3 rounded-card border border-perigo bg-perigo-fundo p-3">
+      <h2 className="text-lg font-semibold text-perigo">Excluir sua conta?</h2>
       <ul className="flex list-disc flex-col gap-1 pl-5 text-base">
         <li>Sua conta, sua loja e seus anúncios saem do ar na hora.</li>
         <li>Tudo fica guardado por 30 dias. Para desistir, é só entrar de novo nesse prazo.</li>

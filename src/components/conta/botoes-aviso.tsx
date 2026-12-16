@@ -82,16 +82,16 @@ export function LinhaAviso({ aviso: a, compacto = false, aoNavegar }: {
 
 export function PreferenciaAvisoBotao({ preferencia: p }: { preferencia: PreferenciaAviso }) {
   const { executar, pendente, erro, mensagem } = useAcaoAviso();
-  return <div className="flex flex-col">
-    <Button type="button" variant="ghost" size="toque" disabled={pendente} aria-pressed={p.ligado} aria-busy={pendente}
+  return <div className="flex h-full min-w-0 flex-col gap-1">
+    <Button type="button" variant="ghost" size="toque" disabled={pendente} aria-label={p.nome} aria-pressed={p.ligado} aria-busy={pendente}
       onClick={() => executar(() => salvarPreferenciaAviso(p.tipo, !p.ligado))}
-      className="flex w-full flex-wrap gap-2 rounded-none border-0 px-3 py-1 text-left font-normal focus-visible:-outline-offset-3 disabled:cursor-wait">
-      <span className="min-w-0 flex-1 basis-24 text-rotulo [overflow-wrap:anywhere] text-texto">{p.nome}</span>
+      className="flex w-full min-w-0 flex-1 flex-col items-start justify-between gap-1 border-borda bg-cartao px-3 py-1 text-left font-normal hover:bg-selecao disabled:cursor-wait">
+      <span className="max-w-full text-rotulo [overflow-wrap:anywhere] text-texto">{p.nome}</span>
       <span className={`inline-flex shrink-0 items-center gap-1 text-legenda ${p.ligado ? "font-semibold text-beringela" : "text-texto-suave"}`}>
         {pendente ? "Salvando..." : p.ligado ? <><Check className="size-3.5" aria-hidden />Ligado</> : "Desligado"}
       </span>
     </Button>
-    {erro && <p role="alert" className="px-3 pb-3 text-legenda font-semibold text-perigo">{erro}</p>}
+    {erro && <p role="alert" className="px-1 text-legenda font-semibold text-perigo">{erro}</p>}
     {mensagem && <p role="status" className="sr-only">{mensagem}</p>}
   </div>;
 }

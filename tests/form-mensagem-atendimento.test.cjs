@@ -40,6 +40,7 @@ function formulario({ ofereceAki = true, resultado = sucesso, falha = false, val
     },
     'next/navigation': { useRouter: () => ({ refresh() { atualizacoes++; } }) },
     '@/components/ui/botao': { Botao: 'botao' },
+    '@/components/ui/textarea': { Textarea: 'textarea' },
     '@/app/(conta)/minha-conta/atendimento/actions': {
       async enviarMensagemAtendimento(...args) {
         chamadas.push(args);
@@ -48,9 +49,9 @@ function formulario({ ofereceAki = true, resultado = sucesso, falha = false, val
       },
     },
   });
-  const render = () => {
+  const render = (indisponivel = false) => {
     indice = 0;
-    arvore = FormMensagemAtendimento({ id: conversa, ofereceAki });
+    arvore = FormMensagemAtendimento({ id: conversa, ofereceAki, indisponivel });
     arvore.props.ref.current = { reportValidity: () => valido };
   };
   const campo = () => encontrar(arvore, no => no.type === 'textarea').props;
@@ -58,7 +59,7 @@ function formulario({ ofereceAki = true, resultado = sucesso, falha = false, val
   const aviso = role => encontrar(arvore, no => no.props.role === role)?.props.children;
   render();
   return {
-    chamadas, eventos, campo, botao, aviso,
+    chamadas, eventos, campo, botao, aviso, render,
     get atualizacoes() { return atualizacoes; },
     get ocupado() { return arvore.props['aria-busy']; },
     mudar(value) { campo().onChange({ target: { value } }); render(); },
@@ -172,4 +173,37 @@ test('atalho para equipe respeita a validação do formulário e mantém uma ún
   await f.concluir();
   assert.equal(f.chamadas.length, 0);
   assert.equal(f.ocupado, false);
+});
+
+test('espaços em branco não geram envio e o erro acessível é limpo ao corrigir', async () => {
+  for (const destino of ['aki', 'equipe']) {
+    const f = formulario();
+    f.mudar('  \n ');
+    f.iniciar(destino);
+    await f.concluir();
+    assert.equal(f.chamadas.length, 0);
+    assert.match(f.aviso('alert'), /Escreva uma mensagem/);
+    assert.equal(f.campo()['aria-invalid'], true);
+    assert.equal(f.campo()['aria-describedby'], 'aviso-ia-atendimento erro-atendimento');
+    f.mudar('Olá!');
+    assert.equal(f.aviso('alert'), undefined);
+    assert.equal(f.campo()['aria-describedby'], 'aviso-ia-atendimento');
+    assert.equal(f.campo()['aria-invalid'], undefined);
+  }
+});
+
+test('falha na atualização bloqueia o envio e conserva o rascunho até a leitura se recuperar', async () => {
+  const f = formulario();
+  f.mudar('Como atualizo o preço?');
+  f.render(true);
+  assert.equal(f.botao('button').disabled, true);
+  assert.equal(f.botao('submit').disabled, true);
+  f.iniciar();
+  await f.concluir();
+  assert.equal(f.chamadas.length, 0);
+  assert.equal(f.campo().value, 'Como atualizo o preço?');
+  assert.equal(f.botao('submit').disabled, false);
+  f.iniciar();
+  await f.concluir();
+  assert.equal(f.chamadas.length, 1);
 });

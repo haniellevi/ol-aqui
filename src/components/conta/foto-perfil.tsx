@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
-import { Camera, Trash2, UserRound } from "lucide-react";
+import { Camera, UserRound } from "lucide-react";
 import { reduzirFoto } from "@/lib/fotos";
 import { Botao } from "@/components/ui/botao";
+import { Card } from "@/components/ui/card";
+import { JanelaConfirmar, useConfirmar } from "@/components/ui/confirmar";
 import { atualizarPerfilClerk } from "@/app/(conta)/minha-conta/dados/actions";
 import { Aviso } from "./aviso";
 
@@ -13,7 +15,7 @@ export function FotoPerfil({ foto }: { foto: string | null }) {
   const { user, isLoaded } = useUser();
   const router = useRouter();
   const arquivo = useRef<HTMLInputElement>(null);
-  const dialogo = useRef<HTMLDialogElement>(null);
+  const confirmar = useConfirmar();
   const trava = useRef(false);
   const [preparando, setPreparando] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -28,17 +30,18 @@ export function FotoPerfil({ foto }: { foto: string | null }) {
     setPrevia(url);
     return () => URL.revokeObjectURL(url);
   }, [pendente]);
-  const atual = user ? (user.hasImage ? user.imageUrl : null) : foto;
+  const fotoDaConta = user?.hasImage ? user.imageUrl : null;
+  const atual = faltaSincronizar || ok ? fotoDaConta : foto;
+  const imagem = previa ?? atual;
   const ocupada = preparando || enviando;
 
   async function sincronizar() {
     await user?.reload();
-    const r = await atualizarPerfilClerk();
+    const r = await atualizarPerfilClerk(true);
     if (!r?.ok) throw new Error("Sua foto foi alterada na conta, mas falta atualizar o Mercado da Região. Toque em Atualizar foto no site.");
     setFaltaSincronizar(false);
     setOk(true);
     if (r.whatsappVinculado) router.push("/confirmar-celular?aviso=numero_vinculado");
-    router.refresh();
   }
   async function salvar(remover = false) {
     if (!user || trava.current || (!remover && !pendente && !faltaSincronizar)) return;
@@ -47,29 +50,59 @@ export function FotoPerfil({ foto }: { foto: string | null }) {
     let alterou = faltaSincronizar;
     try {
       if (!faltaSincronizar || remover || pendente) {
-        await user.setProfileImage({ file: remover ? null : pendente });
+        if (!remover || user.hasImage) await user.setProfileImage({ file: remover ? null : pendente });
         alterou = true;
         setFaltaSincronizar(true);
         setPendente(null);
       }
-      dialogo.current?.close();
       await sincronizar();
     } catch {
       setErro(alterou ? "Sua foto foi alterada na conta, mas falta atualizar o Mercado da Região. Toque em Atualizar foto no site."
-        : "Não conseguimos salvar a foto. Tente novamente; a prévia foi mantida.");
+        : remover ? "Não conseguimos remover a foto. Tente novamente." : "A prévia continua aqui. Tente salvar a foto novamente.");
     } finally { setEnviando(false); trava.current = false; }
   }
   return (
-    <section aria-labelledby="titulo-foto" className="flex flex-col gap-4 rounded-card bg-cartao p-5 shadow-1">
-      <h2 id="titulo-foto" className="text-lg font-semibold">Sua foto</h2>
-      <div className="flex items-center gap-4">
-        {previa || atual ? (
+    <Card size="sm" role="region" aria-label="Foto de perfil" className="min-w-0 gap-2 px-3 [overflow-wrap:anywhere] md:p-4">
+      <JanelaConfirmar />
+      <div className="flex flex-wrap items-center gap-2 md:gap-3">
+        {imagem ? (
           // eslint-disable-next-line @next/next/no-img-element -- prévia local ou foto do Clerk
-          <img src={previa || atual!} alt={previa ? "Prévia da nova foto" : "Sua foto de perfil"} width={80} height={80} className="size-20 shrink-0 rounded-full bg-fundo object-cover" />
-        ) : <span className="grid size-20 shrink-0 place-items-center rounded-full bg-selecao text-beringela"><UserRound className="size-8" aria-hidden /><span className="sr-only">Sem foto de perfil</span></span>}
-        <p className="text-sm text-texto-suave">{pendente ? "Confira a prévia e salve para trocar sua foto." : "Uma foto ajuda as pessoas a reconhecer você."}</p>
+          <img src={imagem} alt={previa ? "Prévia da nova foto" : "Sua foto de perfil"} width={48} height={48}
+            className={`${previa ? "size-16" : "size-12"} shrink-0 rounded-full bg-fundo object-cover`} />
+        ) : (
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-selecao text-beringela">
+            <UserRound className="size-6" aria-hidden /><span className="sr-only">Sem foto de perfil</span>
+          </span>
+        )}
+        {pendente || faltaSincronizar ? (
+          <>
+            <Botao variante="secundario" tamanho="toque" className="max-w-full px-3" disabled={preparando || !user}
+              carregando={enviando} textoCarregando="Salvando..." onClick={() => salvar()}>
+              {pendente ? "Salvar foto" : "Atualizar foto no site"}
+            </Botao>
+            {pendente && <Botao variante="texto" tamanho="toque" className="max-w-full px-1" disabled={ocupada}
+              onClick={() => { setPendente(null); setErro(null); }}>Cancelar</Botao>}
+          </>
+        ) : (
+          <>
+            <Botao variante="secundario" tamanho="toque" className="max-w-full px-3" icone={<Camera />}
+              disabled={!isLoaded || !user || enviando} carregando={preparando} textoCarregando="Preparando..." onClick={() => arquivo.current?.click()}>
+              {atual ? "Trocar foto" : "Escolher foto"}
+            </Botao>
+            {atual ? (
+              <Botao variante="texto" tamanho="toque" className="max-w-full px-1 text-perigo" aria-label="Remover foto" disabled={ocupada || !user}
+                onClick={async () => {
+                  if (await confirmar({ titulo: "Remover sua foto?", texto: "Seu perfil ficará sem foto. Você pode escolher outra depois.", acao: "Remover foto", perigo: true })) {
+                    await salvar(true);
+                  }
+                }}>
+                {enviando ? "Removendo..." : "Remover"}
+              </Botao>
+            ) : <span className="text-legenda text-texto-suave">Até 20 MB</span>}
+          </>
+        )}
       </div>
-      <input ref={arquivo} type="file" aria-label="Escolher foto de perfil" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" className="sr-only" disabled={!isLoaded || !user || ocupada}
+      <input ref={arquivo} type="file" aria-label="Escolher foto de perfil" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif" hidden disabled={!isLoaded || !user || ocupada}
         onChange={async (e) => {
           const f = e.target.files?.[0]; e.target.value = "";
           if (!f || trava.current) return;
@@ -81,24 +114,9 @@ export function FotoPerfil({ foto }: { foto: string | null }) {
           } catch (e) { setErro(e instanceof Error ? e.message : "Essa foto não abriu. Tente outra."); }
           finally { setPreparando(false); trava.current = false; }
         }} />
-      <Botao variante="secundario" larguraTotal icone={<Camera />} disabled={!isLoaded || !user || enviando} carregando={preparando} textoCarregando="Preparando..." onClick={() => arquivo.current?.click()}>Escolher foto</Botao>
-      <p className="text-sm text-texto-suave">Até 20 MB. A imagem será reduzida antes do envio. A foto da loja é editada em Minha loja.</p>
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       {ok && <Aviso tipo="ok">Foto atualizada.</Aviso>}
       {!user && isLoaded && <Aviso tipo="erro">Entre novamente na sua conta para trocar a foto.</Aviso>}
-      {(pendente || faltaSincronizar) && <Botao larguraTotal disabled={preparando || !user} carregando={enviando} textoCarregando="Salvando..." onClick={() => salvar()}>{pendente ? "Salvar foto" : "Atualizar foto no site"}</Botao>}
-      {pendente && <Botao variante="texto" disabled={ocupada} onClick={() => { setPendente(null); setErro(null); }}>Cancelar troca</Botao>}
-      {atual && !pendente && !faltaSincronizar && <Botao variante="texto" className="text-perigo" icone={<Trash2 />} disabled={ocupada || !user} onClick={() => { setErro(null); dialogo.current?.showModal(); }}>Remover foto</Botao>}
-      <dialog ref={dialogo} role="alertdialog" aria-labelledby="remover-foto-titulo" aria-describedby="remover-foto-texto" onCancel={(e) => { if (trava.current) e.preventDefault(); }}
-        className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-folha bg-cartao p-5 text-texto shadow-2 backdrop:bg-beringela/50">
-        <h2 id="remover-foto-titulo" className="text-xl font-semibold">Remover sua foto?</h2>
-        <p id="remover-foto-texto" className="mt-2 text-texto-suave">Seu perfil ficará sem foto. Você pode escolher outra depois.</p>
-        {erro && <div className="mt-3"><Aviso tipo="erro">{erro}</Aviso></div>}
-        <div className="mt-4 flex flex-col gap-2">
-          <Botao autoFocus variante="secundario" disabled={enviando} onClick={() => dialogo.current?.close()}>Manter foto</Botao>
-          <Botao variante="perigo" carregando={enviando} textoCarregando="Removendo..." onClick={() => salvar(true)}>Remover foto</Botao>
-        </div>
-      </dialog>
-    </section>
+    </Card>
   );
 }

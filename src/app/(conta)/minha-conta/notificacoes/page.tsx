@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bell, Check, ChevronDown, Radar } from "lucide-react";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { classesChip } from "@/components/ui/chip";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Vazio } from "@/components/ui/vazio";
 import { Aviso } from "@/components/conta/aviso";
 import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
@@ -9,12 +10,12 @@ import { LinhaAviso, MarcarAvisos, PreferenciaAvisoBotao } from "@/components/co
 import { AtualizarRadar } from "@/components/radar/atualizar-radar";
 import { AVISOS_POR_PAGINA, avisosNaoLidos, minhaPreferenciaWhatsappRadar, minhasNotificacoes, minhasPreferenciasAvisos } from "@/lib/dados/radar";
 import { PreferenciaWhatsappRadarBotao } from "@/components/conta/preferencia-whatsapp-radar";
-import { LINK_AVISOS, LINK_RADAR } from "@/lib/rotas";
+import { LINK_AVISOS, LINK_CONFIGURACOES, LINK_RADAR } from "@/lib/rotas";
 
 export const metadata: Metadata = { title: "Notificações" };
 export const dynamic = "force-dynamic";
 
-type Busca = { pagina?: string; filtro?: string; preferencias?: string };
+type Busca = { pagina?: string; filtro?: string; preferencias?: string; origem?: string };
 
 export default async function PaginaNotificacoes({ searchParams }: { searchParams: Promise<Busca> }) {
   const busca = await searchParams;
@@ -28,7 +29,7 @@ export default async function PaginaNotificacoes({ searchParams }: { searchParam
     return params.size ? `${LINK_AVISOS}?${params}` : LINK_AVISOS;
   }
 
-  if (busca.preferencias === "1") return preferenciasDeAvisos(linkPagina(pagina));
+  if (busca.preferencias === "1") return preferenciasDeAvisos(busca.origem === "configuracoes" ? LINK_CONFIGURACOES : linkPagina(pagina));
 
   // A lista filtrada já traz o total de não lidas, inclusive nas outras páginas.
   const [dados, contagem] = await Promise.all([
@@ -87,14 +88,19 @@ export default async function PaginaNotificacoes({ searchParams }: { searchParam
 
 async function preferenciasDeAvisos(voltar: string) {
   const [preferencias, whatsapp] = await Promise.allSettled([minhasPreferenciasAvisos(), minhaPreferenciaWhatsappRadar()]);
-  return <PaginaConta larga>
-    <TopoConta titulo="Preferências de avisos" voltar={voltar} textoVoltar="Notificações" acao={<AtualizarRadar tamanho="toque" className="max-w-full px-2" />} />
-    <div className="grid min-w-0 items-start gap-4 md:grid-cols-2 md:gap-6">
-      <section className="flex min-w-0 flex-col gap-2" aria-labelledby="titulo-avisos-site">
-        <h2 id="titulo-avisos-site" className="text-lg font-semibold text-beringela">Avisos no site</h2>
+  return <PaginaConta compacta>
+    <TopoConta compacto titulo="Preferências de avisos" voltar={voltar}
+      textoVoltar={voltar === LINK_CONFIGURACOES ? "Configurações" : "Notificações"}
+      acao={<AtualizarRadar tamanho="toque" className="max-w-full px-2" />} />
+    <Tabs defaultValue="site" className="min-w-0 gap-3">
+      <TabsList aria-label="Onde receber avisos" variant="line" className="w-full gap-2 p-0">
+        <TabsTrigger className="text-base font-semibold text-texto-suave data-active:text-beringela" value="site">Avisos no site</TabsTrigger>
+        <TabsTrigger className="text-base font-semibold text-texto-suave data-active:text-beringela" value="whatsapp">Radar no WhatsApp</TabsTrigger>
+      </TabsList>
+      <TabsContent value="site" keepMounted className="min-w-0 space-y-2">
         {preferencias.status === "rejected" ? <Aviso tipo="erro">Não conseguimos carregar suas preferências. Toque em Atualizar.</Aviso> : preferencias.value.length === 0 ? <p className="text-sm text-texto-suave">Nenhuma preferência disponível no momento.</p> :
           <>
-            <ul className="divide-y divide-borda overflow-hidden rounded-card border border-borda bg-cartao">{preferencias.value.map((p) => <li key={p.tipo}><PreferenciaAvisoBotao preferencia={p} /></li>)}</ul>
+            <ul className="grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1">{preferencias.value.map((p) => <li key={p.tipo} className="min-w-0"><PreferenciaAvisoBotao preferencia={p} /></li>)}</ul>
             <details className="group text-sm text-texto-suave">
               <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 rounded-campo font-semibold underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-laranja-escuro"><ChevronDown className="size-4 group-open:rotate-180" aria-hidden />Sobre estes avisos</summary>
               <p className="mb-3">Desligar uma opção não apaga os avisos anteriores.</p>
@@ -104,13 +110,12 @@ async function preferenciasDeAvisos(voltar: string) {
               </div>)}</dl>
             </details>
           </>}
-      </section>
-      <section className="flex min-w-0 flex-col gap-2" aria-labelledby="titulo-avisos-whatsapp">
-        <h2 id="titulo-avisos-whatsapp" className="text-lg font-semibold text-beringela">Radar no WhatsApp</h2>
+      </TabsContent>
+      <TabsContent value="whatsapp" keepMounted className="min-w-0">
         {whatsapp.status === "rejected" ? <Aviso tipo="erro">Não conseguimos carregar os avisos por WhatsApp. Toque em Atualizar.</Aviso> : (
           <PreferenciaWhatsappRadarBotao inicial={whatsapp.value} />
         )}
-      </section>
-    </div>
+      </TabsContent>
+    </Tabs>
   </PaginaConta>;
 }

@@ -175,3 +175,14 @@ test('preferências do Radar identificam lembretes de prazo e indicações', asy
   assert.deepEqual(opcoes.map(p => p.nome), ['Pedido perto de vencer', 'Indicação para meu pedido']);
   assert.ok(opcoes.every(p => p.explicacao));
 });
+
+test('preferências preservam o retorno a Configurações e separam os canais por abas', async () => {
+  const { html } = await tela({ preferencias: '1', origem: 'configuracoes' });
+  assert.match(html, /href="\/minha-conta\/privacidade"/);
+  assert.equal(html.match(/role="tab"/g)?.length, 2);
+  assert.match(html, /Avisos no site/);
+  assert.match(html, /Radar no WhatsApp/);
+  const externa = await tela({ preferencias: '1', origem: 'https://example.org' });
+  assert.match(externa.html, /href="\/minha-conta\/notificacoes"/);
+  assert.doesNotMatch(externa.html, /example.org/);
+});

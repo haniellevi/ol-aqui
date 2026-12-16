@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Save } from "lucide-react";
 import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
@@ -17,9 +16,9 @@ export function FormDados({ nome, cidade, bairro, cidades }: {
   const [enviando, iniciar] = useTransition();
   const trava = useRef(false);
   const form = useRef<HTMLFormElement>(null);
-  const router = useRouter();
   const campos = estado?.campos ?? {};
   const cidadeFora = valores.cidade && !cidades.some((c) => c.nome === valores.cidade);
+  const localEditado = valores.cidade !== (cidade ?? "") || valores.bairro !== (bairro ?? "");
   useEffect(() => { if (!enviando && estado?.campos) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); }, [estado, enviando]);
   function editar(campo: keyof typeof valores, valor: string) {
     setValores((v) => ({ ...v, [campo]: valor }));
@@ -34,31 +33,26 @@ export function FormDados({ nome, cidade, bairro, cidades }: {
       setEstado(null);
       iniciar(async () => {
         try {
-          const r = await salvarDados(null, dados);
-          setEstado(r);
-          if (r?.ok) router.refresh();
-        } catch { setEstado({ erro: "A conexão falhou. Seu preenchimento foi mantido; tente novamente." }); }
+          setEstado(await salvarDados(null, dados));
+        } catch { setEstado({ erro: "A conexão falhou. Seus dados continuam preenchidos. Tente novamente." }); }
         finally { trava.current = false; }
       });
-    }} className="flex flex-col gap-4 rounded-card bg-cartao p-5 shadow-1" noValidate aria-label="Editar perfil" aria-busy={enviando}>
-      <div>
-        <h2 className="text-lg font-semibold">Seu perfil</h2>
-        <p className="mt-1 text-sm text-texto-suave">Use o nome pelo qual você quer ser conhecido no Mercado da Região.</p>
-      </div>
+    }} className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 [overflow-wrap:anywhere] md:gap-3 md:p-4" noValidate aria-label="Editar perfil" aria-busy={enviando}>
       {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
       {estado?.ok && <Aviso tipo="ok">Perfil salvo.</Aviso>}
-      <fieldset disabled={enviando} className="flex min-w-0 flex-col gap-4">
-        <Campo rotulo="Seu nome" name="nome" value={valores.nome} onChange={(e) => editar("nome", e.target.value)} autoComplete="name" required minLength={2} maxLength={120} erro={campos.nome} />
-        <Seletor rotulo="Cidade (opcional)" name="cidade" value={valores.cidade} onChange={(e) => editar("cidade", e.target.value)} autoComplete="address-level2" erro={campos.cidade}
-          dica={cidades.length ? "Cidades atendidas na sua região." : "Não há cidades disponíveis agora. Você pode salvar o nome e o bairro."}>
+      <fieldset disabled={enviando} className="grid min-w-0 gap-2 sm:grid-cols-2 md:gap-3">
+        <Campo rotulo="Nome no perfil" name="nome" tamanho="toque" className="sm:col-span-2" value={valores.nome} onChange={(e) => editar("nome", e.target.value)} autoComplete="name" required minLength={2} maxLength={120} erro={campos.nome} />
+        <Seletor rotulo={<>Cidade <span className="font-normal text-texto-suave">(opcional)</span></>} name="cidade" tamanho="toque"
+          value={valores.cidade} onChange={(e) => editar("cidade", e.target.value)} autoComplete="address-level2" erro={campos.cidade}
+          dica={cidadeFora ? "Cidade indisponível. Se não mudar, a cidade atual será mantida." : !cidades.length ? "Não há cidades disponíveis agora." : undefined}>
           <option value="">Não informar</option>
           {cidadeFora && <option value={valores.cidade} disabled>{valores.cidade} (indisponível)</option>}
           {cidades.map((c) => <option key={`${c.nome}-${c.uf}`} value={c.nome}>{c.nome} - {c.uf}</option>)}
         </Seletor>
-        <Campo rotulo="Bairro" name="bairro" opcional value={valores.bairro} onChange={(e) => editar("bairro", e.target.value)} autoComplete="address-level3" maxLength={80} erro={campos.bairro} />
+        <Campo rotulo="Bairro" name="bairro" tamanho="toque" opcional value={valores.bairro} onChange={(e) => editar("bairro", e.target.value)} autoComplete="address-level3" maxLength={80} erro={campos.bairro} />
       </fieldset>
-      <Botao type="submit" larguraTotal icone={<Save />} carregando={enviando} textoCarregando="Salvando...">Salvar perfil</Botao>
-      <p className="text-sm text-texto-suave">A localização dos anúncios já publicados é editada em Meus anúncios.</p>
+      <Botao type="submit" tamanho="acao" larguraTotal icone={<Save />} carregando={enviando} textoCarregando="Salvando...">Salvar perfil</Botao>
+      {localEditado && <p role="status" className="text-sm text-texto-suave">Edite o local do anúncio em Meus anúncios.</p>}
     </form>
   );
 }

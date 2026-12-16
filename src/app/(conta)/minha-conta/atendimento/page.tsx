@@ -5,7 +5,7 @@ import { Aviso } from "@/components/conta/aviso";
 import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
 import { ListaAtendimentos } from "@/components/atendimento/lista";
 import { ContatoSuporte } from "@/components/paginas/contato-suporte";
-import { Botao } from "@/components/ui/botao";
+import { Botao, classesBotao } from "@/components/ui/botao";
 import { listarAtendimentos, paginaAtendimento } from "@/lib/dados/atendimento";
 import { contatoEquipe } from "@/lib/dados/paginas";
 import { regiaoAtual } from "@/lib/dados/regiao";
@@ -18,27 +18,30 @@ export default async function AtendimentoConta({ searchParams }: { searchParams:
   const { userId } = await auth();
   if (!userId) redirect("/entrar");
   const pagina = paginaAtendimento((await searchParams).pagina);
-  const [atendimentos, regiao] = await Promise.all([
-    listarAtendimentos(await createClient(), pagina, userId),
-    regiaoAtual().catch(() => null),
+  const [atendimentos, contato] = await Promise.all([
+    createClient().then(db => listarAtendimentos(db, pagina, userId)).catch(() => null),
+    regiaoAtual().catch(() => null)
+      .then(regiao => contatoEquipe(regiao?.id ?? null))
+      .catch(() => ({ whatsapp: null, email: null, texto: null })),
   ]);
-  const { data, count, error } = atendimentos;
-  if (pagina > 1 && error?.code === "PGRST103") redirect(LINK_ATENDIMENTO);
-  const contato = await contatoEquipe(regiao?.id ?? null).catch(() => ({ whatsapp: null, email: null, texto: null }));
-  return <PaginaConta>
-    <TopoConta titulo="Atendimento" texto="Suas conversas privadas sobre anúncios e confirmação do WhatsApp, além dos canais para falar com a equipe." />
-    {error ? (
-      <Aviso tipo="erro">
-        <span>Não foi possível carregar suas conversas. Atualize a página.</span>
-        <Botao href={LINK_ATENDIMENTO} variante="secundario" tamanho="toque" className="w-fit">Tentar de novo</Botao>
-      </Aviso>
-    ) : (
-      <ListaAtendimentos dados={data ?? []} total={count ?? 0} pagina={pagina} caminho={LINK_ATENDIMENTO}
-        link={c => c.anuncio_id ? linkAtendimento(c.id) : "/aki?ajuda=whatsapp&atendimento=1"} />
-    )}
-    <ContatoSuporte contato={contato} />
-    <Botao href={LINK_AJUDA} variante="secundario" tamanho="toque" icone={<LifeBuoy />} className="w-full sm:w-fit">
-      Ver perguntas frequentes na Ajuda
-    </Botao>
+  if (pagina > 1 && atendimentos?.error?.code === "PGRST103") redirect(LINK_ATENDIMENTO);
+  const sufixo = pagina > 1 ? `?pagina=${pagina}` : "";
+  const vazio = pagina === 1 && atendimentos?.data?.length === 0 && !atendimentos.error;
+  return <PaginaConta compacta larga>
+    <TopoConta compacto titulo="Atendimento" acao={!vazio && (
+      <Botao href={LINK_AJUDA} variante="texto" tamanho="toque" icone={<LifeBuoy />} className="max-w-full px-2">Ajuda</Botao>
+    )} />
+    <div className="grid min-w-0 items-start gap-3 md:grid-cols-2 md:gap-4">
+      <ContatoSuporte compacto contato={contato} />
+      {!atendimentos || atendimentos.error ? (
+        <Aviso tipo="erro">
+          <span>Não foi possível abrir suas conversas.</span>
+          <a href={LINK_ATENDIMENTO + sufixo} className={classesBotao("secundario", false, "max-w-full px-2", "toque")}>Tentar de novo</a>
+        </Aviso>
+      ) : (
+        <ListaAtendimentos dados={atendimentos.data ?? []} total={atendimentos.count ?? 0} pagina={pagina} caminho={LINK_ATENDIMENTO}
+          link={c => c.anuncio_id ? linkAtendimento(c.id) + sufixo : "/aki?ajuda=whatsapp&atendimento=1"} />
+      )}
+    </div>
   </PaginaConta>;
 }

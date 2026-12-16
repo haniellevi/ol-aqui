@@ -21,7 +21,7 @@ function ambiente(op = {}) {
     '@/lib/dados/conta': {meuPerfilEVitrine:async()=>op.semConta ? null : ({perfil:{id:op.perfilId ?? id,microrregiao_id:'regiao',whatsapp_verificado_em:op.confirmado ? '2026-11-09' : null}})},
     '@/lib/dados/regiao': {listarCidades:async()=>{if(op.erroCidades) throw Error('offline');return op.semCidades ? [] : [{nome:'Corrente'}];}},
     '@/lib/dados/radar': {exigeCelularConfirmado:async()=>op.exigeCodigo ?? false},
-    '@/lib/perfil': {sincronizarPerfil:async(u)=>{if(op.erroSync) throw Error('offline');chamadas.push(['sync',u.id]);}},
+    '@/lib/perfil': {sincronizarPerfil:async(u,foto)=>{if(op.erroSync) throw Error('offline');chamadas.push(['sync',u.id,foto]);}},
   });
   return {a,chamadas};
 }
@@ -47,6 +47,46 @@ test('perfil: salva apenas campos permitidos na identidade da sessão, normaliza
   assert.equal((await a.salvarDados(null,form({nome:'  Maria   Silva ',cidade:'',bairro:' ',id:'outro',avatar_url:'https://evil',e_admin:'true',whatsapp:'5511999998888'}))).ok,true);
   assert.deepEqual(chamadas.find(c=>c[0]==='update')[1],{nome:'Maria Silva',cidade:null,bairro:null});
   assert.ok(chamadas.some(c=>c[0]==='eq'&&c[1]==='id'&&c[2]===id));
+});
+test('perfil: salvar o nome não apaga uma cidade indisponível omitida pelo seletor', async () => {
+  const { a, chamadas } = ambiente({ erroCidades: true });
+  const dados = form();
+  dados.delete('cidade');
+  assert.equal((await a.salvarDados(null, dados)).ok, true);
+  assert.deepEqual(chamadas.find(c => c[0] === 'update')[1], { nome: 'Pessoa de teste', bairro: 'Centro' });
+});
+test('Meus dados: usa a leitura do layout, separa o contato comercial e mantém foto e WhatsApp se a lista falhar', async () => {
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const perfil = { nome: 'Pessoa de teste', cidade: 'Corrente', bairro: 'Centro', microrregiao_id: 'regiao',
+    avatar_url: '/avatar.jpg', whatsapp: '5589999990001', whatsapp_verificado_em: '2026-11-09' };
+  let loja = true;
+  const { default: pagina } = carregar('src/app/(conta)/minha-conta/dados/page.tsx', {
+    '@/lib/dados/conta': { meuPerfilEVitrine: async estrita => {
+      assert.equal(estrita, true);
+      return { perfil, vitrine: loja ? { tipo: 'loja' } : null };
+    } },
+    '@/lib/dados/regiao': { listarCidades: async regiao => {
+      assert.equal(regiao, 'regiao');
+      if (!loja) throw Error('offline');
+      return [{ nome: 'Corrente', uf: 'PI' }];
+    } },
+    '@/app/(conta)/minha-conta/dados/actions': {},
+    '@clerk/nextjs': { useUser: () => ({ user: { hasImage: false }, isLoaded: true }) },
+    'next/navigation': { useRouter: () => ({}) },
+  });
+  const html = renderToStaticMarkup(await pagina());
+  assert.match(html, /href="\/minha-conta\/dados\/foto"/);
+  assert.match(html, /href="\/minha-conta\/loja"/);
+  assert.match(html, /Salvar perfil/);
+  assert.match(html, /value="Pessoa de teste"/);
+  assert.match(html, /\(89\) 99999-0001/);
+  assert.match(html, /Confirmado/);
+  loja = false;
+  const parcial = renderToStaticMarkup(await pagina());
+  assert.doesNotMatch(parcial, /Salvar perfil|href="\/minha-conta\/loja"/);
+  assert.match(parcial, /Tentar novamente/);
+  assert.match(parcial, /src="\/avatar.jpg"/);
+  assert.match(parcial, /href="\/confirmar-celular"/);
 });
 test('perfil: zero linhas, retorno de outra pessoa, erro de banco ou rede não confirmam sucesso',async()=>{
   for(const o of [{semLinha:true},{retornoId:'outro'},{erro:{message:'SQL privado'}},{rede:true}]) {
@@ -75,8 +115,42 @@ test('WhatsApp: confirmação concorrente ou ausência do perfil não gera falso
   for(const o of [{semLinha:true},{retornoId:'outro'},{rede:true},{erro:{message:'privado'}}]) assert.ok((await ambiente(o).a.salvarWhatsapp(null,form({whatsapp:'89999990001'}))).erro);
 });
 test('perfil: sincronização falha com mensagem recuperável e usa só dados do Clerk',async()=>{
-  const {a,chamadas}=ambiente();assert.equal((await a.atualizarPerfilClerk({id:'outro',avatar_url:'https://evil'})).ok,true);assert.deepEqual(chamadas[0],['sync',id]);
+  for (const opcao of [undefined, false, true, {id:'outro',avatar_url:'https://evil'}]) {
+    const {a,chamadas}=ambiente();
+    assert.equal((await a.atualizarPerfilClerk(opcao)).ok,true);
+    assert.deepEqual(chamadas[0],['sync',id,opcao === true]);
+  }
   assert.ok((await ambiente({erroSync:true}).a.atualizarPerfilClerk()).erro);
+});
+test('dados de acesso: concluir sem trocar a foto não substitui o avatar administrativo', async () => {
+  const refs = [], chamadas = [];
+  let indice, user, tarefa;
+  const { ConcluirDadosClerk } = carregar('src/components/conta/concluir-dados-clerk.tsx', {
+    react: {
+      useRef: v => refs[indice++] ??= { current: v },
+      useEffect: fn => fn(), useState: v => [v, () => {}],
+      useTransition: () => [false, fn => { tarefa = fn(); }],
+    },
+    '@clerk/nextjs': { useUser: () => ({ user }) },
+    '@/app/(conta)/minha-conta/dados/actions': { atualizarPerfilClerk: async foto => {
+      chamadas.push(foto);
+      return { ok: true };
+    } },
+    '@/components/ui/botao': { Botao: 'button' },
+    'next/navigation': { useRouter: () => ({ push() {} }) },
+  });
+  function render(foto) {
+    indice = 0;
+    user = { id, hasImage: !!foto, imageUrl: foto ?? 'padrao' };
+    return ConcluirDadosClerk({}).props.children.find(x => x?.type === 'button').props;
+  }
+  for (const [antes, depois] of [['foto1','foto1'], ['foto1','foto2'], ['foto1', null], [null,'foto1'], [null,null]]) {
+    refs.length = 0;
+    render(antes);
+    render(depois).onClick();
+    await tarefa;
+    assert.equal(chamadas.pop(), antes !== depois);
+  }
 });
 function syncAmbiente(op={}) {
   const updates=[];

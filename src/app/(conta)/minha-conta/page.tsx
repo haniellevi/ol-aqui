@@ -9,7 +9,7 @@ import {
   Headphones,
   Heart,
   LifeBuoy,
-  Lock,
+  Settings,
   LogOut,
   Megaphone,
   MessagesSquare,
@@ -19,7 +19,7 @@ import {
   Store,
   Tag,
 } from "lucide-react";
-import { LINK_ATENDIMENTO, LINK_CONVERSAS } from "@/lib/rotas";
+import { LINK_ATENDIMENTO, LINK_CONFIGURACOES, LINK_CONVERSAS } from "@/lib/rotas";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { conversasLigadas } from "@/lib/dados/conversas";
 import { atalhoLoja } from "@/lib/dados/navegacao-lojista";
@@ -93,7 +93,7 @@ export default async function PaginaMinhaConta() {
   const perfilESuporte: Item[] = [
     { href: LINK_ATENDIMENTO, nome: "Atendimento", icone: <Headphones /> },
     { href: "/ajuda", nome: "Ajuda", icone: <LifeBuoy /> },
-    { href: "/minha-conta/privacidade", nome: "Privacidade", icone: <Lock /> },
+    { href: LINK_CONFIGURACOES, nome: "Configurações e privacidade", icone: <Settings /> },
   ];
 
   const compras = <Lista titulo={comConversas ? "Compras e conversas" : "Compras e avisos"} itens={comprasEConversas} />;

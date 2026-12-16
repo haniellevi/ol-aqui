@@ -9,8 +9,6 @@ import { rotaNeutra } from "@/lib/metricas/contrato";
 export function RastreioVisitas() {
   const caminho = usePathname();
   const [preferencia, setPreferencia] = useState<Preferencia>(NEGADO);
-  const [aberto, setAberto] = useState<boolean | null>(false);
-  const [Painel, setPainel] = useState<typeof import("./preferencias-privacidade").PreferenciasPrivacidade | null>(null);
   const ultima = useRef<string | null>(null);
   useEffect(() => {
     const atualizar = () => {
@@ -53,6 +51,19 @@ export function RastreioVisitas() {
   }, [caminho, preferencia.estatistica]);
   if (!rotaNeutra(caminho) && caminho !== "/privacidade") return null;
 
+  return (
+    <section aria-label="Preferências de privacidade" className="border-b border-borda bg-cartao p-4 pb-reserva-nav text-base text-texto md:pb-4">
+      <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-2">
+        <p className="text-sm text-texto-suave">Estatísticas e marketing só com sua autorização.</p>
+        <BotaoPreferencias />
+      </div>
+    </section>
+  );
+}
+
+export function BotaoPreferencias({ conta = false }: { conta?: boolean }) {
+  const [aberto, setAberto] = useState<boolean | null>(false);
+  const [Painel, setPainel] = useState<typeof import("./preferencias-privacidade").PreferenciasPrivacidade | null>(null);
   async function abrirPreferencias() {
     setAberto(true);
     try {
@@ -63,18 +74,15 @@ export function RastreioVisitas() {
     }
   }
   const gatilho = (
-    <Botao className="max-w-full" variante="secundario" tamanho="toque" aria-haspopup="dialog"
+    <Botao className={conta ? "max-w-full px-2" : "max-w-full"} variante={conta ? "texto" : "secundario"} tamanho="toque" aria-haspopup="dialog"
       carregando={!Painel && aberto === true} onClick={Painel ? undefined : abrirPreferencias}>
-      Preferências de privacidade
+      {conta ? "Estatísticas e marketing" : "Preferências de privacidade"}
     </Botao>
   );
   return (
-    <section aria-label="Preferências de privacidade" className="border-b border-borda bg-cartao p-4 pb-reserva-nav text-base text-texto md:pb-4">
-      <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-2">
-        <p className="text-sm text-texto-suave">Estatísticas e marketing só com sua autorização.</p>
-        {Painel ? <Painel aberto={aberto === true} setAberto={setAberto} gatilho={gatilho} /> : gatilho}
-        {aberto === null && <p role="alert">Não foi possível abrir as preferências. Tente de novo.</p>}
-      </div>
-    </section>
+    <>
+      {Painel ? <Painel aberto={aberto === true} setAberto={setAberto} gatilho={gatilho} /> : gatilho}
+      {aberto === null && <p role="alert">Não foi possível abrir as preferências. Tente de novo.</p>}
+    </>
   );
 }

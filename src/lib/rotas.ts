@@ -87,6 +87,7 @@ export const linkPedirRadar = (texto?: string | null, filtros: FiltrosPedido = {
 };
 export const linkMeuPedidoRadar = (pedidoId: string) => `/radar/pedido/${pedidoId}`;
 export const linkPedidoRadarLoja = (pedidoId: string) => `/radar/${pedidoId}`;
+export const LINK_CONFIGURACOES = "/minha-conta/privacidade";
 export const LINK_AVISOS = "/minha-conta/notificacoes";
 
 /** Páginas e textos: ajuda, termos, privacidade, Merc em tela cheia, aceite no 1º acesso e painel (tela 12). */
