@@ -4,7 +4,8 @@ import { marca } from "@/lib/marca";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
-import { FileText } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { garantirPerfil } from "@/lib/perfil";
 import { termosPendentes } from "@/lib/dados/paginas";
@@ -38,25 +39,26 @@ export default async function CompletarPerfil({ searchParams }: { searchParams: 
   if (pendentes.length === 0) redirect(destino);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-5 sm:py-10">
-      <Image src={marca.horizontal} alt="Mercado da Região" width={199} height={40} priority className="self-center" />
-      <header className="flex flex-col gap-1">
-        <h1 className="text-titulo font-semibold text-beringela">{pendentes.length === 1 ? NOME_DOCUMENTO[pendentes[0].tipo] : "Termos e privacidade"}</h1>
-        <p className="text-sm text-texto-suave">
-          {pendentes.length === 1 ? "Leia o documento antes de aceitar." : "Leia os documentos antes de aceitar."}
-        </p>
-      </header>
+    <main className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-3 sm:gap-4 sm:py-8">
+      <Image src={marca.horizontal} alt="Mercado da Região" width={179} height={36} priority className="h-8 w-auto self-center object-contain" />
+      <h1 className="text-titulo font-semibold text-beringela">Leia antes de aceitar</h1>
 
       <ul className="flex flex-col gap-2">
         {pendentes.map((p) => (
           <li key={p.id}>
             <Link
-              href={linkDocumentoLegal(p.tipo)}
+              href={linkDocumentoLegal(p.tipo, p.versao)}
+              prefetch={false}
               target="_blank"
-              className="flex min-h-11 items-center gap-2 rounded-card bg-cartao px-3 py-2 shadow-1 hover:bg-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro"
+              rel="noopener"
+              className={buttonVariants({ variant: "outline", size: "toque", className: "w-full" })}
             >
-              <FileText className="size-5 shrink-0 text-laranja-escuro" aria-hidden />
-              <span className="text-base font-semibold">{pendentes.length === 1 ? "Abrir documento" : NOME_DOCUMENTO[p.tipo]} (nova aba)</span>
+              <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 py-1 [overflow-wrap:anywhere]">
+                <span>{p.titulo || NOME_DOCUMENTO[p.tipo]}</span>
+                <span className="text-legenda font-normal text-texto-suave">Versão {p.versao}</span>
+              </span>
+              <ExternalLink className="size-4 text-laranja-escuro" aria-hidden />
+              <span className="sr-only">Abre em nova aba</span>
             </Link>
           </li>
         ))}

@@ -28,7 +28,7 @@ export async function solicitarCodigo(numero: unknown, token: unknown): Promise<
     if (envio === "falha") return { erro: "O WhatsApp de verificação está indisponível. Confira o número e tente mais tarde.", aguardar: 60 };
     return { desafio: codigo.id, aguardar: 60, aviso: envio === "incerto" || erroRegistro
       ? "Não conseguimos confirmar o envio. Se o código chegar ao seu WhatsApp, digite-o abaixo."
-      : "Código solicitado. Confira as mensagens no seu WhatsApp; a entrega pode levar alguns instantes." };
+      : "Confira seu WhatsApp. O código pode demorar um pouco." };
   } catch { return { erro: "Não foi possível solicitar o código agora. Tente novamente mais tarde." }; }
 }
 

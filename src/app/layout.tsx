@@ -39,6 +39,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         ...ptBR,
         formFieldInputPlaceholder__firstName: "Seu nome",
         formFieldInputPlaceholder__lastName: "Seu sobrenome",
+        formFieldInputPlaceholder__signUpPassword: "Crie uma senha",
+        formFieldLabel__signOutOfOtherSessions: "Sair dos outros dispositivos",
+        identityPreviewEditButton__identifier: "Alterar identificação",
+        identityPreviewEditButton__emailAddress: "Alterar e-mail",
+        identityPreviewEditButton__phoneNumber: "Alterar telefone",
+        formFieldAction__forgotPassword: "Esqueceu a senha?",
         signIn: {
           ...ptBR.signIn,
           start: {
@@ -46,6 +52,37 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             titleCombined: "Entre ou crie sua conta",
             subtitleCombined: "Use seu e-mail ou continue com o Google.",
           },
+          password: {
+            ...ptBR.signIn?.password,
+            title: "Digite sua senha",
+            subtitle: "Confira seu e-mail de acesso.",
+            actionLink: "Entrar de outra forma",
+          },
+          forgotPassword: {
+            ...ptBR.signIn?.forgotPassword,
+            title: "Recuperar senha",
+            formTitle: "Código de verificação",
+            subtitle_email: "Digite o código enviado ao seu e-mail.",
+            subtitle_phone: "Digite o código enviado ao seu celular.",
+            resendButton: "Reenviar código",
+          },
+          alternativeMethods: { ...ptBR.signIn?.alternativeMethods, actionText: "Precisa de outra opção?", actionLink: "Ajuda com o acesso" },
+          forgotPasswordAlternativeMethods: {
+            ...ptBR.signIn?.forgotPasswordAlternativeMethods,
+            blockButton__resetPassword: "Redefinir senha",
+            label__alternativeMethods: "Ou entre de outra forma",
+          },
+          resetPassword: {
+            ...ptBR.signIn?.resetPassword,
+            title: "Crie uma nova senha",
+            formButtonPrimary: "Salvar nova senha",
+            successMessage: "Senha alterada. Entrando na sua conta…",
+          },
+        },
+        signUp: {
+          ...ptBR.signUp,
+          start: { ...ptBR.signUp?.start, title: "Criar conta", titleCombined: "Criar conta", actionText: "Já tem conta?" },
+          continue: { ...ptBR.signUp?.continue, title: "Complete seu cadastro" },
         },
         unstable__errors: {
           ...ptBR.unstable__errors,

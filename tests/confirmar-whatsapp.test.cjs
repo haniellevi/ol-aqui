@@ -59,8 +59,8 @@ function encontrar(no, predicado) {
 }
 
 // Reexecuta o componente com estado persistente; serviços, CAPTCHA e DOM são fronteiras simuladas.
-function formulario(numero = '') {
-  const celulas = [], chamadas = [], tarefas = [];
+function formulario(numero = '', envio = {}, respostas = []) {
+  const celulas = [], chamadas = [], conferencias = [], tarefas = [];
   let indice = 0, arvore;
   const estado = inicial => {
     const i = indice++;
@@ -77,17 +77,21 @@ function formulario(numero = '') {
     '@/components/ui/campo': { Campo: 'campo' },
     '@/components/ui/botao': { Botao: 'botao' },
     '@/app/confirmar-celular/actions': {
-      solicitarCodigo: async (...args) => { chamadas.push(args); return {}; },
-      confirmarCodigo: async () => ({}),
+      solicitarCodigo: async (...args) => { chamadas.push(args); return envio; },
+      confirmarCodigo: async (...args) => { conferencias.push(args); return respostas.shift(); },
     },
   });
   const render = () => { indice = 0; arvore = ConfirmarWhatsapp({ siteKey: 'teste', destino: '/', numero }); };
-  const campo = () => encontrar(arvore, no => no.props.name === 'whatsapp').props;
+  const campo = (nome = 'whatsapp') => encontrar(arvore, no => no.props.name === nome)?.props;
   const botao = () => encontrar(arvore, no => no.type === 'botao' && no.props.type === 'submit').props;
+  const acao = rotulo => encontrar(arvore, no => no.type === 'botao' && no.props.children === rotulo)?.props;
+  const verificacao = () => encontrar(arvore, no => typeof no.props.onToken === 'function');
   render();
   return {
-    chamadas, campo, botao,
-    captcha() { encontrar(arvore, no => typeof no.props.onToken === 'function').props.onToken('captcha-valido'); render(); },
+    chamadas, conferencias, campo, botao, acao, verificacao,
+    captcha() { verificacao().props.onToken('captcha-valido'); render(); },
+    codigo(value) { campo('codigo').onChange({ target: { value } }); render(); },
+    corrigir() { acao('Corrigir número').onClick(); render(); },
     blur() { campo().onBlur(); render(); },
     async enviar() {
       let prevenido = false;
@@ -164,4 +168,65 @@ test('edição no meio mantém o cursor, e apagar separadores remove o dígito v
   const apagar = formulario('5589999990000');
   assert.deepEqual(apagar.mudar('(89) 999990000', 10, 'deleteContentForward'), [10, 10]);
   assert.equal(apagar.campo().value, '(89) 99999-000');
+});
+
+test('confirmação prioriza o código e só permite continuar após resposta positiva', async () => {
+  const f = formulario('5589999990000', { desafio:'pedido', aguardar:60 }, [{erro:'Confira o código.'}, {confirmado:true}]);
+  assert.equal(f.botao().tamanho, 'acao');
+  f.captcha();
+  await f.enviar();
+  assert.equal(f.campo(), undefined);
+  assert.equal(f.verificacao(), null);
+  assert.equal(f.acao('Novo envio em 60s').disabled, true);
+  assert.equal(f.campo('codigo').autoComplete, 'one-time-code');
+  assert.equal(f.campo('codigo').inputMode, 'numeric');
+  assert.equal(f.botao().tamanho, 'acao');
+  f.codigo('12x3');
+  assert.equal(f.campo('codigo').value, '123');
+  assert.equal(f.botao().disabled, true);
+  await f.enviar();
+  assert.deepEqual(f.conferencias, []);
+  f.codigo('012345');
+  await f.enviar();
+  assert.equal(f.acao('Continuar'), undefined);
+  assert.equal(f.campo('codigo').value, '012345');
+  f.codigo('123456');
+  await f.enviar();
+  assert.deepEqual(f.conferencias, [['pedido', '012345'], ['pedido', '123456']]);
+  assert.equal(f.acao('Continuar').href, '/');
+  assert.equal(f.acao('Continuar').tamanho, 'acao');
+  assert.equal(f.campo('codigo'), undefined);
+  assert.equal(f.chamadas.length, 1);
+});
+
+test('corrigir o número mantém o intervalo de reenvio e descarta o código digitado', async () => {
+  const f = formulario('5589999990000', {desafio:'pedido', aguardar:60});
+  f.captcha();
+  await f.enviar();
+  f.codigo('123456');
+  f.corrigir();
+  assert.equal(f.campo('codigo'), undefined);
+  assert.equal(f.campo().value, '(89) 99999-0000');
+  assert.equal(f.verificacao(), null);
+  f.mudar('(89) 99999-0001');
+  assert.equal(f.acao('Novo envio em 60s').disabled, true);
+  await f.enviar();
+  assert.equal(f.chamadas.length, 1);
+  assert.deepEqual(f.conferencias, []);
+});
+
+test('código encerrado devolve o número para revisão sem reutilizar a verificação anterior', async () => {
+  const f = formulario('5589999990000', {desafio:'pedido'}, [{encerrado:true, erro:'Código expirado.'}]);
+  f.captcha();
+  await f.enviar();
+  f.codigo('123456');
+  await f.enviar();
+  assert.equal(f.campo('codigo'), undefined);
+  assert.equal(f.campo().value, '(89) 99999-0000');
+  assert.equal(f.acao('Continuar'), undefined);
+  assert.equal(f.botao().disabled, true);
+  await f.enviar();
+  assert.equal(f.chamadas.length, 1);
+  f.captcha();
+  assert.equal(f.botao().disabled, false);
 });

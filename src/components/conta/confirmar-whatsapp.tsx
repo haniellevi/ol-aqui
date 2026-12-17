@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Campo } from "@/components/ui/campo";
 import { Botao } from "@/components/ui/botao";
-import { Aviso } from "./aviso";
+import { Alert } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { WHATSAPP_JA_VINCULADO } from "@/lib/erros";
 import { useCampoTelefone } from "@/components/ui/use-campo-telefone";
 import { solicitarCodigo, confirmarCodigo, type EstadoCodigo } from "@/app/confirmar-celular/actions";
 
@@ -16,31 +19,44 @@ function DesafioSeguranca({ siteKey, onToken }: { siteKey: string; onToken: (tok
   useEffect(() => {
     if (!pronto || !elemento.current || !window.turnstile) return;
     const api = window.turnstile;
-    const id = api.render(elemento.current, { sitekey: siteKey, action: "confirmar-whatsapp", size: "compact", language: "pt-br", callback: onToken,
+    const id = api.render(elemento.current, { sitekey: siteKey, action: "confirmar-whatsapp", size: "compact", language: "pt-br",
+      callback: (token: string) => { setFalhou(false); onToken(token); },
       "expired-callback": () => onToken(""), "error-callback": () => { onToken(""); setFalhou(true); } });
     return () => { api.remove(id); };
   }, [pronto, siteKey, onToken]);
   return <div className="flex flex-col items-center gap-2">
     <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" onReady={() => setPronto(true)} onError={() => setFalhou(true)} />
-    <div ref={elemento} aria-label="Verificação de segurança" />
-    {falhou && <p role="alert" className="text-sm text-perigo">Não foi possível carregar a verificação de segurança. Atualize a página para tentar novamente.</p>}
+    {!pronto && !falhou && <Skeleton className="h-36 w-36" aria-hidden />}
+    <div ref={elemento} role="group" aria-label="Verificação de segurança" className={pronto && !falhou ? "grid min-h-36 place-items-center" : "empty:hidden"} />
+    {falhou && <p role="alert" className="text-sm text-perigo">A verificação falhou. Atualize a página para tentar de novo.</p>}
   </div>;
 }
 
-export function ConfirmarWhatsapp({ siteKey, destino, numero = "" }: { siteKey: string; destino: string; numero?: string }) {
-  const trava = useRef(false), campoCodigo = useRef<HTMLInputElement>(null);
+export function ConfirmarWhatsapp({ siteKey, destino, numero = "", vinculado = false }: { siteKey: string; destino: string; numero?: string; vinculado?: boolean }) {
+  const trava = useRef(false), estavaNoCodigo = useRef(false);
+  const campo = useRef<HTMLInputElement>(null), continuar = useRef<HTMLAnchorElement>(null);
   const fone = useCampoTelefone(numero, { obrigatorio: true });
   const [codigo, setCodigo] = useState(""), [desafio, setDesafio] = useState("");
   const [token, setToken] = useState(""), [captcha, setCaptcha] = useState(0), [restante, setRestante] = useState(0);
-  const [estado, setEstado] = useState<EstadoCodigo>({}), [pendente, iniciar] = useTransition();
+  const [estado, setEstado] = useState<EstadoCodigo>({});
+  const [enviando, iniciarEnvio] = useTransition(), [conferindo, iniciarConferencia] = useTransition();
+  const pendente = enviando || conferindo;
   const receberToken = useCallback((t: string) => setToken(t), []);
   useEffect(() => { if (!restante) return; const t = setTimeout(() => setRestante(r => Math.max(0, r - 1)), 1000); return () => clearTimeout(t); }, [restante]);
-  useEffect(() => { if (desafio && !pendente) campoCodigo.current?.focus(); }, [desafio, pendente]);
+  useEffect(() => {
+    if (pendente) return;
+    if (estado.confirmado) continuar.current?.focus();
+    else if (desafio || estavaNoCodigo.current) {
+      campo.current?.focus();
+      if (desafio) campo.current?.select();
+    }
+    estavaNoCodigo.current = !!desafio;
+  }, [desafio, pendente, estado.confirmado]);
   function enviar() {
     if (!fone.valido) { fone.marcarVisitado(); return; }
     if (trava.current || !token || restante) return;
     trava.current = true; setEstado({});
-    iniciar(async () => {
+    iniciarEnvio(async () => {
       try {
         const r = await solicitarCodigo(fone.campo.value, token); setEstado(r);
         if (r.desafio) { setDesafio(r.desafio); setCodigo(""); }
@@ -50,38 +66,57 @@ export function ConfirmarWhatsapp({ siteKey, destino, numero = "" }: { siteKey: 
     });
   }
   function confirmar() {
-    if (trava.current) return;
+    if (trava.current || !desafio || codigo.length !== 6 || estado.encerrado) return;
     trava.current = true; setEstado({});
-    iniciar(async () => {
-      try { setEstado(await confirmarCodigo(desafio, codigo)); }
-      catch { setEstado({ erro: "A conexão falhou. Confira o código e tente novamente." }); }
+    iniciarConferencia(async () => {
+      try {
+        const resposta = await confirmarCodigo(desafio, codigo);
+        if (resposta.encerrado) { setDesafio(""); setCodigo(""); }
+        setEstado(resposta);
+      } catch { setEstado({ erro: "A conexão falhou. Confira o código e tente novamente." }); }
       finally { trava.current = false; }
     });
   }
-  if (estado.confirmado) return <section className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1" aria-live="polite">
-    <h2 className="flex items-center gap-2 text-lg font-semibold">
+  if (estado.confirmado) return <section className="flex flex-col gap-3" role="status">
+    <h1 className="flex items-center gap-2 text-titulo font-semibold text-beringela">
       <CheckCircle2 className="size-5 shrink-0 text-verde-escuro" aria-hidden /> WhatsApp confirmado
-    </h2>
-    <Botao href={destino} tamanho="toque" larguraTotal>Continuar</Botao>
+    </h1>
+    <Botao ref={continuar} href={destino} tamanho="acao" larguraTotal className="self-center">Continuar</Botao>
   </section>;
-  return <section className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
-    {estado.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
-    {estado.aviso && <p role="status" className="rounded-campo bg-fundo p-2 text-sm">{estado.aviso}</p>}
-    {desafio && <form onSubmit={e => { e.preventDefault(); confirmar(); }} className="flex flex-col gap-3">
-      <Campo ref={campoCodigo} rotulo="Código recebido" tamanho="toque" name="codigo" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={codigo} disabled={pendente || estado.encerrado}
-        onChange={e => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))} dica="O código mais recente vale por 5 minutos. Após três erros, peça outro." />
-      <Botao type="submit" tamanho="toque" larguraTotal carregando={pendente} textoCarregando="Conferindo..." disabled={codigo.length !== 6 || estado.encerrado}>Confirmar WhatsApp</Botao>
-    </form>}
-    <form onSubmit={e => { e.preventDefault(); enviar(); }} className={`flex flex-col gap-3${desafio ? " border-t border-borda pt-3" : ""}`}>
-      <Campo rotulo="Seu WhatsApp com DDD" tamanho="toque" name="whatsapp" {...fone.campo} disabled={pendente || !!desafio} erro={fone.erro}
-        dica={desafio ? undefined : "Digite o DDD e o celular com 9 dígitos. O +55 já está incluído."} />
-      {!desafio && <p className="text-sm text-texto-suave">Você vai receber um código de seis dígitos, válido por 5 minutos e de uso único.</p>}
-      <DesafioSeguranca key={captcha} siteKey={siteKey} onToken={receberToken} />
-      <Botao type="submit" tamanho="toque" larguraTotal variante={desafio ? "secundario" : "primario"} disabled={!fone.valido || !token || restante > 0 || pendente}>
-        {restante ? `Novo envio em ${restante}s` : pendente ? "Aguarde..." : desafio ? "Solicitar novo código" : "Enviar código no WhatsApp"}
-      </Botao>
-      {desafio && <Botao type="button" variante="texto" tamanho="toque" disabled={pendente} onClick={() => { setDesafio(""); setCodigo(""); setEstado({}); }}>Corrigir número</Botao>}
-    </form>
-    <p className="text-sm text-texto-suave">Nunca compartilhe o código, nem com quem se diz do Mercado da Região.</p>
-  </section>;
+
+  return <>
+    <h1 className="text-titulo font-semibold text-beringela">Confirme seu WhatsApp</h1>
+    {vinculado && !desafio && !estado.erro && <Alert variant="warning">{WHATSAPP_JA_VINCULADO} Use outro número ou procure o suporte.</Alert>}
+    <Card size="sm" className="gap-2 overflow-visible px-3 max-[19rem]:px-1">
+      {estado.erro && <Alert variant="destructive">{estado.erro}</Alert>}
+      {desafio && <>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-base font-semibold tabular-nums">+55 {fone.campo.value}</span>
+          <Botao type="button" variante="texto" tamanho="toque" className="px-1 text-sm" disabled={pendente}
+            onClick={() => { setDesafio(""); setCodigo(""); setEstado({}); }}>Corrigir número</Botao>
+        </div>
+        {estado.aviso && <p role="status" className="text-sm text-texto-suave">{estado.aviso}</p>}
+        <form onSubmit={e => { e.preventDefault(); confirmar(); }} className="flex flex-col gap-2">
+          <Campo ref={campo} rotulo="Código de 6 dígitos" tamanho="toque" name="codigo" autoComplete="one-time-code"
+            inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={codigo} disabled={pendente}
+            onChange={e => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            dica="Use o código mais recente em até 5 minutos. Após três erros, peça outro." />
+          <Botao type="submit" tamanho="acao" larguraTotal className="self-center" carregando={conferindo}
+            textoCarregando="Conferindo..." disabled={codigo.length !== 6 || pendente}>Confirmar WhatsApp</Botao>
+        </form>
+      </>}
+      <form onSubmit={e => { e.preventDefault(); enviar(); }} className="flex flex-col gap-2">
+        {!desafio && <Campo ref={campo} rotulo="Seu WhatsApp com DDD" tamanho="toque" name="whatsapp" {...fone.campo}
+          disabled={pendente} erro={fone.erro} dica={fone.erro ? undefined : "O código de 6 dígitos vale por 5 minutos."} />}
+        {/* Sem um novo envio liberado, não precisamos carregar outra verificação. */}
+        {!restante && <DesafioSeguranca key={captcha} siteKey={siteKey} onToken={receberToken} />}
+        <Botao key={desafio ? "reenviar" : "enviar"} type="submit" tamanho={desafio ? "toque" : "acao"} larguraTotal className="self-center tabular-nums"
+          variante={desafio ? "secundario" : "primario"} carregando={enviando} textoCarregando="Enviando..."
+          disabled={!fone.valido || !token || restante > 0 || pendente}>
+          {restante ? `Novo envio em ${restante}s` : desafio ? "Solicitar novo código" : "Enviar código no WhatsApp"}
+        </Botao>
+      </form>
+      <p className="text-center text-sm text-texto-suave">Nunca compartilhe o código, nem com o suporte.</p>
+    </Card>
+  </>;
 }
