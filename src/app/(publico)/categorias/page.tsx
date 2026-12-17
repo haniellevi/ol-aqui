@@ -13,9 +13,9 @@ export const metadata: Metadata = {
   description: "Encontre anúncios por categoria na sua região.",
 };
 
-export default async function PaginaCategorias({ searchParams }: { searchParams?: Promise<ParametrosUrl> } = {}) {
+export default async function PaginaCategorias({ searchParams }: { searchParams: Promise<ParametrosUrl> }) {
   const [categorias, sp] = await Promise.all([seguro(() => listarCategorias("menu"), []), searchParams]);
-  const filtros = filtrosAoTrocarCategoria(sp ?? {});
+  const filtros = filtrosAoTrocarCategoria(sp);
 
   return (
     <main data-comprador data-categorias className="@container mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 md:gap-3 md:py-4">

@@ -231,7 +231,7 @@ test('todas as categorias conserva os caminhos públicos de pais, subcategorias 
   const { default: Pagina } = carregar('src/app/(publico)/categorias/page.tsx', {
     '@/lib/dados/categorias': cats,
   });
-  const html = render(await Pagina());
+  const html = render(await Pagina({ searchParams: Promise.resolve({}) }));
   assert.match(html, /<summary[^>]*>[\s\S]*?Pet<\/h2>/);
   assert.equal((html.match(/role="search"/g) ?? []).length, 1);
   for (const url of ['/c/pet', '/c/pet/produtos-para-pets', '/c/produtos-para-pets/racao', '/c/moveis']) {

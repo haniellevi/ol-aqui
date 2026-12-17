@@ -1,3 +1,6 @@
+"use client";
+
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Ellipsis } from "lucide-react";
 import { CirculoCategoria } from "@/components/ui/icone-categoria";
@@ -5,7 +8,9 @@ import { linkCategoria } from "@/lib/formato";
 import type { CategoriaLeve } from "@/lib/categorias-arvore";
 import type { ParametrosUrl } from "@/components/busca/parametros";
 import { DiretorioCategorias } from "./diretorio-categorias";
-import { TodasCategorias } from "./todas-categorias";
+
+// O diretório já exibe a árvore completa e dispensa a folha da faixa horizontal.
+const TodasCategorias = dynamic(() => import("./todas-categorias").then((m) => m.TodasCategorias));
 
 // Início no celular: fileira de categorias com rolagem para o lado (as com mais anúncios na região
 // primeiro; as vazias já vêm fora). A última, "Todas", abre a folha com busca e os 3 níveis.
