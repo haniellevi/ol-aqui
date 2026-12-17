@@ -16,14 +16,19 @@ export default async function ResultadosPage({ searchParams }: { searchParams: P
   const params = await searchParams;
   // Endereços antigos com filtro mensal/anual continuam abrindo o histórico.
   const historico = params.visao === "historico" || !!params.periodo || !!params.ano || !!params.mes || !!params.regiao;
-  const periodo = periodoLancamento(params,hojeFortaleza());
+  const hoje = hojeFortaleza();
+  const periodo = periodoLancamento(params, hoje);
   const consultar = async (de: string, ate: string) => {
     try {
       const r = await supabase.rpc("admin_lancamento",{p_de:de,p_ate:ate});
       return r.error ? null : lerLancamento(r.data);
     } catch { return null; }
   };
-  const [atual,anterior] = historico ? [null,null] : await Promise.all([consultar(periodo.de,periodo.ate),consultar(periodo.anteriorDe,periodo.anteriorAte)]);
+  // Só comparamos intervalos encerrados. Os três atalhos incluem hoje.
+  const [atual, anterior] = historico ? [null, null] : await Promise.all([
+    consultar(periodo.de, periodo.ate),
+    periodo.ate < hoje ? consultar(periodo.anteriorDe, periodo.anteriorAte) : null,
+  ]);
   return <>
     <div className="flex flex-wrap items-center justify-between gap-x-2">
       <Titulo>{historico ? "Histórico de resultados" : "Resultados"}</Titulo>

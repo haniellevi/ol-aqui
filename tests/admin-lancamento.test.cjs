@@ -53,7 +53,7 @@ test('leitura rejeita falha/malformação e preserva base zero válida',()=>{
 test('painel diferencia contatos, vendas, pagamentos e indisponibilidade, sem criar zero por erro',()=>{
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
  const {lancamento}=require('./fixtures/lancamento.cjs');
- const {PainelLancamento}=carregar('src/app/admin/painel-lancamento.tsx',{'next/link':{__esModule:true,default:({children,prefetch,...p})=>React.createElement('a',p,children)},'./preparacao-ga4':{PreparacaoGa4:()=>null}});
+ const {PainelLancamento}=carregar('src/app/admin/painel-lancamento.tsx',{'./preparacao-ga4':{PreparacaoGa4:()=>null}});
  const periodo={de:'2026-11-19',ate:'2026-11-25',anteriorDe:'2026-11-12',anteriorAte:'2026-11-18',aviso:null};
  const html=renderToStaticMarkup(React.createElement(PainelLancamento,{atual:lancamento,anterior:lancamento,periodo}));
  assert.match(html,/Contatos observados/);assert.match(html,/Vendas declaradas/);assert.match(html,/Recebimentos confirmados/);
@@ -77,14 +77,42 @@ test('Resultados preserva acesso por papel, consulta duas janelas e mantém atua
  });
  await assert.rejects(()=>page.default({searchParams:Promise.resolve({dias:'7'})}),/redirect:\/admin\/lojas/);
  assert.equal(calls.length,0);
- papel='administrador';const tree=await page.default({searchParams:Promise.resolve({dias:'7'})});
+ papel='administrador';const tree=await page.default({searchParams:Promise.resolve({de:'2025-11-01',ate:'2025-11-07'})});
  assert.equal(calls.length,2);assert.equal(calls[0].name,'admin_lancamento');
+ assert.deepEqual(calls[1].args,{p_de:'2025-10-25',p_ate:'2025-10-31'});
  assert.ok(tree.props.children[1].props.atual);assert.equal(tree.props.children[1].props.anterior,null);
+});
+test('Resultados pula a comparação enquanto o período estiver aberto e não consulta o resumo no histórico', async () => {
+ const chamadas = [];
+ const { default: pagina } = carregar('src/app/admin/page.tsx', {
+   '@/lib/admin/equipe': { exigirEquipe: async () => ({
+     papel: 'administrador', supabase: { rpc: async (_, filtro) => { chamadas.push(filtro); return {error: true}; } },
+   }) },
+   './estatisticas': { Estatisticas: () => null }, './painel-lancamento': { PainelLancamento: () => null },
+ });
+ const { hojeFortaleza } = carregar('src/lib/admin/relatorios.ts');
+ const hoje = hojeFortaleza();
+ for (const dias of ['7', '30', '90']) {
+   await pagina({ searchParams: Promise.resolve({dias}) });
+   assert.equal(chamadas.length, 1);
+   assert.equal(chamadas.pop().p_ate, hoje);
+ }
+ await pagina({ searchParams: Promise.resolve({visao:'historico'}) });
+ assert.equal(chamadas.length, 0);
+});
+test('atalho de período informa a espera sem perder o nome da opção', () => {
+ const React = require('react'), {renderToStaticMarkup} = require('react-dom/server');
+ const {RotuloPeriodo} = carregar('src/app/admin/rotulo-periodo.tsx', {
+   'next/link': { useLinkStatus: () => ({pending: true}) },
+ });
+ const html = renderToStaticMarkup(React.createElement(RotuloPeriodo, {dias:7}));
+ assert.match(html, /7 dias/);
+ assert.match(html, /role="status"[^>]*>Atualizando resultados/);
 });
 test('tráfego fora da retenção não recebe comparação como se fosse base completa',()=>{
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
  const {lancamento}=require('./fixtures/lancamento.cjs');
- const {PainelLancamento}=carregar('src/app/admin/painel-lancamento.tsx',{'next/link':{__esModule:true,default:({children,prefetch,...p})=>React.createElement('a',p,children)},'./preparacao-ga4':{PreparacaoGa4:()=>null}});
+ const {PainelLancamento}=carregar('src/app/admin/painel-lancamento.tsx',{'./preparacao-ga4':{PreparacaoGa4:()=>null}});
  const atual={...lancamento,gerado_em:'2030-01-01T12:00:00Z',corte:'2028-01-01T12:00:00Z',rollout_inicio:'2028-01-01T12:00:00Z',rollout_fim:'2028-01-02T12:00:00Z'};
  const periodo={de:'2029-01-08',ate:'2029-01-14',anteriorDe:'2029-01-01',anteriorAte:'2029-01-07',aviso:null};
  const render=p=>renderToStaticMarkup(React.createElement(PainelLancamento,{atual,anterior:atual,periodo:p})).match(/<section aria-labelledby="trafego-consentido">([\s\S]*?)<\/section>/)[1];
@@ -106,6 +134,9 @@ test('Resultados destaca só o período ativo e preserva as datas quando a consu
     atual, anterior: null, periodo: periodoLancamento(params, lancamento.ate),
   }));
   const html = render({ dias: '7' }, lancamento);
+  assert.doesNotMatch(html, /Período anterior de|Os dados do período anterior estão indisponíveis/);
+  const fechado = render({ de: '2026-11-01', ate: '2026-11-07' }, lancamento);
+  assert.match(fechado, /Os dados do período anterior estão indisponíveis/);
   const ativo = html.match(/<a [^>]*aria-current="true"[^>]*>/g);
   assert.equal(ativo.length, 1);
   assert.match(ativo[0], /href="\/admin\?dias=7"/);
