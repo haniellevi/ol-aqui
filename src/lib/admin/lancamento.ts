@@ -1,8 +1,10 @@
 import { lerFiltrosRelatorio, somarDias } from "./relatorios";
 
+export const DIAS_RESULTADOS = [7, 30, 90];
+
 type Params = Record<string, string | string[] | undefined>;
 export function periodoLancamento(params: Params, hoje: string) {
-  const dias = [7, 30, 90].includes(Number(params.dias)) ? Number(params.dias) : 30;
+  const dias = DIAS_RESULTADOS.includes(Number(params.dias)) ? Number(params.dias) : 30;
   const { filtros, aviso } = lerFiltrosRelatorio({ de: somarDias(hoje, 1 - dias), ate: hoje, ...params });
   const tamanho = Math.round((Date.parse(filtros.ate) - Date.parse(filtros.de)) / 86400000) + 1;
   return { de: filtros.de, ate: filtros.ate, anteriorDe: somarDias(filtros.de, -tamanho), anteriorAte: somarDias(filtros.de, -1), aviso };

@@ -102,10 +102,12 @@ test('Resultados pula a comparação enquanto o período estiver aberto e não c
 });
 test('atalho de período informa a espera sem perder o nome da opção', () => {
  const React = require('react'), {renderToStaticMarkup} = require('react-dom/server');
- const {RotuloPeriodo} = carregar('src/app/admin/rotulo-periodo.tsx', {
-   'next/link': { useLinkStatus: () => ({pending: true}) },
+ const {AtalhosPeriodo} = carregar('src/app/admin/atalhos-periodo.tsx', {
+   react: { ...React, useState: () => [7, () => {}] },
+   'next/link': {default: () => assert.fail('A troca de período usa navegação direta')},
  });
- const html = renderToStaticMarkup(React.createElement(RotuloPeriodo, {dias:7}));
+ const html = renderToStaticMarkup(React.createElement(AtalhosPeriodo, {opcoes:[7,30,90], ativo:30}));
+ assert.equal((html.match(/<a href="\/admin\?dias=/g) || []).length, 3);
  assert.match(html, /7 dias/);
  assert.match(html, /role="status"[^>]*>Atualizando resultados/);
 });

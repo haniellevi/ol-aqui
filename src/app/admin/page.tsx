@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { exigirEquipe } from "@/lib/admin/equipe";
 import { primeiraTela } from "@/lib/tipos-equipe";
-import { Botao } from "@/components/ui/botao";
+import { Botao, classesBotao } from "@/components/ui/botao";
 import { Titulo } from "@/components/admin/ui";
 import { Estatisticas, type ParametrosEstatisticas } from "./estatisticas";
 import { hojeFortaleza } from "@/lib/admin/relatorios";
@@ -33,7 +33,7 @@ export default async function ResultadosPage({ searchParams }: { searchParams: P
     <div className="flex flex-wrap items-center justify-between gap-x-2">
       <Titulo>{historico ? "Histórico de resultados" : "Resultados"}</Titulo>
       {historico
-        ? <Botao href="/admin" variante="texto" tamanho="toque" className="px-1 text-sm">Voltar aos resultados</Botao>
+        ? <a href="/admin" className={classesBotao("texto", false, "px-1 text-sm", "toque")}>Voltar aos resultados</a>
         : <nav aria-label="Áreas de resultados" className="flex flex-wrap gap-2">
             <Botao href="/admin/funil" variante="texto" tamanho="toque" className="px-1 text-sm">Captação de lojas</Botao>
             <Botao href="/admin?visao=historico" variante="texto" tamanho="toque" className="px-1 text-sm">Histórico<span className="sr-only"> financeiro</span></Botao>

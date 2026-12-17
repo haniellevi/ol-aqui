@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { marca } from "@/lib/marca";
 import Link from "next/link";
+import { LinkArea } from "./link-area";
 import { usePathname } from "next/navigation";
 import { SignOutButton } from "@clerk/nextjs";
 import { BarChart3, CalendarCheck, House, LogOut, Megaphone, Menu, Receipt, ShieldAlert, SlidersHorizontal, Store } from "lucide-react";
@@ -63,7 +64,7 @@ export function NavAdmin({ pendencias, papel, inicio, aberta = true }: { pendenc
                 return (
                   <SidebarMenuItem key={href}>
                     <SidebarMenuButton
-                      render={<Link href={href} prefetch={false} aria-current={ativo ? "page" : undefined} />}
+                      render={<LinkArea href={href} aria-current={ativo ? "page" : undefined} />}
                       isActive={ativo}
                       tooltip={rotulo}
                       className="admin-menu-item min-h-toque gap-2.5 px-3 text-base text-texto-suave data-active:text-beringela [&_svg]:size-5 data-active:[&_svg]:text-laranja-escuro"
@@ -103,10 +104,9 @@ export function NavAdmin({ pendencias, papel, inicio, aberta = true }: { pendenc
     </SidebarProvider>
     <nav aria-label="Painel administrativo" className="admin-nav-mobile fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-borda bg-cartao md:hidden">
       {atalhos.map(({ href, rotulo, icone: Icone }) => (
-        <Link
+        <LinkArea
           key={href}
           href={href}
-          prefetch={false}
           aria-current={ehAtivo(href) ? "page" : undefined}
           className={cn(atalho(ehAtivo(href)), href === "/admin" && "min-w-16", href === "/admin/anuncios" && "min-w-14", href !== inicio && "max-[19rem]:hidden")}
         >
@@ -115,7 +115,7 @@ export function NavAdmin({ pendencias, papel, inicio, aberta = true }: { pendenc
             {href === "/admin/moderacao" && contador}
           </span>
           {rotulo}
-        </Link>
+        </LinkArea>
       ))}
       <Folha open={menu} onOpenChange={abrirMenu}>
         <FolhaTrigger className={cn(atalho(menuAtivo || menu), "min-w-14")}>
@@ -130,13 +130,13 @@ export function NavAdmin({ pendencias, papel, inicio, aberta = true }: { pendenc
           <FolhaHeader><FolhaTitle>Painel administrativo</FolhaTitle></FolhaHeader>
           <nav aria-label="Todas as áreas" className="grid gap-2 min-[19rem]:grid-cols-2">
             {itens.map(({ href, rotulo, icone: Icone }) => (
-              <Link key={href} href={href} prefetch={false} aria-current={ehAtivo(href) ? "page" : undefined}
+              <LinkArea key={href} href={href} aria-current={ehAtivo(href) ? "page" : undefined}
                 onClick={() => abrirMenu(false)}
                 className="flex min-h-toque flex-wrap items-center gap-2 rounded-campo px-2 text-sm font-semibold text-beringela hover:bg-fundo aria-[current=page]:bg-selecao">
                 <Icone className="size-4 shrink-0 text-laranja-escuro" aria-hidden />
                 <span className="min-w-0">{rotulo}</span>
                 {href === "/admin/moderacao" && contador}
-              </Link>
+              </LinkArea>
             ))}
           </nav>
           <div className="flex flex-wrap justify-between gap-2 border-t border-borda pt-2 text-sm font-semibold text-beringela">

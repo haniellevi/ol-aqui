@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LinkArea } from "./link-area";
 import { usePathname } from "next/navigation";
 import { entradaAdminAtiva } from "@/lib/admin/navegacao";
 
@@ -27,9 +28,9 @@ export function SecoesAdmin() {
   if (!secoes) return null;
   const atual = [...secoes].reverse().find(s => caminho === s.href || (s.href !== "/admin" && caminho.startsWith(`${s.href}/`)))?.href;
   return <nav aria-label="Seções desta área" className="mb-2 flex flex-wrap gap-2 border-b border-borda pb-1 md:mb-4">
-    {secoes.map(s => <Link key={s.href} href={s.href} prefetch={false} aria-current={atual === s.href ? "page" : undefined}
+    {secoes.map(s => <LinkArea key={s.href} href={s.href} aria-current={atual === s.href ? "page" : undefined}
       className="inline-flex min-h-toque min-w-toque flex-auto items-center justify-center rounded-campo px-1 text-legenda font-semibold text-texto-suave hover:bg-selecao aria-[current=page]:bg-selecao aria-[current=page]:text-beringela md:flex-none md:px-3 md:text-sm">
       {s.nome}
-    </Link>)}
+    </LinkArea>)}
   </nav>;
 }

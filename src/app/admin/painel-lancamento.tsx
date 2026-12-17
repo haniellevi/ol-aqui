@@ -1,12 +1,11 @@
 import { ChevronDown } from "lucide-react";
-import { Chip } from "@/components/ui/chip";
 import { hojeFortaleza, somarDias } from "@/lib/admin/relatorios";
 import { Aviso, Cartao, estiloCampo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableRowHead, TableCell } from "@/components/ui/table";
-import { variacao, type Lancamento, type periodoLancamento } from "@/lib/admin/lancamento";
+import { DIAS_RESULTADOS, variacao, type Lancamento, type periodoLancamento } from "@/lib/admin/lancamento";
 import { PreparacaoGa4 } from "./preparacao-ga4";
-import { RotuloPeriodo } from "./rotulo-periodo";
+import { AtalhosPeriodo } from "./atalhos-periodo";
 import { AvisoSerieMetrica } from "@/components/metricas/aviso-serie";
 
 type Props = { atual: Lancamento | null; anterior: Lancamento | null; periodo: ReturnType<typeof periodoLancamento> };
@@ -58,9 +57,7 @@ export function PainelLancamento({atual:r,anterior,periodo:p}: Props) {
   const hoje = hojeFortaleza();
   return <div className="mt-2 space-y-3 [overflow-wrap:anywhere]">
     <nav aria-label="Atalhos de período" className="grid grid-cols-2 gap-2 min-[19rem]:grid-cols-4 sm:flex sm:flex-wrap">
-      {[7,30,90].map(d => <Chip key={d} href={`/admin?dias=${d}`} prefetch={false} tamanho="toque"
-        ativo={p.ate === hoje && p.de === somarDias(hoje, 1 - d)}
-        className="justify-center max-md:px-1 max-[22rem]:px-0"><RotuloPeriodo dias={d} /></Chip>)}
+      <AtalhosPeriodo opcoes={DIAS_RESULTADOS} ativo={p.ate === hoje ? DIAS_RESULTADOS.find(d => p.de === somarDias(hoje, 1 - d)) : undefined} />
       <details key={`${p.de}/${p.ate}`} className="group contents [&::details-content]:col-span-full [&::details-content]:w-full">
         <summary className={`${resumo} justify-center`}>Datas{seta}</summary>
         <form action="/admin" method="get" className="col-span-full grid w-full gap-2 min-[22rem]:grid-cols-2 sm:grid-cols-3">
