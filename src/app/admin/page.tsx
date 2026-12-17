@@ -36,7 +36,7 @@ export default async function ResultadosPage({ searchParams }: { searchParams: P
         ? <a href="/admin" className={classesBotao("texto", false, "px-1 text-sm", "toque")}>Voltar aos resultados</a>
         : <nav aria-label="Áreas de resultados" className="flex flex-wrap gap-2">
             <Botao href="/admin/funil" variante="texto" tamanho="toque" className="px-1 text-sm">Captação de lojas</Botao>
-            <Botao href="/admin?visao=historico" variante="texto" tamanho="toque" className="px-1 text-sm">Histórico<span className="sr-only"> financeiro</span></Botao>
+            <a href="/admin?visao=historico" className={classesBotao("texto", false, "px-1 text-sm", "toque")}>Histórico<span className="sr-only"> financeiro</span></a>
           </nav>}
     </div>
     {historico ? <Estatisticas supabase={supabase} params={params} /> : <PainelLancamento atual={atual} anterior={anterior} periodo={periodo}/>}
