@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { exigirEquipe } from "@/lib/admin/equipe";
 import { primeiraTela } from "@/lib/tipos-equipe";
+import { Botao } from "@/components/ui/botao";
 import { Titulo } from "@/components/admin/ui";
 import { Estatisticas, type ParametrosEstatisticas } from "./estatisticas";
 import { hojeFortaleza } from "@/lib/admin/relatorios";
@@ -24,7 +25,15 @@ export default async function ResultadosPage({ searchParams }: { searchParams: P
   };
   const [atual,anterior] = historico ? [null,null] : await Promise.all([consultar(periodo.de,periodo.ate),consultar(periodo.anteriorDe,periodo.anteriorAte)]);
   return <>
-    <Titulo sub={historico ? "Histórico de atividade e recebimentos confirmados." : "Oferta, procura e ações para ajudar as lojas da região."}>Resultados</Titulo>
-    {historico ? <><a href="/admin" className="mb-4 inline-flex min-h-toque items-center text-laranja-escuro underline">Ver visão de lançamento</a><Estatisticas supabase={supabase} params={params} /></> : <PainelLancamento atual={atual} anterior={anterior} periodo={periodo}/>}
+    <div className="flex flex-wrap items-center justify-between gap-x-2">
+      <Titulo>{historico ? "Histórico de resultados" : "Resultados"}</Titulo>
+      {historico
+        ? <Botao href="/admin" variante="texto" tamanho="toque" className="px-1 text-sm">Voltar aos resultados</Botao>
+        : <nav aria-label="Áreas de resultados" className="flex flex-wrap gap-2">
+            <Botao href="/admin/funil" variante="texto" tamanho="toque" className="px-1 text-sm">Captação de lojas</Botao>
+            <Botao href="/admin?visao=historico" variante="texto" tamanho="toque" className="px-1 text-sm">Histórico<span className="sr-only"> financeiro</span></Botao>
+          </nav>}
+    </div>
+    {historico ? <Estatisticas supabase={supabase} params={params} /> : <PainelLancamento atual={atual} anterior={anterior} periodo={periodo}/>}
   </>;
 }

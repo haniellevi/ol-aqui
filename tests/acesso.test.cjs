@@ -54,3 +54,54 @@ test('se o acesso não carregar, a nova tentativa conserva o caminho interno', a
   assert.match(falha.html, /Tentar novamente/);
   assert.doesNotMatch(falha.html, /Abrindo acesso/);
 });
+
+test('a entrada traduz o código temporário mesmo quando o Clerk monta o campo com foco', async t => {
+  const { default: entrar } = carregar('src/app/entrar/[[...entrar]]/page.tsx', {
+    '@clerk/nextjs': { SignIn: 'SignIn', ClerkLoading: 'ClerkLoading', ClerkFailed: 'ClerkFailed' },
+  });
+  const tela = await entrar({ searchParams: Promise.resolve({}) });
+  const main = tela.type(tela.props);
+  assert.equal(main.type, 'main');
+  let mudou, foco, desligado = false;
+  const original = globalThis.MutationObserver;
+  t.after(() => {
+    if (original) globalThis.MutationObserver = original;
+    else delete globalThis.MutationObserver;
+  });
+  globalThis.MutationObserver = class {
+    constructor(fn) { mudou = fn; }
+    observe(alvo, config) {
+      assert.equal(alvo, area);
+      assert.ok(config.subtree && config.childList);
+      assert.deepEqual(config.attributeFilter, ['aria-label']);
+    }
+    disconnect() { desligado = true; }
+  };
+  const campo = {
+    'aria-label': 'Enter verification code',
+    get value() { assert.fail('A tradução não precisa ler o código'); },
+    setAttribute(nome, valor) { assert.equal(nome, 'aria-label'); this[nome] = valor; },
+  };
+  const area = {
+    querySelectorAll(seletor) {
+      assert.equal(seletor, 'input[autocomplete="one-time-code"][aria-label="Enter verification code"]');
+      return campo['aria-label'] === 'Enter verification code' ? [campo] : [];
+    },
+    addEventListener(evento, fn, captura) { assert.equal(evento, 'focus'); assert.ok(captura); foco = fn; },
+    removeEventListener(evento, fn, captura) { assert.equal(evento, 'focus'); assert.ok(captura); assert.equal(fn, foco); foco = null; },
+  };
+  const desmontar = main.props.ref(area);
+  assert.equal(campo['aria-label'], 'Código de verificação');
+  campo['aria-label'] = 'Enter verification code';
+  foco();
+  assert.equal(campo['aria-label'], 'Código de verificação');
+  campo['aria-label'] = 'Enter verification code';
+  mudou();
+  assert.equal(campo['aria-label'], 'Código de verificação');
+  campo['aria-label'] = 'Rótulo já traduzido';
+  mudou();
+  assert.equal(campo['aria-label'], 'Rótulo já traduzido');
+  desmontar();
+  assert.ok(desligado);
+  assert.equal(foco, null);
+});

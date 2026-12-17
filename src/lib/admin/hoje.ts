@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { reais } from "@/lib/admin/formato";
 
@@ -80,6 +81,13 @@ function quandoAcaba(fim: Date, agora: Date): string {
   return dias <= 0 ? "hoje" : dias === 1 ? "amanhã" : `em ${dias} dias`;
 }
 
+// O menu e a tela Hoje compartilham estas leituras somente na mesma requisição.
+export const filaModeracao = cache((supabase: SupabaseClient) => Promise.all([
+  supabase.from("anuncios").select("id", { count: "exact", head: true }).eq("status", "em_analise"),
+  supabase.from("radar_pedidos").select("id", { count: "exact", head: true }).eq("status", "em_analise"),
+  supabase.from("denuncias").select("id", { count: "exact", head: true }).eq("status", "aberta"),
+]));
+
 export type ResultadoHoje = { tarefas: Tarefa[]; total: number; feitas: number; erro: boolean; falhas: string[]; max: number };
 
 /**
@@ -97,11 +105,9 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
   const vencidasDesde = new Date(agora.getTime() - cfg.vencidasDias * 86_400_000).toISOString().slice(0, 10);
   const LIM = 50;
 
-  const [feitasR, anunciosFila, pedidosFila, denuncias, vencidasR, testesR, funilR, radarR, lojasR, atendimentosR, documentosR, lojasVerifR] = await Promise.all([
+  const [feitasR, [anunciosFila, pedidosFila, denuncias], vencidasR, testesR, funilR, radarR, lojasR, atendimentosR, documentosR, lojasVerifR] = await Promise.all([
     supabase.from("hoje_feitas").select("tipo, alvo_id").eq("dia", dia),
-    supabase.from("anuncios").select("id", { count: "exact", head: true }).eq("status", "em_analise"),
-    supabase.from("radar_pedidos").select("id", { count: "exact", head: true }).eq("status", "em_analise"),
-    supabase.from("denuncias").select("id", { count: "exact", head: true }).eq("status", "aberta"),
+    filaModeracao(supabase),
     supabase.from("pagamentos").select("id, valor_centavos, vencimento, vitrine_id, vitrines_lojas(nome), asaas_criacoes!inner(ambiente)")
       .eq("asaas_criacoes.ambiente", "producao").eq("status", "vencido").gte("vencimento", vencidasDesde).order("vencimento", { ascending: true }).limit(LIM),
     supabase.from("vitrines_lojas").select("id, nome, teste_expira_em")
@@ -112,7 +118,9 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
     supabase.from("radar_pedidos").select("id, titulo, cidade, criado_em")
       .eq("status", "aberto").eq("total_propostas", 0).lt("criado_em", radarAntes).gt("expira_em", instante)
       .order("criado_em", { ascending: true }).limit(LIM),
-    supabase.from("vitrines_lojas").select("id, nome, criado_em, anuncios(count)")
+    // A equipe lê o ID, mas não tem permissão de contagem sobre a linha inteira.
+    // Elimine quem já tem anúncio antes de aplicar o limite de lojas.
+    supabase.from("vitrines_lojas").select("id, nome, anuncios!vitrine_id(id)").is("anuncios", null)
       .eq("status", "ativa").lt("criado_em", lojaAntes).gt("criado_em", lojaDepois)
       .order("criado_em", { ascending: true }).limit(LIM),
     supabase.from("atendimentos_anuncio").select("id", { count: "exact", head: true }).eq("aguarda_equipe", true),
@@ -227,13 +235,11 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
 
   // 6. Loja nova que ainda não pôs nenhum anúncio
   for (const v of lojasR.data ?? []) {
-    const anuncios = (v.anuncios as { count: number }[] | null)?.[0]?.count ?? 0;
-    if (anuncios > 0) continue;
     tarefas.push({
       tipo: "loja_sem_anuncio",
       alvo: v.id as string,
       titulo: `Loja sem nenhum anúncio: ${v.nome}`,
-      detalhe: "Ajudar a pôr os primeiros produtos faz a loja ficar.",
+      detalhe: "Ajude a loja a publicar o primeiro produto.",
       acao: { rotulo: "Abrir loja", href: `/admin/lojas/${v.id}` },
     });
   }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { exigirAdmin } from "@/lib/admin/auth";
 import { CHAVES_DE_MODELO, CHAVES_DE_PLANO, NOMES_GRUPO, OPCOES_FIXAS, tipoDe, valorParaForm, type Opcao } from "@/lib/admin/config";
 import { quando } from "@/lib/admin/formato";
@@ -22,33 +23,61 @@ type Config = {
 };
 
 const AREAS = [
-  { nome: "Comercial", texto: "Preços, planos e destaques.", links: [["Planos", "/admin/planos"], ["Destaques", "/admin/destaques"], ["Teste grátis e avulsos", "/admin/configuracoes?grupo=planos"]] },
-  { nome: "Lia", texto: "Modelo, orçamento e qualidade das respostas.", links: [["Configurar Lia", "/admin/robo"]] },
-  { nome: "IA do site", texto: "Modelo de IA de cada recurso: moderação, categorias, anúncios, lojas e Radar.", links: [["Modelos de IA", "/admin/configuracoes?grupo=ia"]] },
-  { nome: "Conteúdo", texto: "Página inicial, ajuda e documentos.", links: [["Textos e página inicial", "/admin/textos"]] },
-  { nome: "Região", texto: "Região atendida e cidades disponíveis.", links: [["Regiões e cidades", "/admin/regioes"]] },
-  { nome: "Catálogo", texto: "Categorias e campos dos anúncios.", links: [["Categorias e campos", "/admin/categorias"], ["Categorias sugeridas", "/admin/categorias/sugeridas"]] },
-  { nome: "Comunicação", texto: "Avisos no site e canais de contato.", links: [["Mensagens automáticas", "/admin/mensagens"], ["Contatos da equipe", "/admin/configuracoes?grupo=geral"]] },
-  { nome: "Equipe", texto: "Pessoas com acesso ao painel.", links: [["Equipe e permissões", "/admin/equipe"]] },
-  { nome: "Privacidade", texto: "Consultas e solicitações registradas.", links: [["Consultas e histórico", "/admin/compliance"]] },
-];
+  { nome: "Comercial e catálogo", links: [
+    ["Planos", "/admin/planos"], ["Teste grátis e avulsos", "/admin/configuracoes?grupo=planos"],
+    ["Destaques", "/admin/destaques"], ["Regiões e cidades", "/admin/regioes"],
+    ["Categorias e campos", "/admin/categorias"], ["Categorias sugeridas", "/admin/categorias/sugeridas"],
+  ] },
+  { nome: "Conteúdo e automação", links: [
+    ["Textos e página inicial", "/admin/textos"], ["Mensagens automáticas", "/admin/mensagens"],
+    ["Configurar Lia", "/admin/robo"], ["Modelos de IA", "/admin/configuracoes?grupo=ia"],
+  ] },
+  { nome: "Equipe e privacidade", links: [
+    ["Equipe e permissões", "/admin/equipe"], ["Contatos da equipe", "/admin/configuracoes?grupo=geral"],
+    ["Consultas e histórico", "/admin/compliance"],
+  ] },
+] as const;
+
+function LinksDeAjustes({ nome, links, atual }: { nome: string; links: readonly (readonly [string, string])[]; atual?: string }) {
+  return (
+    <nav aria-label={nome} className="grid gap-2 min-[19rem]:grid-cols-2 lg:grid-cols-3">
+      {links.map(([rotulo, href]) => (
+        <Link key={href} href={href} prefetch={false} aria-current={atual === href ? "page" : undefined}
+          className="flex min-h-toque min-w-0 items-center justify-between gap-1 rounded-campo border border-borda bg-cartao px-2 py-1 text-sm font-semibold [overflow-wrap:anywhere] text-beringela hover:bg-selecao aria-[current=page]:bg-selecao md:px-3">
+          {rotulo}<ChevronRight className="size-4 shrink-0 text-texto-suave" aria-hidden />
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function Grupos({ grupos, atual }: { grupos: string[]; atual?: string }) {
+  return (
+    <details key={atual} className="group/grupos [&>nav]:mt-2">
+      <summary className="flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-laranja-escuro [&::-webkit-details-marker]:hidden">
+        {atual ? "Trocar grupo de ajustes" : "Ajustes avançados"}
+        <ChevronDown className="size-4 shrink-0 group-open/grupos:rotate-180" aria-hidden />
+      </summary>
+      <LinksDeAjustes nome="Ajustes avançados" atual={atual && `/admin/configuracoes?grupo=${atual}`}
+        links={grupos.map(g => [NOMES_GRUPO[g] ?? g, `/admin/configuracoes?grupo=${g}`])} />
+    </details>
+  );
+}
 
 export default async function ConfiguracoesPage({ searchParams }: { searchParams: Promise<{ grupo?: string }> }) {
   const { supabase } = await exigirAdmin();
   const { grupo } = await searchParams;
   if (!grupo) return <>
-    <Titulo sub="Abra a área que precisa ajustar.">Configurações</Titulo>
-    <div className="grid gap-3 sm:grid-cols-2">
-      {AREAS.map(area => <Cartao key={area.nome}>
-        <h2 className="text-lg font-semibold text-beringela">{area.nome}</h2>
-        <p className="mt-1 mb-3 text-sm text-texto-suave">{area.texto}</p>
-        <div className="flex flex-wrap gap-3">{area.links.map(([nome, href]) => <Link key={href} href={href} className="inline-flex min-h-toque min-w-toque items-center text-sm font-semibold text-laranja-escuro hover:underline">{nome}</Link>)}</div>
-      </Cartao>)}
+    <Titulo>Configurações</Titulo>
+    <div className="space-y-3 md:space-y-5">
+      {AREAS.map(({ nome, links }) => (
+        <section key={nome}>
+          <h2 className="mb-2 text-base text-beringela">{nome}</h2>
+          <LinksDeAjustes nome={nome} links={links} />
+        </section>
+      ))}
+      <Grupos grupos={Object.keys(NOMES_GRUPO)} />
     </div>
-    <details className="mt-5 rounded-card border border-borda bg-cartao p-4">
-      <summary className="min-h-toque cursor-pointer py-3 font-semibold text-beringela">Ajustes avançados</summary>
-      <nav aria-label="Ajustes avançados" className="mt-3 flex flex-wrap gap-3">{Object.entries(NOMES_GRUPO).map(([id, nome]) => <Link key={id} href={`/admin/configuracoes?grupo=${id}`} className="inline-flex min-h-toque min-w-toque items-center text-sm font-semibold text-laranja-escuro hover:underline">{nome}</Link>)}</nav>
-    </details>
   </>;
   const [{ data: configs, error: erroConfigs }, { data: regioes }, { data: planos }, { data: modelos }] = await Promise.all([
     supabase.from("configuracoes").select("*").order("chave"),
@@ -71,37 +100,24 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
 
   return (
     <>
-      <Link href="/admin/configuracoes" className="mb-3 inline-flex min-h-toque min-w-toque items-center text-sm font-semibold text-laranja-escuro hover:underline">Todas as configurações</Link>
+      <Link href="/admin/configuracoes" className="mb-2 inline-flex min-h-toque min-w-toque items-center text-sm font-semibold text-laranja-escuro hover:underline">Todas as configurações</Link>
       <Titulo>{NOMES_GRUPO[grupoAtual] ?? "Ajustes avançados"}</Titulo>
       {erroConfigs && <Aviso tipo="erro">Não foi possível carregar os ajustes. Tente novamente.</Aviso>}
-      {grupoAtual === "robo" && <p className="mb-4 text-sm text-texto-suave">Modelo, orçamento e textos ficam em <Link href="/admin/robo" className="font-semibold underline">Configurar Lia</Link>.</p>}
+      {grupoAtual === "robo" && <p className="mb-4 text-sm text-texto-suave">Modelo, orçamento e textos ficam em <Link href="/admin/robo" className="inline-flex min-h-toque items-center font-semibold underline">Configurar Lia</Link>.</p>}
       {grupoAtual === "ia" && <p className="mb-4 text-sm text-texto-suave">Cada recurso usa o modelo escolhido aqui. Sem escolha, usa o GPT-6 Luna. Se o modelo falhar, o recurso segue como antes da IA: o anúncio ou a loja vai para a revisão da equipe e o Radar funciona sem IA.</p>}
-      {grupoAtual === "radar" && <p className="mb-4 text-sm text-texto-suave">Os textos dos avisos ficam em <Link href="/admin/mensagens" className="font-semibold underline">Mensagens automáticas</Link>.</p>}
+      {grupoAtual === "radar" && <p className="mb-4 text-sm text-texto-suave">Os textos dos avisos ficam em <Link href="/admin/mensagens" className="inline-flex min-h-toque items-center font-semibold underline">Mensagens automáticas</Link>.</p>}
 
-      <nav aria-label="Seções do painel" className="admin-abas -mx-4 mb-6 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4">
-        {grupos.map((g) => (
-          <Link
-            key={g}
-            href={`/admin/configuracoes?grupo=${g}`}
-            aria-current={g === grupoAtual ? "page" : undefined}
-            className={`inline-flex min-h-toque shrink-0 items-center rounded-campo border px-4 text-sm font-semibold text-beringela active:brightness-90 ${
-              g === grupoAtual ? "border-laranja-escuro bg-selecao" : "border-borda bg-cartao"
-            }`}
-          >
-            {NOMES_GRUPO[g] ?? ({ anuncios: "Anúncios", busca: "Busca" } as Record<string, string>)[g] ?? g}
-          </Link>
-        ))}
-      </nav>
+      <Grupos grupos={grupos} atual={grupoAtual} />
 
-      <div className="space-y-4">
+      <div className="mt-2 space-y-2 md:space-y-4">
         {globais.map((c) => {
           const tipo = tipoDe(c.valor);
           const excecoes = lista.filter((e) => e.chave === c.chave && e.microrregiao_id !== null);
           return (
             <Cartao key={c.id} id={c.chave}>
-              <div className="mb-3">
-                <h2 className="font-semibold text-beringela">{c.chave === "moderacao.palavras_bloqueadas" ? "Palavras bloqueadas no Radar" : c.chave === "moderacao.ia_ativa" ? "Análise automática de pendências antigas" : c.descricao ?? c.chave}</h2>
-                <details className="text-legenda [overflow-wrap:anywhere] text-texto-suave"><summary className="cursor-pointer">Detalhes do ajuste</summary>
+              <div className="mb-2">
+                <h2 className="font-semibold [overflow-wrap:anywhere] text-beringela">{c.chave === "moderacao.palavras_bloqueadas" ? "Palavras bloqueadas no Radar" : c.chave === "moderacao.ia_ativa" ? "Análise automática de pendências antigas" : c.descricao ?? c.chave}</h2>
+                <details className="text-legenda [overflow-wrap:anywhere] text-texto-suave"><summary className="min-h-toque cursor-pointer py-3">Detalhes do ajuste</summary>
                   {c.chave} · {c.publico ? "visível no site" : "só no sistema"} · alterado em {quando(c.atualizado_em)}
                 </details>
               </div>
@@ -122,7 +138,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
                 </ul>
               )}
               {permiteExcecaoRegional(c.chave) && (regioes ?? []).length > 0 && (
-                <div className="mt-3">
+                <div className="mt-2">
                   <FormExcecao chave={c.chave} tipo={tipo} valor={c.valor} regioes={regioes ?? []} opcoes={opcoesDe(c.chave)} />
                 </div>
               )}
@@ -140,7 +156,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
           </ul>
         </Cartao>}
         {textosRadar.length > 0 && <details className="rounded-card border border-borda bg-cartao p-4">
-          <summary className="cursor-pointer font-semibold text-beringela">Textos específicos por região</summary>
+          <summary className="min-h-toque cursor-pointer py-3 font-semibold text-beringela">Textos específicos por região</summary>
           <p className="mt-2 text-sm text-texto-suave">Use apenas quando uma região precisar de mensagem diferente do modelo geral.</p>
           {textosRadar.map(c => <div key={c.id} className="mt-4 border-t border-borda pt-3">
             <p className="text-sm text-texto-suave">{c.chave}</p>

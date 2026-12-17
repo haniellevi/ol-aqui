@@ -1,4 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { ChevronDown } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
+import { classesBotao } from "@/components/ui/botao";
 import { Aviso, Cartao, Numero } from "@/components/admin/ui";
 import { hojeFortaleza } from "@/lib/admin/relatorios";
 import { ehUuid } from "@/lib/formato";
@@ -36,52 +39,57 @@ function moeda(n: bigint) {
   return `R$ ${contagem(n / BigInt(100))},${String(n % BigInt(100)).padStart(2, "0")}`;
 }
 
-function IndicadoresDoPeriodo({ n }: { n: Indicadores }) {
-  const semValor = n.propostas_total - n.propostas_com_valor;
+function Grupo({ titulo, linhas, children }: { titulo: string; linhas: [string, string][]; children?: React.ReactNode }) {
   return (
-    <div className="space-y-6">
-      <section aria-labelledby="estatisticas-contas">
-        <h3 id="estatisticas-contas" className="mb-3 text-base font-semibold text-beringela">Anúncios e usuários</h3>
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Numero rotulo="Anúncios no ar" valor={contagem(n.anuncios_no_ar)} detalhe="Situação atual" />
-          <Numero rotulo="Anúncios publicados" valor={contagem(n.anuncios_publicados)} detalhe="No período" />
-          <Numero rotulo="Usuários cadastrados" valor={contagem(n.usuarios_cadastrados)} detalhe="Situação atual" />
-          <Numero rotulo="Novos usuários" valor={contagem(n.usuarios_novos)} detalhe="No período" />
-        </div>
-      </section>
+    <details className="group/dados">
+      <summary className="flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 font-semibold text-beringela [&::-webkit-details-marker]:hidden">
+        {titulo}
+        <ChevronDown className="size-4 shrink-0 group-open/dados:rotate-180" aria-hidden />
+      </summary>
+      <dl className="divide-y divide-borda border-t border-borda">
+        {linhas.map(([rotulo, valor]) => (
+          <div key={rotulo} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 [overflow-wrap:anywhere]">
+            <dt className="text-sm text-texto-suave">{rotulo}</dt>
+            <dd className="font-semibold text-beringela tabular-nums">{valor}</dd>
+          </div>
+        ))}
+      </dl>
+      {children && <p className="pb-2 text-sm text-texto-suave">{children}</p>}
+    </details>
+  );
+}
 
-      <section aria-labelledby="estatisticas-radar">
-        <h3 id="estatisticas-radar" className="mb-1 text-base font-semibold text-beringela">Radar e movimentação entre usuários</h3>
-        <p className="mb-3 text-sm text-texto-suave">
-          Cada cliente é contado uma vez no período em que recebeu uma oferta ativa. O valor ofertado mede a atividade de negociação.
-        </p>
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
-          <Numero rotulo="Clientes atendidos no Radar" valor={contagem(n.clientes_radar_atendidos)} detalhe="Compradores únicos com oferta no período" />
-          <Numero rotulo="Pedidos feitos" valor={contagem(n.pedidos_criados)} />
-          <Numero rotulo="Pedidos com oferta" valor={contagem(n.pedidos_com_proposta)} />
-          <Numero rotulo="Contatos solicitados" valor={contagem(n.contatos_solicitados)} detalhe="Escolhas de proposta para abrir o WhatsApp" />
-          <Numero rotulo="Propostas enviadas" valor={contagem(n.propostas_total)} detalhe={`${contagem(semValor)} sem valor informado`} />
-          <Numero rotulo="Movimentação aproximada" valor={moeda(n.propostas_centavos)} detalhe={`Soma de ${contagem(n.propostas_com_valor)} propostas com valor`} />
-        </div>
-        <p className="mt-2 text-sm text-texto-suave">Cada oferta contribui uma vez com o seu valor registrado mais recente, no período em que foi enviada.</p>
-      </section>
-
-      <section aria-labelledby="estatisticas-receita">
-        <h3 id="estatisticas-receita" className="mb-1 text-base font-semibold text-beringela">Faturamento da empresa</h3>
-        <p className="mb-3 text-sm text-texto-suave">Recebimentos registrados em produção, pela data do pagamento. O total reflete os pagamentos em situação paga.</p>
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Numero rotulo="Total recebido" valor={moeda(n.receita_centavos)} />
-          <Numero rotulo="Planos" valor={moeda(n.receita_planos_centavos)} />
-          <Numero rotulo="Anúncios avulsos" valor={moeda(n.receita_avulsos_centavos)} />
-          <Numero rotulo="Destaques" valor={moeda(n.receita_destaques_centavos)} />
-        </div>
-        {n.recebimentos_sem_origem > BigInt(0) && (
-          <Cartao className="mt-3 text-sm text-texto-suave">
-            <strong>Recebimentos a conferir.</strong> {moeda(n.recebimentos_sem_origem_centavos)} em {contagem(n.recebimentos_sem_origem)} pagamentos com ambiente desconhecido, apresentados separadamente do total confirmado.
-          </Cartao>
-        )}
-      </section>
-    </div>
+function IndicadoresDoPeriodo({ n }: { n: Indicadores }) {
+  return (
+    <Cartao className="mt-2 divide-y divide-borda py-1 [&>details+details]:mt-2">
+      <Grupo titulo="Anúncios e usuários" linhas={[
+        ["Anúncios no ar agora", contagem(n.anuncios_no_ar)],
+        ["Publicados no período", contagem(n.anuncios_publicados)],
+        ["Total de usuários cadastrados", contagem(n.usuarios_cadastrados)],
+        ["Novos usuários no período", contagem(n.usuarios_novos)],
+      ]} />
+      <Grupo titulo="Atividade no Radar" linhas={[
+        ["Clientes atendidos", contagem(n.clientes_radar_atendidos)],
+        ["Pedidos feitos", contagem(n.pedidos_criados)],
+        ["Pedidos com oferta", contagem(n.pedidos_com_proposta)],
+        ["Contatos solicitados", contagem(n.contatos_solicitados)],
+        ["Propostas enviadas", contagem(n.propostas_total)],
+        ["Com valor", contagem(n.propostas_com_valor)],
+        ["Sem valor informado", contagem(n.propostas_total - n.propostas_com_valor)],
+        ["Valor ofertado", moeda(n.propostas_centavos)],
+      ]}>
+        Cada cliente com oferta ativa conta uma vez. Contatos são escolhas de proposta para abrir o WhatsApp.
+        O valor ofertado soma o último valor de cada proposta enviada no período e indica a movimentação aproximada.
+      </Grupo>
+      <Grupo titulo="Faturamento da empresa" linhas={[
+        ["Planos", moeda(n.receita_planos_centavos)],
+        ["Anúncios avulsos", moeda(n.receita_avulsos_centavos)],
+        ["Destaques", moeda(n.receita_destaques_centavos)],
+        ["Total recebido", moeda(n.receita_centavos)],
+      ]}>
+        O total inclui apenas pagamentos confirmados em produção, pela data do pagamento.
+      </Grupo>
+    </Cartao>
   );
 }
 
@@ -116,33 +124,44 @@ export async function Estatisticas({ supabase, params }: { supabase: SupabaseCli
   const indicadores = dadosR && !dadosR.error ? lerIndicadores(dadosR.data) : null;
   const rotuloPeriodo = periodo === "historico" ? "Histórico completo" : periodo === "ano" ? String(ano) : new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${dataReferencia}T00:00:00Z`));
 
+  const regiaoInvalida = !!regiaoUrl && (!regiao || !nomeRegiao);
+  const repetir = new URLSearchParams({ periodo });
+  if (regiao) repetir.set("regiao", regiao);
+  if (periodo !== "historico") repetir.set("ano", String(ano));
+  if (periodo === "mes") repetir.set("mes", String(mes));
+
   return (
-    <section className="mb-8" aria-labelledby="estatisticas-titulo">
+    <section className="mb-4" aria-labelledby="estatisticas-titulo">
       <h2 id="estatisticas-titulo" className="sr-only">Indicadores do período</h2>
       {!regioesR.error && (
-        <FiltrosEstatisticas key={`${periodo}/${ano}/${mes}/${regiao ?? ""}`} periodoInicial={periodo} anoInicial={ano} mesInicial={mes}
+        <FiltrosEstatisticas resumo={regiaoInvalida ? "Selecione uma região" : `${nomeRegiao} · ${rotuloPeriodo}`}
+          aberto={regiaoInvalida || !indicadores} key={`${periodo}/${ano}/${mes}/${regiao ?? ""}`} periodoInicial={periodo} anoInicial={ano} mesInicial={mes}
           anoAtual={anoAtual} mesAtual={mesAtual} primeiroAno={Math.min(ano, indicadores?.primeiro_ano ?? anoAtual)}
           regiao={nomeRegiao ? regiao : null} regioes={regioes} />
       )}
       {regioesR.error ? (
-        <Aviso tipo="erro">Não foi possível carregar as regiões. Atualize a página para consultar as estatísticas.</Aviso>
-      ) : regiaoUrl && (!regiao || !nomeRegiao) ? (
+        <Aviso tipo="erro">
+          Não foi possível carregar as regiões.
+          <a className={classesBotao("secundario", false, "mt-2 justify-self-start", "toque")} href={`/admin?${repetir}`}>Tentar novamente</a>
+        </Aviso>
+      ) : regiaoInvalida ? (
         <Aviso tipo="erro">Região inválida. Escolha uma região disponível e aplique o filtro novamente.</Aviso>
       ) : !indicadores ? (
-        <Aviso tipo="erro">Não foi possível carregar as estatísticas deste recorte. Tente novamente.</Aviso>
+        <Aviso tipo="erro">Não foi possível carregar os resultados. Toque em Aplicar filtros para tentar de novo.</Aviso>
       ) : (
         <>
-          <p className="mb-4 text-sm text-texto-suave">{nomeRegiao} · {rotuloPeriodo} · Datas no horário de Fortaleza</p>
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <Numero rotulo="Lojas com anúncios no ar" valor={lojasR.error ? "Indisponível" : (lojasR.count ?? 0).toLocaleString("pt-BR")} detalhe="Situação atual" />
+          <div className="grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1 xl:grid-cols-4">
+            <Numero rotulo="Lojas com anúncio" valor={lojasR.error ? "Indisponível" : (lojasR.count ?? 0).toLocaleString("pt-BR")} detalhe="No ar agora" />
             <Numero rotulo="Anúncios no ar" valor={contagem(indicadores.anuncios_no_ar)} detalhe="Situação atual" />
-            <Numero rotulo="Contatos solicitados no Radar" valor={contagem(indicadores.contatos_solicitados)} detalhe="No período" />
+            <Numero rotulo="Contatos solicitados" valor={contagem(indicadores.contatos_solicitados)} detalhe="Radar, no período" />
             <Numero rotulo="Total recebido" valor={moeda(indicadores.receita_centavos)} detalhe="Produção, no período" />
           </div>
-          <details className="mt-6 rounded-card border border-borda bg-cartao p-4">
-            <summary className="cursor-pointer font-semibold text-beringela">Mais indicadores</summary>
-            <div className="mt-4"><IndicadoresDoPeriodo n={indicadores} /></div>
-          </details>
+          {indicadores.recebimentos_sem_origem > BigInt(0) && (
+            <Alert role="status" variant="warning" className="mt-2 text-sm [overflow-wrap:anywhere]">
+              <p><strong>Recebimentos a conferir.</strong> {moeda(indicadores.recebimentos_sem_origem_centavos)} em {contagem(indicadores.recebimentos_sem_origem)} pagamentos com ambiente desconhecido. Esse valor fica fora do total confirmado.</p>
+            </Alert>
+          )}
+          <IndicadoresDoPeriodo n={indicadores} />
         </>
       )}
     </section>

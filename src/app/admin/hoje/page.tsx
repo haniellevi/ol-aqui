@@ -1,4 +1,4 @@
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, ExternalLink } from "lucide-react";
 import { exigirTela } from "@/lib/admin/equipe";
 import { hojeLocal, NOME_TIPO, tarefasDeHoje } from "@/lib/admin/hoje";
 import { Aviso, Titulo } from "@/components/admin/ui";
@@ -20,8 +20,11 @@ export default async function HojePage() {
 
   return (
     <>
-      <Titulo sub={<span className="first-letter:uppercase">{dataLonga.format(agora)}</span>}>Hoje</Titulo>
-      {erro && <div className="mb-3"><Aviso tipo="erro">Não foi possível conferir: {falhas.join(", ")}.{tarefas.length > 0 && " As tarefas carregadas continuam abaixo."} <a href="/admin/hoje" className="font-semibold underline">Tentar novamente</a></Aviso></div>}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <Titulo>Hoje</Titulo>
+        <time dateTime={dia} className="mb-2 text-sm text-texto-suave">{dataLonga.format(agora)}</time>
+      </div>
+      {erro && <div className="mb-3"><Aviso tipo="erro">Não foi possível conferir: {falhas.join(", ")}.{tarefas.length > 0 && " As tarefas carregadas continuam abaixo."} <a href="/admin/hoje" className="inline-flex min-h-toque items-center font-semibold underline">Tentar novamente</a></Aviso></div>}
 
       {tarefas.length === 0 && !erro ? (
         <Vazio
@@ -29,30 +32,31 @@ export default async function HojePage() {
           titulo={feitas > 0 ? "Sem outras pendências por agora" : "Nada pendente agora"}
           texto="Que tal visitar uma loja nova e anotar no funil?"
         >
-          <Botao href="/admin/funil/novo" variante="secundario" tamanho="pequeno">Anotar loja no funil</Botao>
+          <Botao href="/admin/funil/novo" variante="secundario" tamanho="toque">Anotar loja no funil</Botao>
         </Vazio>
       ) : tarefas.length > 0 ? (
         <ol className="divide-y divide-borda overflow-hidden rounded-card border border-borda bg-cartao">
           {tarefas.map((t) => (
-            <li key={`${t.tipo}:${t.alvo}`} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-4">
+            <li key={`${t.tipo}:${t.alvo}`} className="flex min-w-0 flex-col gap-2 px-3 py-2 lg:flex-row lg:items-center lg:gap-4 lg:py-3">
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <Badge variant={t.urgente ? "destructive" : "secondary"}>{NOME_TIPO[t.tipo]}</Badge>
+                  {t.urgente && <span className="text-legenda font-semibold text-perigo">Urgente</span>}
                 </div>
-                <p className="mt-1 text-lg font-medium [overflow-wrap:anywhere] text-beringela">{t.titulo}</p>
-                <p className="text-sm text-texto-suave">{t.detalhe}</p>
+                <h2 className="mt-1 text-base [overflow-wrap:anywhere] text-beringela">{t.titulo}</h2>
+                <p className="text-sm [overflow-wrap:anywhere] text-texto-suave">{t.detalhe}</p>
               </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 lg:max-w-1/2 lg:justify-end">
                 <Botao
                   href={t.acao.href}
                   variante={t.acao.externo ? "whatsapp" : "secundario"}
-                  tamanho="pequeno"
+                  tamanho={t.acao.externo ? "acao" : "toque"} className="max-w-full px-2 text-sm"
                   {...(t.acao.externo ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 >
-                  {t.acao.rotulo}
+                  {t.acao.rotulo}{t.acao.externo && <><ExternalLink aria-hidden /><span className="sr-only"> (nova aba)</span></>}
                 </Botao>
                 {t.apoio && (
-                  <Botao href={t.apoio.href} variante="texto" tamanho="pequeno"
+                  <Botao href={t.apoio.href} variante="texto" tamanho="toque" className="max-w-full px-1 text-sm"
                     {...(t.apoio.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                     {t.apoio.rotulo}
                   </Botao>
@@ -64,10 +68,10 @@ export default async function HojePage() {
         </ol>
       ) : null}
 
-      <p className="mt-3 text-legenda text-texto-suave">
+      {(total > tarefas.length || feitas > 0) && <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-texto-suave">
         {total > tarefas.length && <>Mostrando {tarefas.length} de {total} tarefas, limite de {max}. </>}
         {feitas > 0 && <>{feitas} {feitas === 1 ? "tarefa adiada" : "tarefas adiadas"} até amanhã. <BotaoDesfazer dia={dia} /></>}
-      </p>
+      </div>}
     </>
   );
 }

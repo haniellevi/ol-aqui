@@ -9,6 +9,7 @@ import { ClerkFailed, ClerkLoading, SignIn } from "@clerk/nextjs";
 import { LINK_AJUDA, LINK_ENTRAR_PERFIL, LINK_PRIVACIDADE, LINK_TERMOS } from "@/lib/rotas";
 import { objetivoAssistente, tentativaAssistente } from "@/lib/assistente";
 import { caminhoInterno } from "@/lib/caminho-seguro";
+import { AreaDeAcesso } from "./area-de-acesso";
 
 export const metadata = { title: "Entrar ou criar conta", robots: { index: false } };
 
@@ -106,7 +107,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
     : destino === "/" ? LINK_ENTRAR_PERFIL : `${LINK_ENTRAR_PERFIL}?redirect_url=${encodeURIComponent(destino)}`;
   const consulta = destino === "/" ? "" : `?${new URLSearchParams({ redirect_url: destino })}`;
   return (
-    <main className="group/acesso mx-auto flex w-full max-w-md flex-col gap-2 px-3 py-3 sm:gap-3 sm:px-4 sm:py-8">
+    <AreaDeAcesso>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <Botao href="/" variante="texto" tamanho="toque" className="gap-0 px-2" icone={<ChevronLeft />}>
           <span className="sr-only">Voltar ao início</span>
@@ -158,6 +159,6 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
           Política de privacidade<span className="sr-only"> (nova aba)</span>
         </Link>
       </nav>
-    </main>
+    </AreaDeAcesso>
   );
 }

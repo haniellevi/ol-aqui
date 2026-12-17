@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Cartao, estiloCampo } from "@/components/admin/ui";
+import { estiloCampo } from "@/components/admin/ui";
 import { NativeSelect } from "@/components/ui/native-select";
 import { configuracaoExterna, type AmbienteExterno, type DestinoExterno, type EstadoExterno } from "@/lib/metricas/externos";
 
@@ -10,8 +10,7 @@ export function PreparacaoGa4() {
   const [ids,setIds] = useState({ ga4: "", meta: "" });
   const [preparar,setPreparar] = useState({ ga4: false, meta: false });
   const [ambiente,setAmbiente] = useState<AmbienteExterno>("homologacao");
-  return <Cartao aria-labelledby="preparacao-ga4">
-    <h2 id="preparacao-ga4" className="text-lg font-semibold text-beringela">Medição externa</h2>
+  return <>
     <p className="mt-2 text-base">Envio bloqueado em todos os ambientes. Nenhuma tag externa é carregada.</p>
     <p className="mt-2 text-sm text-texto-suave">Estes campos são um rascunho desta tela, não são salvos nem ativam coleta. Formato válido não confirma a conta ou a propriedade do ID.</p>
     <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -38,5 +37,5 @@ export function PreparacaoGa4() {
       })}
     </div>
     <p className="mt-3 text-sm text-texto-suave">A homologação depende de domínio, propriedade ou Pixel próprios, política ativa, retenção e revisão dos dados enviados. Não houve conexão com Google ou Meta. Os fatos internos continuam disponíveis.</p>
-  </Cartao>;
+  </>;
 }

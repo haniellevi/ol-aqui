@@ -1,7 +1,9 @@
-import Link from "next/link";
-import { Aviso, Cartao, Numero, estiloCampo } from "@/components/admin/ui";
+import { ChevronDown } from "lucide-react";
+import { Chip } from "@/components/ui/chip";
+import { hojeFortaleza, somarDias } from "@/lib/admin/relatorios";
+import { Aviso, Cartao, estiloCampo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
-import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from "@/components/ui/table";
+import { Table, TableHeader, TableHead, TableBody, TableRow, TableRowHead, TableCell } from "@/components/ui/table";
 import { variacao, type Lancamento, type periodoLancamento } from "@/lib/admin/lancamento";
 import { PreparacaoGa4 } from "./preparacao-ga4";
 import { AvisoSerieMetrica } from "@/components/metricas/aviso-serie";
@@ -9,81 +11,178 @@ import { AvisoSerieMetrica } from "@/components/metricas/aviso-serie";
 type Props = { atual: Lancamento | null; anterior: Lancamento | null; periodo: ReturnType<typeof periodoLancamento> };
 const n = (v: number) => v.toLocaleString("pt-BR");
 const data = (s: string) => new Date(s).toLocaleString("pt-BR", {timeZone:"America/Fortaleza"});
-const links = [["/admin/hoje","Tarefas de ajuda"],["/admin/funil","CRM de lojistas"],["/admin?visao=historico","Histórico financeiro"]] as const;
-function Tabela({titulo, colunas, linhas}: {titulo:string;colunas:string[];linhas:(string|number)[][]}) {
-  return <Cartao><h2 className="mb-3 text-lg font-semibold text-beringela">{titulo}</h2>
-    {linhas.length ? <Table rotulo={titulo}><TableHeader><TableRow>{colunas.map(c=><TableHead key={c}>{c}</TableHead>)}</TableRow></TableHeader>
-      <TableBody>{linhas.map((r,i)=><TableRow key={i}>{r.map((c,j)=><TableCell key={j}>{typeof c === "number" ? n(c) : c}</TableCell>)}</TableRow>)}</TableBody></Table>
-      : <p className="text-sm text-texto-suave">Sem observações exibíveis neste recorte. Consulte os critérios abaixo.</p>}
+const dia = (s: string) => s.split("-").reverse().join("/");
+const tituloSecao = "text-lg font-semibold text-beringela";
+const resumo = "flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-beringela [&::-webkit-details-marker]:hidden";
+const seta = <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />;
+
+function Indicador({ rotulo, valor, detalhe }: { rotulo: string; valor: string; detalhe?: string }) {
+  return <div className="flex flex-wrap items-center justify-between gap-x-2 py-1 [overflow-wrap:anywhere]">
+    <dt className="text-sm">{rotulo}</dt>
+    <dd className="ml-auto text-right tabular-nums">
+      <span className="text-lg font-semibold text-beringela">{valor}</span>
+      {detalhe && <span className="block text-legenda text-texto-suave">{detalhe}</span>}
+    </dd>
+  </div>;
+}
+
+function Tabela({titulo, colunas, linhas, children}: {titulo:string;colunas:string[];linhas:(string|number)[][];children:React.ReactNode}) {
+  return <Cartao>
+    <details className="group">
+      <summary className={resumo}><h2 className={tituloSecao}>{titulo}</h2>{seta}</summary>
+      {linhas.length ? <Table rotulo={titulo} className="text-sm">
+        <TableHeader><TableRow>{colunas.map((c,i) => <TableHead key={c} scope="col" className={`px-1 text-legenda whitespace-normal ${typeof linhas[0][i] === "number" ? "text-right" : ""}`}>{c}</TableHead>)}</TableRow></TableHeader>
+        <TableBody>{linhas.map(([nome,...dados],i) => <TableRow key={i}>
+          <TableRowHead className="px-1">{nome}</TableRowHead>
+          {dados.map((c,j) => <TableCell key={j} className={typeof c === "number" ? "px-1 text-right" : "px-1 [overflow-wrap:anywhere]"}>{typeof c === "number" ? n(c) : c}</TableCell>)}
+        </TableRow>)}</TableBody>
+      </Table> : <p className="text-sm">Sem dados para mostrar neste recorte. Confira os critérios abaixo.</p>}
+      <p className="mt-2 text-sm text-texto-suave">{children}</p>
+    </details>
   </Cartao>;
 }
 export function PainelLancamento({atual:r,anterior,periodo:p}: Props) {
   const diaLocal = (s: string) => new Intl.DateTimeFormat("en-CA", {timeZone:"America/Fortaleza"}).format(new Date(s));
   const periodoFechado = !!r && p.ate < diaLocal(r.gerado_em);
-  const comparacao = (campo: keyof Lancamento["negocio"]) => !periodoFechado ? "Período aberto: comparação indisponível" : anterior && r ? `${variacao(r.negocio[campo],anterior.negocio[campo])} ante período anterior` : "Comparação indisponível";
+  const comparacao = (campo: keyof Lancamento["negocio"]) => {
+    if (!periodoFechado || !anterior || !r) return;
+    const diferenca = variacao(r.negocio[campo],anterior.negocio[campo]);
+    return anterior.negocio[campo] ? `${diferenca} ante período anterior` : diferenca;
+  };
   // O dia do corte é misto. Só comparar duas janelas integralmente posteriores.
   const diaCorte = r?.corte && r.rollout_fim ? diaLocal(Date.parse(r.corte)>Date.parse(r.rollout_fim) ? r.corte : r.rollout_fim) : null;
   const limiteRetencao = r ? new Date(Date.parse(`${diaLocal(r.gerado_em)}T12:00:00Z`) - 180 * 86400000).toISOString().slice(0,10) : null;
   const comparaTrafego = !!(periodoFechado && anterior && diaCorte && limiteRetencao && p.anteriorDe>=limiteRetencao && p.anteriorDe>diaCorte && anterior.corte===r?.corte && anterior.rollout_fim===r?.rollout_fim);
-  return <div className="space-y-6">
-    <nav aria-label="Áreas de resultados" className="flex flex-wrap gap-2">{links.map(([href,label])=><Botao key={href} href={href} variante="secundario">{label}</Botao>)}</nav>
-    <Cartao>
-      <nav aria-label="Atalhos de período" className="mb-3 flex flex-wrap gap-2">{[7,30,90].map(d=><Botao key={d} href={`/admin?dias=${d}`} variante="secundario">{d} dias</Botao>)}</nav>
-      <form key={`${p.de}/${p.ate}`} action="/admin" method="get" className="grid gap-3 sm:grid-cols-3">
-        <label className="text-sm text-beringela">De<input type="date" name="de" defaultValue={p.de} required className={estiloCampo}/></label>
-        <label className="text-sm text-beringela">Até<input type="date" name="ate" defaultValue={p.ate} required className={estiloCampo}/></label>
-        <Botao type="submit" className="self-end">Ver resultados</Botao>
-      </form>
-      <p className="mt-3 text-sm text-texto-suave">Todas as regiões · {p.de} a {p.ate} · Fortaleza. Comparação: {p.anteriorDe} a {p.anteriorAte}. Filtros de categoria, cidade e região ficam nas telas especializadas.</p>
+  const trafego = comparaTrafego && anterior && !r?.medicao.sem_dados && !anterior.medicao.sem_dados ? anterior.medicao : null;
+  const hoje = hojeFortaleza();
+  return <div className="mt-2 space-y-3 [overflow-wrap:anywhere]">
+    <nav aria-label="Atalhos de período" className="grid grid-cols-2 gap-2 min-[19rem]:grid-cols-4 sm:flex sm:flex-wrap">
+      {[7,30,90].map(d => <Chip key={d} href={`/admin?dias=${d}`} prefetch={false} tamanho="toque"
+        ativo={p.ate === hoje && p.de === somarDias(hoje, 1 - d)}
+        className="justify-center max-md:px-1 max-[22rem]:px-0">{d} dias</Chip>)}
+      <details key={`${p.de}/${p.ate}`} className="group contents [&::details-content]:col-span-full [&::details-content]:w-full">
+        <summary className={`${resumo} justify-center`}>Datas{seta}</summary>
+        <form action="/admin" method="get" className="col-span-full grid w-full gap-2 min-[22rem]:grid-cols-2 sm:grid-cols-3">
+          <label className="min-w-0 text-sm text-beringela">De<input type="date" name="de" defaultValue={p.de} required className={estiloCampo}/></label>
+          <label className="min-w-0 text-sm text-beringela">Até<input type="date" name="ate" defaultValue={p.ate} required className={estiloCampo}/></label>
+          <Botao type="submit" tamanho="acao" className="self-end min-[22rem]:col-span-2 sm:col-auto">Ver resultados</Botao>
+        </form>
+      </details>
+    </nav>
+    <div className="text-legenda text-texto-suave tabular-nums">
+      <p>{dia(p.de)} a {dia(p.ate)} · Todas as regiões</p>
+      <p>Período anterior de {dia(p.anteriorDe)} a {dia(p.anteriorAte)}</p>
       {p.aviso && <p className="mt-2 text-sm text-aviso">{p.aviso}</p>}
-    </Cartao>
-    {!r ? <Aviso tipo="erro">Resultados indisponíveis. Atualize a página ou tente um período menor. Nenhum zero foi atribuído à falha.</Aviso> : <>
-      <section aria-labelledby="acoes-lancamento">
-        <h2 id="acoes-lancamento" className="mb-3 text-lg font-semibold text-beringela">Onde agir agora</h2>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Numero rotulo="Lojas sem anúncio no ar" valor={n(r.oferta.sem_anuncios)} detalhe={<Link className="inline-flex min-h-toque items-center text-laranja-escuro underline" href="/admin/hoje">Ver tarefas de ajuda</Link>} />
-          <Numero rotulo="Pedidos maduros sem proposta ativa" valor={n(r.radar.sem_proposta)} detalhe={<Link className="inline-flex min-h-toque items-center text-laranja-escuro underline" href="/admin/moderacao#radar">Conferir Radar</Link>} />
-          <Numero rotulo="Anúncios no ar" valor={n(r.oferta.anuncios)} detalhe="Fotografia atual, em vitrines ativas. Veja a oferta por categoria e cidade abaixo." />
-        </div>
-      </section>
-      <section aria-labelledby="trafego-consentido">
-        <h2 id="trafego-consentido" className="mb-2 text-lg font-semibold text-beringela">Tráfego consentido</h2>
-        <p className="mb-3 text-sm text-texto-suave">Fonte interna · coorte consentida_v1. Navegadores não representam pessoas. Sessão observada: fluxo no sessionStorage, renovado após 30 min sem pageview despachado. Leitura e interação não renovam o relógio; o armazenamento pode ser copiado entre abas, sem isolamento garantido. Conta fluxos observados no período, inclusive iniciados antes dele. {r.medicao.sem_dados ? "Sem observações: isso não prova ausência de visitantes." : "Apenas navegações com estatística aceita."}</p>
-        <div className="grid gap-3 sm:grid-cols-3">{([['pageviews','Páginas vistas'],['navegadores','Navegadores'],['sessoes','Sessões observadas']] as const).map(([k,label])=><Numero key={k} rotulo={label} valor={r.medicao.sem_dados ? "Sem dados" : n(r.medicao[k])} detalhe={comparaTrafego && anterior && !r.medicao.sem_dados && !anterior.medicao.sem_dados ? variacao(r.medicao[k],anterior.medicao[k]) : "Comparação de tráfego indisponível: período aberto, fora da retenção, sem base ou implantação não confirmada."}/>)}</div>
-        <p className="mt-2 text-sm text-texto-suave">As novas métricas opcionais têm limpeza diária dos dias com mais de 180 dias em Fortaleza. O dia de 180 dias ainda fica; a remoção ocorre na próxima execução bem-sucedida. Antes de {limiteRetencao}, as observações podem ter sido removidas. Eventos e números sem identificação da população aguardam implantação confirmada e preservam os dias mistos. Favoritos, fatos do negócio e acumulados antigos permanecem separados desta limpeza.</p>
-        <p className="mt-2 text-sm text-texto-suave">Marco SQL: {r.corte ? data(r.corte) : "não disponível"}. {r.rollout_inicio && r.rollout_fim ? `Implantação da aplicação: ${data(r.rollout_inicio)} a ${data(r.rollout_fim)}.` : "Janela da implantação real não confirmada; não comparar como série homogênea."} O dia do corte e a transição podem ser mistos. Série legada separada em Visitas; não somar populações.</p>
-      </section>
-      <Tabela titulo="Origem das páginas vistas" colunas={["Origem de catálogo","Páginas vistas"]} linhas={r.origens.map(o=>[o.origem,o.pageviews])}/>
-      <section aria-labelledby="fatos-lancamento">
-        <h2 id="fatos-lancamento" className="mb-3 text-lg font-semibold text-beringela">Fatos do período</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <Numero rotulo="Anúncios publicados" valor={n(r.negocio.publicados)} detalhe={comparacao('publicados')}/>
-          <Numero rotulo="Cupons resgatados" valor={n(r.negocio.cupons)} detalhe={comparacao('cupons')}/>
-          <Numero rotulo="Recebimentos confirmados" valor={(r.negocio.receita_centavos/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} detalhe={`Empresa, produção. ${comparacao('receita_centavos')}`}/>
-          <Numero rotulo="Contatos observados" valor={n(r.negocio.contatos)} detalhe="Soma diária sobrevivente de cliques WhatsApp de anúncios, potencialmente entre regimes de coleta diferentes; não inclui lojas nem comprova venda. Sem comparação temporal."/>
-          <Numero rotulo="Vendas declaradas" valor={n(r.negocio.vendas_declaradas)} detalhe="Vendedor informou venda pelo site no período; não é transação comprovada nem derivada de cliques."/>
-          <Numero rotulo="Lojas ativas" valor={n(r.oferta.lojas)} detalhe="Fotografia atual; não comparar como aquisição do período."/>
-        </div>
-      </section>
-      <AvisoSerieMetrica />
+      {r && !anterior && <p className="mt-2 text-sm text-aviso">Os dados do período anterior estão indisponíveis.</p>}
+    </div>
+    {!r ? <Aviso tipo="erro">
+      Resultados indisponíveis. Tente novamente ou escolha um período menor.
+      <form action="/admin" method="get" className="flex flex-wrap gap-2">
+        <input type="hidden" name="de" value={p.de} />
+        <input type="hidden" name="ate" value={p.ate} />
+        <Botao type="submit" variante="texto" tamanho="toque" className="px-1">Tentar novamente</Botao>
+        <Botao href="/admin/hoje" variante="texto" tamanho="toque" className="px-1">Ver tarefas</Botao>
+      </form>
+    </Aviso> : <>
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <Cartao aria-labelledby="acoes-lancamento">
+          <h2 id="acoes-lancamento" className={tituloSecao}>Onde agir agora</h2>
+          <div className="mt-2 grid gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 max-[19rem]:flex-col max-[19rem]:items-stretch">
+              <span className="flex-1 text-sm"><strong className="text-lg font-semibold text-beringela tabular-nums">{n(r.oferta.sem_anuncios)}</strong> {r.oferta.sem_anuncios === 1 ? "loja" : "lojas"} sem anúncio no ar</span>
+              <Botao href="/admin/hoje" variante="secundario" tamanho="toque" className="px-2 text-sm">Ver tarefas</Botao>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 max-[19rem]:flex-col max-[19rem]:items-stretch">
+              <span className="flex-1 text-sm"><strong className="text-lg font-semibold text-beringela tabular-nums">{n(r.radar.sem_proposta)}</strong> {r.radar.sem_proposta === 1 ? "pedido" : "pedidos"} do período sem proposta ativa (24 h ou mais)</span>
+              <Botao href="/admin/moderacao#radar" variante="secundario" tamanho="toque" className="px-2 text-sm">Ver Radar</Botao>
+            </div>
+          </div>
+          <dl className="mt-2 grid grid-cols-1 gap-2 border-t border-borda pt-2 min-[19rem]:grid-cols-2">
+            <div><dt className="text-legenda text-texto-suave">Lojas ativas agora</dt><dd className="text-lg font-semibold text-beringela tabular-nums">{n(r.oferta.lojas)}</dd></div>
+            <div><dt className="text-legenda text-texto-suave">Anúncios no ar agora</dt><dd className="text-lg font-semibold text-beringela tabular-nums">{n(r.oferta.anuncios)}</dd></div>
+          </dl>
+        </Cartao>
+        <Cartao aria-labelledby="fatos-lancamento">
+          <h2 id="fatos-lancamento" className={tituloSecao}>Fatos do período</h2>
+          <dl className="divide-y divide-borda">
+            <Indicador rotulo="Recebimentos confirmados" valor={(r.negocio.receita_centavos/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} detalhe={comparacao("receita_centavos")} />
+            <Indicador rotulo="Anúncios publicados" valor={n(r.negocio.publicados)} detalhe={comparacao("publicados")} />
+            <Indicador rotulo="Cupons resgatados" valor={n(r.negocio.cupons)} detalhe={comparacao("cupons")} />
+            <Indicador rotulo="Contatos observados" valor={n(r.negocio.contatos)} />
+            <Indicador rotulo="Vendas declaradas" valor={n(r.negocio.vendas_declaradas)} />
+          </dl>
+          <p className="mt-1 text-legenda text-texto-suave">{!periodoFechado ? "Período aberto. Comparação indisponível." : anterior ? "Variações em relação ao período anterior." : "Comparação indisponível."}</p>
+          <details className="group">
+            <summary className={resumo}>Como ler estes números{seta}</summary>
+            <div className="space-y-2 text-sm text-texto-suave">
+              <p>Os recebimentos são da empresa em produção. Recebimentos, publicações e cupons admitem comparação com o período anterior encerrado.</p>
+              <p>Contatos são cliques no WhatsApp de anúncios, sem incluir lojas. A soma diária pode misturar formas de coleta e perder registros excluídos. Não comprova vendas nem permite comparação temporal.</p>
+              <p>As vendas foram declaradas pelos vendedores no período. Não há comprovação da transação nem dedução por cliques.</p>
+              <AvisoSerieMetrica />
+            </div>
+          </details>
+        </Cartao>
+      </div>
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <section aria-labelledby="trafego-consentido">
+          <Cartao>
+            <h2 id="trafego-consentido" className={tituloSecao}>Tráfego consentido</h2>
+            <p className="text-legenda text-texto-suave">{r.medicao.sem_dados ? "Sem observações. Pode ter havido visitantes." : "Só inclui quem aceitou as estatísticas. Um navegador pode ser usado por várias pessoas."}</p>
+            <dl className="divide-y divide-borda">
+              {([["pageviews","Páginas vistas"],["navegadores","Navegadores"],["sessoes","Sessões observadas"]] as const).map(([k,label]) =>
+                <Indicador key={k} rotulo={label} valor={r.medicao.sem_dados ? "Sem dados" : n(r.medicao[k])}
+                  detalhe={trafego ? variacao(r.medicao[k],trafego[k]) : undefined} />)}
+            </dl>
+            <p className="mt-1 text-legenda text-texto-suave">{trafego ? "Variações em relação ao período anterior." : "Comparação de tráfego indisponível. Confira os critérios."}</p>
+            <details className="group">
+              <summary className={resumo}>Critérios de medição{seta}</summary>
+              <div className="space-y-2 text-sm text-texto-suave">
+                <p>Fonte interna · coorte consentida_v1. A sessão usa o armazenamento do navegador (sessionStorage) e recomeça após 30 min sem pageview enviado. Ler e interagir não reiniciam o prazo. O armazenamento pode ser copiado entre abas. Contamos sessões observadas no período, inclusive as iniciadas antes dele.</p>
+                <p>Para comparar, ambos os períodos precisam estar fechados, com dados, dentro do prazo de retenção e depois da implantação confirmada.</p>
+                <p>As métricas opcionais com mais de 180 dias entram na limpeza diária de Fortaleza. Os dados anteriores a {limiteRetencao && dia(limiteRetencao)} podem ter sido removidos na última limpeza bem-sucedida. Dados sem população identificada aguardam a confirmação da implantação e preservam os dias mistos. Favoritos, fatos do negócio e acumulados antigos ficam separados.</p>
+                <p>Marco SQL em {r.corte ? data(r.corte) : "data não disponível"}. {r.rollout_inicio && r.rollout_fim ? `Implantação de ${data(r.rollout_inicio)} a ${data(r.rollout_fim)}.` : "Janela da implantação real não confirmada."} O dia do corte e a transição podem misturar populações. Não some os dados antigos de Visitas aos atuais.</p>
+              </div>
+            </details>
+          </Cartao>
+        </section>
+        <Cartao aria-labelledby="lojas-radar">
+          <h2 id="lojas-radar" className={tituloSecao}>Lojas e Radar</h2>
+          <p className="mt-2 text-sm"><strong className="font-semibold tabular-nums">{n(r.ativacao.com_oferta)} de {n(r.ativacao.maduras)} lojas</strong> criadas no período há pelo menos 48 horas e ainda ativas têm anúncio no ar hoje.</p>
+          <p className="mt-2 text-sm"><strong className="font-semibold tabular-nums">{n(r.radar.com_proposta)} de {n(r.radar.maduros)} pedidos</strong> criados no período há pelo menos 24 horas têm proposta ativa hoje.</p>
+          <details className="group">
+            <summary className={resumo}>Quem entra na contagem{seta}</summary>
+            <div className="space-y-2 text-sm text-texto-suave">
+              <p>O retrato atual exclui lojas suspensas ou excluídas. Falta histórico confiável para medir a primeira publicação em 48 horas.</p>
+              <p>Incluímos pedidos abertos, atendidos ou encerrados. Pedidos em análise, recusados e propostas retiradas ficam de fora. Sem pedidos ou lojas elegíveis, não há taxa. Os dados não medem resposta em 24 horas, tempo até a primeira proposta nem o caminho entre telas.</p>
+            </div>
+          </details>
+        </Cartao>
+      </div>
+      <Tabela titulo="Procura sem resultado" colunas={["Categoria","Região","Buscas","Sem resultado"]} linhas={r.demanda.map(d=>[d.categoria,d.regiao,d.buscas,d.sem_resultado])}>
+        Consultas textuais consentidas na busca principal por categoria e região, sem exibir os termos. O servidor precisa reconhecer a origem pública do próprio site (Referer). Filtros sem texto, acessos diretos sem Referer ou vindos de outros sites ficam fora. Até 20 grupos com cinco ou mais buscas sem resultado e cinco ou mais com resultado (ou nenhuma). Ocultamos grupos pequenos. Uma lista vazia pode indicar ausência de dados ou grupos ocultos. Não há cálculo de taxa sobre essa seleção.
+      </Tabela>
+      <Tabela titulo="Oferta atual por categoria e cidade" colunas={["Categoria","Cidade","Anúncios no ar"]} linhas={r.catalogo.map(c=>[c.categoria,c.cidade,c.anuncios])}>
+        Até 20 combinações com menor oferta em vitrines ativas, independentemente do período. Categorias sem anúncio ficam fora. Consulte Produtos e Relatórios para ampliar a seleção.
+      </Tabela>
+      <Tabela titulo="Origem das páginas vistas" colunas={["Origem de catálogo","Páginas vistas"]} linhas={r.origens.map(o=>[o.origem,o.pageviews])}>
+        A contagem usa a origem cadastrada para as visitas com consentimento.
+      </Tabela>
       <Cartao>
-        <h2 className="text-lg font-semibold text-beringela">Lojas e Radar: coortes observáveis</h2>
-        <p className="mt-3 text-base">{n(r.ativacao.com_oferta)} de {n(r.ativacao.maduras)} lojas criadas no período, ativas hoje e com pelo menos 48 horas, têm anúncio no ar agora.</p>
-        <p className="mt-2 text-sm text-texto-suave">Oferta atual dessa coorte; não mede primeiro anúncio em 48h. Lojas suspensas/excluídas ficam fora. Sem histórico confiável de primeira publicação, a conversão em 48h está indisponível.</p>
-        <p className="mt-3 text-base">{n(r.radar.com_proposta)} de {n(r.radar.maduros)} pedidos criados no período há pelo menos 24 horas têm proposta ativa hoje.</p>
-        <p className="mt-2 text-sm text-texto-suave">Pedidos abertos, atendidos ou encerrados; análise e recusados ficam fora. Propostas retiradas não contam. Não equivale à taxa de resposta em 24h. Base zero significa sem coorte elegível, sem taxa. Tempo até primeira proposta e funil de sessão entre telas: indisponíveis.</p>
-      </Cartao>
-      <Tabela titulo="Procura sem resultado" colunas={["Categoria","Região","Consultas","Sem resultado"]} linhas={r.demanda.map(d=>[d.categoria,d.regiao,d.buscas,d.sem_resultado])}/>
-      <p className="text-sm text-texto-suave">Consultas textuais consentidas da busca principal, com Referer público do mesmo site aceito pelo servidor, por categoria/região no período. Filtros sem texto, entrada direta sem Referer e chegada de outro site ficam fora por desenho conservador. Não representa toda a procura. Sem termos livres. Mostramos até 20 grupos com cinco ou mais buscas sem resultado e cinco ou mais com resultado (ou nenhuma). Grupos pequenos são suprimidos; vazio pode significar supressão ou ausência. Nenhuma taxa é calculada sobre a lista truncada.</p>
-      <Tabela titulo="Oferta atual por categoria e cidade" colunas={["Categoria","Cidade","Anúncios no ar"]} linhas={r.catalogo.map(c=>[c.categoria,c.cidade,c.anuncios])}/>
-      <p className="text-sm text-texto-suave">Até 20 combinações com menor oferta publicada, em vitrines ativas, sem depender do período. Categorias sem anúncio não aparecem nesta lista; consulte Produtos e Relatórios para ampliar o recorte.</p>
-      <Cartao>
-        <h2 className="text-lg font-semibold text-beringela">Qualidade e atualização</h2>
-        <p className="mt-2 text-sm text-texto-suave">Consulta gerada em {data(r.gerado_em)}. Última visita consentida global: {r.ultima_visita ? data(r.ultima_visita) : "sem observações"}. Isso não é garantia de saúde da coleta. Latência, falhas de ingestão e custos de campanha: indisponíveis.</p>
-        {!anterior && <p className="mt-2 text-sm text-aviso">Fonte do período anterior indisponível; os valores atuais continuam disponíveis.</p>}
-        <p className="mt-2 text-sm text-texto-suave">Campanhas livres não são atribuídas. GA4/Meta não entram nos totais. Relatórios, CRM, Radar e pagamentos mantêm suas fontes e autorizações próprias. Histórico preservado, sem exportação pessoal nesta visão.</p>
+        <details className="group">
+          <summary className={resumo}><h2 className={tituloSecao}>Qualidade e atualização</h2>{seta}</summary>
+          <div className="space-y-2 text-sm text-texto-suave">
+            <p>Consulta de {data(r.gerado_em)}. Datas e horários seguem o fuso de Fortaleza. Os filtros de categoria, cidade e região ficam nas telas específicas.</p>
+            <p>Última visita consentida global em {r.ultima_visita ? data(r.ultima_visita) : "data desconhecida"}. A data não garante o funcionamento da coleta. Latência, falhas de registro e custos de campanha estão indisponíveis.</p>
+            <p>Campanhas livres não são atribuídas. GA4 e Meta ficam fora dos totais. Relatórios, captação, Radar e pagamentos mantêm suas fontes e permissões. Histórico preservado, sem exportação de dados pessoais nesta tela.</p>
+          </div>
+        </details>
       </Cartao>
     </>}
-    <PreparacaoGa4 />
+    <Cartao>
+      <details className="group">
+        <summary className={resumo}><h2 className={tituloSecao}>Medição externa</h2>{seta}</summary>
+        <PreparacaoGa4 />
+      </details>
+    </Cartao>
   </div>;
 }

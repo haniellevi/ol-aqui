@@ -67,3 +67,37 @@ test('o servidor mantém o tipo do banco, mesmo que o formulário envie outro ti
   assert.ok((await a.salvarConfig(null, f)).ok);
   assert.equal(a.alteracoes[0].valor, 12);
 });
+
+test('os atalhos principais de configurações levam a destinos únicos sem consultar valores privados', async () => {
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { default: pagina } = carregar('src/app/admin/configuracoes/page.tsx', {
+    '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: { from: () => assert.fail('Só carregar ao abrir o grupo') } }) },
+    './actions': {}, './form-config': {},
+  });
+  const html = renderToStaticMarkup(await pagina({ searchParams: Promise.resolve({}) }));
+  const [principal, avancados] = html.split('<details');
+  const links = [...principal.matchAll(/href="([^"]+)"/g)].map(m => m[1]).sort();
+  assert.deepEqual(links, [
+    '/admin/planos', '/admin/configuracoes?grupo=planos', '/admin/destaques', '/admin/regioes',
+    '/admin/categorias', '/admin/categorias/sugeridas', '/admin/textos', '/admin/mensagens',
+    '/admin/robo', '/admin/configuracoes?grupo=ia', '/admin/equipe', '/admin/configuracoes?grupo=geral', '/admin/compliance',
+  ].sort());
+  const { NOMES_GRUPO } = carregar('src/lib/admin/config.ts');
+  for (const grupo of Object.keys(NOMES_GRUPO)) assert.ok(avancados.includes('href="/admin/configuracoes?grupo=' + grupo + '"'));
+});
+
+test('as seções do painel indicam um único destino ativo mesmo nas fichas', () => {
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const React = require('react');
+  for (const [caminho, selecionada] of [
+    ['/admin', '/admin'], ['/admin/visitas','/admin/visitas'], ['/admin/relatorios', '/admin/relatorios'],
+    ['/admin/anuncios/conversas/123', '/admin/anuncios/conversas'], ['/admin/lojas/123','/admin/lojas'],
+    ['/admin/funil/123', '/admin/funil'],
+  ]) {
+    const { SecoesAdmin } = carregar('src/components/admin/secoes-admin.tsx', { 'next/navigation': { usePathname: () => caminho } });
+    const html = renderToStaticMarkup(React.createElement(SecoesAdmin));
+    const ativos = html.match(/<a [^>]*aria-current="page"[^>]*>/g);
+    assert.equal(ativos?.length, 1);
+    assert.ok(ativos[0].includes('href="' + selecionada + '"'));
+  }
+});

@@ -83,11 +83,11 @@ export function FormConfig({ id, chave, tipo, valor, opcoes }: { id: string; cha
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="tipo" value={tipo} />
       <CampoValor tipo={tipo} valor={valor} chave={chave} opcoes={opcoes} />
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <button disabled={pendente} className={estiloBotaoSec}>
           {pendente ? "Salvando…" : "Salvar"}
         </button>
-        {estado?.ok && <span className="text-sm font-semibold text-verde-escuro">{estado.ok}</span>}
+        {estado?.ok && <span role="status" className="text-sm font-semibold text-verde-escuro">{estado.ok}</span>}
       </div>
       {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
     </form>
@@ -110,7 +110,7 @@ export function FormExcecao({
   const [estado, acao, pendente] = useActionState(criarExcecao, null);
   return (
     <details className="rounded-card bg-fundo px-3">
-      <summary className="min-h-10 cursor-pointer py-3.5 text-sm font-semibold text-beringela">Criar exceção para uma região</summary>
+      <summary className="min-h-toque cursor-pointer py-3 text-sm font-semibold text-beringela">Criar exceção para uma região</summary>
       <form action={acao} className="space-y-2 pb-3">
         <input type="hidden" name="chave" value={chave} />
         <input type="hidden" name="tipo" value={tipo} />

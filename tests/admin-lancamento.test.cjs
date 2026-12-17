@@ -91,3 +91,29 @@ test('tráfego fora da retenção não recebe comparação como se fosse base co
  assert.match(render(periodo),/Comparação de tráfego indisponível/);
  assert.doesNotMatch(render({...periodo,de:'2029-12-08',ate:'2029-12-14',anteriorDe:'2029-12-01',anteriorAte:'2029-12-07'}),/Comparação de tráfego indisponível/);
 });
+
+test('Resultados destaca só o período ativo e preserva as datas quando a consulta falha', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { lancamento } = require('./fixtures/lancamento.cjs');
+  const relatorios = carregar('src/lib/admin/relatorios.ts');
+  const { periodoLancamento } = carregar('src/lib/admin/lancamento.ts');
+  const { PainelLancamento } = carregar('src/app/admin/painel-lancamento.tsx', {
+    '@/lib/admin/relatorios': { ...relatorios, hojeFortaleza: () => lancamento.ate },
+    './preparacao-ga4': { PreparacaoGa4: () => null },
+  });
+  const render = (params, atual) => renderToStaticMarkup(React.createElement(PainelLancamento, {
+    atual, anterior: null, periodo: periodoLancamento(params, lancamento.ate),
+  }));
+  const html = render({ dias: '7' }, lancamento);
+  const ativo = html.match(/<a [^>]*aria-current="true"[^>]*>/g);
+  assert.equal(ativo.length, 1);
+  assert.match(ativo[0], /href="\/admin\?dias=7"/);
+  assert.match(html, /href="\/admin\/moderacao#radar"/);
+  const erro = render({ de: '2026-11-01', ate: '2026-11-07' }, null);
+  assert.doesNotMatch(erro, /aria-current="true"/);
+  assert.match(erro, /Tentar novamente/);
+  assert.match(erro, /href="\/admin\/hoje"/);
+  assert.match(erro, /type="hidden" name="de" value="2026-11-01"/);
+  assert.match(erro, /type="hidden" name="ate" value="2026-11-07"/);
+});

@@ -25,7 +25,12 @@ function banco({ falha, vencidas = [], testes = [], lojas = [], atendimentos = 0
           consultas.push({ tabela, colunas, filtros });
           if (['vitrines_lojas', 'pagamentos'].includes(tabela) && /\bwhatsapp\b/.test(colunas)) return resolve({ data: null, error: { code: '42501', message: 'permission denied for table vitrines_lojas' } });
           if (tabela === falha) return resolve({ data: null, error: { message: 'offline' }, count: null });
-          const data = tabela === 'pagamentos' ? vencidas : tabela === 'vitrines_lojas' ? (colunas.includes('anuncios(') ? lojas : testes) : [];
+          if (colunas.includes('anuncios(count)')) return resolve({ data: null, error: { code: '42501' } });
+          if (tabela === 'vitrines_lojas' && colunas.includes('anuncios!vitrine_id(id)')) {
+            const semAnuncios = filtros.some(([op, k, v]) => op === 'is' && k === 'anuncios' && v === null);
+            return resolve({ data: semAnuncios ? lojas.filter(l => !l.anuncios.length) : lojas, error: null });
+          }
+          const data = tabela === 'pagamentos' ? vencidas : tabela === 'vitrines_lojas' ? testes : [];
           return resolve({ data, error: null, count: tabela === 'atendimentos_anuncio' ? atendimentos : opcoes?.head ? 0 : null });
         },
       };
@@ -115,4 +120,16 @@ test('Hoje avisa quando não deu para conferir as lojas em verificação, sem pe
   assert.ok(r.falhas.includes('Lojas em verificação'));
   assert.ok(r.tarefas.some(t => t.tipo === 'atendimento'));
   assert.equal(r.tarefas.some(t => t.tipo === 'verificacao_loja'), false);
+});
+
+test('Hoje filtra lojas sem anúncio na consulta, sem exigir contagem de colunas privadas', async () => {
+  const db = banco({ lojas: [
+    { id: 'cheia', nome: 'Com anúncios', anuncios: [{ id: 'item' }] },
+    { id: 'nova', nome: 'Nova', anuncios: [] },
+  ] });
+  const r = await tarefasDeHoje(db, agora);
+  assert.equal(r.erro, false);
+  assert.deepEqual(r.tarefas.map(t => t.alvo), ['nova']);
+  assert.equal(r.tarefas[0].acao.href, '/admin/lojas/nova');
+  assert.equal(db.consultas.filter(q => q.tabela === 'vitrines_lojas').length, 2);
 });
