@@ -2,7 +2,7 @@
 
 import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useState } from "react";
-import { ArrowDown, ArrowUp, Check, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
 import { IconeCategoria, NOMES_ICONES } from "@/components/ui/icone-categoria";
@@ -24,47 +24,47 @@ function Retorno({ estado }: { estado: EstadoForm }) {
   return estado.erro ? <Aviso tipo="erro">{estado.erro}</Aviso> : estado.ok ? <Aviso tipo="ok">{estado.ok}</Aviso> : null;
 }
 
-/** Grade de ícones (os mesmos de src/components/ui/icone-categoria.tsx). Escolhido = laranja-claro + borda + ✓. */
-function EscolhaIcone({ id, inicial }: { id: string; inicial: string | null }) {
+const nomes: Record<string, string> = {
+  car: "Carro", bike: "Bicicleta", truck: "Caminhão", wrench: "Chave de boca", tractor: "Trator", cog: "Engrenagem",
+  beef: "Carne", sprout: "Muda", wheat: "Trigo", house: "Casa", "building-2": "Prédio", map: "Mapa", trees: "Árvores",
+  store: "Loja", sofa: "Sofá", armchair: "Poltrona", refrigerator: "Geladeira", lamp: "Abajur", hammer: "Martelo",
+  smartphone: "Celular", laptop: "Notebook", tv: "Televisão", "gamepad-2": "Videogame", shirt: "Camiseta",
+  footprints: "Pegadas", "shopping-bag": "Sacola", sparkles: "Brilho", "hand-helping": "Ajuda",
+  "brick-wall": "Parede", zap: "Raio", "spray-can": "Spray", "graduation-cap": "Formatura",
+  ellipsis: "Reticências", briefcase: "Pasta", "user-search": "Busca de pessoas", package: "Caixa",
+  dumbbell: "Halter", baby: "Bebê", "paw-print": "Pata",
+};
+
+function EscolhaIcone({ inicial }: { inicial: string | null }) {
   const [atual, setAtual] = useState(inicial && NOMES_ICONES.includes(inicial) ? inicial : "");
+  const [aberta, setAberta] = useState(false);
   return (
-    <fieldset>
-      <legend className={rotulo}>Ícone</legend>
-      <input type="hidden" name="icone" value={atual} />
-      <div className="mt-1 grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-2" role="radiogroup" aria-label="Ícone da categoria">
-        {NOMES_ICONES.map((nome) => {
-          const escolhido = nome === atual;
-          return (
-            <button
-              key={nome}
-              type="button"
-              role="radio"
-              aria-checked={escolhido}
-              aria-label={`Ícone ${nome}`}
-              id={escolhido ? `${id}-escolhido` : undefined}
-              onClick={() => setAtual(nome)}
-              className={`relative grid size-10 place-items-center rounded-campo border text-beringela focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro ${
-                escolhido ? "border-laranja-escuro bg-selecao" : "border-borda bg-cartao hover:bg-fundo"
-              }`}
-            >
-              <IconeCategoria nome={nome} className="size-6" />
-              {escolhido && (
-                <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-laranja-escuro text-white" aria-hidden>
-                  <Check className="size-3.5" />
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
+    <details className="group" onToggle={(e) => setAberta(e.currentTarget.open)}>
+      <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 text-sm font-semibold text-beringela [&::-webkit-details-marker]:hidden">
+        <IconeCategoria nome={atual} className="size-5 shrink-0" />
+        {atual ? `Ícone · ${nomes[atual] ?? atual}` : "Escolher ícone"}
+        <ChevronDown className="ml-auto size-4 shrink-0 group-open:rotate-180" aria-hidden />
+      </summary>
+      {aberta ? (
+        <fieldset className="flex min-w-0 flex-wrap gap-2">
+          <legend className="sr-only">Ícone da categoria</legend>
+          {NOMES_ICONES.map((nome) => (
+            <label key={nome} title={nomes[nome]} className="relative grid size-toque cursor-pointer place-items-center rounded-campo border border-borda text-beringela hover:bg-fundo has-checked:border-beringela has-checked:bg-selecao has-focus-visible:outline-2 has-focus-visible:outline-laranja-escuro">
+              <input type="radio" name="icone" value={nome} checked={nome === atual} onChange={() => setAtual(nome)} aria-label={nomes[nome] ?? nome} className="sr-only" />
+              <IconeCategoria nome={nome} className="size-5" />
+              {nome === atual && <Check className="absolute top-0 right-0 size-3.5" aria-hidden />}
+            </label>
+          ))}
+        </fieldset>
+      ) : <input type="hidden" name="icone" value={atual} />}
+    </details>
   );
 }
 
 export function FormNovaCategoria({ principais }: { principais: Pick<CategoriaAdmin, "id" | "nome" | "ativa">[] }) {
   const [estado, acao, pendente] = useActionState(criarCategoria, null);
   return (
-    <form onSubmit={enviarSemLimpar(acao)} className="space-y-3">
+    <form onSubmit={enviarSemLimpar(acao)} className="mt-3 space-y-2 [overflow-wrap:anywhere]">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
           <label htmlFor="nova-cat-nome" className={rotulo}>
@@ -85,11 +85,11 @@ export function FormNovaCategoria({ principais }: { principais: Pick<CategoriaAd
             ))}
             <option value="">Nenhuma: é uma categoria principal</option>
           </NativeSelect>
-          <p className="mt-1 text-legenda text-texto-suave">O anúncio entra na categoria mais fina. A de cima só agrupa (até 3 níveis).</p>
+          <p className="mt-1 text-legenda text-texto-suave">Até 3 níveis. Os anúncios ficam no último nível de cada grupo.</p>
         </div>
       </div>
-      <EscolhaIcone id="nova-cat-icone" inicial={null} />
-      <Botao type="submit" carregando={pendente} textoCarregando="Criando..." icone={<Plus />} className="w-full md:w-auto">
+      <EscolhaIcone inicial={null} />
+      <Botao type="submit" tamanho="acao" carregando={pendente} textoCarregando="Criando..." icone={<Plus />} className="w-full px-2 md:w-auto md:px-5">
         Criar categoria
       </Botao>
       <Retorno estado={estado} />
@@ -101,36 +101,37 @@ export function BotoesOrdem({ id, nome, primeiro, ultimo }: { id: string; nome: 
   const [estado, acao, pendente] = useActionState(moverCategoria, null);
   const [direcao, setDirecao] = useState<"subir" | "descer" | null>(null);
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="min-w-0 space-y-2">
       <form
         onSubmit={enviarSemLimpar(acao, (e) => {
           const botao = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
           setDirecao((botao?.value as "subir" | "descer") ?? null);
           return true;
         })}
-        className="flex gap-1"
+        className="flex flex-wrap gap-2"
       >
         <input type="hidden" name="id" value={id} />
-        <button
-          type="submit"
-          name="direcao"
-          value="subir"
-          disabled={primeiro || pendente}
-          aria-label={`Subir ${nome}`}
-          className="inline-flex size-10 items-center justify-center rounded-card border border-borda bg-cartao text-beringela hover:bg-fundo disabled:opacity-40"
-        >
-          <ArrowUp className={`size-5 ${pendente && direcao === "subir" ? "animate-pulse" : ""}`} aria-hidden />
-        </button>
-        <button
-          type="submit"
-          name="direcao"
-          value="descer"
-          disabled={ultimo || pendente}
-          aria-label={`Descer ${nome}`}
-          className="inline-flex size-10 items-center justify-center rounded-card border border-borda bg-cartao text-beringela hover:bg-fundo disabled:opacity-40"
-        >
-          <ArrowDown className={`size-5 ${pendente && direcao === "descer" ? "animate-pulse" : ""}`} aria-hidden />
-        </button>
+        {(["subir", "descer"] as const).map((valor) => {
+          const subir = valor === "subir";
+          const texto = subir ? "Subir" : "Descer";
+          return (
+            <Botao
+              key={valor}
+              type="submit"
+              variante="texto"
+              tamanho="toque"
+              name="direcao"
+              value={valor}
+              disabled={(subir ? primeiro : ultimo) || pendente}
+              aria-label={`${texto} ${nome}`}
+              carregando={pendente && direcao === valor}
+              icone={subir ? <ArrowUp /> : <ArrowDown />}
+              className="px-2 text-sm"
+            >
+              {texto}
+            </Botao>
+          );
+        })}
       </form>
       {pendente && <span className="text-legenda text-texto-suave" role="status">Mudando a ordem...</span>}
       {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
@@ -149,7 +150,7 @@ export function FormCategoria({
   const sub = !!categoria.pai_id;
   const temFilhas = categoria.filhas > 0;
   return (
-    <form onSubmit={enviarSemLimpar(acao)} className="space-y-5">
+    <form onSubmit={enviarSemLimpar(acao)} className="space-y-2 [overflow-wrap:anywhere]">
       <input type="hidden" name="id" value={categoria.id} />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
@@ -157,7 +158,7 @@ export function FormCategoria({
             Nome
           </label>
           <input id="cat-nome" name="nome" required minLength={2} maxLength={60} defaultValue={categoria.nome} className={estiloCampo} />
-          <p className="mt-1 text-legenda text-texto-suave">O endereço não muda: /c/…/{categoria.slug}</p>
+          <p className="mt-1 text-legenda text-texto-suave">Endereço fixo · /c/…/{categoria.slug}</p>
         </div>
         {sub && (
           <div>
@@ -172,37 +173,33 @@ export function FormCategoria({
                 </option>
               ))}
             </NativeSelect>
-            <p className="mt-1 text-legenda text-texto-suave">Mudar aqui leva a categoria (e os anúncios dela) para outro lugar. Máximo de 3 níveis.</p>
+            <p className="mt-1 text-legenda text-texto-suave">A mudança também move os anúncios. Até 3 níveis.</p>
           </div>
         )}
       </div>
 
-      <EscolhaIcone id="cat-icone" inicial={categoria.icone} />
+      <EscolhaIcone inicial={categoria.icone} />
 
-      <label className="flex min-h-10 items-start gap-3 text-base text-beringela">
+      <label className="flex min-h-toque items-start gap-2 text-sm text-beringela">
         <input type="checkbox" name="ativa" defaultChecked={categoria.ativa} className="mt-1 size-5 shrink-0 accent-laranja-escuro" />
         <span>
-          Aparece no cadastro de anúncio e na lista de categorias
+          Aparece no cadastro e na lista de categorias
           <span className="block text-legenda text-texto-suave">
-            Desmarcado = escondida. Os anúncios que já estão nela continuam no ar e aparecem na busca.
-            {!sub && " Esconder a principal esconde todas as subcategorias dela."}
+            Ao esconder, os anúncios continuam no ar e na busca.
+            {temFilhas && " As subcategorias também ficam escondidas."}
           </span>
         </span>
       </label>
 
       {sub && !temFilhas ? (
-        <>
-          <EditorCampos inicial={categoria.campos.map(paraEditor)} temAnuncios={categoria.anuncios_total > 0} />
-        </>
+        <EditorCampos inicial={categoria.campos.map(paraEditor)} temAnuncios={categoria.anuncios_total > 0} />
       ) : (
-        <p className="rounded-card bg-fundo px-4 py-3 text-sm text-texto-suave">
-          {sub
-            ? "Esta categoria tem itens dentro dela: ela só agrupa. Os campos do anúncio ficam na categoria mais fina (a que não tem nada dentro)."
-            : "Esta é uma categoria principal: ela só agrupa. Os campos do anúncio ficam nas categorias mais finas."}
+        <p className="py-2 text-sm text-texto-suave">
+          Edite os campos do anúncio na última subcategoria de cada grupo.
         </p>
       )}
 
-      <Botao type="submit" carregando={pendente} textoCarregando="Salvando..." className="w-full md:w-auto">
+      <Botao type="submit" tamanho="acao" carregando={pendente} textoCarregando="Salvando..." className="w-full px-2 md:w-auto md:px-5">
         Salvar categoria
       </Botao>
       <Retorno estado={estado} />
@@ -216,7 +213,7 @@ export function BotaoApagarCategoria({ categoria }: { categoria: CategoriaAdmin 
   return (
     <form onSubmit={confirmarAntes(confirmar, { titulo: `Apagar "${categoria.nome}" de vez?`, texto: "Não dá para desfazer.", acao: "Apagar categoria", perigo: true }, enviarSemLimpar(acao))} className="space-y-2">
       <input type="hidden" name="id" value={categoria.id} />
-      <Botao type="submit" variante="perigo" carregando={pendente} textoCarregando="Apagando..." icone={<Trash2 />}>
+      <Botao type="submit" variante="perigo" className="max-w-full px-2" carregando={pendente} textoCarregando="Apagando..." icone={<Trash2 />}>
         Apagar categoria
       </Botao>
       <Retorno estado={estado} />

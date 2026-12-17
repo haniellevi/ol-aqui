@@ -98,7 +98,7 @@ test('edição de cupom falha sem gravar quando a leitura falha ou o código nã
   }
 });
 
-test('painel vincula novas assinaturas aos planos comerciais e permissões vigentes ao Promocional', async () => {
+test('painel explica em cada aba quem recebe as mudanças de planos e cupons', async () => {
   const { renderToStaticMarkup } = require('react-dom/server');
   const { default: PlanosPage } = carregar('src/app/admin/planos/page.tsx', {
     '@/lib/admin/auth': {
@@ -109,9 +109,10 @@ test('painel vincula novas assinaturas aos planos comerciais e permissões vigen
     './vouchers': { FormVoucher: () => null },
     './promocional': { FormPromocional: () => null },
   });
-  const html = renderToStaticMarkup(await PlanosPage());
+  const html = renderToStaticMarkup(await PlanosPage({ searchParams: Promise.resolve({}) }));
   assert.match(html, /Mudanças nos planos comerciais valem para novas assinaturas\./);
-  assert.match(html, /As permissões do Promocional mudam também para quem já tem acesso\./);
+  const cupons = renderToStaticMarkup(await PlanosPage({ searchParams: Promise.resolve({ aba: 'cupons' }) }));
+  assert.match(cupons, /Alterar a duração ou desativar o cupom mantém os prazos de quem já ativou/);
 });
 
 test('ações de plano promocional e cupom não escrevem sem acesso master', async () => {
@@ -296,6 +297,7 @@ test('formulário promocional preserva o limite zero de propostas', () => {
   const html = renderToStaticMarkup(React.createElement(FormPromocional, {
     plano: { nome: 'Promocional', acesso_radar: true, propostas_radar_mes: 0, limite_anuncios: null, vitrine_secoes_max: 0, vitrine_fixados_max: 0 },
   }));
+  assert.match(html, /As mudanças valem também para quem já ativou um cupom/);
   assert.match(html, /<input[^>]*id="campo-propostas_radar_mes"[^>]*value="0"/);
 });
 

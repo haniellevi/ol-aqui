@@ -5,7 +5,6 @@ import { exigirAdmin } from "@/lib/admin/auth";
 import { lerCategorias, maesPossiveis, nomeAdmin } from "@/lib/admin/cadastros";
 import { inteiro } from "@/lib/admin/formato";
 import { ehUuid } from "@/lib/formato";
-import { nomeDoNivel } from "@/lib/categorias-arvore";
 import { LINK_ADMIN_CATEGORIAS, linkAdminCategoria } from "@/lib/rotas";
 import { Cartao, Titulo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
@@ -14,7 +13,7 @@ import { BotaoApagarCategoria, FormCategoria } from "../formularios";
 
 export const metadata = { title: "Categoria" };
 
-// Tela 9 · Uma categoria: nome, ícone, mãe, esconder, preço da moderação e campos do anúncio.
+// Tela 9 · Uma categoria: nome, ícone, mãe, esconder e campos do anúncio.
 export default async function CategoriaPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!ehUuid(id)) notFound();
@@ -22,7 +21,7 @@ export default async function CategoriaPage({ params }: { params: Promise<{ id: 
   const { todas, falhou } = await lerCategorias(supabase);
   const categoria = todas.find((c) => c.id === id);
 
-  if (!categoria) {
+  if (!categoria || falhou) {
     if (!falhou) notFound();
     return (
       <Vazio titulo="Não conseguimos abrir esta categoria" texto="Confira a internet e tente de novo.">
@@ -52,14 +51,14 @@ export default async function CategoriaPage({ params }: { params: Promise<{ id: 
     .join(", ");
 
   return (
-    <>
-      <Link href={LINK_ADMIN_CATEGORIAS} className="mb-3 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-laranja-escuro">
+    <div className="[overflow-wrap:anywhere]">
+      <Link href={LINK_ADMIN_CATEGORIAS} className="inline-flex min-h-toque items-center gap-2 text-sm font-semibold text-laranja-escuro">
         <ArrowLeft className="size-5" aria-hidden />
-        Todas as categorias
+        Categorias
       </Link>
-      <Titulo sub={`${mae ? `Dentro de ${mae.nome}` : "Categoria principal"} · ${nomeDoNivel(categoria.nivel)} · ${uso || "sem anúncios"}`}>{categoria.nome}</Titulo>
+      <Titulo sub={`${mae ? `Dentro de ${mae.nome}` : "Categoria principal"} · ${uso || "sem anúncios"}`}>{categoria.nome}</Titulo>
 
-      <div className="space-y-4">
+      <div className="space-y-2">
         <Cartao>
           <FormCategoria categoria={categoria} principais={principais} />
         </Cartao>
@@ -68,7 +67,7 @@ export default async function CategoriaPage({ params }: { params: Promise<{ id: 
           <h2 className="mb-1 text-lg font-semibold text-beringela">Apagar categoria</h2>
           {emUso ? (
             <p className="text-sm text-texto-suave">
-              Não dá para apagar: tem {uso}. Para tirar do cadastro, desmarque &quot;Aparece no cadastro&quot; e salve. Os anúncios continuam no ar.
+              Categoria em uso. Para escondê-la, desmarque &quot;Aparece no cadastro&quot; e salve. Os anúncios continuam no ar.
             </p>
           ) : (
             <>
@@ -78,6 +77,6 @@ export default async function CategoriaPage({ params }: { params: Promise<{ id: 
           )}
         </Cartao>
       </div>
-    </>
+    </div>
   );
 }

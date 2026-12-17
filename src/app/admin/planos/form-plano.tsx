@@ -1,9 +1,13 @@
 "use client";
 
+import { enviarSemLimpar } from "../textos/enviar-sem-limpar";
+
 import { NativeSelect } from "@/components/ui/native-select";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Aviso, estiloBotao, estiloBotaoSec, estiloCampo } from "@/components/admin/ui";
+import { ChevronDown } from "lucide-react";
+import { Botao } from "@/components/ui/botao";
+import { Aviso, estiloCampo } from "@/components/admin/ui";
 import { paraReaisInput } from "@/lib/admin/formato";
 import { criarPlano, salvarPlano } from "./actions";
 
@@ -31,36 +35,42 @@ export function FormPlano({ plano }: { plano?: Plano }) {
   const novo = !plano;
   const [estado, acao, pendente] = useActionState(novo ? criarPlano : salvarPlano, null);
 
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (novo && estado?.ok) form.current?.reset();
+  }, [estado, novo]);
+
   return (
-    <form action={acao} className="grid grid-cols-2 items-end gap-3 @3xl/painel:grid-cols-4">
+    <form ref={form} action={acao} onSubmit={enviarSemLimpar(acao)} className="grid min-w-0 items-end gap-2 text-sm [overflow-wrap:anywhere] @2xs/painel:grid-cols-2 @3xl/painel:grid-cols-4">
       {novo ? (
-        <label className="col-span-2 text-sm font-medium @3xl/painel:col-span-1">
+        <label className="col-span-full font-medium @3xl/painel:col-span-1">
           Código
           <input name="codigo" required placeholder="ex.: ouro" className={estiloCampo} />
         </label>
       ) : (
         <input type="hidden" name="codigo" value={plano.codigo} />
       )}
-      <label className="col-span-2 text-sm font-medium">
+      <label className="col-span-full font-medium @3xl/painel:col-span-2">
         Nome
         <input name="nome" required defaultValue={plano?.nome} className={estiloCampo} />
       </label>
-      <label className="text-sm font-medium">
-        Preço (R$/período)
+      <label className="font-medium">
+        Preço (R$)
         <input name="preco" inputMode="decimal" defaultValue={paraReaisInput(plano?.preco_centavos ?? 0)} className={estiloCampo} />
       </label>
       {plano?.e_teste ? <div className="text-sm">
         <input type="hidden" name="periodo_dias" value={plano.periodo_dias} />
-        <Link href="/admin/configuracoes?grupo=planos#teste.dias" className="font-semibold text-laranja-escuro underline">Ajustar duração do teste grátis</Link>
-      </div> : <label className="text-sm font-medium">
+        <Link href="/admin/configuracoes?grupo=planos#teste.dias" className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline">Duração do teste grátis</Link>
+      </div> : <label className="font-medium">
         Dias do período
         <input name="periodo_dias" type="number" min={1} defaultValue={plano?.periodo_dias ?? 30} className={estiloCampo} />
       </label>}
-      <label className="text-sm font-medium">
+      <p className="col-span-full text-legenda text-texto-suave">Campos vazios indicam uso ilimitado.</p>
+      <label className="font-medium">
         Limite de anúncios
         <input name="limite_anuncios" type="number" min={0} placeholder="ilimitado" defaultValue={plano?.limite_anuncios ?? ""} className={estiloCampo} />
       </label>
-      <label className="text-sm font-medium">
+      <label className="font-medium">
         Propostas no Radar/mês
         <input
           name="propostas_radar_mes"
@@ -71,77 +81,82 @@ export function FormPlano({ plano }: { plano?: Plano }) {
           className={estiloCampo}
         />
       </label>
-      <label className="text-sm font-medium">
+      <label className="font-medium">
         Para quem
         <NativeSelect name="publico" defaultValue={plano?.publico ?? "todos"} className="mt-1">
           <option value="todos">Todos</option>
           <option value="pf">Pessoa física</option>
-          <option value="pj">Loja / empresa</option>
+          <option value="pj">Loja</option>
         </NativeSelect>
       </label>
-      <label className="text-sm font-medium">
+      <label className="font-medium">
         Ordem na tela
-        <input name="ordem" type="number" defaultValue={plano?.ordem ?? 10} className={estiloCampo} />
+        <input name="ordem" min={0} type="number" defaultValue={plano?.ordem ?? 10} className={estiloCampo} />
       </label>
-      <fieldset className="col-span-2 grid grid-cols-2 items-end gap-3 rounded-card border border-borda p-3 @3xl/painel:col-span-4 @3xl/painel:grid-cols-4">
-        <legend className="px-1 text-sm font-semibold">Vitrine da loja</legend>
-        <label className="text-sm font-medium">
-          Seções próprias
-          <input
-            name="vitrine_secoes_max"
-            type="number"
-            min={0}
-            placeholder="ilimitado"
-            defaultValue={plano ? (plano.vitrine_secoes_max ?? "") : 0}
-            className={estiloCampo}
-          />
-        </label>
-        <label className="text-sm font-medium">
-          Produtos fixados no topo
-          <input
-            name="vitrine_fixados_max"
-            type="number"
-            min={0}
-            placeholder="ilimitado"
-            defaultValue={plano ? (plano.vitrine_fixados_max ?? "") : 0}
-            className={estiloCampo}
-          />
-        </label>
-        <label className="col-span-2 flex h-10 items-center gap-2 self-end text-sm">
-          <input type="checkbox" name="vitrine_foto_fachada" defaultChecked={plano?.vitrine_foto_fachada ?? false} className="size-5 accent-laranja-escuro" />
-          Foto da fachada no banner
-        </label>
-        <p className="col-span-2 text-legenda text-texto-suave @3xl/painel:col-span-4">
-          0 = não tem o recurso; vazio = sem limite. Plano menor não apaga nada: o que passa do limite fica escondido na vitrine.
-        </p>
-      </fieldset>
-      <label className="col-span-2 text-sm font-medium @3xl/painel:col-span-4">
-        Descrição (aparece para o cliente)
+      <details className="group/vitrine col-span-full border-y border-borda open:pb-2">
+        <summary className="flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 font-semibold text-beringela">
+          Vitrine da loja <ChevronDown aria-hidden className="size-4 shrink-0 group-open/vitrine:rotate-180" />
+        </summary>
+        <fieldset className="grid min-w-0 items-end gap-2 @2xs/painel:grid-cols-2 @3xl/painel:grid-cols-4">
+          <legend className="sr-only">Vitrine da loja</legend>
+          <label className="font-medium">
+            Seções próprias
+            <input
+              name="vitrine_secoes_max"
+              type="number"
+              min={0}
+              placeholder="ilimitado"
+              defaultValue={plano ? (plano.vitrine_secoes_max ?? "") : 0}
+              className={estiloCampo}
+            />
+          </label>
+          <label className="font-medium">
+            Produtos fixados
+            <input
+              name="vitrine_fixados_max"
+              type="number"
+              min={0}
+              placeholder="ilimitado"
+              defaultValue={plano ? (plano.vitrine_fixados_max ?? "") : 0}
+              className={estiloCampo}
+            />
+          </label>
+          <label className="col-span-full flex min-h-toque items-center gap-2 @3xl/painel:col-span-2">
+            <input type="checkbox" name="vitrine_foto_fachada" defaultChecked={plano?.vitrine_foto_fachada ?? false} className="size-5 accent-laranja-escuro" />
+            Exibir foto da fachada
+          </label>
+          <p className="col-span-full text-legenda text-texto-suave">
+            Use 0 para desativar. Itens acima do limite ficam ocultos na vitrine.
+          </p>
+        </fieldset>
+      </details>
+      <label className="col-span-full font-medium">
+        Descrição para o cliente
         <textarea name="descricao" rows={2} defaultValue={plano?.descricao ?? ""} className={`${estiloCampo} h-auto min-h-20 py-2 leading-relaxed`} />
       </label>
-      <div className="col-span-2 flex flex-wrap items-center gap-x-6 gap-y-2 @3xl/painel:col-span-4">
-        <label className="flex h-10 items-center gap-2 text-sm">
+      <div className="col-span-full grid gap-2 @2xs/painel:grid-cols-2 @3xl/painel:grid-cols-4">
+        <label className="flex min-h-toque items-center gap-2">
           <input type="checkbox" name="acesso_radar" defaultChecked={plano?.acesso_radar ?? true} className="size-5 accent-laranja-escuro" />
-          Acessa o Radar
+          Acesso ao Radar
         </label>
-        <label className="flex h-10 items-center gap-2 text-sm">
+        <label className="flex min-h-toque items-center gap-2">
           <input type="checkbox" name="aviso_radar_na_hora" defaultChecked={plano?.aviso_radar_na_hora ?? false} className="size-5 accent-laranja-escuro" />
-          Aviso na hora de pedido novo no Radar
+          Avisos imediatos do Radar
         </label>
-        <label className="flex h-10 items-center gap-2 text-sm">
+        <label className="flex min-h-toque items-center gap-2">
           <input type="checkbox" name="ativo" defaultChecked={plano?.ativo ?? true} className="size-5 accent-laranja-escuro" />
-          Ativo (aparece para venda)
+          Ativo para venda
         </label>
-        <label className="flex h-10 items-center gap-2 text-sm">
+        <label className="flex min-h-toque items-center gap-2">
           <input type="checkbox" name="recomendado" defaultChecked={plano?.recomendado ?? false} className="size-5 accent-laranja-escuro" />
-          Recomendado na página de planos (só um)
+          Recomendado (só um)
         </label>
-        <button disabled={pendente} className={`${novo ? estiloBotao : estiloBotaoSec} ml-auto`}>
-          {pendente ? "Salvando…" : novo ? "Criar plano" : "Salvar"}
-        </button>
       </div>
-      {estado?.ok && <div className="col-span-2 @3xl/painel:col-span-4"><Aviso tipo="ok">{estado.ok}</Aviso></div>}
-      {estado?.erro && <div className="col-span-2 @3xl/painel:col-span-4"><Aviso tipo="erro">{estado.erro}</Aviso></div>}
+      <Botao type="submit" variante={novo ? "primario" : "secundario"} tamanho={novo ? "acao" : "toque"} className="col-span-full justify-self-end" carregando={pendente} textoCarregando="Salvando...">
+        {novo ? "Criar plano" : "Salvar plano"}
+      </Botao>
+      {estado?.ok && <div className="col-span-full"><Aviso tipo="ok">{estado.ok}</Aviso></div>}
+      {estado?.erro && <div className="col-span-full"><Aviso tipo="erro">{estado.erro}</Aviso></div>}
     </form>
   );
 }

@@ -37,14 +37,14 @@ function SeletorUf({ id, padrao = "PI" }: { id: string; padrao?: string }) {
 export function FormNovaRegiao() {
   const [estado, acao, pendente] = useActionState(criarRegiao, null);
   return (
-    <form onSubmit={enviarSemLimpar(acao)} className="grid grid-cols-1 gap-3 md:grid-cols-[2fr_2fr_6rem]">
-      <div className="md:col-span-3">
+    <form onSubmit={enviarSemLimpar(acao)} className="grid grid-cols-1 gap-2 min-[19rem]:grid-cols-[minmax(0,1fr)_6rem]">
+      <div className="col-span-full">
         <label htmlFor="nova-regiao-nome" className={rotulo}>
           Nome da região
         </label>
-        <input id="nova-regiao-nome" name="nome" required minLength={2} maxLength={80} placeholder="Ex.: Oeste da Bahia" className={estiloCampo} />
+        <input id="nova-regiao-nome" name="nome" required minLength={2} maxLength={80} placeholder="Ex.: Região Sul" className={estiloCampo} />
       </div>
-      <div className="md:col-span-2">
+      <div>
         <label htmlFor="nova-regiao-sede" className={rotulo}>
           Cidade-sede
         </label>
@@ -56,12 +56,12 @@ export function FormNovaRegiao() {
         </label>
         <SeletorUf id="nova-regiao-uf" padrao="BA" />
       </div>
-      <div className="md:col-span-3">
-        <Botao type="submit" carregando={pendente} textoCarregando="Criando..." icone={<Plus />} className="w-full md:w-auto">
+      <div className="col-span-full">
+        <Botao type="submit" tamanho="acao" carregando={pendente} textoCarregando="Criando..." icone={<Plus />} larguraTotal className="px-2 md:w-auto md:px-4">
           Criar região
         </Botao>
       </div>
-      <div className="md:col-span-3">
+      <div className="col-span-full empty:hidden">
         <Retorno estado={estado} />
       </div>
     </form>
@@ -72,7 +72,7 @@ export function FormRegiao({ regiao, cidades }: { regiao: RegiaoAdmin; cidades: 
   const [estado, acao, pendente] = useActionState(salvarRegiao, null);
   const ativas = cidades.filter((c) => c.ativa);
   return (
-    <form onSubmit={enviarSemLimpar(acao)} className="grid grid-cols-1 gap-3 md:grid-cols-2">
+    <form onSubmit={enviarSemLimpar(acao)} className="grid grid-cols-1 gap-2 md:grid-cols-2">
       <input type="hidden" name="id" value={regiao.id} />
       <div>
         <label htmlFor="regiao-nome" className={rotulo}>
@@ -94,12 +94,12 @@ export function FormRegiao({ regiao, cidades }: { regiao: RegiaoAdmin; cidades: 
         </NativeSelect>
         <p className="mt-1 text-legenda text-texto-suave">Só cidades ativas desta região.</p>
       </div>
-      <div className="md:col-span-2">
-        <Botao type="submit" carregando={pendente} textoCarregando="Salvando..." className="w-full md:w-auto">
+      <div className="col-span-full">
+        <Botao type="submit" tamanho="acao" carregando={pendente} textoCarregando="Salvando..." larguraTotal className="px-2 md:w-auto md:px-4">
           Salvar região
         </Botao>
       </div>
-      <div className="md:col-span-2">
+      <div className="col-span-full empty:hidden">
         <Retorno estado={estado} />
       </div>
     </form>
@@ -117,13 +117,13 @@ export function FormAdicionarCidade({ regiaoId, ufPadrao }: { regiaoId: string; 
     }
   }, [estado]);
   return (
-    <form ref={ref} onSubmit={enviarSemLimpar(acao)} className="grid grid-cols-[1fr_6rem] gap-3">
+    <form ref={ref} onSubmit={enviarSemLimpar(acao)} className="grid grid-cols-1 gap-2 min-[19rem]:grid-cols-[minmax(0,1fr)_6rem]">
       <input type="hidden" name="regiao_id" value={regiaoId} />
       <div>
         <label htmlFor="cidade-nova-nome" className={rotulo}>
           Nome da cidade
         </label>
-        <input id="cidade-nova-nome" name="nome" required minLength={2} maxLength={80} placeholder="Ex.: Formosa do Rio Preto" className={estiloCampo} />
+        <input id="cidade-nova-nome" name="nome" required minLength={2} maxLength={80} placeholder="Ex.: Formosa" className={estiloCampo} />
       </div>
       <div>
         <label htmlFor="cidade-nova-uf" className={rotulo}>
@@ -131,12 +131,12 @@ export function FormAdicionarCidade({ regiaoId, ufPadrao }: { regiaoId: string; 
         </label>
         <SeletorUf id="cidade-nova-uf" padrao={ufPadrao} />
       </div>
-      <div className="col-span-2">
-        <Botao type="submit" variante="secundario" carregando={pendente} textoCarregando="Adicionando..." icone={<Plus />} className="w-full md:w-auto">
+      <div className="col-span-full">
+        <Botao type="submit" variante="secundario" carregando={pendente} textoCarregando="Adicionando..." icone={<Plus />} larguraTotal className="px-2 md:w-auto md:px-4">
           Adicionar cidade
         </Botao>
       </div>
-      <div className="col-span-2">
+      <div className="col-span-full empty:hidden">
         <Retorno estado={estado} />
       </div>
     </form>
@@ -150,16 +150,18 @@ export function AcoesCidade({ cidade, regiaoId, uso }: { cidade: CidadeAdmin; re
   const ocupado = trocando || removendo;
   const podeRemover = !uso && !cidade.e_sede;
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
+    <>
+      <div className="flex min-w-0 flex-wrap gap-2 empty:hidden">
         {!cidade.e_sede && (
-          <form onSubmit={enviarSemLimpar(acaoAtiva)}>
+          <form onSubmit={enviarSemLimpar(acaoAtiva)} className="min-w-0">
             <input type="hidden" name="id" value={cidade.id} />
             <input type="hidden" name="regiao_id" value={regiaoId} />
             <input type="hidden" name="ativa" value={cidade.ativa ? "0" : "1"} />
             <Botao
               type="submit"
               variante="secundario"
+              aria-label={`${cidade.ativa ? "Desativar" : "Ativar"} ${cidade.nome}-${cidade.uf}`}
+              className="max-w-full px-2"
               disabled={ocupado}
               carregando={trocando}
               textoCarregando={cidade.ativa ? "Desativando..." : "Ativando..."}
@@ -171,23 +173,32 @@ export function AcoesCidade({ cidade, regiaoId, uso }: { cidade: CidadeAdmin; re
         )}
         {podeRemover && (
           <form
+            className="min-w-0"
             onSubmit={confirmarAntes(confirmar, { titulo: `Remover ${cidade.nome}-${cidade.uf} de vez?`, acao: "Remover", perigo: true }, enviarSemLimpar(acaoRemover))}
           >
             <input type="hidden" name="id" value={cidade.id} />
             <input type="hidden" name="regiao_id" value={regiaoId} />
-            <Botao type="submit" variante="perigo" disabled={ocupado} carregando={removendo} textoCarregando="Removendo..." icone={<Trash2 />}>
+            <Botao
+              type="submit"
+              variante="perigo"
+              aria-label={`Remover ${cidade.nome}-${cidade.uf}`}
+              className="max-w-full px-2"
+              disabled={ocupado}
+              carregando={removendo}
+              textoCarregando="Removendo..."
+              icone={<Trash2 />}
+            >
               Remover
             </Botao>
           </form>
         )}
       </div>
-      {cidade.e_sede && <p className="text-legenda text-texto-suave">É a sede: para desativar, escolha outra sede antes.</p>}
-      {!cidade.e_sede && uso && (
-        <p className="text-legenda text-texto-suave">Não dá para remover (tem {uso}). Desative para sair das listas e guardar o histórico.</p>
-      )}
-      <Retorno estado={estadoAtiva} />
-      <Retorno estado={estadoRemover} />
-    </div>
+      {cidade.e_sede && <p className="text-legenda text-texto-suave">Para desativar, escolha outra sede.</p>}
+      <div className="col-span-full space-y-2 empty:hidden">
+        <Retorno estado={estadoAtiva} />
+        <Retorno estado={estadoRemover} />
+      </div>
+    </>
   );
 }
 
@@ -197,7 +208,7 @@ export function BotaoApagarRegiao({ regiao }: { regiao: RegiaoAdmin }) {
   return (
     <form onSubmit={confirmarAntes(confirmar, { titulo: `Apagar a região "${regiao.nome}"?`, texto: "As cidades dela também são apagadas. Não dá para desfazer.", acao: "Apagar região", perigo: true }, enviarSemLimpar(acao))} className="space-y-2">
       <input type="hidden" name="id" value={regiao.id} />
-      <Botao type="submit" variante="perigo" carregando={pendente} textoCarregando="Apagando..." icone={<Trash2 />}>
+      <Botao type="submit" variante="perigo" className="max-w-full px-2" carregando={pendente} textoCarregando="Apagando..." icone={<Trash2 />}>
         Apagar região
       </Botao>
       <Retorno estado={estado} />

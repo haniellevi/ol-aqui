@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import { exigirAdmin } from "@/lib/admin/auth";
 import { lerCategorias, nomeAdmin } from "@/lib/admin/cadastros";
 import { inteiro, quando } from "@/lib/admin/formato";
 import { PERIODOS_ACERTOS, chanceEmTexto, lerAcertosIA, periodoAcertos, porcentagem } from "@/lib/admin/acertos-ia";
 import { LINK_ADMIN_CATEGORIAS, LINK_ADMIN_CATEGORIAS_IA, linkAdminAnuncio } from "@/lib/rotas";
 import { Aviso, Cartao, Numero, Titulo } from "@/components/admin/ui";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Botao } from "@/components/ui/botao";
+import { Chip } from "@/components/ui/chip";
+import { Vazio } from "@/components/ui/vazio";
 
 export const metadata = { title: "Acertos da IA" };
 export const dynamic = "force-dynamic";
@@ -18,7 +20,7 @@ export const dynamic = "force-dynamic";
 export default async function AcertosIAPage({ searchParams }: { searchParams: Promise<{ dias?: string }> }) {
   const dias = periodoAcertos((await searchParams).dias);
   const { supabase } = await exigirAdmin();
-  const [r, { todas }] = await Promise.all([lerAcertosIA(supabase, dias), lerCategorias(supabase)]);
+  const [r, { todas, falhou }] = await Promise.all([lerAcertosIA(supabase, dias), lerCategorias(supabase)]);
 
   const porId = new Map(todas.map((c) => [c.id, c]));
   const nome = (id: string) => {
@@ -28,36 +30,32 @@ export default async function AcertosIAPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <Link href={LINK_ADMIN_CATEGORIAS} className="mb-3 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-laranja-escuro">
+      <Link href={LINK_ADMIN_CATEGORIAS} className="inline-flex min-h-toque items-center gap-2 text-sm font-semibold text-laranja-escuro">
         <ArrowLeft className="size-5" aria-hidden />
-        Todas as categorias
+        Categorias
       </Link>
-      <Titulo sub="Quando alguém escreve o que está anunciando, a IA sugere até 3 categorias. Aqui você vê quantas vezes a pessoa ficou com a 1ª sugestão e os casos em que escolheu outra.">
-        Acertos da IA
-      </Titulo>
+      <Titulo sub="Como as sugestões da IA se comparam à categoria escolhida no anúncio.">Acertos da IA</Titulo>
 
-      <nav aria-label="Período" className="mb-4 flex flex-wrap gap-2">
+      <nav aria-label="Período" className="mb-2 flex flex-wrap gap-2">
         {PERIODOS_ACERTOS.map((p) => (
-          <Link
-            key={p}
-            href={`${LINK_ADMIN_CATEGORIAS_IA}?dias=${p}`}
-            aria-current={p === dias ? "page" : undefined}
-            className={`olaki-controle-pequeno inline-flex min-h-8 items-center rounded-full border px-3 text-legenda font-medium ${
-              p === dias ? "border-beringela bg-beringela text-white" : "border-borda bg-cartao text-beringela hover:bg-fundo"
-            }`}
-          >
+          <Chip key={p} href={`${LINK_ADMIN_CATEGORIAS_IA}?dias=${p}`} prefetch={false} ativo={p === dias} tamanho="toque">
             {p} dias
-          </Link>
+          </Chip>
         ))}
       </nav>
 
-      {!r ? (
-        <Aviso tipo="erro">Não consegui carregar os acertos agora. Atualize a página.</Aviso>
+      {!r || falhou ? (
+        <>
+          <Aviso tipo="erro">{!r ? "Não conseguimos abrir os acertos da IA." : "Não conseguimos abrir as categorias."}</Aviso>
+          <Botao href={`${LINK_ADMIN_CATEGORIAS_IA}?dias=${dias}`} variante="texto" tamanho="toque">Tentar de novo</Botao>
+        </>
       ) : r.total === 0 ? (
-        <Cartao className="text-sm text-texto-suave">Ninguém escolheu categoria com sugestão da IA neste período.</Cartao>
+        <Vazio titulo="Sem escolhas neste período" texto="Escolha outro período para conferir as sugestões.">
+          <Botao href={LINK_ADMIN_CATEGORIAS} variante="secundario" larguraTotal>Voltar às categorias</Botao>
+        </Vazio>
       ) : (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="space-y-2 [overflow-wrap:anywhere]">
+          <div className="grid gap-2 min-[19rem]:grid-cols-2 xl:grid-cols-4">
             <Numero rotulo="Acertou na 1ª sugestão" valor={porcentagem(r.acertou_1, r.total)} detalhe={`${inteiro(r.acertou_1)} de ${inteiro(r.total)}`} />
             <Numero rotulo="Acertou entre as 3" valor={porcentagem(r.acertou_3, r.total)} detalhe={`${inteiro(r.acertou_3)} de ${inteiro(r.total)}`} />
             <Numero rotulo="Escolheram outra" valor={inteiro(r.total - r.acertou_1)} detalhe="diferente da 1ª sugestão" />
@@ -65,7 +63,7 @@ export default async function AcertosIAPage({ searchParams }: { searchParams: Pr
           </div>
 
           <Cartao>
-            <h2 className="mb-3 text-lg font-semibold text-beringela">Quando a pessoa escolheu outra categoria</h2>
+            <h2 className="mb-2 text-base font-semibold text-beringela">Escolhas diferentes da primeira sugestão</h2>
             {r.erros.length === 0 ? (
               <p className="text-sm text-texto-suave">Neste período, todo mundo ficou com a 1ª sugestão.</p>
             ) : (
@@ -73,45 +71,35 @@ export default async function AcertosIAPage({ searchParams }: { searchParams: Pr
                 {r.total - r.acertou_1 > r.erros.length && (
                   <p className="mb-2 text-legenda text-texto-suave">Os {inteiro(r.erros.length)} casos mais recentes.</p>
                 )}
-                <Table rotulo="Casos em que a pessoa escolheu outra categoria" className="min-w-[900px]">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>O que a pessoa escreveu</TableHead>
-                      <TableHead>O que a IA sugeriu</TableHead>
-                      <TableHead>O que a pessoa escolheu</TableHead>
-                      <TableHead>Quando</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {r.erros.map((e) => (
-                      <TableRow key={e.anuncio_id}>
-                        <TableCell className="min-w-44 [overflow-wrap:anywhere]">
-                          <Link href={linkAdminAnuncio(e.anuncio_id)} className="text-beringela underline-offset-4 hover:underline">
-                            {e.texto}
-                          </Link>
-                        </TableCell>
-                        <TableCell className="min-w-56 [overflow-wrap:anywhere]">
-                          {e.sugestoes.length ? (
-                            <ol className="list-decimal space-y-0.5 pl-5">
-                              {e.sugestoes.map((s) => (
-                                <li key={s.id}>
-                                  {nome(s.id)} <span className="text-texto-suave">({chanceEmTexto(s.chance)})</span>
-                                </li>
-                              ))}
-                            </ol>
-                          ) : (
-                            <span className="text-texto-suave">Nenhuma sugestão</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="min-w-48 [overflow-wrap:anywhere]">
-                          {nome(e.escolhida_id)}
-                          <span className="block text-legenda text-texto-suave">{e.entre_as_3 ? "Estava entre as 3" : "Fora das 3"}</span>
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap tabular-nums">{quando(e.escolhida_em)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <ul className="divide-y divide-borda">
+                  {r.erros.map((e) => (
+                    <li key={e.anuncio_id} className="text-sm">
+                      <details className="group">
+                        <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
+                          <span className="grid min-w-0 flex-1 grid-cols-1 gap-x-2 text-legenda text-texto-suave md:grid-cols-3 md:items-center">
+                            <span className="text-sm font-semibold text-beringela">{e.texto}</span>
+                            <span>Escolha · {nome(e.escolhida_id)}</span>
+                            <span>{quando(e.escolhida_em)} · {e.entre_as_3 ? "Entre as 3" : "Fora das 3"}</span>
+                          </span>
+                          <ChevronDown aria-hidden className="size-4 shrink-0 text-beringela group-open:rotate-180" />
+                        </summary>
+                        <p className="font-semibold text-beringela">Sugestões da IA</p>
+                        {e.sugestoes.length ? (
+                          <ol className="list-decimal pl-5">
+                            {e.sugestoes.map((s) => (
+                              <li key={s.id}>
+                                {nome(s.id)} <span className="text-texto-suave">({chanceEmTexto(s.chance)})</span>
+                              </li>
+                            ))}
+                          </ol>
+                        ) : "Nenhuma sugestão"}
+                        <Botao href={linkAdminAnuncio(e.anuncio_id)} variante="texto" tamanho="toque" className="max-w-full px-1 text-sm">
+                          Ver anúncio
+                        </Botao>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
               </>
             )}
           </Cartao>

@@ -1,45 +1,90 @@
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { clerkClient } from "@clerk/nextjs/server";
 import { exigirAdmin } from "@/lib/admin/auth";
 import { localidadesGestao } from "@/lib/admin/gestao-dados";
 import { idUsuarioValido, type UsuarioAdmin } from "@/lib/admin/gestao";
-import { Aviso, Cartao, Titulo, estiloBotaoSec } from "@/components/admin/ui";
+import { telefone } from "@/lib/formato";
+import { Aviso, Titulo } from "@/components/admin/ui";
+import { Badge } from "@/components/ui/badge";
+import { Botao, classesBotao } from "@/components/ui/botao";
 import { HistoricoGestao } from "@/components/admin/historico-gestao";
-import { FormAcessoUsuario, FormBloqueioUsuario, FormUsuario } from "../formularios";
+import { FormEmailUsuario, FormSenhaUsuario, FormBloqueioUsuario, FormUsuario } from "../formularios";
 import { FormLixeiraConta } from "../../lixeira/formularios";
 import type { Lixeira } from "@/lib/admin/lixeira";
 
 export const metadata = { title: "Gerenciar usuário" };
+
+function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <details className="group min-w-0 rounded-card border border-borda bg-cartao px-3 open:pb-3">
+      <summary className="flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 text-beringela [&::-webkit-details-marker]:hidden">
+        <h2>{titulo}</h2>
+        <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="pt-2 [&>section]:m-0 [&>section]:border-0 [&>section]:p-0 [&>section>h2]:hidden">{children}</div>
+    </details>
+  );
+}
+
 export default async function Usuario({ params }: { params: Promise<{ id: string }> }) {
   const { supabase } = await exigirAdmin();
   const { id } = await params;
   if (!idUsuarioValido(id)) notFound();
   const [r, locais, lixeiraR] = await Promise.all([supabase.rpc("admin_usuario", { p_id: id }), localidadesGestao(supabase), supabase.rpc("admin_lixeira")]);
-  const naLixeira = (lixeiraR.data as Lixeira | null)?.contas.find(c => c.id === id) ?? null;
-  if (r.error || !locais) return <Aviso tipo="erro">Não foi possível abrir o cadastro. Recarregue para tentar novamente.</Aviso>;
+  const contas = (lixeiraR.data as Lixeira | null)?.contas;
+  const lixeiraIndisponivel = lixeiraR.error || !contas;
+  const naLixeira = contas?.find(c => c.id === id);
+  const voltar = <Link href="/admin/usuarios" prefetch={false} className={classesBotao("texto", false, "px-1 text-sm", "toque")}>
+    <ArrowLeft aria-hidden className="size-4" />Usuários
+  </Link>;
+  const tentar = <a href={`/admin/usuarios/${id}`} className={classesBotao("texto", false, "justify-self-start px-1 text-sm", "toque")}>Tentar de novo</a>;
+  if (r.error || !locais) return <>{voltar}<Aviso tipo="erro">Não foi possível abrir o cadastro.{tentar}</Aviso></>;
   if (!r.data) notFound();
   const u = r.data as UsuarioAdmin;
   let email: string | null = null, acessoDisponivel = false;
-  try {
-    const c = await (await clerkClient()).users.getUser(id);
-    email = c.emailAddresses.find(e => e.id === c.primaryEmailAddressId)?.emailAddress ?? null;
-    acessoDisponivel = true;
-  } catch { /* A edição do cadastro funciona mesmo se o provedor de login estiver indisponível. */ }
-  return <>
-    <Link href="/admin/usuarios" className="mb-4 inline-block text-sm font-semibold text-laranja-escuro">Voltar aos usuários</Link>
-    <Titulo sub={<span className="break-all">{u.id} · {naLixeira ? "Na lixeira" : u.bloqueado ? "Conta suspensa" : "Acesso liberado"}</span>}>{u.nome}</Titulo>
-    <div className="mb-5 flex flex-wrap gap-2">
-      {u.loja_id && <Link href={`/admin/lojas/${u.loja_id}`} className={estiloBotaoSec}>Gerenciar {u.loja_nome || "loja"}</Link>}
-      <Link href="/admin/equipe" className={estiloBotaoSec}>Equipe e permissões</Link>
+  if (!u.revogado) {
+    try {
+      const c = await (await clerkClient()).users.getUser(id);
+      email = c.emailAddresses.find(e => e.id === c.primaryEmailAddressId)?.emailAddress ?? null;
+      acessoDisponivel = true;
+    } catch { /* A edição do cadastro continua disponível mesmo sem o provedor de acesso. */ }
+  }
+  return <div className="max-w-xl space-y-2 [overflow-wrap:anywhere]">
+    <div className="flex flex-wrap items-center justify-between gap-x-2">
+      {voltar}
+      <Badge variant={u.revogado || u.bloqueado ? "destructive" : naLixeira || lixeiraIndisponivel ? "warning" : "success"}>
+        {u.revogado ? "Conta excluída" : naLixeira ? "Na lixeira" : u.bloqueado ? "Conta suspensa" : lixeiraIndisponivel ? "Situação indisponível" : "Acesso liberado"}
+      </Badge>
     </div>
-    {u.revogado && <Aviso tipo="erro">Esta conta foi excluída. Os dados remanescentes são preservados para consulta.</Aviso>}
-    <Cartao><FormUsuario usuario={u} locais={locais} /></Cartao>
+    <div>
+      <Titulo>{u.nome?.trim() || "Sem nome"}</Titulo>
+      <p className="text-sm">{u.tipo_pessoa === "pj" ? "Pessoa jurídica" : "Pessoa física"} · {u.cidade || "Sem cidade"} · {telefone(u.whatsapp) || "Sem WhatsApp"}</p>
+      {email && <p className="text-sm">{email}</p>}
+      <p className="text-legenda text-texto-suave">ID {u.id}</p>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      {u.loja_id && <Botao variante="secundario" href={`/admin/lojas/${u.loja_id}`} className="max-w-full px-3 text-sm">{u.loja_nome || "Ver vitrine"}</Botao>}
+      <Botao variante="secundario" href="/admin/equipe" className="max-w-full px-3 text-sm">Equipe e permissões</Botao>
+    </div>
+    {u.revogado && <Aviso tipo="erro">Os dados desta conta foram preservados apenas para consulta.</Aviso>}
+    <Secao titulo={u.revogado ? "Consultar cadastro" : "Editar cadastro"}>
+      <FormUsuario usuario={u} locais={locais} />
+    </Secao>
     {!u.revogado && <>
-      {acessoDisponivel ? <FormAcessoUsuario id={u.id} email={email} /> : <div className="mt-4"><Aviso tipo="erro">Os dados de login estão indisponíveis ou a conta já foi removida no provedor. A edição de e-mail e senha ficará disponível quando a consulta funcionar.</Aviso></div>}
-      {!naLixeira && <FormBloqueioUsuario id={u.id} bloqueado={u.bloqueado} />}
-      {!u.bloqueado && !lixeiraR.error && <FormLixeiraConta id={u.id} naLixeira={!!naLixeira} apagarApos={naLixeira?.apagar_apos ?? null} />}
+      {acessoDisponivel ? <>
+        <Secao titulo="Alterar e-mail de acesso"><FormEmailUsuario id={u.id} email={email} /></Secao>
+        <Secao titulo="Definir nova senha"><FormSenhaUsuario id={u.id} /></Secao>
+      </> : <Aviso tipo="erro">Não foi possível consultar o acesso. A edição de e-mail e senha está indisponível.{tentar}</Aviso>}
+      {!lixeiraIndisponivel && !naLixeira && <Secao titulo={u.bloqueado ? "Reativar conta" : "Suspender conta"}><FormBloqueioUsuario id={u.id} bloqueado={u.bloqueado} /></Secao>}
+      {lixeiraIndisponivel ? <Aviso tipo="erro">Não foi possível consultar a lixeira.{tentar}</Aviso> :
+        !u.bloqueado && <Secao titulo={naLixeira ? "Restaurar conta" : "Mover conta para a lixeira"}>
+          <FormLixeiraConta id={u.id} naLixeira={!!naLixeira} apagarApos={naLixeira?.apagar_apos ?? null} />
+        </Secao>}
     </>}
-    <HistoricoGestao db={supabase} tipo="usuario" id={id} />
-  </>;
+    <Secao titulo="Histórico de alterações">
+      <HistoricoGestao db={supabase} tipo="usuario" id={id} />
+    </Secao>
+  </div>;
 }

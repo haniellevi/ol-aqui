@@ -3,7 +3,7 @@ import { ArrowLeft, Tags } from "lucide-react";
 import { eSuperAdmin, exigirAdmin } from "@/lib/admin/auth";
 import { lerCategorias, lerCategoriasSugeridas, maesPossiveis, nomeAdmin } from "@/lib/admin/cadastros";
 import { inteiro } from "@/lib/admin/formato";
-import { LINK_ADMIN_CATEGORIAS } from "@/lib/rotas";
+import { LINK_ADMIN_CATEGORIAS, LINK_ADMIN_CATEGORIAS_SUGERIDAS } from "@/lib/rotas";
 import { Aviso, Titulo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
@@ -40,7 +40,7 @@ function mensagemDecisao(sp: Busca): string {
 export default async function CategoriasSugeridasPage({ searchParams }: { searchParams: Promise<Busca> }) {
   const sp = await searchParams;
   const { supabase } = await exigirAdmin();
-  const [{ grupos, falhou }, { todas }, podeDecidir] = await Promise.all([lerCategoriasSugeridas(supabase), lerCategorias(supabase), eSuperAdmin(supabase)]);
+  const [{ grupos, falhou }, { todas, falhou: falhouCategorias }, podeDecidir] = await Promise.all([lerCategoriasSugeridas(supabase), lerCategorias(supabase), eSuperAdmin(supabase)]);
 
   const porId = new Map(todas.map((c) => [c.id, c]));
   // Categoria "no ar": ela e as de cima estão ligadas. Final = sem subcategoria ligada (só essas recebem anúncio).
@@ -55,7 +55,7 @@ export default async function CategoriasSugeridasPage({ searchParams }: { search
     .map((m) => ({ id: m.id, nome: m.nome }))
     .sort(porNome);
   const finais = todas
-    .filter((c) => noAr(c.id) && !todas.some((f) => f.pai_id === c.id && f.ativa))
+    .filter((c) => noAr(c.id) && !c.subcategorias.some((f) => f.ativa))
     .map((c) => ({ id: c.id, nome: nomeAdmin(porId, c) }))
     .sort(porNome);
   const quantidadePorTexto = new Map(grupos.map((g) => [g.texto_norm, g]));
@@ -82,20 +82,18 @@ export default async function CategoriasSugeridasPage({ searchParams }: { search
 
   return (
     <>
-      <Link href={LINK_ADMIN_CATEGORIAS} className="mb-3 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-laranja-escuro">
+      <Link href={LINK_ADMIN_CATEGORIAS} className="inline-flex min-h-toque items-center gap-2 text-sm font-semibold text-laranja-escuro">
         <ArrowLeft className="size-5" aria-hidden />
-        Todas as categorias
+        Categorias
       </Link>
-      <Titulo sub="Categorias que os vendedores pediram e que ainda não existem, e pedidos do Radar feitos em Geral. Criar cria a categoria nova. Juntar move os anúncios e os pedidos para uma que já existe. Recusar deixa tudo como está. Quem decide move os anúncios e avisa o vendedor.">
-        Categorias sugeridas
-      </Titulo>
+      <Titulo sub="Sugestões de vendedores e pedidos do Radar em Geral.">Categorias sugeridas</Titulo>
 
       {sp.feito && <Aviso tipo="ok">{mensagemDecisao(sp)}</Aviso>}
       {!podeDecidir && grupos.length > 0 && <p className="mb-4 text-sm text-texto-suave">Só o super admin cria, junta ou recusa categorias. Você pode ver os pedidos.</p>}
 
-      {falhou ? (
-        <Vazio titulo="Não conseguimos abrir as sugestões" texto="Confira a internet e tente de novo.">
-          <Botao href={LINK_ADMIN_CATEGORIAS} variante="secundario" larguraTotal>
+      {falhou || falhouCategorias ? (
+        <Vazio titulo={falhou ? "Não conseguimos abrir as sugestões" : "Não conseguimos abrir as categorias"} texto="Confira a internet e tente de novo.">
+          <Botao href={LINK_ADMIN_CATEGORIAS_SUGERIDAS} variante="secundario" larguraTotal>
             Tentar de novo
           </Botao>
         </Vazio>
@@ -106,7 +104,7 @@ export default async function CategoriasSugeridasPage({ searchParams }: { search
           </Botao>
         </Vazio>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-2 [overflow-wrap:anywhere]">
           {itens.map((item) => (
             <CartaoSugestao key={item.grupo.texto_norm} item={item} maes={maes} finais={finais} podeDecidir={podeDecidir} />
           ))}

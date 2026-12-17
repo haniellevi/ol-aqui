@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { estiloCampo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
 import { Chip } from "@/components/ui/chip";
@@ -53,134 +53,128 @@ export function EditorCampos({ inicial, temAnuncios }: { inicial: CampoEditado[]
   const json = JSON.stringify(itens.map(({ _id, ...c }) => c)); // eslint-disable-line @typescript-eslint/no-unused-vars
 
   return (
-    <fieldset className="space-y-3">
-      <legend className="text-base font-semibold text-beringela">Campos do anúncio</legend>
-      <p className="text-legenda text-texto-suave">
-        O que o vendedor preenche no passo &quot;Detalhes&quot;. &quot;Vira filtro&quot; faz o campo aparecer nos filtros da busca.
-      </p>
+    <fieldset className="min-w-0 space-y-2 border-t border-borda">
+      <legend className="pr-2 text-base font-semibold text-beringela">Campos do anúncio ({itens.length})</legend>
       <input type="hidden" name="campos" value={json} />
-
       {itens.length === 0 && (
-        <p className="rounded-card bg-fundo px-4 py-3 text-sm text-texto-suave">
-          Nenhum campo: o vendedor só escreve título e descrição. Toque em &quot;Adicionar campo&quot; para pedir mais (ex.: Marca, Ano).
-        </p>
+        <p className="text-sm text-texto-suave">Adicione os detalhes que o vendedor deve preencher, como marca e ano.</p>
       )}
-
-      <ol className="space-y-3">
+      <ol className="divide-y divide-borda">
         {itens.map((c, i) => {
           const base = `campo-${c._id}`;
           return (
-            <li key={c._id} className="@container/campo rounded-card border border-borda bg-cartao p-3">
-              <div className="flex flex-wrap items-start gap-2">
-                <div className="min-w-0 flex-1 basis-full @sm/campo:basis-0">
-                  <label htmlFor={`${base}-nome`} className={rotulo}>
-                    Campo {i + 1}: nome
-                  </label>
-                  <input
-                    id={`${base}-nome`}
-                    value={c.rotulo}
-                    onChange={(e) => mudar(c._id, { rotulo: e.target.value })}
-                    maxLength={60}
-                    required
-                    placeholder="Ex.: Ano"
-                    className={estiloCampo}
-                  />
+            <li key={c._id} className="@container/campo">
+              <details className="group" open={!c.chave}>
+                <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 py-1 text-sm text-beringela [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0 flex-1 font-semibold">{c.rotulo || `Campo ${i + 1}`}</span>
+                  <span className="min-w-0 flex-1 text-right text-legenda text-texto-suave">
+                    {TIPOS_CAMPO.find((t) => t.valor === c.tipo)?.rotulo}
+                    {c.obrigatorio && " · Obrigatório"}
+                    {c.filtro && " · Filtro"}
+                  </span>
+                  <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
+                </summary>
+                <div className="flex flex-wrap items-start gap-2">
+                  <div className="min-w-0 flex-1 basis-full @sm/campo:basis-0">
+                    <label htmlFor={`${base}-nome`} className={rotulo}>
+                      Campo {i + 1}: nome
+                    </label>
+                    <input
+                      id={`${base}-nome`}
+                      value={c.rotulo}
+                      onChange={(e) => mudar(c._id, { rotulo: e.target.value })}
+                      maxLength={60}
+                      required
+                      placeholder="Ex.: Ano"
+                      className={estiloCampo}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-2 @sm/campo:pt-6">
+                    <Botao variante="texto" tamanho="toque" onClick={() => mover(i, -1)} disabled={i === 0}
+                      aria-label={`Subir o campo ${c.rotulo || i + 1}`} icone={<ArrowUp />} className="px-2 text-sm">
+                      Subir
+                    </Botao>
+                    <Botao variante="texto" tamanho="toque" onClick={() => mover(i, 1)} disabled={i === itens.length - 1}
+                      aria-label={`Descer o campo ${c.rotulo || i + 1}`} icone={<ArrowDown />} className="px-2 text-sm">
+                      Descer
+                    </Botao>
+                  </div>
                 </div>
-                <div className="flex shrink-0 gap-1 @sm/campo:pt-6">
-                  <button
-                    type="button"
-                    onClick={() => mover(i, -1)}
-                    disabled={i === 0}
-                    aria-label={`Subir o campo ${c.rotulo || i + 1}`}
-                    className="inline-flex size-10 items-center justify-center rounded-card border border-borda text-beringela hover:bg-fundo disabled:opacity-40"
-                  >
-                    <ArrowUp className="size-5" aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => mover(i, 1)}
-                    disabled={i === itens.length - 1}
-                    aria-label={`Descer o campo ${c.rotulo || i + 1}`}
-                    className="inline-flex size-10 items-center justify-center rounded-card border border-borda text-beringela hover:bg-fundo disabled:opacity-40"
-                  >
-                    <ArrowDown className="size-5" aria-hidden />
-                  </button>
-                </div>
-              </div>
 
-              <div className="mt-3" role="group" aria-label={`Tipo do campo ${c.rotulo || i + 1}`}>
-                <p className={rotulo}>Tipo</p>
-                <div className="mt-1 flex flex-wrap gap-2">
-                  {TIPOS_CAMPO.map((t) => (
-                    <Chip key={t.valor} ativo={c.tipo === t.valor} onClick={() => mudar(c._id, { tipo: t.valor as TipoCampo })}>
-                      {t.rotulo}
-                    </Chip>
-                  ))}
+                <div className="mt-3" role="group" aria-label={`Tipo do campo ${c.rotulo || i + 1}`}>
+                  <p className={rotulo}>Tipo</p>
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {TIPOS_CAMPO.map((t) => (
+                      <Chip tamanho="toque" key={t.valor} ativo={c.tipo === t.valor} onClick={() => mudar(c._id, { tipo: t.valor as TipoCampo })}>
+                        {t.rotulo}
+                      </Chip>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-legenda text-texto-suave">{TIPOS_CAMPO.find((t) => t.valor === c.tipo)?.dica}</p>
+                  {c.chave && temAnuncios && (
+                    <p className="mt-1 text-legenda text-aviso">Este campo já pode ter valores nos anúncios: mudar o tipo pode deixar valores antigos fora dos filtros.</p>
+                  )}
                 </div>
-                <p className="mt-1 text-legenda text-texto-suave">{TIPOS_CAMPO.find((t) => t.valor === c.tipo)?.dica}</p>
-                {c.chave && temAnuncios && (
-                  <p className="mt-1 text-legenda text-aviso">Este campo já pode ter valores nos anúncios: mudar o tipo pode deixar valores antigos fora dos filtros.</p>
+
+                {c.tipo === "lista" && (
+                  <div className="mt-3">
+                    <label htmlFor={`${base}-opcoes`} className={rotulo}>
+                      Opções (uma por linha)
+                    </label>
+                    <textarea
+                      id={`${base}-opcoes`}
+                      value={c.opcoes}
+                      onChange={(e) => mudar(c._id, { opcoes: e.target.value })}
+                      rows={4}
+                      placeholder={"Manual\nAutomático"}
+                      className={`${estiloCampo} h-auto py-2`}
+                    />
+                  </div>
                 )}
-              </div>
 
-              {c.tipo === "lista" && (
-                <div className="mt-3">
-                  <label htmlFor={`${base}-opcoes`} className={rotulo}>
-                    Opções (uma por linha)
+                {c.tipo === "numero" && (
+                  <div className="mt-3 grid grid-cols-1 gap-3 @sm/campo:grid-cols-3">
+                    <div>
+                      <label htmlFor={`${base}-unidade`} className={rotulo}>
+                        Unidade
+                      </label>
+                      <input id={`${base}-unidade`} value={c.unidade} onChange={(e) => mudar(c._id, { unidade: e.target.value })} maxLength={12} placeholder="km" className={estiloCampo} />
+                    </div>
+                    <div>
+                      <label htmlFor={`${base}-min`} className={rotulo}>
+                        Mínimo
+                      </label>
+                      <input id={`${base}-min`} value={c.min} onChange={(e) => mudar(c._id, { min: e.target.value })} inputMode="decimal" placeholder="—" className={estiloCampo} />
+                    </div>
+                    <div>
+                      <label htmlFor={`${base}-max`} className={rotulo}>
+                        Máximo
+                      </label>
+                      <input id={`${base}-max`} value={c.max} onChange={(e) => mudar(c._id, { max: e.target.value })} inputMode="decimal" placeholder="—" className={estiloCampo} />
+                    </div>
+                  </div>
+                )}
+
+                <div className="mt-2 flex flex-wrap items-center gap-2 pb-2">
+                  <label className="flex min-h-toque items-center gap-2 text-sm text-beringela">
+                    <input type="checkbox" checked={c.obrigatorio} onChange={(e) => mudar(c._id, { obrigatorio: e.target.checked })} className="size-5 accent-laranja-escuro" />
+                    Obrigatório
                   </label>
-                  <textarea
-                    id={`${base}-opcoes`}
-                    value={c.opcoes}
-                    onChange={(e) => mudar(c._id, { opcoes: e.target.value })}
-                    rows={4}
-                    placeholder={"Manual\nAutomático"}
-                    className={`${estiloCampo} h-auto py-2`}
-                  />
+                  <label className="flex min-h-toque items-center gap-2 text-sm text-beringela">
+                    <input type="checkbox" checked={c.filtro} onChange={(e) => mudar(c._id, { filtro: e.target.checked })} className="size-5 accent-laranja-escuro" />
+                    Filtro na busca
+                  </label>
+                  <Botao type="button" variante="perigo" onClick={() => tirar(c)} icone={<Trash2 />} className="max-w-full px-2 md:ml-auto">
+                    Tirar campo
+                  </Botao>
                 </div>
-              )}
-
-              {c.tipo === "numero" && (
-                <div className="mt-3 grid grid-cols-1 gap-3 @sm/campo:grid-cols-3">
-                  <div>
-                    <label htmlFor={`${base}-unidade`} className={rotulo}>
-                      Unidade
-                    </label>
-                    <input id={`${base}-unidade`} value={c.unidade} onChange={(e) => mudar(c._id, { unidade: e.target.value })} maxLength={12} placeholder="km" className={estiloCampo} />
-                  </div>
-                  <div>
-                    <label htmlFor={`${base}-min`} className={rotulo}>
-                      Mínimo
-                    </label>
-                    <input id={`${base}-min`} value={c.min} onChange={(e) => mudar(c._id, { min: e.target.value })} inputMode="decimal" placeholder="—" className={estiloCampo} />
-                  </div>
-                  <div>
-                    <label htmlFor={`${base}-max`} className={rotulo}>
-                      Máximo
-                    </label>
-                    <input id={`${base}-max`} value={c.max} onChange={(e) => mudar(c._id, { max: e.target.value })} inputMode="decimal" placeholder="—" className={estiloCampo} />
-                  </div>
-                </div>
-              )}
-
-              <div className="mt-2 flex flex-wrap items-center gap-x-6">
-                <label className="flex min-h-10 items-center gap-2 text-base text-beringela">
-                  <input type="checkbox" checked={c.obrigatorio} onChange={(e) => mudar(c._id, { obrigatorio: e.target.checked })} className="size-5 accent-laranja-escuro" />
-                  Obrigatório
-                </label>
-                <label className="flex min-h-10 items-center gap-2 text-base text-beringela">
-                  <input type="checkbox" checked={c.filtro} onChange={(e) => mudar(c._id, { filtro: e.target.checked })} className="size-5 accent-laranja-escuro" />
-                  Vira filtro na busca
-                </label>
-                <Botao type="button" variante="perigo" onClick={() => tirar(c)} icone={<Trash2 />} className="ml-auto">
-                  Tirar campo
-                </Botao>
-              </div>
+              </details>
             </li>
           );
         })}
       </ol>
 
-      <Botao type="button" variante="secundario" onClick={adicionar} icone={<Plus />}>
+      <Botao type="button" variante="secundario" onClick={adicionar} className="max-w-full px-2 text-sm" icone={<Plus />}>
         Adicionar campo
       </Botao>
     </fieldset>
