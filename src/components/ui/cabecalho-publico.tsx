@@ -8,6 +8,8 @@ import { auth } from "@clerk/nextjs/server";
 import { Plus, Radar, Store, UserRound } from "lucide-react";
 import { CampoBusca } from "@/components/busca/campo-busca";
 import { listarCidadesAtivas, regiaoAtual } from "@/lib/dados/regiao";
+import { seguro } from "@/lib/dados/seguro";
+import { opcoesCidade } from "@/lib/cidades";
 import { classesBotao } from "@/components/ui/botao";
 import { atalhoLoja } from "@/lib/dados/navegacao-lojista";
 import { escolherLoja } from "@/app/(conta)/_loja/actions";
@@ -34,8 +36,8 @@ async function temSessao(): Promise<boolean> {
 export async function CabecalhoPublico({ destacarAtalho = true }: { destacarAtalho?: boolean } = {}) {
   const varianteAtalho = destacarAtalho ? "primario" : "secundario";
   const [regiao, cidades, [comLogin, comConversas, loja]] = await Promise.all([
-    regiaoAtual(),
-    listarCidadesAtivas("menu").catch(() => []),
+    seguro(regiaoAtual, null),
+    seguro(() => listarCidadesAtivas("menu"), []),
     temSessao().then(async (ok) => {
       if (!ok) return [false, false, null] as const;
       const [conversas, atalho] = await Promise.all([conversasLigadas().catch(() => false), atalhoLoja()]);
@@ -56,7 +58,7 @@ export async function CabecalhoPublico({ destacarAtalho = true }: { destacarAtal
           <Image src={marca.simbolo} alt="Mercado da Região" width={32} height={32} className="logo-simbolo hidden h-8 w-auto" />
         </Link>
 
-        <MenuCidades cidade={cidade} regiao={regiao?.id} cidades={cidades} />
+        <MenuCidades cidade={cidade} {...opcoesCidade(cidades, regiao)} />
 
         <div className="busca-cabecalho @container/busca-topo hidden max-w-xl min-w-0 flex-1 md:block lg:ml-2">
           <CampoBusca id="busca-topo" sugestoes regiao={`${regiao?.id ?? ""}|${cidade ?? ""}`} />

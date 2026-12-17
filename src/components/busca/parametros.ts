@@ -56,6 +56,12 @@ export function manterFiltros(sp: ParametrosUrl): ParametrosUrl {
   )) };
 }
 
+/** Trocar de categoria mantém a busca geral, sem levar os campos da anterior. */
+export function filtrosAoTrocarCategoria(sp: ParametrosUrl): ParametrosUrl {
+  const gerais = Object.entries(manterFiltros(sp)).filter(([k]) => k !== "categoria" && !k.startsWith("c_"));
+  return { ...Object.fromEntries(gerais.map(([k, v]) => [k, um(v)])), q: um(sp.q) };
+}
+
 function numeroDoFiltro(texto: string): number | null {
   const s = texto.replace(/\s/g, "");
   if (!/^-?(?:(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?|\d+\.\d+)$/.test(s)) return null;

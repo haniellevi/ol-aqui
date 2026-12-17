@@ -275,8 +275,8 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
 
 @media (width < 48rem) {
   .publico:has([data-vitrine-loja] [data-barra-loja]) > .navegacao-inferior { display: none; }
-  /* Quando as preferências vêm depois do documento, elas já reservam a barra inferior. */
-  .publico:has(#texto-documento):has(~ [data-preferencias-privacidade]) > #conteudo,
+  /* Quando as preferências vêm após a página, elas já reservam a barra inferior. */
+  .publico:has(#texto-documento, [data-categorias], [data-catalogo-lojas]):has(~ [data-preferencias-privacidade]) > #conteudo,
   .publico:has([data-vitrine-loja] [data-barra-loja]) > #conteudo { padding-bottom: 0; }
   .publico:has([data-barra-loja]) [data-aki-atalho] {
     bottom: calc(4.75rem + env(safe-area-inset-bottom));

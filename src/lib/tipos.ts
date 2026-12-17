@@ -269,6 +269,8 @@ export type Regiao = {
   cidadeSede: string | null;
   /** Cidade escolhida pelo visitante (cookie), ou null = região toda. */
   cidade: string | null;
+  /** Distingue municípios de mesmo nome, inclusive na mesma região. */
+  cidadeId?: string;
 };
 
 /* ------------------------------ Erros ------------------------------- */

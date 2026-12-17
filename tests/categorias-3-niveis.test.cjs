@@ -233,8 +233,54 @@ test('todas as categorias conserva os caminhos públicos de pais, subcategorias 
   });
   const html = render(await Pagina());
   assert.match(html, /<summary[^>]*>[\s\S]*?Pet<\/h2>/);
-  for (const url of ['/c/pet', '/c/pet/produtos-para-pets', '/c/moveis']) {
+  assert.equal((html.match(/role="search"/g) ?? []).length, 1);
+  for (const url of ['/c/pet', '/c/pet/produtos-para-pets', '/c/produtos-para-pets/racao', '/c/moveis']) {
     assert.ok(html.includes(`href="${url}"`));
   }
   assert.doesNotMatch(html, /eletronicos|brinquedos-antigos/);
+});
+
+test('a trilha e o diretório preservam a busca geral sem levar campos da categoria anterior', async () => {
+  const { CabecalhoCategoria } = carregar('src/components/busca/cabecalho-categoria.tsx');
+  const { default: Pagina } = carregar('src/app/(publico)/categorias/page.tsx', {
+    '@/lib/dados/categorias': cats,
+  });
+  const sp = { cidade: 'Bom Jesus', preco_min: '10', ordem: 'menor_preco', visualizacao: 'grade', q: 'gato',
+    c_peso_min: '2', categoria: 'racao', pagina: '3', outro: 'teste' };
+  const achada = await cats.categoriaPorSlug('racao');
+  const trilha = render(React.createElement(CabecalhoCategoria, { achada, sp, q: sp.q }));
+  const links = (html) => [...html.matchAll(/href="(\/c[^"]*)"/g)].map(([, url]) => new URL(url.replaceAll('&amp;', '&'), 'https://teste.local'));
+  const voltar = links(trilha).find((l) => l.pathname === '/categorias');
+  const gerais = { cidade: 'Bom Jesus', preco_min: '10', ordem: 'menor_preco', visualizacao: 'grade', q: 'gato' };
+  assert.ok(voltar);
+  const html = render(await Pagina({ searchParams: Promise.resolve(Object.fromEntries(voltar.searchParams)) }));
+  assert.ok(links(html).some((url) => url.pathname === '/c/produtos-para-pets/coleiras'));
+  for (const url of [...links(trilha), ...links(html)]) assert.deepEqual(Object.fromEntries(url.searchParams), gerais);
+});
+
+test('a busca local encontra os três níveis sem acento e mostra o caminho até a folha', async () => {
+  const arvore = await cats.listarCategorias();
+  function filtrar(busca) {
+    const { DiretorioCategorias } = carregar('src/components/categorias/diretorio-categorias.tsx', {
+      react: { ...React, useState: () => [busca, () => {}] },
+    });
+    return render(React.createElement(DiretorioCategorias, { arvore, filtros: { cidade: 'Corrente' } }));
+  }
+  const html = filtrar(' RACAO ');
+  assert.match(html, /href="\/c\/produtos-para-pets\/racao\?cidade=Corrente"/);
+  assert.match(html, /Pet › Produtos para pets/);
+  assert.doesNotMatch(html, /Decoração/);
+  assert.match(filtrar('prod pet'), /href="\/c\/pet\/produtos-para-pets\?cidade=Corrente"/);
+  assert.match(filtrar('moveis'), /href="\/c\/moveis\?cidade=Corrente"/);
+  assert.match(filtrar('zzzz'), /Nenhuma categoria encontrada[\s\S]*Ver todas as categorias/);
+});
+
+test('uma falha ao ler categorias oferece nova tentativa', async () => {
+  const { default: Pagina } = carregar('src/app/(publico)/categorias/page.tsx', {
+    '@/lib/dados/categorias': { listarCategorias: async () => { throw Error('offline'); } },
+  });
+  const html = render(await Pagina({ searchParams: Promise.resolve({ cidade: 'Corrente', q: 'moto' }) }));
+  assert.match(html, /href="\/categorias\?cidade=Corrente&amp;q=moto"/);
+  assert.match(html, /Tentar de novo/);
+  assert.doesNotMatch(html, /offline|busca-categorias/);
 });

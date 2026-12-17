@@ -27,17 +27,19 @@ async function lerRegiao(salvo: string | undefined): Promise<Regiao | null> {
   const cidadeEscolhida = salvo ? safeDecode(salvo).trim().slice(0, 80) : null;
 
   if (cidadeEscolhida) {
-    const { data: c, error } = await db
+    const porId = ehUuid(cidadeEscolhida);
+    const { data, error } = await db
       .from("cidades")
-      .select("nome, microrregioes!inner(id, slug, nome, cidade_sede, ativa)")
+      .select("id, nome, microrregioes!inner(id, slug, nome, cidade_sede, ativa)")
       .eq("ativa", true)
-      .eq(ehUuid(cidadeEscolhida) ? "id" : "nome", cidadeEscolhida)
+      .eq(porId ? "id" : "nome", cidadeEscolhida)
       .eq("microrregioes.ativa", true)
-      .limit(1)
-      .maybeSingle();
+      .limit(porId ? 1 : 2);
     if (error) throw new Error("Não foi possível carregar sua região.");
+    // O cookie antigo só tinha o nome. Em caso de homônimos, não escolha uma UF ao acaso.
+    const c = data?.length === 1 ? data[0] : null;
     const r = c?.microrregioes as unknown as LinhaRegiao | undefined;
-    if (c && r) return { id: r.id, slug: r.slug, nome: r.nome, cidadeSede: r.cidade_sede, cidade: c.nome as string };
+    if (c && r) return { id: r.id, slug: r.slug, nome: r.nome, cidadeSede: r.cidade_sede, cidade: c.nome, cidadeId: c.id };
   }
 
   const { data: r, error } = await db

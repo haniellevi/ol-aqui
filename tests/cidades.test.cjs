@@ -1,0 +1,120 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const React = require('react');
+const { renderToStaticMarkup: render } = require('react-dom/server');
+const { carregar } = require('./carregar.cjs');
+const { opcoesCidade, retornoCidade, linkCidades } = carregar('src/lib/cidades.ts');
+
+const id = '11111111-1111-4111-8111-111111111111';
+const regiao = { id: 'r', cidade: 'Bom Jesus', cidadeId: id };
+const cidades = [
+  { id: 'outra', nome: 'Bom Jesus', uf: 'GO', microrregiao_id: 'r' },
+  { id, nome: 'Bom Jesus', uf: 'PI', microrregiao_id: 'r' },
+  { id: 'sao', nome: 'São Felipe', uf: 'BA', microrregiao_id: 's' },
+  { id: 'piata', nome: 'Piatã', uf: 'BA', microrregiao_id: 's' },
+];
+
+test('cidade atual vem primeiro pelo ID, sem confundir homônimas ou reordenar o cache', () => {
+  const { opcoes, atualId } = opcoesCidade(cidades, regiao);
+  assert.equal(atualId, id);
+  assert.deepEqual(opcoes[0], { id, nome: 'Bom Jesus', uf: 'PI' });
+  assert.equal(cidades[0].uf, 'GO');
+  assert.equal(opcoesCidade(cidades, { id: 'r', cidadeSede: 'Bom Jesus' }).atualId, undefined);
+  assert.equal(opcoesCidade(cidades, { id: 's', cidadeSede: 'Piatã' }).atualId, 'piata');
+});
+
+test('a troca preserva somente filtros das listagens e a desistência mantém a página e a cidade', () => {
+  for (const rota of ['/busca', '/categorias', '/c/casa', '/c/casa/mesa']) {
+    const destino = rota + '?q=mesa&c_cor=azul&c_cor=vermelha&visualizacao=grade';
+    const origem = destino + '&cidade=Corrente&pagina=3';
+    assert.equal(retornoCidade(origem, 'voltar'), origem);
+    assert.equal(retornoCidade(origem + '&voltar=externo#filtros'), destino);
+  }
+  const lojas = '/lojas?nicho=casa&q=mesa&lojas=2&produtos=4';
+  assert.equal(retornoCidade(lojas, 'voltar'), lojas);
+  assert.equal(retornoCidade(lojas), '/lojas?nicho=casa&q=mesa');
+  assert.equal(new URL(linkCidades(lojas), 'https://teste.invalid').searchParams.get('voltar'), lojas);
+  for (const destino of ['https://outro.invalid', '//outro.invalid/busca', '/\\outro.invalid', '/%2foutro', '/c/%2e%2e/admin', '/admin', '/cidades']) {
+    assert.equal(retornoCidade(destino), '/');
+    assert.equal(retornoCidade(destino, 'voltar'), '/');
+  }
+});
+
+async function pagina(busca, dados = cidades, parametros = {}) {
+  const Cidades = carregar('src/app/(publico)/cidades/page.tsx', {
+    react: { ...React, useState: () => React.useState(busca) },
+    './actions': { escolherCidade: async () => assert.fail('Filtrar não pode trocar a cidade') },
+    '@/lib/dados/regiao': {
+      regiaoAtual: async () => regiao,
+      listarCidadesAtivas: async () => { if (!dados) throw Error('rede'); return dados; },
+    },
+  }).default;
+  return render(await Cidades({ searchParams: Promise.resolve(parametros) }));
+}
+
+test('uma busca local por nome ou UF, cidade atual única e saída para filtro sem resultado', async () => {
+  const html = await pagina('', cidades, { voltar: '/busca?q=mesa&cidade=Corrente&pagina=2' });
+  assert.match(html, /href="\/busca\?q=mesa&amp;cidade=Corrente&amp;pagina=2"/);
+  assert.equal(html.match(/role="search"/g).length, 1);
+  assert.equal(html.match(/aria-current="true"/g).length, 1);
+  assert.equal(html.match(/name="cidade"/g).length, cidades.length);
+  assert.match(await pagina('sao felipe ba'), /São Felipe/);
+  const pi = await pagina('pi');
+  assert.equal(pi.match(/name="cidade"/g).length, 1);
+  assert.doesNotMatch(pi, /Piatã/);
+  assert.match(await pagina('inexistente'), /Ver todas as cidades/);
+  assert.match(await pagina('', []), /Nenhuma cidade disponível/);
+  assert.match(await pagina('', null), /Não foi possível carregar as cidades.*Tentar novamente/s);
+});
+
+test('somente a escolha de cidade e região ativas altera o cookie', async () => {
+  const gravados = [], filtros = [];
+  let resposta = { data: null };
+  const { escolherCidade } = carregar('src/app/(publico)/cidades/actions.ts', {
+    'next/headers': { cookies: () => ({ set: (...args) => gravados.push(args) }) },
+    'next/navigation': { redirect: url => { throw Error(url); }, unstable_rethrow: () => {} },
+    '@/lib/dados/regiao': { COOKIE_CIDADE: 'olaki_cidade' },
+    '@/lib/supabase/server': { createClient: async () => ({ from: () => ({
+      select() { return this; }, eq(...par) { filtros.push(par); return this; }, maybeSingle: () => resposta,
+    }) }) },
+  });
+  const form = new FormData();
+  await assert.rejects(escolherCidade(form), { message: '/cidades?erro=1' });
+  assert.deepEqual(filtros, []);
+  form.set('cidade', id);
+  await assert.rejects(escolherCidade(form), { message: '/cidades?erro=1' });
+  assert.deepEqual(filtros, [['id', id], ['ativa', true], ['microrregioes.ativa', true]]);
+  resposta = { error: 'falha' };
+  await assert.rejects(escolherCidade(form), { message: '/cidades?erro=troca' });
+  assert.deepEqual(gravados, []);
+  resposta = { data: { id } };
+  form.set('voltar', '/busca?q=mesa&cidade=Corrente&pagina=3');
+  await assert.rejects(escolherCidade(form), { message: '/busca?q=mesa' });
+  assert.equal(gravados.length, 1);
+  assert.deepEqual(gravados[0].slice(0, 2), ['olaki_cidade', id]);
+  assert.ok(gravados[0][2].httpOnly);
+});
+
+test('cookie com ID mantém a cidade e nome antigo ambíguo usa a região padrão', async () => {
+  let salvo = id;
+  const sede = { id: 'sede', nome: 'Região', cidade_sede: 'Sede' };
+  const { regiaoAtual } = carregar('src/lib/dados/regiao.ts', {
+    'next/headers': { cookies: () => ({ get: () => ({ value: salvo }) }) },
+    '@/lib/supabase/server': { createClient: async () => ({ from: () => {
+      let lista = cidades;
+      return {
+        select() { return this; },
+        eq(k, v) { if (k === 'id' || k === 'nome') lista = lista.filter(c => c[k] === v); return this; },
+        limit(n) { return { data: lista.slice(0, n).map(c => ({ ...c, microrregioes: { id: c.microrregiao_id } })) }; },
+        maybeSingle() { return { data: sede }; },
+      };
+    } }) },
+  });
+  assert.equal((await regiaoAtual()).cidadeId, id);
+  salvo = encodeURIComponent('São Felipe');
+  assert.equal((await regiaoAtual()).cidadeId, 'sao');
+  salvo = 'Bom Jesus';
+  const padrao = await regiaoAtual();
+  assert.equal(padrao.cidade, null);
+  assert.equal(padrao.id, sede.id);
+});

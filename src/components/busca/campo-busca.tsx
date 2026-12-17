@@ -55,7 +55,7 @@ export function CampoBusca({
         if (valor.trim()) campo?.blur();
         else campo?.focus();
       })}
-      className={children ? "flex flex-col gap-2 sm:flex-row sm:items-end" : "flex flex-col gap-2"}>
+      className={children ? "flex flex-wrap items-end gap-2 [&>div]:grow [&>div]:basis-36" : "flex flex-col gap-2"}>
       {children}
       <label htmlFor={id} className={rotuloVisivel ? "text-titulo font-semibold" : "sr-only"}>
         {rotulo}

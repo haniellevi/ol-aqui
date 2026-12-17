@@ -59,12 +59,13 @@ test('anúncio volta à busca, categoria, vitrine ou favoritos preservando filtr
   const voltar = '/busca?q=bike&cidade=Corrente&c_estado=Novo&c_estado=Usado&ordem=menor_preco&pagina=2';
   const categoria = '/c/veiculos/carros?cidade=Corrente&visualizacao=grade&pagina=2';
   const aceitos = [
-    voltar, categoria, '/', '/?pagina=2', '/loja/loja-teste',
+    voltar, categoria, '/', '/?pagina=2', '/loja/loja-teste', '/lojas#produtos', '/lojas?nicho=moveis&lojas=2&produtos=3#produtos',
     '/loja/loja-teste?q=sof%C3%A1+azul&nova=1&ordem=menor_preco&pagina=2',
     '/minha-conta/favoritos', '/minha-conta/favoritos?pagina=2',
   ];
   const recusados = [
     '/c//fora.example', '//fora.example/busca', '/busca\\fora', '/loja/../admin', '/loja/teste/imagem',
+    '/lojas#fora', '/lojas?q=x#outra#produtos', '//lojas#produtos', '/lojas/../admin#produtos',
     '/minha-conta/dados', '/minha-conta/favoritos?pagina=0', '/minha-conta/favoritos?pagina=100001',
     '/loja/teste#rodape', '/loja/teste?q=x\n', ['/loja/teste', '/'], '/?q=' + 'x'.repeat(8192),
   ];

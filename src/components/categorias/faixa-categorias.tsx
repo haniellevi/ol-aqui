@@ -3,6 +3,8 @@ import { Ellipsis } from "lucide-react";
 import { CirculoCategoria } from "@/components/ui/icone-categoria";
 import { linkCategoria } from "@/lib/formato";
 import type { CategoriaLeve } from "@/lib/categorias-arvore";
+import type { ParametrosUrl } from "@/components/busca/parametros";
+import { DiretorioCategorias } from "./diretorio-categorias";
 import { TodasCategorias } from "./todas-categorias";
 
 // Início no celular: fileira de categorias com rolagem para o lado (as com mais anúncios na região
@@ -12,7 +14,14 @@ const ITEM =
   "olaki-toque flex w-18 flex-col items-center gap-1 rounded-card px-1 py-1.5 text-center text-sm font-semibold leading-tight text-texto " +
   "hover:bg-cartao focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro";
 
-export function FaixaCategorias({ arvore, soComAnuncios, className = "" }: { arvore: CategoriaLeve[]; soComAnuncios: boolean; className?: string }) {
+type Props = { arvore: CategoriaLeve[] } & (
+  | { modo: "diretorio"; filtros: ParametrosUrl }
+  | { modo?: "faixa"; soComAnuncios: boolean; className?: string }
+);
+
+export function FaixaCategorias(props: Props) {
+  if (props.modo === "diretorio") return <DiretorioCategorias arvore={props.arvore} filtros={props.filtros} />;
+  const { arvore, soComAnuncios, className = "" } = props;
   if (!arvore.length) return null;
   return (
     <nav aria-label="Categorias" className={className}>
