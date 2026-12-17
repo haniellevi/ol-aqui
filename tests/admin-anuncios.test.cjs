@@ -116,3 +116,62 @@ test('busca por título ou ID combina com situação e preserva a pesquisa na na
   assert.doesNotMatch(await render({ q: '*' }), /Mesa especial<\/h3>/);
   assert.match(await render({ status: 'pausado', q: id }), /Nenhum anúncio com estes filtros/);
 });
+
+test('catálogo deixa a situação ativa visível com as demais opções recolhidas e a linha inteira abre a gestão', async () => {
+  const html = await ambiente()({ status:'em_analise', q:'Item' });
+  assert.match(html, /<details class="[^"]*"><summary [^>]*>.*Em análise.*<\/summary><nav aria-label="Filtrar anúncios por situação"/);
+  assert.match(html, /<input type="hidden" name="status" value="em_analise"/);
+  assert.match(html, /<li [^>]*><a href="\/admin\/anuncios\/em_analise"[^>]*>.*Item em_analise<\/h3>.*Gerenciar.*<\/a><\/li>/);
+  assert.match(html, /status=pausado&amp;q=Item/);
+});
+
+async function ficha({ status = 'em_analise', dono = false, superAdmin = false, falha = false } = {}) {
+  const id = '43000000-0000-4000-a000-000000000001';
+  const dados = {
+    ...anuncios[0], id, status, fotos: ['https://exemplo.test/item.webp', 'javascript:alert(1)'],
+    motivo_analise: 'Conferir descrição', vitrines_lojas: {nome: 'Loja', dono_id: 'vendedor'},
+  };
+  const db = {
+    from(tabela) {
+      if (dono) assert.equal(tabela, 'anuncios');
+      return {
+        select() { return this; }, eq() { return this; },
+        maybeSingle() { return { data: tabela === 'anuncios' ? dados : null, error: falha }; },
+      };
+    },
+    rpc(nome) {
+      assert.ok(!dono && !falha);
+      assert.equal(nome, 'admin_whatsapp_anunciante');
+      return {data:null};
+    },
+  };
+  const pagina = carregar('src/app/admin/anuncios/[id]/page.tsx', {
+    '@/lib/admin/equipe': {exigirTela: async tela => {
+      assert.equal(tela,'anuncios');
+      return {supabase: db, userId: dono ? 'vendedor' : 'equipe'};
+    }},
+    '@/lib/admin/auth': {eSuperAdmin: async () => superAdmin},
+    '@/lib/dados/historico': {lerHistorico: async () => []},
+    '@/components/atendimento/conversa': {ConversaAtendimento: () => null},
+    './actions': {administrarAnuncio(){}, editarComoEquipe(){}, abrirAtendimento(){}, lixeiraAnuncioEquipe(){}, apagarDeVez(){}},
+  }).default;
+  return renderToStaticMarkup(await pagina({ params:Promise.resolve({id}), searchParams:Promise.resolve({}) }));
+}
+
+test('ficha preserva motivo e imagens da revisão antes da aprovação e exige motivo ao recusar', async () => {
+  const html = await ficha();
+  assert.match(html, /Conferir descrição.*Ampliar foto 1 de 1.*Aprovar e colocar no ar/);
+  assert.doesNotMatch(html, /javascript:alert|Ações restritas|Apagar de vez agora/);
+  assert.match(html, /<summary [^>]+>Recusar anúncio.*<textarea [^>]*required=""[^>]*maxLength="280"/);
+  assert.match(html, /Abrir conversa privada/);
+});
+
+test('ficha protege ações da equipe e não consulta contato do próprio anunciante', async () => {
+  const minha = await ficha({status:'ativo',dono:true,superAdmin:true});
+  assert.doesNotMatch(minha, /Aprovar e colocar no ar|Contato com o anunciante|Editar anúncio/);
+  assert.match(minha, /Retirar do ar para revisão/);
+  const excluida = await ficha({status:'excluido',superAdmin:true});
+  assert.doesNotMatch(excluida, /Aprovar e colocar no ar|Editar anúncio|Mandar para a lixeira/);
+  assert.match(excluida, /Apagar de vez agora.*Digite Item ativo para confirmar/);
+  assert.match(await ficha({falha:true}), /role="alert".*Tentar de novo.*Voltar aos anúncios/);
+});

@@ -1,5 +1,7 @@
+import { ChevronDown } from "lucide-react";
+import { classesBotao } from "@/components/ui/botao";
 import { quando } from "@/lib/admin/formato";
-import { Aviso, Cartao, estiloBotaoSec } from "@/components/admin/ui";
+import { Aviso, Cartao } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import {
   API_VERIFICACAO_LOJA,
@@ -65,35 +67,45 @@ function Parecer({ itens }: { itens: ItemParecer[] }) {
 
 export function FilaLojas({ pedidos, erro }: { pedidos: PedidoVerificacaoLoja[]; erro: boolean }) {
   return (
-    <section id="fila-lojas" aria-labelledby="fila-lojas-titulo" className="mb-6 space-y-3">
-      <h2 id="fila-lojas-titulo" className="text-sm font-semibold tracking-wide text-texto-suave uppercase">Verificação de lojas (CNPJ)</h2>
+    <section id="fila-lojas" aria-labelledby="fila-lojas-titulo" className="space-y-2">
+      <h2 id="fila-lojas-titulo" className="text-sm font-semibold text-beringela">Verificação de lojas (CNPJ)</h2>
       {erro ? <Aviso tipo="erro">Não foi possível carregar a fila de verificação de lojas.</Aviso>
         : !pedidos.length ? <p className="text-sm text-texto-suave">Nenhuma loja aguardando conferência.</p>
-          : <ul className="grid gap-3">
+          : <ul className="grid items-start gap-2 md:grid-cols-2">
             {pedidos.map((p) => {
               const amostra = p.status === "revisao_amostra";
               const motivos = (p.motivos_equipe ?? []).map(textoMotivoEquipeVerificacaoLoja);
               return (
-                <li key={p.id}>
-                  <Cartao>
-                    <p className="font-semibold text-beringela">
-                      {p.loja_nome}
-                      {p.atrasada && <Badge variant="destructive" className="ml-2">Atrasada</Badge>}
-                      {amostra && <Badge variant="secondary" className="ml-2">Revisão por amostra</Badge>}
-                    </p>
-                    <p className="text-sm text-texto-suave">
-                      {p.cidade ? `${p.cidade} · ` : ""}CNPJ {cnpjComPontos(p.cnpj)} · Enviado {quando(p.criado_em)}
-                      {p.prazo_em ? ` · ${amostra ? "Revisar até" : "Responder até"} ${quando(p.prazo_em)}` : ""}
-                    </p>
-                    {amostra
-                      ? <p className="mt-2 text-sm">A IA aprovou esta loja e o selo já está no ar. Confirme ou tire o selo.</p>
-                      : motivos.length > 0 && <p className="mt-2 text-sm">Encaminhada porque: {motivos.join("; ")}.</p>}
-                    <Parecer itens={Array.isArray(p.parecer) ? p.parecer : []} />
-                    <div className="my-2 flex flex-wrap gap-3">
-                      <a href={`${API_VERIFICACAO_LOJA}/${p.id}/comprovante`} download className={estiloBotaoSec}>Baixar comprovante</a>
-                      {p.tem_fachada && <a href={`${API_VERIFICACAO_LOJA}/${p.id}/fachada`} download className={estiloBotaoSec}>Ver fachada</a>}
-                    </div>
-                    <FormDecidirVerificacaoLoja id={p.id} status={p.status} />
+                <li key={p.id} className="min-w-0">
+                  <Cartao className="py-2">
+                    <details className="group">
+                      <summary className="flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                        <span className="min-w-0">
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-beringela">
+                            {p.loja_nome}
+                            {p.atrasada && <Badge variant="destructive">Atrasada</Badge>}
+                            {amostra && <Badge variant="secondary">Revisão por amostra</Badge>}
+                          </span>
+                          <span className="block text-legenda text-texto-suave">
+                            {p.cidade ? `${p.cidade} · ` : ""}CNPJ {cnpjComPontos(p.cnpj)}
+                          </span>
+                          <span className="block text-legenda text-texto-suave">
+                            {p.prazo_em ? `${amostra ? "Revisar até" : "Responder até"} ${quando(p.prazo_em)}` : `Enviado ${quando(p.criado_em)}`}
+                          </span>
+                        </span>
+                        <span className="flex items-center gap-1 text-sm font-semibold text-laranja-escuro">Conferir<ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" /></span>
+                      </summary>
+                      {p.prazo_em && <p className="mt-2 text-legenda text-texto-suave">Enviado {quando(p.criado_em)}</p>}
+                      {amostra
+                        ? <p className="mt-2 text-sm">A IA aprovou esta loja e o selo já está no ar. Confirme ou tire o selo.</p>
+                        : motivos.length > 0 && <p className="mt-2 text-sm">A equipe precisa conferir. {motivos.join(". ")}.</p>}
+                      <Parecer itens={Array.isArray(p.parecer) ? p.parecer : []} />
+                      <div className="my-2 flex flex-wrap gap-2">
+                        <a href={`${API_VERIFICACAO_LOJA}/${p.id}/comprovante`} download className={classesBotao("secundario", false, "max-w-full px-2 text-sm", "toque")}>Baixar comprovante</a>
+                        {p.tem_fachada && <a href={`${API_VERIFICACAO_LOJA}/${p.id}/fachada`} download className={classesBotao("secundario", false, "max-w-full px-2 text-sm", "toque")}>Ver fachada</a>}
+                      </div>
+                      <FormDecidirVerificacaoLoja id={p.id} status={p.status} />
+                    </details>
                   </Cartao>
                 </li>
               );
@@ -105,18 +117,18 @@ export function FilaLojas({ pedidos, erro }: { pedidos: PedidoVerificacaoLoja[];
 
 export function AvisosLojas({ avisos, erro }: { avisos: AvisoVerificacaoLoja[]; erro: boolean }) {
   return (
-    <section aria-labelledby="avisos-lojas-titulo" className="mb-6 space-y-3">
-      <h2 id="avisos-lojas-titulo" className="text-sm font-semibold tracking-wide text-texto-suave uppercase">Avisos sobre lojas verificadas</h2>
+    <section aria-labelledby="avisos-lojas-titulo" className="space-y-2">
+      <h2 id="avisos-lojas-titulo" className="text-sm font-semibold text-beringela">Avisos sobre lojas verificadas</h2>
       {erro ? <Aviso tipo="erro">Não foi possível carregar os avisos de verificação.</Aviso>
         : !avisos.length ? <p className="text-sm text-texto-suave">Nenhum aviso aberto.</p>
-          : <ul className="grid gap-3">
+          : <ul className="grid items-start gap-2 md:grid-cols-2">
             {avisos.map((a) => {
               const texto = Object.hasOwn(TEXTO_AVISO, a.tipo) ? TEXTO_AVISO[a.tipo] : "há um aviso novo sobre a verificação.";
               return (
                 <li key={a.id}>
-                  <Cartao>
+                  <Cartao className="py-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm">
+                      <p className="min-w-0 flex-1 text-sm max-[19rem]:basis-full">
                         <span className="font-semibold text-beringela">{a.loja_nome}</span>: {texto}
                         <span className="text-texto-suave"> · {quando(a.criado_em)}</span>
                       </p>

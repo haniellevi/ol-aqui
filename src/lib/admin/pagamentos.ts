@@ -100,16 +100,20 @@ async function lerContatos(admin: SupabaseClient, tabela: "vitrines_lojas" | "pe
 /** Os contatos de vitrines e perfis são privados. A busca se limita às linhas autorizadas pela RLS
  * e requer confirmação do papel no banco. */
 async function comContatos(supabase: SupabaseClient, linhas: Linha[]): Promise<PagamentoAdmin[]> {
-  const vitrines = [...new Set(linhas.flatMap((l) => l.vitrines_lojas ? [l.vitrine_id] : []))];
+  const permiteReenvio = (l: Linha) => l.status === "pendente" && linkSeguro(l.link_pagamento) && l.vitrines_lojas;
+  const pendentes = linhas.filter(permiteReenvio);
+  const vitrines = [...new Set(pendentes.map((l) => l.vitrine_id))];
   if (vitrines.length > 0) {
     try {
       const { data: papel, error } = await supabase.rpc("meu_papel");
       if (!error && ehPapel(papel) && podeVerTela(papel, "pagamentos")) {
         const admin = supabaseAdmin();
         const comerciais = await lerContatos(admin, "vitrines_lojas", vitrines);
-        const donos = [...new Set(linhas.flatMap((l) => l.vitrines_lojas && !comerciais.has(l.vitrine_id) ? [l.vitrines_lojas.dono_id] : []))];
+        const donos = [...new Set(pendentes.flatMap((l) => l.vitrines_lojas && !comerciais.has(l.vitrine_id) ? [l.vitrines_lojas.dono_id] : []))];
         const perfis = await lerContatos(admin, "perfis", donos);
-        return linhas.map((l) => paraAdmin(l, comerciais.get(l.vitrine_id) ?? perfis.get(l.vitrines_lojas?.dono_id ?? "") ?? null));
+        return linhas.map((l) => paraAdmin(l, permiteReenvio(l)
+          ? comerciais.get(l.vitrine_id) ?? perfis.get(l.vitrines_lojas?.dono_id ?? "") ?? null
+          : null));
       }
     } catch {
       // Sem acesso ao contato privado: não revela número e preserva a consulta financeira.
@@ -187,7 +191,7 @@ export async function devolucoesAFazer(supabase: SupabaseClient, filtros: Filtro
     .order("pago_em", { ascending: false })
     .limit(100);
   if (error) throw new Error("Não deu para ler as devoluções agora.");
-  return comContatos(supabase, (data ?? []) as unknown as Linha[]);
+  return ((data ?? []) as unknown as Linha[]).map((l) => paraAdmin(l));
 }
 
 /** Link de fatura do Asaas que pode ir para a tela (só https). */

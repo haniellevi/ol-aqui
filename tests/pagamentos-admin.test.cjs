@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { carregar } = require('./carregar.cjs');
 const filtros = { ambiente: 'producao', loja: null, status: null, tipo: null, regiao: null, de: null, ate: null };
-const linha = (dono) => ({ id: dono, vitrine_id: `v-${dono}`, vitrines_lojas: { dono_id: dono, nome: dono, slug: dono }, anuncios: null });
+const linha = (dono) => ({ id: dono, status: 'pendente', link_pagamento: 'https://www.asaas.com/i/exemplo', vitrine_id: `v-${dono}`, vitrines_lojas: { dono_id: dono, nome: dono, slug: dono }, anuncios: null });
 
 function ambiente({ linhas = [], comerciais = {}, papel = 'financeiro', erroPapel = null, erroLista = null, erroContato = null } = {}) {
   const consultas = [];
@@ -50,9 +50,9 @@ test('pagamentos: falhas preservam lista sem revelar contato, mas erro financeir
   assert.equal(b.privilegiadas(), 0);
 });
 
-test('pagamentos: lotes de contatos são limitados e devoluções usam o mesmo escopo', async () => {
+test('pagamentos: contatos para reenvio são lidos em lotes limitados', async () => {
   const a = ambiente({ linhas: Array.from({ length: 205 }, (_, i) => linha(`p${i}`)) });
-  assert.equal((await a.devolucoesAFazer(a.db, filtros)).length, 205);
+  assert.equal((await a.listarPagamentos(a.db, filtros, 205)).length, 205);
   for (const tabela of ['vitrines_lojas', 'perfis']) {
     assert.deepEqual(a.consultas.filter(c => c.t === tabela).map(c => c.ids.length), [100, 100, 5]);
   }
@@ -63,4 +63,20 @@ test('pagamentos: exportação CSV dispensa consultas de contatos privados', asy
   const { linhas, cortado } = await a.listarTodosPagamentos(a.db, filtros, 10000);
   assert.equal(linhas.length, 1); assert.equal(cortado, false);
   assert.equal(a.privilegiadas(), 0); assert.deepEqual(a.consultas, []);
+});
+
+test('pagamentos: não procura telefones de devoluções ou cobranças sem reenvio', async () => {
+  const pagas = [{ ...linha('loja'), status: 'pago', devolver_motivo: 'cancelado' }];
+  const a = ambiente({ linhas: pagas });
+  const [p] = await a.devolucoesAFazer(a.db, filtros);
+  assert.equal(p.devolver_motivo, 'cancelado');
+  assert.equal(p.vitrine_whatsapp, null);
+  assert.equal(a.privilegiadas(), 0);
+  const b = ambiente({ linhas: [...pagas, { ...linha('inseguro'), link_pagamento: 'http://exemplo.test' },
+    { ...linha('sem-link'), link_pagamento: null }, { ...linha('cancelado'), status: 'cancelado' }] });
+  assert.ok((await b.run()).every(l => l.vitrine_whatsapp === null));
+  assert.equal(b.privilegiadas(), 0);
+  const c = ambiente({ linhas: [...pagas, linha('loja'), { ...linha('outra'), status: 'estornado' }] });
+  assert.deepEqual((await c.run()).map(l => l.vitrine_whatsapp), [null, 'fone-loja', null]);
+  assert.deepEqual(c.consultas.map(q => q.ids), [['v-loja'], ['loja']]);
 });

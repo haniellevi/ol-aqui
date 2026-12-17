@@ -1,10 +1,13 @@
+import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { NativeSelect } from "@/components/ui/native-select";
 import Link from "next/link";
 import { Vazio } from "@/components/ui/vazio";
 import { redirect } from "next/navigation";
-import { Aviso, Cartao, Titulo, estiloBotao, estiloBotaoSec, estiloCampo } from "@/components/admin/ui";
+import { Aviso, Titulo, estiloBotaoSec } from "@/components/admin/ui";
+import { classesCampo } from "@/components/ui/input";
+import { Botao, classesBotao } from "@/components/ui/botao";
 import { ROTULO_ANUNCIO } from "@/components/conta/situacao-anuncios";
-import { Chip } from "@/components/ui/chip";
+import { classesChip } from "@/components/ui/chip";
 import { exigirTela } from "@/lib/admin/equipe";
 import { inteiro, quando } from "@/lib/admin/formato";
 import { ehUuid, preco } from "@/lib/formato";
@@ -21,8 +24,8 @@ const FILTROS = [
   { status: "rascunho", nome: "Rascunhos" },
   { status: "em_analise", nome: "Em análise" },
   { status: "vendido", nome: "Vendidos" },
-  { status: "expirado", nome: "Expirados" },
-  { status: "congelado", nome: "Congelados" },
+  { status: "expirado", nome: "Vencidos" },
+  { status: "congelado", nome: "Bloqueados" },
   { status: "excluido", nome: "Lixeira" },
 ] as const;
 const POR_PAGINA = 30;
@@ -78,79 +81,82 @@ export default async function AnunciosAdminPage({ searchParams }: { searchParams
 
   return (
     <>
-      <Titulo sub="Consulte os anúncios de todos os vendedores e confira a situação de cada um.">
-        Anúncios
-      </Titulo>
-      <Cartao className="mb-4">
-        <form method="get" action={LINK_ADMIN_ANUNCIOS} className="grid items-end gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
-          {filtro.status && <input type="hidden" name="status" value={filtro.status} />}
-          {loja && <input type="hidden" name="loja" value={loja} />}
-          <label className="min-w-0 text-sm font-semibold">
-            Buscar anúncio
-            <input type="search" name="q" placeholder="Título ou ID do anúncio" defaultValue={busca} maxLength={100} className={estiloCampo} />
-          </label>
-          <label className="min-w-0 text-sm font-semibold">
-            Região
-            <NativeSelect name="regiao" defaultValue={regiao} className="mt-1">
-              <option value="">Todas</option>
-              {regioes.data?.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
-              {regiao && !regioes.data?.some((item) => item.id === regiao) && <option value={regiao}>Região selecionada</option>}
-            </NativeSelect>
-          </label>
-          <button className={estiloBotao} type="submit">Buscar</button>
-          {regioes.error && <p className="text-legenda text-perigo sm:col-span-full">Não foi possível carregar as regiões.</p>}
-          {loja && (
-            <div className="flex flex-wrap items-center gap-2 text-sm sm:col-span-full">
-              <Link href={`/admin/lojas/${loja}`} className="font-semibold underline">{lojaR.data?.nome ?? "Loja selecionada"}</Link>
-              <Link href={endereco(filtro.status, busca, regiao, "")} className={estiloBotaoSec}>Remover filtro de loja</Link>
-            </div>
-          )}
-          {(busca || regiao) && <Link href={endereco(filtro.status, "", "", loja)} className="text-sm font-semibold text-laranja-escuro underline sm:col-span-full">Limpar busca e região</Link>}
-        </form>
-      </Cartao>
-      <nav aria-label="Filtrar anúncios por situação" className="mb-6 flex flex-wrap gap-2">
-        {FILTROS.map(({ status, nome }) => (
-          <Chip key={status} href={endereco(status, busca, regiao, loja)} ativo={filtro.status === status} prefetch={false}>
-            {nome}
-          </Chip>
-        ))}
-      </nav>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <Titulo>Anúncios</Titulo>
+        {!error && <p className="mb-2 text-sm text-texto-suave tabular-nums">{inteiro(total)} {total === 1 ? "anúncio" : "anúncios"}</p>}
+      </div>
+      <form method="get" action={LINK_ADMIN_ANUNCIOS} className="mb-2 grid items-center gap-2 min-[19rem]:grid-cols-[minmax(0,1fr)_auto]">
+        {filtro.status && <input type="hidden" name="status" value={filtro.status} />}
+        {loja && <input type="hidden" name="loja" value={loja} />}
+        <input type="search" name="q" aria-label="Buscar anúncio por título ou código" placeholder="Título ou código" defaultValue={busca}
+          maxLength={100} className={`${classesCampo} h-controle`} />
+        <Botao type="submit" tamanho="acao">Buscar</Botao>
+        <div className="col-span-full grid min-w-0 gap-2 min-[19rem]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <NativeSelect name="regiao" aria-label="Região" defaultValue={regiao} className="[&_select]:pr-8 [&_select]:pl-2">
+            <option value="">Todas as regiões</option>
+            {regioes.data?.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
+            {regiao && !regioes.data?.some((item) => item.id === regiao) && <option value={regiao}>Região selecionada</option>}
+          </NativeSelect>
+          <details className="group contents [&::details-content]:col-span-full">
+            <summary className={classesBotao("secundario", false, "w-full cursor-pointer list-none justify-between gap-1 px-2 text-sm [&::-webkit-details-marker]:hidden", "toque")}>
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                <span className="text-legenda font-normal text-texto-suave">Situação · </span>{filtro.nome}
+              </span>
+              <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />
+            </summary>
+            <nav aria-label="Filtrar anúncios por situação" className="col-span-full flex flex-wrap gap-2">
+              {FILTROS.map(({ status, nome }) => {
+                const atual = filtro.status === status;
+                return <a key={status} href={endereco(status, busca, regiao, loja)} aria-current={atual ? "true" : undefined}
+                  className={classesChip(atual, "", "toque")}>
+                  {atual && <Check aria-hidden className="size-4 shrink-0" />}{nome}
+                </a>;
+              })}
+            </nav>
+          </details>
+        </div>
+        {regioes.error && <p role="alert" className="col-span-full text-legenda text-perigo">Não foi possível carregar as regiões. Tente buscar de novo.</p>}
+        {loja && (
+          <div className="col-span-full flex flex-wrap items-center justify-between gap-2 text-sm [overflow-wrap:anywhere]">
+            <Link href={`/admin/lojas/${loja}`} prefetch={false} className="inline-flex min-h-toque min-w-toque items-center font-semibold underline">{lojaR.data?.nome ?? "Loja selecionada"}</Link>
+            <a href={endereco(filtro.status, busca, regiao, "")} className={classesBotao("texto", false, "px-1 text-sm", "toque")}>Remover filtro de loja</a>
+          </div>
+        )}
+        {(busca || regiao) && <a href={endereco(filtro.status, "", "", loja)} className={classesBotao("texto", false, "col-span-full justify-self-start px-1 text-sm", "toque")}>Limpar busca e região</a>}
+      </form>
 
       <section aria-labelledby="titulo-lista-anuncios" className="@container/lista">
-        <h2 id="titulo-lista-anuncios" className="mb-3 text-sm text-texto-suave">
-          {error ? "Lista de anúncios" : `${inteiro(total)} ${total === 1 ? "anúncio" : "anúncios"}`}
-        </h2>
+        <h2 id="titulo-lista-anuncios" className="sr-only">Lista de anúncios</h2>
         {error ? (
-          <Aviso tipo="erro">Não foi possível carregar os anúncios. <Link href={endereco(filtro.status, busca, regiao, loja)} className={estiloBotaoSec}>Tentar de novo</Link></Aviso>
+          <Aviso tipo="erro">Não foi possível carregar os anúncios. <a href={endereco(filtro.status, busca, regiao, loja)} className={estiloBotaoSec}>Tentar de novo</a></Aviso>
         ) : anuncios.length === 0 ? (
           <Vazio titulo={busca || regiao || loja ? "Nenhum anúncio com estes filtros" : filtro.status ? "Nenhum anúncio nesta situação" : "Nenhum anúncio cadastrado"}>
-            <Link href={LINK_ADMIN_ANUNCIOS} className={estiloBotaoSec}>Ver todos os anúncios</Link>
+            <a href={LINK_ADMIN_ANUNCIOS} className={estiloBotaoSec}>Ver todos os anúncios</a>
           </Vazio>
         ) : (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
             {anuncios.map((anuncio) => {
               const situacao = ROTULO_ANUNCIO[anuncio.status];
               const titulo = anuncio.titulo?.trim() || "Anúncio sem título";
               return (
-                <li key={anuncio.id}>
-                  <Cartao className="grid items-start gap-3 @xl/lista:grid-cols-[minmax(0,1fr)_auto]">
-                    <div className="min-w-0 [overflow-wrap:anywhere]">
-                      <h3 className="text-base text-beringela">{titulo}</h3>
-                      <p className="mt-1 text-sm text-texto-suave">
+                <li key={anuncio.id} className="py-1">
+                  <Link href={linkAdminAnuncio(anuncio.id)} prefetch={false}
+                    className="grid min-h-toque items-center gap-1 rounded-campo px-3 py-1 text-sm [overflow-wrap:anywhere] hover:bg-fundo @3xs/lista:grid-cols-[minmax(0,1fr)_auto] @3xs/lista:gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-semibold text-beringela">{titulo}</h3>
+                      <p className="text-sm text-texto-suave">
                         {[anuncio.vitrines_lojas?.nome, anuncio.cidade].filter(Boolean).join(" · ")}
                       </p>
-                      <p className="mt-1 text-legenda text-texto-suave">Atualizado em {quando(anuncio.atualizado_em)}</p>
+                      <p className="text-legenda text-texto-suave tabular-nums">Atualizado em {quando(anuncio.atualizado_em)}</p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                      <span className="font-semibold tabular-nums">{preco(anuncio.preco_centavos)}</span>
-                      <Badge variant={situacao.cor}>
-                        {situacao.texto}
-                      </Badge>
-                      <Link href={linkAdminAnuncio(anuncio.id)} prefetch={false} className={estiloBotaoSec} aria-label={`Gerenciar ${titulo}`}>
-                        Gerenciar
-                      </Link>
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 @3xs/lista:max-w-40 @3xs/lista:flex-col @3xs/lista:items-end @3xs/lista:text-right">
+                      <span className="text-lg font-bold text-beringela tabular-nums">{preco(anuncio.preco_centavos)}</span>
+                      <Badge variant={situacao.cor}>{situacao.texto}</Badge>
+                      <span className="inline-flex items-center text-legenda font-semibold text-laranja-escuro">
+                        Gerenciar<ChevronRight aria-hidden className="size-4" />
+                      </span>
                     </div>
-                  </Cartao>
+                  </Link>
                 </li>
               );
             })}
@@ -159,10 +165,10 @@ export default async function AnunciosAdminPage({ searchParams }: { searchParams
       </section>
 
       {!error && paginas > 1 && (
-        <nav aria-label="Páginas de anúncios" className="mt-5 flex flex-wrap items-center gap-3">
-          {pagina > 1 && <Link href={endereco(filtro.status, busca, regiao, loja, pagina - 1)} className={estiloBotaoSec}>Anterior</Link>}
+        <nav aria-label="Páginas de anúncios" className="mt-2 flex flex-wrap items-center justify-center gap-2">
+          {pagina > 1 && <a href={endereco(filtro.status, busca, regiao, loja, pagina - 1)} className={estiloBotaoSec}>Anterior</a>}
           <p className="text-sm text-texto-suave">Página {inteiro(pagina)} de {inteiro(paginas)}</p>
-          {pagina < paginas && <Link href={endereco(filtro.status, busca, regiao, loja, pagina + 1)} className={estiloBotaoSec}>Próxima</Link>}
+          {pagina < paginas && <a href={endereco(filtro.status, busca, regiao, loja, pagina + 1)} className={estiloBotaoSec}>Próxima</a>}
         </nav>
       )}
     </>

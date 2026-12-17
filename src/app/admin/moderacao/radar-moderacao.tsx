@@ -1,15 +1,18 @@
 import { exigirTela } from "@/lib/admin/equipe";
 import { quando, reais } from "@/lib/admin/formato";
-import { Aviso, Cartao, estiloCampo } from "@/components/admin/ui";
+import { Aviso, Cartao } from "@/components/admin/ui";
 import { classesBotao } from "@/components/ui/botao";
 import { BotaoDecisao } from "./botao-decisao";
-import Link from "next/link";
-import { Vazio } from "@/components/ui/vazio";
+import { ChevronDown } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { moderarRadar } from "./actions";
 
 // Radar na moderação: pedidos e propostas mais recentes, com ocultar / devolver / remover e o motivo.
 // A regra e o histórico ficam no banco (moderar_radar + logs_atividade).
 const NA_TELA = 25;
+const grade = "grid items-start gap-2 lg:grid-cols-2";
+const resumo = "flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-beringela [&::-webkit-details-marker]:hidden";
+const seta = <ChevronDown aria-hidden className="size-4 shrink-0 group-open/fila:rotate-180" />;
 
 type LinhaPedido = {
   id: string;
@@ -56,90 +59,94 @@ export async function RadarModeracao({ erro, ok }: { erro?: string; ok?: string 
   const propostas = (propostasR.data ?? []) as unknown as LinhaProposta[];
 
   return (
-    <section id="radar" className="mt-8 scroll-mt-20">
-      <h2 className="mb-3 text-sm font-semibold text-texto-suave">Radar: pedidos mais novos</h2>
-      {(erro || ok) && (
-        <div className="mb-3">
-          <Aviso tipo={erro ? "erro" : "ok"}>{erro ?? ok}</Aviso>
+    <section id="radar" className="space-y-2 pt-1 [overflow-wrap:anywhere]">
+      <h2 className="text-lg text-beringela">Atividade do Radar</h2>
+      {(erro || ok) && <Aviso tipo={erro ? "erro" : "ok"}>{erro ?? ok}</Aviso>}
+      {(pedidosR.error || propostasR.error) && <Aviso tipo="erro">
+        Não foi possível carregar {pedidosR.error && propostasR.error ? "os pedidos e as propostas" : pedidosR.error ? "os pedidos" : "as propostas"}.
+        <a href="/admin/moderacao#radar" className={classesBotao("texto", false, "justify-self-start px-1", "toque")}>Tentar de novo</a>
+      </Aviso>}
+      {!pedidosR.error && !propostasR.error && !pedidos.length && !propostas.length && <p className="text-sm text-texto-suave">Sem pedidos ou propostas recentes.</p>}
+      {pedidos.length > 0 && <details className="group/fila">
+        <summary className={resumo}>Pedidos recentes ({pedidos.length}){seta}</summary>
+        <div className={grade}>
+          {pedidos.map((p) => {
+            const tirado = p.fechado_motivo === "moderacao";
+            return (
+              <Cartao key={p.id}>
+                <h3 className="text-beringela">{p.titulo}</h3>
+                <p className="text-legenda text-texto-suave">
+                  {p.cidade} · {quando(p.criado_em)} · {p.total_propostas} {p.total_propostas === 1 ? "proposta" : "propostas"} · {tirado ? "retirado pela equipe" : p.status}
+                </p>
+                {p.moderado_motivo && <p className="mt-1 text-sm text-aviso">Motivo · {p.moderado_motivo}</p>}
+                <FormModerar tipo="pedido" id={p.id} oculto={tirado} descricao={p.detalhes} />
+              </Cartao>
+            );
+          })}
         </div>
-      )}
-      {pedidosR.error && <Aviso tipo="erro">Não foi possível carregar os pedidos. <Link href="/admin/moderacao#radar" className={classesBotao("secundario")}>Tentar de novo</Link></Aviso>}
-      {!pedidosR.error && pedidos.length === 0 && <Vazio titulo="Nenhum pedido no Radar ainda"><Link href="/admin/moderacao" className={classesBotao("secundario")}>Voltar à fila</Link></Vazio>}
-      <div className="space-y-4">
-        {pedidos.map((p) => {
-          const tirado = p.fechado_motivo === "moderacao";
-          return (
-            <Cartao key={p.id}>
-              <p className="font-semibold text-beringela">{p.titulo}</p>
-              <p className="text-sm text-texto-suave">
-                {p.cidade} · {quando(p.criado_em)} · {p.total_propostas} propostas · {tirado ? "tirado pela equipe" : p.status}
-              </p>
-              {p.moderado_motivo && <p className="mt-1 text-legenda font-semibold text-aviso">Motivo: {p.moderado_motivo}</p>}
-              {p.detalhes && <p className="mt-2 line-clamp-3 text-sm text-texto-suave">{p.detalhes}</p>}
-              <FormModerar tipo="pedido" id={p.id} oculto={tirado} />
-            </Cartao>
-          );
-        })}
-      </div>
-
-      <h2 className="mt-8 mb-3 text-sm font-semibold text-texto-suave">Radar: propostas mais novas</h2>
-      {propostasR.error && <Aviso tipo="erro">Não foi possível carregar as propostas. <Link href="/admin/moderacao#radar" className={classesBotao("secundario")}>Tentar de novo</Link></Aviso>}
-      {!propostasR.error && propostas.length === 0 && <Vazio titulo="Nenhuma proposta ainda"><Link href="/admin/moderacao" className={classesBotao("secundario")}>Voltar à fila</Link></Vazio>}
-      <div className="space-y-4">
-        {propostas.map((r) => (
-          <Cartao key={r.id}>
-            <div className="flex gap-3">
-              {r.foto_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={r.foto_url} alt="" className="size-16 shrink-0 rounded-card object-cover" />
-              ) : null}
-              <div className="min-w-0">
-                <p className="font-semibold text-beringela">
-                  {um(r.vitrines_lojas)?.nome ?? "—"} · {r.preco_centavos != null ? reais(r.preco_centavos) : "sem preço"}
-                </p>
-                <p className="text-sm text-texto-suave">
-                  Para “{um(r.radar_pedidos)?.titulo ?? "—"}” · {quando(r.criado_em)} · {r.status === "oculta" ? "oculta" : "no ar"}
-                </p>
-                {r.moderado_motivo && <p className="mt-1 text-legenda font-semibold text-aviso">Motivo: {r.moderado_motivo}</p>}
-                {r.mensagem && <p className="mt-1 text-sm text-texto-suave">{r.mensagem}</p>}
+      </details>}
+      {propostas.length > 0 && <details className="group/fila">
+        <summary className={resumo}>Propostas recentes ({propostas.length}){seta}</summary>
+        <div className={grade}>
+          {propostas.map((r) => (
+            <Cartao key={r.id}>
+              <div className="flex gap-2 max-[19rem]:flex-col">
+                {r.foto_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={r.foto_url} alt="Foto da proposta" loading="lazy" className="size-16 shrink-0 rounded-campo object-cover" />
+                )}
+                <div className="min-w-0">
+                  <h3 className="text-beringela">{um(r.vitrines_lojas)?.nome ?? "Loja indisponível"}</h3>
+                  <p className="text-lg font-bold text-beringela tabular-nums">{r.preco_centavos != null ? reais(r.preco_centavos) : "Sem preço"}</p>
+                  <p className="text-sm">{um(r.radar_pedidos)?.titulo ?? "Pedido indisponível"}</p>
+                  <p className="text-legenda text-texto-suave">{quando(r.criado_em)} · {r.status === "oculta" ? "oculta" : "no ar"}</p>
+                  {r.moderado_motivo && <p className="mt-1 text-sm text-aviso">Motivo · {r.moderado_motivo}</p>}
+                </div>
               </div>
-            </div>
-            <FormModerar tipo="proposta" id={r.id} oculto={r.status === "oculta"} />
-          </Cartao>
-        ))}
-      </div>
+              <FormModerar tipo="proposta" id={r.id} oculto={r.status === "oculta"} descricao={r.mensagem} />
+            </Cartao>
+          ))}
+        </div>
+      </details>}
     </section>
   );
 }
 
-function FormModerar({ tipo, id, oculto }: { tipo: "pedido" | "proposta"; id: string; oculto: boolean }) {
+function FormModerar({ tipo, id, oculto, descricao }: { tipo: "pedido" | "proposta"; id: string; oculto: boolean; descricao: string | null }) {
   return (
-    <div className="mt-4 space-y-2">
+    <details className="group/revisar mt-1">
+      <summary className={resumo}>Revisar {tipo}<ChevronDown aria-hidden className="size-4 shrink-0 group-open/revisar:rotate-180" /></summary>
+      {descricao && <p className="mb-2 whitespace-pre-line">{descricao}</p>}
       <form action={moderarRadar.bind(null, "")} className="space-y-2">
         <input type="hidden" name="tipo" value={tipo} />
         <input type="hidden" name="id" value={id} />
-        <input name="motivo" maxLength={300} placeholder="Motivo (o dono vê e fica no histórico)" className={estiloCampo} aria-label="Motivo" />
-        <label className="flex min-h-toque items-center gap-3 text-sm text-texto">
-          <input type="checkbox" name="confirmar_remover" value="sim" className="size-5 accent-laranja-escuro" />
-          Sim, remover de vez{tipo === "pedido" ? " (apaga também as propostas)" : ""}. Não dá para desfazer.
+        <label className="block text-sm">
+          Motivo para {oculto ? "remover" : "ocultar ou remover"}
+          <span className="block text-legenda text-texto-suave">Use pelo menos 3 caracteres. O dono vê e o motivo fica no histórico.</span>
+          <Textarea name="motivo" maxLength={300} rows={2} className="mt-1 min-h-toque" />
         </label>
-        <div className="flex flex-wrap gap-2">
-          {oculto ? (
-            <BotaoAcao acao="devolver" variante="secundario" texto="Devolver ao ar" />
-          ) : (
-            <BotaoAcao acao="ocultar" variante="secundario" texto="Ocultar" />
-          )}
+        {oculto ? (
+          <BotaoAcao acao="devolver" variante="secundario" texto="Devolver ao ar" />
+        ) : (
+          <BotaoAcao acao="ocultar" variante="secundario" texto="Ocultar" />
+        )}
+        <details>
+          <summary className="min-h-toque cursor-pointer py-3 text-sm font-semibold text-perigo">Remover de vez</summary>
+          <label className="my-2 flex min-h-toque cursor-pointer items-center gap-2 text-sm text-texto">
+            <input type="checkbox" name="confirmar_remover" value="sim" className="size-5 shrink-0 accent-laranja-escuro" />
+            Sim, remover de vez{tipo === "pedido" ? " (apaga também as propostas)" : ""}. Não dá para desfazer.
+          </label>
           <BotaoAcao acao="remover" variante="perigo" texto="Remover" />
-        </div>
+        </details>
       </form>
-    </div>
+    </details>
   );
 }
 
 // A ação de cada botão é explícita; motivo e confirmação continuam no mesmo formulário.
 function BotaoAcao({ acao, variante, texto }: { acao: string; variante: "secundario" | "perigo"; texto: string }) {
   return (
-    <BotaoDecisao action={moderarRadar.bind(null, acao)} className={classesBotao(variante)}>
+    <BotaoDecisao action={moderarRadar.bind(null, acao)} className={classesBotao(variante, false, "max-w-full px-2 text-sm", "toque")}>
       {texto}
     </BotaoDecisao>
   );

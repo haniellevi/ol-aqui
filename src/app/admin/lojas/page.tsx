@@ -1,6 +1,10 @@
+import { ChevronDown, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { CampoBusca } from "@/components/busca/campo-busca";
+import { Botao, classesBotao } from "@/components/ui/botao";
+import { Vazio } from "@/components/ui/vazio";
 import { NativeSelect } from "@/components/ui/native-select";
 import { API_VERIFICACAO_VENDEDOR } from "@/lib/verificacao-vendedor";
-import { linkSiteLoja } from "@/components/vitrine/regras";
+import { linkInstagram, linkSiteLoja } from "@/components/vitrine/regras";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { exigirTela } from "@/lib/admin/equipe";
@@ -9,8 +13,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { inteiro, quando } from "@/lib/admin/formato";
 import { ehUuid, linkLoja, telefone } from "@/lib/formato";
 import { LINK_ADMIN_LOJAS } from "@/lib/rotas";
-import { Aviso, Cartao, Titulo, estiloBotao, estiloBotaoSec, estiloCampo } from "@/components/admin/ui";
-import { linkInstagram } from "@/components/vitrine/regras";
+import { Aviso, Cartao, Titulo, estiloBotaoSec } from "@/components/admin/ui";
 import { FilaLojas, AvisosLojas, type AvisoVerificacaoLoja, type PedidoVerificacaoLoja } from "./fila-lojas";
 import { FormAcaoLoja, FormRevisaoLoja, FormVerificacao, FormRevogarVendedorPf, FormDecidirVerificacaoPf } from "./formularios";
 import type { AcaoLoja, LojaAdmin } from "@/lib/tipos-cobranca";
@@ -119,7 +122,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
   const sp = await searchParams;
   const busca = um(sp.q).trim().slice(0, 80);
   const situacao = SITUACAO.has(um(sp.situacao) as LojaAdmin["situacao"]) ? um(sp.situacao) : "";
-  const regiao = ehUuid(um(sp.regiao)) ? um(sp.regiao) : "";
+  const regiao = !franqueado && ehUuid(um(sp.regiao)) ? um(sp.regiao) : "";
   const tipo = um(sp.tipo) === "pf" || um(sp.tipo) === "loja" ? um(sp.tipo) : "";
   const pagina = Math.max(1, Math.min(1000, Number.parseInt(um(sp.pagina), 10) || 1));
   const superAdminP = papel === "administrador" ? eSuperAdmin(supabase) : Promise.resolve(false);
@@ -134,9 +137,11 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
       p_deslocamento: (pagina - 1) * POR_PAGINA,
     }),
     supabase.from("microrregioes").select("id, nome").order("nome"),
-    supabase.from("planos").select("codigo, nome, ordem").neq("codigo", "promocional").order("ordem"),
+    papel === "administrador"
+      ? supabase.from("planos").select("codigo, nome, ordem").neq("codigo", "promocional").order("ordem")
+      : Promise.resolve({ data: [], error: null }),
     franqueado
-      ? Promise.resolve({ data: [] })
+      ? Promise.resolve({ data: [], error: null })
       : supabase
           .from("perfis_verificacoes")
           .select("id, tipo, criado_em, perfil_id, arquivo_path, perfis!perfis_verificacoes_perfil_id_fkey(nome)")
@@ -180,109 +185,120 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
   ]);
   const revisoes = new Map(((revisoesR.data ?? []) as RevisaoLoja[]).map((revisao) => [revisao.id, revisao]));
 
-  return (
-    <>
-      <Titulo
-        sub={
-          franqueado
-            ? "Lojas e vendedores da sua região. Só para ver: mudanças são feitas pela equipe Mercado da Região."
-            : "Lojas e vendedores pessoa física. Toda ação pede o motivo e fica no histórico."
-        }
-      >
-        Lojas
-      </Titulo>
-      {papel === "administrador" && (
-        <div className="mb-4 flex flex-wrap gap-2">
-          <Link href="/admin/lojas/nova" className={estiloBotao}>Cadastrar loja</Link>
-          {superAdmin && <Link href="/admin/lojas/montar" className={estiloBotaoSec}>Montar loja para um dono</Link>}
-        </div>
-      )}
-      {sp.excluida === "1" && <Aviso tipo="ok">Loja excluída. A conta do titular foi mantida.</Aviso>}
+  const temFilaPf = filaPf.error || filaPf.data?.length;
+  const temFilaLoja = filaLojas.error || filaLojas.data?.length;
+  const temAvisos = avisosLojas.error || avisosLojas.data?.length;
+  const semPendencias = !temFilaPf && !temFilaLoja && !temAvisos && !verifR.error && !verificacoes.length;
+  const filtros = [situacao, tipo, regiao].filter(Boolean).length;
 
-      <Cartao className="mb-6">
-        <form method="get" className="grid grid-cols-2 gap-3 md:grid-cols-5">
-          <label className="col-span-2 text-sm font-medium">
-            Buscar
-            <input name="q" defaultValue={busca} placeholder={franqueado ? "Nome da loja ou do responsável" : "Nome, responsável, WhatsApp ou CNPJ"} className={estiloCampo} />
-          </label>
-          <label className="text-sm font-medium">
-            Situação
-            <NativeSelect name="situacao" defaultValue={situacao} className="mt-1">
-              <option value="">Todas</option>
-              {SITUACOES.map((s) => (
-                <option key={s.valor} value={s.valor}>
-                  {s.nome}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <label className="text-sm font-medium">
-            Tipo
-            <NativeSelect name="tipo" defaultValue={tipo} className="mt-1">
-              <option value="">Todos</option>
-              <option value="loja">Loja</option>
-              <option value="pf">Pessoa física</option>
-            </NativeSelect>
-          </label>
-          {!franqueado && (
-            <label className="col-span-2 text-sm font-medium md:col-span-1">
-              Região
-              <NativeSelect name="regiao" defaultValue={regiao} className="mt-1">
+  return (
+    <div className="space-y-2 [overflow-wrap:anywhere] [&_form_button]:max-w-full">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Titulo>Lojas</Titulo>
+        {papel === "administrador" && (
+          <div className="flex flex-wrap items-center gap-2">
+            {superAdmin && (
+              <Botao href="/admin/lojas/montar" variante="texto" tamanho="toque" className="max-w-full px-1 text-sm">
+                Montar loja<span className="sr-only"> para um dono</span>
+              </Botao>
+            )}
+            <Botao href="/admin/lojas/nova" tamanho="acao" className="max-w-full px-3">Cadastrar loja</Botao>
+          </div>
+        )}
+        {franqueado && <p className="text-sm text-texto-suave">Sua região · Somente consulta</p>}
+      </div>
+      {sp.excluida === "1" && <Aviso tipo="ok">Loja excluída. A conta do titular foi mantida.</Aviso>}
+      <CampoBusca
+        id="buscar-vendedores" valor={busca} caminho={LINK_ADMIN_LOJAS} maxLength={80}
+        rotulo={franqueado ? "Buscar loja ou responsável" : "Buscar loja, responsável, WhatsApp ou CNPJ"}
+        placeholder="Buscar vendedor"
+      >
+        <details open={filtros > 0} className="group min-w-0 open:w-full">
+          <summary className="flex min-h-toque cursor-pointer list-none items-center gap-1 text-sm font-semibold text-beringela [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal aria-hidden className="size-4 shrink-0" />
+            Filtros{filtros > 0 && ` (${filtros})`}
+            <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />
+          </summary>
+          <p className="mb-2 text-legenda text-texto-suave">
+            {franqueado ? "Busque por loja ou responsável." : "Busque por nome, responsável, WhatsApp ou CNPJ."}
+          </p>
+          <div className="grid items-end gap-2 min-[19rem]:grid-cols-2 md:grid-cols-4">
+            <label className="min-w-0 text-sm font-semibold">
+              Situação
+              <NativeSelect name="situacao" defaultValue={situacao} className="mt-1">
                 <option value="">Todas</option>
-                {regioes.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.nome}
-                  </option>
-                ))}
+                {SITUACOES.map((s) => <option key={s.valor} value={s.valor}>{s.nome}</option>)}
               </NativeSelect>
             </label>
-          )}
-          <div className="col-span-2 flex flex-wrap gap-3 md:col-span-5">
-            <button type="submit" className={estiloBotaoSec}>
-              Filtrar
-            </button>
-            {filtrando && (
-              <Link href={LINK_ADMIN_LOJAS} className={estiloBotaoSec}>
-                Limpar filtros
-              </Link>
+            <label className="min-w-0 text-sm font-semibold">
+              Tipo
+              <NativeSelect name="tipo" defaultValue={tipo} className="mt-1">
+                <option value="">Todos</option>
+                <option value="loja">Loja</option>
+                <option value="pf">Pessoa física</option>
+              </NativeSelect>
+            </label>
+            {!franqueado && (
+              <label className="min-w-0 text-sm font-semibold">
+                Região
+                <NativeSelect name="regiao" defaultValue={regiao} className="mt-1">
+                  <option value="">Todas</option>
+                  {regioes.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}
+                </NativeSelect>
+              </label>
             )}
+            <Botao type="submit" variante="secundario" tamanho="toque" className="px-2">Aplicar filtros</Botao>
           </div>
-        </form>
-      </Cartao>
+        </details>
+      </CampoBusca>
+      {regioesR.error && !franqueado && <Aviso tipo="erro">Não foi possível carregar as regiões. Atualize a página.</Aviso>}
 
       {!franqueado && (
-        <section aria-labelledby="fila-pf" className="mb-6 space-y-3">
-          <h2 id="fila-pf" className="text-sm font-semibold tracking-wide text-texto-suave uppercase">Documentos de vendedores individuais</h2>
-          {filaPf.error ? <Aviso tipo="erro">Não foi possível carregar a fila de documentos.</Aviso>
-            : !filaPf.data?.length ? <p className="text-sm text-texto-suave">Nenhum envio aguardando conferência.</p>
-              : <ul className="grid gap-3 md:grid-cols-2">
-                {(filaPf.data as { id: string; nome: string; cidade: string | null; criado_em: string; dados_atuais: boolean }[]).map((envio) => (
-                  <li key={envio.id}>
-                    <Cartao>
-                      <p className="font-semibold text-beringela">{envio.nome}</p>
-                      <p className="text-sm text-texto-suave">{envio.cidade ? `${envio.cidade} · ` : ""}Enviado {quando(envio.criado_em)}</p>
-                      <div className="my-2 flex flex-wrap gap-3">
-                        <a href={`${API_VERIFICACAO_VENDEDOR}/${envio.id}/documento`} download className={estiloBotaoSec}>Baixar documento</a>
-                        <a href={`${API_VERIFICACAO_VENDEDOR}/${envio.id}/comprovante`} download className={estiloBotaoSec}>Baixar comprovante</a>
-                      </div>
-                      <FormDecidirVerificacaoPf id={envio.id} dadosAtuais={envio.dados_atuais} />
-                    </Cartao>
-                  </li>
-                ))}
-              </ul>}
-        </section>
-      )}
-
-      {!franqueado && (
-        <>
-          <FilaLojas pedidos={(filaLojas.data ?? []) as PedidoVerificacaoLoja[]} erro={!!filaLojas.error} />
-          <AvisosLojas avisos={(avisosLojas.data ?? []) as AvisoVerificacaoLoja[]} erro={!!avisosLojas.error} />
-        </>
+        <div className="space-y-2">
+          <div id={temFilaLoja ? undefined : "fila-lojas"} className="flex flex-wrap items-center justify-between gap-x-2">
+            <p id={temFilaPf ? undefined : "fila-pf"} className={semPendencias ? "text-legenda text-texto-suave" : "text-sm font-semibold text-beringela"}>
+              {semPendencias ? "Nenhuma verificação ou aviso pendente." : "Verificações e avisos"}
+            </p>
+            {!semPendencias && <a href="#lista-lojas" className={classesBotao("texto", false, "px-1 text-sm", "toque")}>Ir para vendedores</a>}
+          </div>
+          {temFilaPf ? (
+            <section aria-labelledby="fila-pf" className="space-y-2">
+              <h2 id="fila-pf" className="text-sm font-semibold text-beringela">Documentos de vendedores individuais</h2>
+              {filaPf.error ? <Aviso tipo="erro">Não foi possível carregar a fila de documentos. Atualize a página.</Aviso>
+                : <ul className="grid items-start gap-2 md:grid-cols-2">
+                  {(filaPf.data as { id: string; nome: string; cidade: string | null; criado_em: string; dados_atuais: boolean }[]).map((envio) => (
+                    <li key={envio.id} className="min-w-0">
+                      <Cartao className="py-2">
+                        <details className="group">
+                          <summary className="flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                            <span>
+                              <span className="font-semibold text-beringela">{envio.nome}</span>
+                              <span className="block text-legenda text-texto-suave">{envio.cidade ? `${envio.cidade} · ` : ""}Enviado {quando(envio.criado_em)}</span>
+                              {!envio.dados_atuais && <span className="text-sm text-aviso">Dados alterados. Peça novo envio.</span>}
+                            </span>
+                            <span className="flex items-center gap-1 text-sm font-semibold text-laranja-escuro">Conferir<ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" /></span>
+                          </summary>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <a href={`${API_VERIFICACAO_VENDEDOR}/${envio.id}/documento`} download className={classesBotao("secundario", false, "max-w-full px-2 text-sm", "toque")}>Baixar documento</a>
+                            <a href={`${API_VERIFICACAO_VENDEDOR}/${envio.id}/comprovante`} download className={classesBotao("secundario", false, "max-w-full px-2 text-sm", "toque")}>Baixar comprovante</a>
+                          </div>
+                          <FormDecidirVerificacaoPf id={envio.id} dadosAtuais={envio.dados_atuais} />
+                        </details>
+                      </Cartao>
+                    </li>
+                  ))}
+                </ul>}
+            </section>
+          ) : null}
+          {temFilaLoja ? <FilaLojas pedidos={(filaLojas.data ?? []) as PedidoVerificacaoLoja[]} erro={!!filaLojas.error} /> : null}
+          {temAvisos ? <AvisosLojas avisos={(avisosLojas.data ?? []) as AvisoVerificacaoLoja[]} erro={!!avisosLojas.error} /> : null}
+          {verifR.error && <Aviso tipo="erro">Não foi possível carregar as demais verificações. Atualize a página.</Aviso>}
+        </div>
       )}
 
       {verificacoes.length > 0 && (
-        <section aria-labelledby="verificacoes" className="mb-6">
-          <h2 id="verificacoes" className="mb-3 text-sm font-semibold tracking-wide text-texto-suave uppercase">
+        <section aria-labelledby="verificacoes" className="space-y-2">
+          <h2 id="verificacoes" className="text-sm font-semibold text-beringela">
             Verificações pendentes ({verificacoes.length})
           </h2>
           <ul className="grid gap-3 md:grid-cols-2">
@@ -298,7 +314,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
                       href={links.get(v.id)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mb-3 inline-flex min-h-10 items-center font-semibold text-laranja-escuro underline underline-offset-4"
+                      className="mb-3 inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline underline-offset-4"
                     >
                       Ver o arquivo enviado (o link vale 2 minutos)
                     </a>
@@ -316,111 +332,122 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
       )}
 
       <section aria-labelledby="lista-lojas">
-        <h2 id="lista-lojas" className="mb-3 text-sm font-semibold tracking-wide text-texto-suave uppercase">
-          {inteiro(total)} {total === 1 ? "vendedor" : "vendedores"}
-        </h2>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2">
+          <h2 id="lista-lojas" className="text-lg font-semibold text-beringela">
+            {lojasR.error ? "Vendedores" : `${inteiro(total)} ${total === 1 ? "vendedor" : "vendedores"}`}
+          </h2>
+          {filtrando && <a href={LINK_ADMIN_LOJAS} className={classesBotao("texto", false, "px-1 text-sm", "toque")}>Limpar filtros</a>}
+        </div>
         {revisoesR.error && <Aviso tipo="erro">Não deu para carregar a verificação das lojas. Atualize a página.</Aviso>}
+        {planosR.error && <Aviso tipo="erro">Não foi possível carregar os planos. Atualize a página antes de trocar um plano.</Aviso>}
         {lojasR.error ? (
-          <Aviso tipo="erro">Não deu para ler as lojas agora. Atualize a página.</Aviso>
+          <Aviso tipo="erro">
+            Não deu para ler as lojas agora.
+            <a href={linkPagina(pagina)} className={classesBotao("texto", false, "justify-self-start px-1", "toque")}>Tentar novamente</a>
+          </Aviso>
         ) : lojas.length === 0 ? (
-          <Cartao>
-            <p className="text-base text-texto-suave">Nenhuma loja com estes filtros.</p>
-            {filtrando && (
-              <Link href={LINK_ADMIN_LOJAS} className="mt-2 inline-flex min-h-10 items-center font-semibold text-laranja-escuro underline underline-offset-4">
-                Ver todas
-              </Link>
-            )}
-          </Cartao>
+          <Vazio titulo={filtrando ? "Nenhum vendedor com estes filtros" : "Nenhum vendedor cadastrado"}>
+            <a href={filtrando ? "#buscar-vendedores" : LINK_ADMIN_LOJAS} className={estiloBotaoSec}>
+              {filtrando ? "Editar busca" : "Atualizar lista"}
+            </a>
+          </Vazio>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="grid items-start gap-2 md:grid-cols-2">
             {lojas.map((l) => {
               const sit = SITUACAO.get(l.situacao);
               const revisao = revisoes.get(l.id);
               const estadoRevisao = revisao && ESTADO_REVISAO[revisao.estado];
               const vence = l.situacao === "teste" || l.situacao === "teste_vencido" ? l.teste_expira_em : l.plano_expira_em;
+              const podeRevisar = !franqueado && l.tipo === "loja" && !revisoesR.error && revisao && estadoRevisao;
+              const podeAgir = l.tipo === "pf" && (acoesDoPapel === null || acoesDoPapel.length > 0);
               return (
-                <li key={l.id} className="rounded-card border border-borda bg-cartao p-4 shadow-1">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-base font-semibold text-beringela">
-                        {l.nome}
-                        {estadoRevisao && (
-                          <Badge variant={estadoRevisao.cor} className="ml-2">{estadoRevisao.rotulo}</Badge>
-                        )}
-                      </p>
-                      <p className="text-sm text-texto-suave">
-                        {l.tipo === "loja" ? "Loja" : "Pessoa física"} · {l.dono_nome ?? "Dono"}
-                        {!franqueado && l.whatsapp ? ` · ${telefone(l.whatsapp)}` : ""} · {l.cidade ?? nomeRegiao.get(l.microrregiao_id) ?? ""}
-                      </p>
+                <li key={l.id} className="min-w-0">
+                  <Cartao className="space-y-1 py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                      <h3 className="text-base font-semibold text-beringela">{l.nome}</h3>
+                      {sit && <Badge variant={sit.cor}>{sit.nome}</Badge>}
                     </div>
-                    {sit && <Badge variant={sit.cor}>{sit.nome}</Badge>}
-                  </div>
-                  <details className="mt-3">
-                    <summary className="min-h-10 cursor-pointer text-sm font-semibold text-beringela">Plano e utilização</summary>
-                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm md:grid-cols-4">
-                    <div>
-                      <dt className="text-texto-suave">Plano</dt>
-                      <dd className="font-semibold">
-                        {l.plano_nome ?? l.plano ?? "—"}
-                        {l.plano_efetivo_nome && l.plano_efetivo_nome !== l.plano_nome ? ` (vale: ${l.plano_efetivo_nome})` : ""}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-texto-suave">Vence</dt>
-                      <dd className="font-semibold">{vence ? quando(vence) : "Não vence"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-texto-suave">Anúncios no ar</dt>
-                      <dd className="font-semibold tabular-nums">
-                        {inteiro(l.anuncios_ativos)}
-                        {l.limite_anuncios !== null ? ` de ${inteiro(l.limite_anuncios)}` : ""}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-texto-suave">Propostas do Radar no mês</dt>
-                      <dd className="font-semibold tabular-nums">
-                        {inteiro(l.propostas_mes)}
-                        {l.propostas_limite !== null ? ` de ${inteiro(l.propostas_limite)}` : ""}
-                      </dd>
-                    </div>
-                  </dl>
-                  </details>
-                  <Link href={`${LINK_ADMIN_LOJAS}/${l.id}`} prefetch={false} className={`${estiloBotaoSec} mt-3`} aria-label={`Abrir ficha de ${l.nome}`}>Abrir ficha</Link>
-                  {l.plano_proximo && (
-                    <p className="mt-2 text-sm text-texto-suave">
-                      Troca marcada: {l.plano_proximo_nome ?? l.plano_proximo} até {quando(l.plano_proximo_ate)} (já paga).
+                    <p className="text-sm text-texto-suave">
+                      {[l.tipo === "loja" ? "Loja" : "Pessoa física", l.dono_nome !== l.nome && l.dono_nome,
+                        l.cidade || nomeRegiao.get(l.microrregiao_id)].filter(Boolean).join(" · ")}
+                      {!franqueado && l.whatsapp && <> · <span className="inline-block tabular-nums">{telefone(l.whatsapp)}</span></>}
                     </p>
-                  )}
-                  {l.tipo === "loja" && !revisoesR.error && (
-                    revisao && estadoRevisao ? (
-                      !franqueado && <PainelRevisaoLoja revisao={revisao} />
-                    ) : <p className="mt-3 text-sm font-semibold text-aviso">Estado da verificação indisponível. Atualize a página.</p>
-                  )}
-                  {l.tipo === "pf" && !franqueado && l.dono_nome && (
-                    <details className="mt-3 border-t border-borda pt-3">
-                      <summary className="cursor-pointer font-semibold text-laranja-escuro">Verificação do vendedor individual</summary>
-                      <FormRevogarVendedorPf vitrine={l.id} nome={l.dono_nome} />
-                    </details>
-                  )}
-                  {l.tipo === "pf" && (acoesDoPapel === null || acoesDoPapel.length > 0) && (
-                    <details className="mt-3 border-t border-borda pt-3">
-                      <summary className="flex min-h-10 cursor-pointer items-center font-semibold text-laranja-escuro">Ações</summary>
-                      <div className="pt-2">
-                        <FormAcaoLoja loja={l} planos={planos} permitidas={acoesDoPapel} />
-                      </div>
-                    </details>
-                  )}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-legenda tabular-nums">
+                      {estadoRevisao && <Badge variant={estadoRevisao.cor}>{estadoRevisao.rotulo}</Badge>}
+                      <span>{inteiro(l.anuncios_ativos)} {l.anuncios_ativos === 1 ? "anúncio" : "anúncios"} no ar</span>
+                    </div>
+                    {l.plano_proximo && (
+                      <p className="text-sm text-texto-suave">
+                        Troca já paga para {l.plano_proximo_nome ?? l.plano_proximo} até {quando(l.plano_proximo_ate)}.
+                      </p>
+                    )}
+                    {l.tipo === "loja" && !revisoesR.error && !estadoRevisao && (
+                      <p className="text-sm font-semibold text-aviso">Estado da verificação indisponível. Atualize a página.</p>
+                    )}
+                    <div className="grid grid-cols-1 items-start gap-x-2 max-[19rem]:gap-y-2 min-[19rem]:grid-cols-3">
+                      <details className="group contents [&::details-content]:col-span-full [&::details-content]:row-start-3 min-[19rem]:[&::details-content]:row-start-2">
+                        <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 text-sm font-semibold text-beringela min-[19rem]:col-span-2 [&::-webkit-details-marker]:hidden">
+                          {podeRevisar ? "Plano e revisão da loja" : podeAgir ? "Plano e ações" : "Plano e uso"}
+                          <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />
+                        </summary>
+                        <div className="col-span-full space-y-2 py-1">
+                          <dl className="grid gap-2 text-sm min-[19rem]:grid-cols-2">
+                            <div>
+                              <dt className="text-texto-suave">Plano</dt>
+                              <dd className="font-semibold">
+                                {l.plano_nome ?? l.plano ?? "Não informado"}
+                                {l.plano_efetivo_nome && l.plano_efetivo_nome !== l.plano_nome && (
+                                  <span className="block text-legenda font-normal text-texto-suave">Em uso agora · {l.plano_efetivo_nome}</span>
+                                )}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-texto-suave">Vence</dt>
+                              <dd className="font-semibold tabular-nums">{vence ? quando(vence) : "Não vence"}</dd>
+                            </div>
+                            <div>
+                              <dt className="text-texto-suave">Anúncios no ar</dt>
+                              <dd className="font-semibold tabular-nums">
+                                {inteiro(l.anuncios_ativos)}
+                                {l.limite_anuncios !== null ? ` de ${inteiro(l.limite_anuncios)}` : ""}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt className="text-texto-suave">Propostas do Radar no mês</dt>
+                              <dd className="font-semibold tabular-nums">
+                                {inteiro(l.propostas_mes)}
+                                {l.propostas_limite !== null ? ` de ${inteiro(l.propostas_limite)}` : ""}
+                              </dd>
+                            </div>
+                          </dl>
+                          {(podeRevisar || podeAgir) && <p className="text-legenda text-texto-suave">As alterações ficam no histórico.</p>}
+                          {podeRevisar && <PainelRevisaoLoja revisao={revisao} />}
+                          {l.tipo === "pf" && !franqueado && l.dono_nome && (
+                            <details className="border-t border-borda">
+                              <summary className="min-h-toque cursor-pointer py-3 font-semibold text-laranja-escuro">Verificação do vendedor individual</summary>
+                              <FormRevogarVendedorPf vitrine={l.id} nome={l.dono_nome} />
+                            </details>
+                          )}
+                          {podeAgir && <FormAcaoLoja loja={l} planos={planos} permitidas={acoesDoPapel} />}
+                        </div>
+                      </details>
+                      <Link href={`${LINK_ADMIN_LOJAS}/${l.id}`} prefetch={false}
+                        className={classesBotao("texto", false, "justify-end gap-1 px-0 text-sm", "toque")} aria-label={`Abrir ficha de ${l.nome}`}>
+                        Abrir ficha<ChevronRight aria-hidden className="size-4" />
+                      </Link>
+                    </div>
+                  </Cartao>
                 </li>
               );
             })}
           </ul>
         )}
         {paginas > 1 && (
-          <nav aria-label="Páginas" className="mt-4 flex items-center justify-between gap-3">
+          <nav aria-label="Páginas" className="mt-3 flex flex-wrap items-center justify-between gap-2">
             {pagina > 1 ? (
-              <Link href={linkPagina(pagina - 1)} className={estiloBotaoSec}>
+              <a href={linkPagina(pagina - 1)} className={estiloBotaoSec}>
                 Anterior
-              </Link>
+              </a>
             ) : (
               <span />
             )}
@@ -428,16 +455,16 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
               Página {pagina} de {paginas}
             </span>
             {pagina < paginas ? (
-              <Link href={linkPagina(pagina + 1)} className={estiloBotaoSec}>
+              <a href={linkPagina(pagina + 1)} className={estiloBotaoSec}>
                 Próxima
-              </Link>
+              </a>
             ) : (
               <span />
             )}
           </nav>
         )}
       </section>
-    </>
+    </div>
   );
 }
 
@@ -446,12 +473,12 @@ function PainelRevisaoLoja({ revisao }: { revisao: RevisaoLoja }) {
   const site = linkSiteLoja(revisao.site_url);
   const urlInstagram = linkInstagram(revisao.instagram);
   const motivo = MOTIVOS_REVISAO.find((opcao) => opcao.valor === revisao.motivo);
-  const estiloLink = "inline-flex min-h-10 items-center font-semibold text-laranja-escuro underline underline-offset-4";
+  const estiloLink = "inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline underline-offset-4";
 
   return (
-    <details className="mt-3 border-t border-borda pt-3">
-      <summary className="flex min-h-10 cursor-pointer items-center font-semibold text-laranja-escuro">Revisar dados da loja</summary>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm md:grid-cols-4">
+    <section className="border-t border-borda pt-2">
+      <h4 className="mb-2 text-sm font-semibold text-beringela">Revisar dados da loja</h4>
+      <dl className="grid gap-2 text-sm min-[19rem]:grid-cols-2">
         <div className="min-w-0">
           <dt className="text-texto-suave">Nome comercial</dt>
           <dd className="font-semibold break-words">{revisao.nome || "Não informado"}</dd>
@@ -479,7 +506,7 @@ function PainelRevisaoLoja({ revisao }: { revisao: RevisaoLoja }) {
           <dd className="font-semibold">{revisao.whatsapp_conta ? telefone(revisao.whatsapp_conta) : "Aguardando confirmação"}</dd>
         </div>
       </dl>
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 text-sm">
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         {urlVitrine && (
           <Link href={urlVitrine} target="_blank" rel="noopener noreferrer" className={estiloLink}>Abrir vitrine</Link>
         )}
@@ -505,6 +532,6 @@ function PainelRevisaoLoja({ revisao }: { revisao: RevisaoLoja }) {
       ) : (
         <Aviso tipo="erro">A revisão está indisponível. Atualize a página.</Aviso>
       )}
-    </details>
+    </section>
   );
 }

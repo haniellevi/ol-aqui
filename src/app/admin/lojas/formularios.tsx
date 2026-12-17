@@ -49,7 +49,7 @@ export function FormAcaoLoja({
   return (
     <form action={acao} className="grid grid-cols-2 items-end gap-3 @3xl/painel:grid-cols-4">
       <input type="hidden" name="vitrine" value={loja.id} />
-      <label className="col-span-2 text-sm font-medium">
+      <label className="col-span-2 text-sm font-semibold">
         O que fazer
         <NativeSelect name="acao" value={escolha} onChange={(e) => setEscolha(e.target.value as AcaoOperacional)} className="mt-1">
           {opcoes.map((a) => (
@@ -60,7 +60,7 @@ export function FormAcaoLoja({
         </NativeSelect>
       </label>
       {escolha === "trocar_plano" && (
-        <label className="text-sm font-medium">
+        <label className="text-sm font-semibold">
           Plano
           <NativeSelect name="plano" required className="mt-1" defaultValue="">
             <option value="" disabled>
@@ -75,12 +75,12 @@ export function FormAcaoLoja({
         </label>
       )}
       {(escolha === "cortesia" || escolha === "trocar_plano") && (
-        <label className="text-sm font-medium">
+        <label className="text-sm font-semibold">
           {escolha === "cortesia" ? "Quantos dias" : "Vale por (dias)"}
           <input name="dias" type="number" min={1} max={365} required={escolha === "cortesia"} placeholder={escolha === "trocar_plano" ? "grátis: vazio" : ""} className={estiloCampo} />
         </label>
       )}
-      <label className="col-span-2 text-sm font-medium @3xl/painel:col-span-4">
+      <label className="col-span-2 text-sm font-semibold @3xl/painel:col-span-4">
         Motivo (fica no histórico)
         <input name="motivo" required minLength={3} maxLength={300} placeholder="Ex.: compensação pela queda do site" className={estiloCampo} />
       </label>
@@ -136,7 +136,7 @@ export function FormRevisaoLoja({
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 font-semibold">Conferências para aprovar</legend>
           {itens.map(([campo, rotulo]) => (
-            <label key={campo} className="flex items-start gap-2 text-sm">
+            <label key={campo} className="flex min-h-toque items-start gap-2 text-sm">
               <input
                 type="checkbox"
                 name={campo}
@@ -151,7 +151,7 @@ export function FormRevisaoLoja({
           {!whatsappConfirmado && <p className="text-sm font-semibold text-aviso">A aprovação exige que o responsável confirme o WhatsApp da conta.</p>}
         </fieldset>
       )}
-      <label className="text-sm font-medium">
+      <label className="text-sm font-semibold">
         Motivo para pedir correção ou {aprovada ? "revogar" : "recusar"}
         <NativeSelect name="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="mt-1">
           <option value="">Selecione o motivo</option>
@@ -160,7 +160,7 @@ export function FormRevisaoLoja({
       </label>
       <div className="flex flex-wrap gap-2">
         {!aprovada && (
-          <Botao type="submit" name="decisao" value="aprovar" onClick={() => setDecisao("aprovar")}
+          <Botao type="submit" variante="secundario" name="decisao" value="aprovar" onClick={() => setDecisao("aprovar")}
             disabled={pendente || !whatsappConfirmado || !instagramValido || !Object.values(conferido).every(Boolean)}
             carregando={pendente && decisao === "aprovar"} textoCarregando="Salvando...">
             Aprovar e conceder selo
@@ -189,7 +189,7 @@ export function FormVerificacao({ id, podeAprovar = true }: { id: string; podeAp
   return (
     <form action={acao} className="flex flex-col gap-2">
       <input type="hidden" name="verificacao" value={id} />
-      <label className="text-sm font-medium">
+      <label className="text-sm font-semibold">
         Motivo (obrigatório para recusar)
         <input name="motivo" maxLength={300} className={estiloCampo} />
       </label>
@@ -237,7 +237,7 @@ export function FormDecidirVerificacaoPf({ id, dadosAtuais }: { id: string; dado
         <fieldset className="space-y-2">
           <legend className="font-semibold">Conferências para aprovar</legend>
           {itens.map(([campo, texto]) => (
-            <label key={campo} className="flex items-start gap-2 text-sm">
+            <label key={campo} className="flex min-h-toque items-start gap-2 text-sm">
               <input type="checkbox" name={campo} checked={conferidos.includes(campo)}
                 onChange={(e) => setConferidos(e.target.checked ? [...conferidos, campo] : conferidos.filter((c) => c !== campo))}
                 className="mt-0.5 size-5 shrink-0 accent-laranja-escuro" />
@@ -246,7 +246,7 @@ export function FormDecidirVerificacaoPf({ id, dadosAtuais }: { id: string; dado
           ))}
         </fieldset>
       ) : <p className="text-sm font-semibold text-aviso">Os dados do perfil mudaram. Peça um novo envio.</p>}
-      <label className="block text-sm font-medium">
+      <label className="block text-sm font-semibold">
         Motivo para pedir novo envio
         <NativeSelect name="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="mt-1">
           <option value="">Selecione o motivo</option>
@@ -254,7 +254,7 @@ export function FormDecidirVerificacaoPf({ id, dadosAtuais }: { id: string; dado
         </NativeSelect>
       </label>
       <div className="flex flex-wrap gap-2">
-        <Botao type="submit" formAction={aprovar} disabled={pendente || !dadosAtuais || conferidos.length !== itens.length}>Aprovar identidade</Botao>
+        <Botao type="submit" variante="secundario" formAction={aprovar} disabled={pendente || !dadosAtuais || conferidos.length !== itens.length}>Aprovar identidade</Botao>
         <Botao type="submit" formAction={recusar} variante="secundario" disabled={pendente || !motivo}>Pedir novo envio</Botao>
       </div>
       <Retorno estado={estadoAprovar} />
@@ -279,14 +279,14 @@ export function FormDecidirVerificacaoLoja({ id, status }: { id: string; status:
       {!amostra && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 font-semibold">Conferências para aprovar</legend>
-          <label className="flex items-start gap-2 text-sm">
+          <label className="flex min-h-toque items-start gap-2 text-sm">
             <input type="checkbox" name="conferido" checked={conferido} onChange={(e) => setConferido(e.target.checked)}
               className="mt-0.5 size-5 shrink-0 accent-laranja-escuro" />
             Conferi o comprovante de endereço e o CNPJ da loja.
           </label>
         </fieldset>
       )}
-      <label className="text-sm font-medium">
+      <label className="text-sm font-semibold">
         {amostra ? "Motivo para tirar o selo" : "Motivo para pedir correção ou recusar"}
         <NativeSelect name="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="mt-1">
           <option value="">Selecione o motivo</option>
@@ -296,12 +296,12 @@ export function FormDecidirVerificacaoLoja({ id, status }: { id: string; status:
       <div className="flex flex-wrap gap-2">
         {amostra ? (
           <>
-            <Botao type="submit" disabled={pendente} {...botao("confirmar")}>Confirmar aprovação</Botao>
+            <Botao type="submit" variante="secundario" disabled={pendente} {...botao("confirmar")}>Confirmar aprovação</Botao>
             <Botao type="submit" variante="secundario" disabled={pendente || !motivo} {...botao("tirar_selo")}>Tirar o selo</Botao>
           </>
         ) : (
           <>
-            <Botao type="submit" disabled={pendente || !conferido} {...botao("aprovar")}>Aprovar e conceder selo</Botao>
+            <Botao type="submit" variante="secundario" disabled={pendente || !conferido} {...botao("aprovar")}>Aprovar e conceder selo</Botao>
             <Botao type="submit" variante="secundario" disabled={pendente || !motivo} {...botao("correcao")}>Pedir correção</Botao>
             <Botao type="submit" variante="perigo" disabled={pendente || !motivo} {...botao("recusar")}>Recusar verificação</Botao>
           </>
@@ -318,7 +318,7 @@ export function FormAvisoVerificacaoLoja({ id }: { id: string }) {
   return (
     <form action={acao}>
       <input type="hidden" name="id" value={id} />
-      <Botao type="submit" variante="texto" tamanho="pequeno" carregando={pendente}>Visto</Botao>
+      <Botao type="submit" variante="texto" tamanho="toque" carregando={pendente}>Visto</Botao>
       {estado?.erro && <p role="alert" className="mt-1 text-legenda text-perigo">{estado.erro}</p>}
     </form>
   );
