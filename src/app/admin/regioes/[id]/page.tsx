@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Building2, ChevronDown } from "lucide-react";
 import { exigirAdmin } from "@/lib/admin/auth";
@@ -46,10 +45,10 @@ export default async function RegiaoPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="[overflow-wrap:anywhere]">
-      <Link href={LINK_ADMIN_REGIOES} className="inline-flex min-h-toque items-center gap-2 text-sm font-semibold text-laranja-escuro">
+      <a href={LINK_ADMIN_REGIOES} className="inline-flex min-h-toque items-center gap-2 text-sm font-semibold text-laranja-escuro">
         <ArrowLeft className="size-4 shrink-0" aria-hidden />
         Todas as regiões
-      </Link>
+      </a>
       <Titulo sub={<ResumoRegiao regiao={regiao} />}>{regiao.nome}</Titulo>
 
       <div className="mb-2 flex flex-wrap gap-2">

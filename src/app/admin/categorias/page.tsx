@@ -42,7 +42,7 @@ function ListaCategorias({ itens, maeEscondida = false }: { itens: CategoriaAdmi
                 <ChevronDown aria-hidden className="size-4 shrink-0 text-beringela" />
               </summary>
               <div className="flex flex-wrap items-start gap-2 p-2">
-                <Botao href={linkAdminCategoria(c.id)} aria-label={`Editar ${c.nome}`} variante="secundario" tamanho="toque" className="px-3 text-sm">Editar</Botao>
+                <a href={linkAdminCategoria(c.id)} aria-label={`Editar ${c.nome}`} className={classesBotao("secundario", false, "px-3 text-sm", "toque")}>Editar</a>
                 {itens.length > 1 && <BotoesOrdem id={c.id} nome={c.nome} primeiro={i === 0} ultimo={i === itens.length - 1} />}
               </div>
               {filhas > 0 && (

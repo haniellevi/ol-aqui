@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ChevronDown, ChevronRight, MapPin } from "lucide-react";
 import { exigirAdmin } from "@/lib/admin/auth";
 import { lerRegioes } from "@/lib/admin/cadastros";
@@ -51,7 +50,7 @@ export default async function RegioesPage() {
         <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {regioes.map((r) => (
             <li key={r.id}>
-              <Link href={linkAdminRegiao(r.id)} prefetch={false} className="block h-full rounded-card active:brightness-95">
+              <a href={linkAdminRegiao(r.id)} className="block h-full rounded-card active:brightness-95">
                 <Cartao className="flex h-full min-h-toque items-center gap-2 [overflow-wrap:anywhere] md:hover:bg-fundo">
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 text-base font-semibold text-beringela">
@@ -62,7 +61,7 @@ export default async function RegioesPage() {
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-texto-suave" aria-hidden />
                 </Cartao>
-              </Link>
+              </a>
             </li>
           ))}
         </ul>

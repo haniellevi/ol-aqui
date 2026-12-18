@@ -30,6 +30,10 @@ function ambiente(ficha, { regioes = [regiao], lista = cidades, falha, semAcesso
       if (semAcesso) throw Error('Sem acesso');
       return { supabase };
     } },
+    'next/link': { default: (props) => {
+      if (!falha && regioes.length) assert.fail('A abertura de uma região e a volta à lista usam navegação direta');
+      return require('react').createElement(require('next/link').default, props);
+    } },
     'next/navigation': { notFound: () => { throw Error('Não encontrada'); } },
     './actions': new Proxy({}, { get: () => () => { throw Error('A leitura não deve executar alterações'); } }),
   });

@@ -24,6 +24,7 @@ async function tela(caminho = '', respostas = {}) {
     '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase }), eSuperAdmin: async () => true },
     'next/link': { default: (props) => {
       const { href } = props;
+      if (!caminho) assert.ok(!categorias.some(c => href === '/admin/categorias/' + c.id), 'Editar abre a ficha por navegação direta');
       if (caminho === '[id]/' && dados.admin_categorias) assert.notEqual(href, '/admin/categorias', 'O retorno da ficha usa navegação direta');
       return require('react').createElement(require('next/link').default, props);
     } },
