@@ -101,3 +101,13 @@ test('as seções do painel indicam um único destino ativo mesmo nas fichas', (
     assert.ok(ativos[0].includes('href="' + selecionada + '"'));
   }
 });
+
+test('Vendedores e Catálogo abrem a lista sem reaproveitar seletores de uma pesquisa anterior', () => {
+  const { LinkArea } = carregar('src/components/admin/link-area.tsx');
+  for (const href of ['/admin/lojas', '/admin/anuncios']) {
+    const atalho = LinkArea({ href, 'aria-current': 'page' });
+    assert.equal(atalho.type, 'a');
+    assert.equal(atalho.props.href, href);
+    assert.equal(atalho.props['aria-current'], 'page');
+  }
+});

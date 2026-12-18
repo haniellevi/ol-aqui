@@ -20,12 +20,12 @@ export function FormGestaoLoja({ loja: l, locais }: { loja: LojaGestao | null; l
     <fieldset disabled={pendente || enviandoFoto} className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
       <Cartao>
         <div className="grid grid-cols-1 gap-2 @md/painel:grid-cols-2">
-          <div className="col-span-full grid grid-cols-1 items-end gap-2 min-[19rem]:grid-cols-2">
+          <div className="col-span-full grid grid-cols-1 items-end gap-2 @2xs/painel:grid-cols-2">
             <CampoGestao rotulo="Nome da loja" name="nome" required minLength={2} maxLength={80} defaultValue={l?.nome} />
             <CampoGestao rotulo="Endereço público" name="slug" placeholder="minha-loja" title="Use de 3 a 60 letras minúsculas, números ou hífens." required pattern={String.raw`[a-z0-9\-]{3,60}`} maxLength={60} defaultValue={l?.slug} />
           </div>
           {l && <p className="col-span-full text-legenda text-texto-suave">Se mudar o endereço público, os links antigos deixam de funcionar.</p>}
-          <div className="col-span-full grid grid-cols-1 items-end gap-2 min-[19rem]:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="col-span-full grid grid-cols-1 items-end gap-2 @2xs/painel:grid-cols-[minmax(0,1fr)_auto]">
             <CampoGestao rotulo="ID do usuário titular" name="dono_id" required pattern="user_[A-Za-z0-9]+" defaultValue={l?.dono_id} />
             <a href="/admin/usuarios" target="_blank" rel="noopener noreferrer" className={classesBotao("texto", false, "self-end justify-self-start px-1 text-sm", "toque")}>
               Buscar ID<span className="sr-only"> do titular em Usuários (nova aba)</span>
