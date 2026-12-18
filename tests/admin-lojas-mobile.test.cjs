@@ -43,11 +43,17 @@ test('Lojas mantém a busca única e a paginação com os filtros aplicados', as
     p_busca: 'Casa das Flores', p_tipo: 'loja', p_situacao: 'ativa', p_regiao: regiao, p_limite: 30, p_deslocamento: 30,
   });
   assert.equal(html.match(/role="search"/g)?.length, 1);
-  assert.match(html, /<details [^>]*open=""/);
+  assert.doesNotMatch(html, /<details [^>]*open=""/);
+  assert.match(html, /Filtros \(3\)/);
+  assert.match(html, /Plano em dia · Loja · Corrente/);
+  const destino = `/admin/lojas?q=Casa+das+Flores&situacao=ativa&regiao=${regiao}&tipo=loja&pagina=2`;
+  for (const sub of ['a', 'nova', 'montar']) {
+    assert.ok(html.includes(`href="/admin/lojas/${sub}?${new URLSearchParams({ voltar: destino })}"`));
+  }
   assert.ok(html.includes(`href="/admin/lojas?q=Casa+das+Flores&amp;situacao=ativa&amp;regiao=${regiao}&amp;tipo=loja&amp;pagina=3"`));
   assert.match(html, /Abrir ficha de Casa das Flores/);
   assert.match(html, /Loja verificada/);
-  assert.match(html, /Nenhuma verificação ou aviso pendente/);
+  assert.match(html, /Limpar filtros/);
 });
 
 test('Os atalhos de Hoje encontram as filas, inclusive quando há atraso ou dados alterados', async () => {
@@ -58,6 +64,7 @@ test('Os atalhos de Hoje encontram as filas, inclusive quando há atraso ou dado
   } });
   for (const id of ['fila-pf', 'fila-lojas']) assert.equal(html.split(`id="${id}"`).length, 2);
   assert.match(html, /<summary[^>]*>[^]*?Dados alterados[^]*?<\/summary>/);
+  assert.match(html, /Verificações e avisos \(2\)[^]*1 atrasada/);
   assert.match(html, /Atrasada/);
   assert.match(html, /href="#lista-lojas"/);
   assert.doesNotMatch(html, /Nenhuma verificação ou aviso pendente/);
@@ -77,4 +84,50 @@ test('Franqueado vê o resumo sem contatos, consultas privadas ou ações de adm
   assert.match(html, /Somente consulta/);
   assert.match(html, /Loja verificada/);
   assert.doesNotMatch(html, /Revisar dados|WhatsApp|CNPJ|\(89\)|00000000000000|Cadastrar loja|Montar loja|name="regiao"/);
+});
+
+test('A lista sem pendências abre só os dados essenciais e mantém o plano acessível', async () => {
+  const { html } = await render();
+  assert.match(html, /Nenhuma verificação ou aviso pendente/);
+  assert.match(html, /<summary[^>]*>[^]*?Casa das Flores[^]*?4 anúncios no ar[^]*?Detalhes[^]*?<\/summary>[^]*?Responsável/);
+  assert.match(html, /href="\/admin\/lojas\/a"/);
+  assert.doesNotMatch(html, /Verificações e avisos/);
+});
+
+test('O retorno da ficha aceita só a lista de lojas e seus filtros, mesmo com caracteres especiais', () => {
+  const { voltarParaLojas } = carregar('src/app/admin/lojas/voltar.ts');
+  const base = '/admin/lojas';
+  for (const invalido of [undefined, [], 'https://exemplo.test', '//exemplo.test', '/admin/lojas/nova', '/admin/lojas?excluida=1']) {
+    assert.equal(voltarParaLojas(invalido), base);
+  }
+  assert.equal(voltarParaLojas(base+'?q=Caf%C3%A9+%26+Ch%C3%A1&tipo=loja&pagina=4&excluida=1'), base+'?q=Caf%C3%A9+%26+Ch%C3%A1&tipo=loja&pagina=4');
+});
+
+test('Nova loja e montagem preservam a origem, titularidade e campos obrigatórios sem abrir dados opcionais', async () => {
+  for (const tela of ['nova', 'montar']) {
+    const acesso = [];
+    const { default: pagina } = carregar('src/app/admin/lojas/'+tela+'/page.tsx', {
+      '@/lib/admin/auth': {
+        exigirAdmin: async () => { acesso.push('admin'); return {}; },
+        exigirSuperAdmin: async () => { acesso.push('super'); return {}; },
+      },
+      '@/lib/admin/gestao-dados': { localidadesGestao: async () => ({ regioes: [], cidades: [] }) },
+      '@/app/admin/imagens-actions': {}, '@/lib/fotos': {},
+      './gestao-actions': { salvarLojaAdmin: () => assert.fail() },
+      './montagem-actions': { montarLoja: () => assert.fail() },
+    });
+    const html = renderToStaticMarkup(await pagina({ searchParams: Promise.resolve({ voltar: '/admin/lojas?tipo=loja' }) }));
+    assert.deepEqual(acesso, [tela === 'nova' ? 'admin' : 'super']);
+    assert.match(html, /href="\/admin\/lojas\?tipo=loja"/);
+    assert.match(html, /min-h-acao/);
+    assert.doesNotMatch(html, /<details [^>]*open=""/);
+    const visivel = html.replace(/<details[^]*?<\/details>/g, '');
+    for (const campo of ['nome', 'slug', 'microrregiao_id', 'cidade']) assert.ok(visivel.includes(`name="${campo}"`));
+    if (tela === 'nova') {
+      assert.match(visivel, /name="dono_id"/);
+      assert.match(visivel, /name="motivo"/);
+      assert.doesNotMatch(visivel, /name="whatsapp"/);
+      assert.match(html, /name="whatsapp"/);
+    } else assert.doesNotMatch(html, /name="dono_id"/);
+  }
 });

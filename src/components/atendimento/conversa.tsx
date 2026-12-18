@@ -16,7 +16,7 @@ export async function ConversaAtendimento({ id, caminho, antes, equipe, aki, cad
     .then(db => lerMensagensAtendimento(db, id, cursor))
     .catch(() => ({ mensagens: [], error: true, anterior: null }));
   const compacta = !equipe && !cadastro;
-  const recentes = compacta && !cursor;
+  const recentes = (compacta || equipe) && !cursor;
   const privacidade = (
     <details className="group min-w-0 flex-1 text-sm text-texto-suave open:basis-full">
       <summary className="flex min-h-toque w-fit max-w-full cursor-pointer list-none items-center gap-1.5 rounded-campo pr-2 font-semibold focus-visible:outline-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
@@ -35,7 +35,7 @@ export async function ConversaAtendimento({ id, caminho, antes, equipe, aki, cad
     {!compacta && privacidade}
     {error ? <p role="alert" className="text-base text-perigo">Não foi possível carregar as mensagens. Use Atualizar para tentar novamente.</p> : <>
       {(cursor || anterior) && <nav aria-label="Histórico da conversa" className="flex flex-wrap gap-2">
-        {cursor && <Botao href={caminho} variante="secundario" tamanho="toque" className="max-w-full px-3" prefetch={false}>Mensagens recentes</Botao>}
+        {cursor && <Botao href={equipe ? `${caminho}#conversa` : caminho} variante="secundario" tamanho="toque" className="max-w-full px-3" prefetch={false}>Mensagens recentes</Botao>}
         {anterior && <Botao href={`${caminho}${caminho.includes("?") ? "&" : "?"}antes=${anterior}#conversa`} variante="secundario" tamanho="toque" className="max-w-full px-3" prefetch={false}>Mensagens anteriores</Botao>}
       </nav>}
       {mensagens.length === 0 ? <p className="py-2 text-base text-texto-suave">{cursor ? "Nenhuma mensagem nesta página." : "Escreva abaixo para começar."}</p> :

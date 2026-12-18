@@ -125,9 +125,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
   const regiao = !franqueado && ehUuid(um(sp.regiao)) ? um(sp.regiao) : "";
   const tipo = um(sp.tipo) === "pf" || um(sp.tipo) === "loja" ? um(sp.tipo) : "";
   const pagina = Math.max(1, Math.min(1000, Number.parseInt(um(sp.pagina), 10) || 1));
-  const superAdminP = papel === "administrador" ? eSuperAdmin(supabase) : Promise.resolve(false);
-
-  const [lojasR, regioesR, planosR, verifR] = await Promise.all([
+  const [lojasR, regioesR, planosR, verifR, superAdmin, filaPf, filaLojas, avisosLojas] = await Promise.all([
     supabase.rpc("admin_lojas", {
       p_busca: busca || null,
       p_situacao: situacao || null,
@@ -148,8 +146,11 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
           .eq("status", "pendente")
           .order("criado_em")
           .limit(50),
+    papel === "administrador" ? eSuperAdmin(supabase) : Promise.resolve(false),
+    franqueado ? Promise.resolve({ data: [], error: null }) : supabase.rpc("admin_fila_verificacao_pf"),
+    franqueado ? Promise.resolve({ data: [], error: null }) : supabase.rpc("admin_fila_verificacao_loja"),
+    franqueado ? Promise.resolve({ data: [], error: null }) : supabase.rpc("admin_avisos_verificacao_loja"),
   ]);
-  const superAdmin = await superAdminP;
 
   const lojas = ((lojasR.data ?? []) as LojaAdmin[]).map((l) => ({ ...l, total: Number(l.total) }));
   const total = lojas[0]?.total ?? 0;
@@ -174,14 +175,11 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
   };
   if (paginaVazia) redirect(linkPagina(1));
   const idsLojas = lojas.filter((loja) => loja.tipo === "loja").map((loja) => loja.id);
-  const [links, revisoesR, filaPf, filaLojas, avisosLojas] = await Promise.all([
+  const [links, revisoesR] = await Promise.all([
     linksDosArquivos(verificacoes),
     idsLojas.length
       ? supabase.rpc("admin_verificacoes_lojas", { p_ids: idsLojas })
       : Promise.resolve({ data: [], error: null }),
-    franqueado ? Promise.resolve({ data: [], error: null }) : supabase.rpc("admin_fila_verificacao_pf"),
-    franqueado ? Promise.resolve({ data: [], error: null }) : supabase.rpc("admin_fila_verificacao_loja"),
-    franqueado ? Promise.resolve({ data: [], error: null }) : supabase.rpc("admin_avisos_verificacao_loja"),
   ]);
   const revisoes = new Map(((revisoesR.data ?? []) as RevisaoLoja[]).map((revisao) => [revisao.id, revisao]));
 
@@ -189,20 +187,29 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
   const temFilaLoja = filaLojas.error || filaLojas.data?.length;
   const temAvisos = avisosLojas.error || avisosLojas.data?.length;
   const semPendencias = !temFilaPf && !temFilaLoja && !temAvisos && !verifR.error && !verificacoes.length;
-  const filtros = [situacao, tipo, regiao].filter(Boolean).length;
+  const pedidosLoja = (filaLojas.data ?? []) as PedidoVerificacaoLoja[];
+  const atrasadas = pedidosLoja.filter(p => p.atrasada).length;
+  const pendencias = pedidosLoja.length + (filaPf.data?.length ?? 0) + (avisosLojas.data?.length ?? 0);
+  const erroNaFila = !!(filaPf.error || filaLojas.error || avisosLojas.error || verifR.error);
+  const filtros = [
+    SITUACAO.get(situacao as LojaAdmin["situacao"])?.nome,
+    tipo === "pf" ? "Pessoa física" : tipo === "loja" ? "Loja" : null,
+    regiao && (nomeRegiao.get(regiao) ?? "Região selecionada"),
+  ].filter(Boolean);
+  const voltar = filtrando || pagina > 1 ? "?" + new URLSearchParams({ voltar: linkPagina(pagina) }) : "";
 
   return (
-    <div className="space-y-2 [overflow-wrap:anywhere] [&_form_button]:max-w-full">
+    <div className="space-y-2 [overflow-wrap:anywhere] [&_form_button]:max-w-full max-[19rem]:[&_input[type=search]]:placeholder:text-transparent max-[19rem]:[&_label[for=buscar-vendedores]]:not-sr-only">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Titulo>Lojas</Titulo>
         {papel === "administrador" && (
           <div className="flex flex-wrap items-center gap-2">
             {superAdmin && (
-              <Botao href="/admin/lojas/montar" variante="texto" tamanho="toque" className="max-w-full px-1 text-sm">
+              <a href={`/admin/lojas/montar${voltar}`} className={classesBotao("texto", false, "max-w-full px-1 text-sm", "toque")}>
                 Montar loja<span className="sr-only"> para um dono</span>
-              </Botao>
+              </a>
             )}
-            <Botao href="/admin/lojas/nova" tamanho="acao" className="max-w-full px-3">Cadastrar loja</Botao>
+            <a href={`/admin/lojas/nova${voltar}`} className={classesBotao("primario", false, "max-w-full px-3", "acao")}>Cadastrar loja</a>
           </div>
         )}
         {franqueado && <p className="text-sm text-texto-suave">Sua região · Somente consulta</p>}
@@ -213,10 +220,10 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
         rotulo={franqueado ? "Buscar loja ou responsável" : "Buscar loja, responsável, WhatsApp ou CNPJ"}
         placeholder="Buscar vendedor"
       >
-        <details open={filtros > 0} className="group min-w-0 open:w-full">
+        <details className="group min-w-0 open:w-full">
           <summary className="flex min-h-toque cursor-pointer list-none items-center gap-1 text-sm font-semibold text-beringela [&::-webkit-details-marker]:hidden">
             <SlidersHorizontal aria-hidden className="size-4 shrink-0" />
-            Filtros{filtros > 0 && ` (${filtros})`}
+            Filtros{filtros.length > 0 && ` (${filtros.length})`}
             <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />
           </summary>
           <p className="mb-2 text-legenda text-texto-suave">
@@ -244,6 +251,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
                 <NativeSelect name="regiao" defaultValue={regiao} className="mt-1">
                   <option value="">Todas</option>
                   {regioes.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}
+                  {regiao && !nomeRegiao.has(regiao) && <option value={regiao}>Região selecionada</option>}
                 </NativeSelect>
               </label>
             )}
@@ -253,14 +261,17 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
       </CampoBusca>
       {regioesR.error && !franqueado && <Aviso tipo="erro">Não foi possível carregar as regiões. Atualize a página.</Aviso>}
 
-      {!franqueado && (
-        <div className="space-y-2">
-          <div id={temFilaLoja ? undefined : "fila-lojas"} className="flex flex-wrap items-center justify-between gap-x-2">
-            <p id={temFilaPf ? undefined : "fila-pf"} className={semPendencias ? "text-legenda text-texto-suave" : "text-sm font-semibold text-beringela"}>
-              {semPendencias ? "Nenhuma verificação ou aviso pendente." : "Verificações e avisos"}
-            </p>
-            {!semPendencias && <a href="#lista-lojas" className={classesBotao("texto", false, "px-1 text-sm", "toque")}>Ir para vendedores</a>}
-          </div>
+      {!franqueado && (pendencias > 0 || erroNaFila) && (
+        <details className="group/fila space-y-2" open={erroNaFila}>
+          <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 text-sm font-semibold text-beringela [&::-webkit-details-marker]:hidden">
+            <span className="flex flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+              Verificações e avisos{!erroNaFila && ` (${pendencias})`}
+              {atrasadas > 0 && <Badge variant="destructive">{atrasadas} {atrasadas === 1 ? "atrasada" : "atrasadas"}</Badge>}
+              {erroNaFila && <Badge variant="warning">Falha na consulta</Badge>}
+            </span>
+            <ChevronDown aria-hidden className="size-4 shrink-0 group-open/fila:rotate-180" />
+          </summary>
+          <a href="#lista-lojas" className={classesBotao("texto", false, "px-1 text-sm", "toque")}>Ir para vendedores</a>
           {temFilaPf ? (
             <section aria-labelledby="fila-pf" className="space-y-2">
               <h2 id="fila-pf" className="text-sm font-semibold text-beringela">Documentos de vendedores individuais</h2>
@@ -290,10 +301,10 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
                 </ul>}
             </section>
           ) : null}
-          {temFilaLoja ? <FilaLojas pedidos={(filaLojas.data ?? []) as PedidoVerificacaoLoja[]} erro={!!filaLojas.error} /> : null}
+          {temFilaLoja ? <FilaLojas pedidos={pedidosLoja} erro={!!filaLojas.error} /> : null}
           {temAvisos ? <AvisosLojas avisos={(avisosLojas.data ?? []) as AvisoVerificacaoLoja[]} erro={!!avisosLojas.error} /> : null}
           {verifR.error && <Aviso tipo="erro">Não foi possível carregar as demais verificações. Atualize a página.</Aviso>}
-        </div>
+        </details>
       )}
 
       {verificacoes.length > 0 && (
@@ -331,11 +342,15 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
         </section>
       )}
 
-      <section aria-labelledby="lista-lojas">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2">
+      <section aria-labelledby="lista-lojas" id={temFilaLoja ? undefined : "fila-lojas"}>
+        {filtros.length > 0 && <p className="text-sm text-texto-suave">{filtros.join(" · ")}</p>}
+        <div id={temFilaPf ? undefined : "fila-pf"} className="mb-2 flex flex-wrap items-center justify-between gap-x-2">
           <h2 id="lista-lojas" className="text-lg font-semibold text-beringela">
             {lojasR.error ? "Vendedores" : `${inteiro(total)} ${total === 1 ? "vendedor" : "vendedores"}`}
           </h2>
+          {!franqueado && semPendencias && !filtrando && <span className="text-legenda text-texto-suave">
+            <span className="sr-only">Nenhuma verificação ou aviso pendente.</span><span aria-hidden>Fila vazia</span>
+          </span>}
           {filtrando && <a href={LINK_ADMIN_LOJAS} className={classesBotao("texto", false, "px-1 text-sm", "toque")}>Limpar filtros</a>}
         </div>
         {revisoesR.error && <Aviso tipo="erro">Não deu para carregar a verificação das lojas. Atualize a página.</Aviso>}
@@ -352,7 +367,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
             </a>
           </Vazio>
         ) : (
-          <ul className="grid items-start gap-2 md:grid-cols-2">
+          <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
             {lojas.map((l) => {
               const sit = SITUACAO.get(l.situacao);
               const revisao = revisoes.get(l.id);
@@ -361,82 +376,82 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
               const podeRevisar = !franqueado && l.tipo === "loja" && !revisoesR.error && revisao && estadoRevisao;
               const podeAgir = l.tipo === "pf" && (acoesDoPapel === null || acoesDoPapel.length > 0);
               return (
-                <li key={l.id} className="min-w-0">
-                  <Cartao className="space-y-1 py-2">
-                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                      <h3 className="text-base font-semibold text-beringela">{l.nome}</h3>
-                      {sit && <Badge variant={sit.cor}>{sit.nome}</Badge>}
-                    </div>
-                    <p className="text-sm text-texto-suave">
-                      {[l.tipo === "loja" ? "Loja" : "Pessoa física", l.dono_nome !== l.nome && l.dono_nome,
-                        l.cidade || nomeRegiao.get(l.microrregiao_id)].filter(Boolean).join(" · ")}
-                      {!franqueado && l.whatsapp && <> · <span className="inline-block tabular-nums">{telefone(l.whatsapp)}</span></>}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-legenda tabular-nums">
-                      {estadoRevisao && <Badge variant={estadoRevisao.cor}>{estadoRevisao.rotulo}</Badge>}
-                      <span>{inteiro(l.anuncios_ativos)} {l.anuncios_ativos === 1 ? "anúncio" : "anúncios"} no ar</span>
-                    </div>
-                    {l.plano_proximo && (
-                      <p className="text-sm text-texto-suave">
-                        Troca já paga para {l.plano_proximo_nome ?? l.plano_proximo} até {quando(l.plano_proximo_ate)}.
-                      </p>
-                    )}
-                    {l.tipo === "loja" && !revisoesR.error && !estadoRevisao && (
-                      <p className="text-sm font-semibold text-aviso">Estado da verificação indisponível. Atualize a página.</p>
-                    )}
-                    <div className="grid grid-cols-1 items-start gap-x-2 max-[19rem]:gap-y-2 min-[19rem]:grid-cols-3">
-                      <details className="group contents [&::details-content]:col-span-full [&::details-content]:row-start-3 min-[19rem]:[&::details-content]:row-start-2">
-                        <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 text-sm font-semibold text-beringela min-[19rem]:col-span-2 [&::-webkit-details-marker]:hidden">
-                          {podeRevisar ? "Plano e revisão da loja" : podeAgir ? "Plano e ações" : "Plano e uso"}
+                <li key={l.id} className="grid min-w-0 grid-cols-1 items-center gap-x-2 px-3 py-1 max-[19rem]:gap-y-2 min-[19rem]:grid-cols-[minmax(0,1fr)_auto]">
+                  <details className="group contents [&::details-content]:col-span-full [&::details-content]:row-start-3 min-[19rem]:[&::details-content]:row-start-2">
+                    <summary className="grid min-h-toque cursor-pointer list-none items-center gap-x-3 gap-y-1 rounded-campo py-1 hover:bg-fundo md:grid-cols-[minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
+                      <span>
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="font-semibold text-beringela">{l.nome}</span>
+                          {sit && <Badge variant={sit.cor}>{sit.nome}</Badge>}
+                        </span>
+                        <span className="block text-legenda text-texto-suave tabular-nums">
+                          {[l.tipo === "loja" ? "Loja" : "Pessoa física", l.cidade || nomeRegiao.get(l.microrregiao_id),
+                            `${inteiro(l.anuncios_ativos)} ${l.anuncios_ativos === 1 ? "anúncio" : "anúncios"} no ar`].filter(Boolean).join(" · ")}
+                        </span>
+                        {l.plano_proximo && <span className="block text-sm text-texto-suave">
+                          Troca já paga para {l.plano_proximo_nome ?? l.plano_proximo} até {quando(l.plano_proximo_ate)}.
+                        </span>}
+                        {l.tipo === "loja" && !revisoesR.error && !estadoRevisao && (
+                          <span className="block text-sm font-semibold text-aviso">Verificação indisponível. Atualize a página.</span>
+                        )}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        {estadoRevisao && <Badge variant={estadoRevisao.cor}>{estadoRevisao.rotulo}</Badge>}
+                        <span className="inline-flex items-center gap-1 text-sm font-semibold text-beringela">
+                          Detalhes<span className="sr-only">{podeRevisar ? " do plano e revisão da loja" : podeAgir ? " do plano e ações" : " do plano e uso"}</span>
                           <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />
-                        </summary>
-                        <div className="col-span-full space-y-2 py-1">
-                          <dl className="grid gap-2 text-sm min-[19rem]:grid-cols-2">
-                            <div>
-                              <dt className="text-texto-suave">Plano</dt>
-                              <dd className="font-semibold">
-                                {l.plano_nome ?? l.plano ?? "Não informado"}
-                                {l.plano_efetivo_nome && l.plano_efetivo_nome !== l.plano_nome && (
-                                  <span className="block text-legenda font-normal text-texto-suave">Em uso agora · {l.plano_efetivo_nome}</span>
-                                )}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt className="text-texto-suave">Vence</dt>
-                              <dd className="font-semibold tabular-nums">{vence ? quando(vence) : "Não vence"}</dd>
-                            </div>
-                            <div>
-                              <dt className="text-texto-suave">Anúncios no ar</dt>
-                              <dd className="font-semibold tabular-nums">
-                                {inteiro(l.anuncios_ativos)}
-                                {l.limite_anuncios !== null ? ` de ${inteiro(l.limite_anuncios)}` : ""}
-                              </dd>
-                            </div>
-                            <div>
-                              <dt className="text-texto-suave">Propostas do Radar no mês</dt>
-                              <dd className="font-semibold tabular-nums">
-                                {inteiro(l.propostas_mes)}
-                                {l.propostas_limite !== null ? ` de ${inteiro(l.propostas_limite)}` : ""}
-                              </dd>
-                            </div>
-                          </dl>
-                          {(podeRevisar || podeAgir) && <p className="text-legenda text-texto-suave">As alterações ficam no histórico.</p>}
-                          {podeRevisar && <PainelRevisaoLoja revisao={revisao} />}
-                          {l.tipo === "pf" && !franqueado && l.dono_nome && (
-                            <details className="border-t border-borda">
-                              <summary className="min-h-toque cursor-pointer py-3 font-semibold text-laranja-escuro">Verificação do vendedor individual</summary>
-                              <FormRevogarVendedorPf vitrine={l.id} nome={l.dono_nome} />
-                            </details>
-                          )}
-                          {podeAgir && <FormAcaoLoja loja={l} planos={planos} permitidas={acoesDoPapel} />}
+                        </span>
+                      </span>
+                    </summary>
+                    <div className="col-span-full space-y-2 border-t border-borda py-2">
+                      {(l.dono_nome || (!franqueado && l.whatsapp)) && <p className="text-sm">
+                        {l.dono_nome && <>Responsável · {l.dono_nome}</>}
+                        {!franqueado && l.whatsapp && <span className="block tabular-nums">WhatsApp · {telefone(l.whatsapp)}</span>}
+                      </p>}
+                      <dl className="grid gap-2 text-sm min-[19rem]:grid-cols-2">
+                        <div>
+                          <dt className="text-texto-suave">Plano</dt>
+                          <dd className="font-semibold">
+                            {l.plano_nome ?? l.plano ?? "Não informado"}
+                            {l.plano_efetivo_nome && l.plano_efetivo_nome !== l.plano_nome && (
+                              <span className="block text-legenda font-normal text-texto-suave">Em uso agora · {l.plano_efetivo_nome}</span>
+                            )}
+                          </dd>
                         </div>
-                      </details>
-                      <Link href={`${LINK_ADMIN_LOJAS}/${l.id}`} prefetch={false}
-                        className={classesBotao("texto", false, "justify-end gap-1 px-0 text-sm", "toque")} aria-label={`Abrir ficha de ${l.nome}`}>
-                        Abrir ficha<ChevronRight aria-hidden className="size-4" />
-                      </Link>
+                        <div>
+                          <dt className="text-texto-suave">Vence</dt>
+                          <dd className="font-semibold tabular-nums">{vence ? quando(vence) : "Não vence"}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-texto-suave">Anúncios no ar</dt>
+                          <dd className="font-semibold tabular-nums">
+                            {inteiro(l.anuncios_ativos)}
+                            {l.limite_anuncios !== null ? ` de ${inteiro(l.limite_anuncios)}` : ""}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-texto-suave">Propostas do Radar no mês</dt>
+                          <dd className="font-semibold tabular-nums">
+                            {inteiro(l.propostas_mes)}
+                            {l.propostas_limite !== null ? ` de ${inteiro(l.propostas_limite)}` : ""}
+                          </dd>
+                        </div>
+                      </dl>
+                      {(podeRevisar || podeAgir) && <p className="text-legenda text-texto-suave">As alterações ficam no histórico.</p>}
+                      {podeRevisar && <PainelRevisaoLoja revisao={revisao} />}
+                      {l.tipo === "pf" && !franqueado && l.dono_nome && (
+                        <details className="border-t border-borda">
+                          <summary className="min-h-toque cursor-pointer py-3 font-semibold text-laranja-escuro">Verificação do vendedor individual</summary>
+                          <FormRevogarVendedorPf vitrine={l.id} nome={l.dono_nome} />
+                        </details>
+                      )}
+                      {podeAgir && <FormAcaoLoja loja={l} planos={planos} permitidas={acoesDoPapel} />}
                     </div>
-                  </Cartao>
+                  </details>
+                  <a href={`${LINK_ADMIN_LOJAS}/${l.id}${voltar}`}
+                    className={classesBotao("texto", false, "gap-1 px-0 text-sm", "toque")} aria-label={`Abrir ficha de ${l.nome}`}>
+                    Ficha<ChevronRight aria-hidden className="size-4" />
+                  </a>
                 </li>
               );
             })}

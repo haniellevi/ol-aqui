@@ -1,6 +1,5 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createElement } = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { carregar } = require('./carregar.cjs');
 
@@ -38,13 +37,13 @@ function ambiente({ linhas = anuncios, error = null } = {}) {
     },
   };
   const { default: pagina } = carregar('src/app/admin/anuncios/page.tsx', {
-    'next/link': { default: ({ href, children, className, 'aria-current': atual }) =>
-      createElement('a', { href, className, 'aria-current': atual }, children) },
+    '@/components/busca/entrada-com-sugestoes': {},
     'next/navigation': { redirect: url => { throw Error(`redirect:${url}`); } },
     '@/lib/admin/equipe': { exigirTela: async tela => {
       assert.equal(tela, 'anuncios');
       return { supabase: { from: tabela => {
         if (tabela === 'microrregioes') return { select: () => ({ order: async () => ({ data: [] }) }) };
+        if (tabela === 'vitrines_lojas') return { select: () => ({ eq: () => ({ maybeSingle: () => ({ data: { nome: 'Loja de teste' } }) }) }) };
         assert.equal(tabela, 'anuncios');
         return consulta;
       } } };
@@ -70,9 +69,9 @@ test('Todos inclui os demais estados e cada filtro seleciona apenas a situação
   for (const estado of estados) assert.ok(todos.includes(`Item ${estado}</h3>`));
   for (const status of estados) {
     const html = await render({ status });
-    const selecionado = html.match(/<a\b[^>]*aria-current="true"[^>]*>/g);
-    assert.equal(selecionado?.length, 1);
-    assert.ok(selecionado[0].includes(`href="${caminho}?status=${status}"`));
+    const selecionado = html.match(/<option [^>]*selected=""[^>]*>/g);
+    assert.equal(selecionado?.length, 2);
+    assert.ok(selecionado[0].includes(`value="${status}"`));
     for (const estado of estados) assert.equal(html.includes(`Item ${estado}</h3>`), estado === status);
   }
   assert.equal(await render({ status: ['ativo', 'rascunho'], pagina: '-1' }), todos);
@@ -109,7 +108,7 @@ test('busca por título ou ID combina com situação e preserva a pesquisa na na
   const render = ambiente({ linhas: [{ ...anuncios[0], id, titulo: 'Mesa especial' }, { ...anuncios[1], titulo: 'Item pausado *' }] });
   const titulo = await render({ status: 'ativo', q: 'ESPECIAL' });
   assert.match(titulo, /Mesa especial<\/h3>/);
-  assert.match(titulo, /status=pausado&amp;q=ESPECIAL/);
+  assert.match(titulo, /voltar=%2Fadmin%2Fanuncios%3Fstatus%3Dativo%26q%3DESPECIAL/);
   assert.doesNotMatch(titulo, /Item pausado \*<\/h3>/);
   assert.match(await render({ q: id }), /Mesa especial<\/h3>/);
   assert.match(await render({ q: '*' }), /Item pausado \*<\/h3>/);
@@ -117,18 +116,34 @@ test('busca por título ou ID combina com situação e preserva a pesquisa na na
   assert.match(await render({ status: 'pausado', q: id }), /Nenhum anúncio com estes filtros/);
 });
 
-test('catálogo deixa a situação ativa visível com as demais opções recolhidas e a linha inteira abre a gestão', async () => {
+test('busca e filtros no mesmo envio preservam a situação visível e abrem a ficha com a origem', async () => {
   const html = await ambiente()({ status:'em_analise', q:'Item' });
-  assert.match(html, /<details class="[^"]*"><summary [^>]*>.*Em análise.*<\/summary><nav aria-label="Filtrar anúncios por situação"/);
-  assert.match(html, /<input type="hidden" name="status" value="em_analise"/);
-  assert.match(html, /<li [^>]*><a href="\/admin\/anuncios\/em_analise"[^>]*>.*Item em_analise<\/h3>.*Gerenciar.*<\/a><\/li>/);
-  assert.match(html, /status=pausado&amp;q=Item/);
+  assert.match(html, /<form [^>]*role="search"[^>]*action="\/admin\/anuncios".*<summary [^>]*>.*Filtros \(1\).*<select [^>]*name="status".*<select [^>]*name="regiao".*Aplicar filtros.*name="q" value="Item".*<\/form>/);
+  assert.match(html, /<\/details>.*Em análise<\/p>.*Limpar filtros/);
+  assert.match(html, /<li [^>]*><a href="\/admin\/anuncios\/em_analise\?voltar=%2Fadmin%2Fanuncios%3Fstatus%3Dem_analise%26q%3DItem"[^>]*>.*Item em_analise<\/h3>.*Gerenciar.*<\/a><\/li>/);
 });
 
-async function ficha({ status = 'em_analise', dono = false, superAdmin = false, falha = false } = {}) {
+test('filtros de loja, região, situação, texto e página sobrevivem à ida e volta da ficha', async () => {
+  const loja = '44000000-0000-4000-a000-000000000001', regiao = '44000000-0000-4000-a000-000000000002';
+  const linhas = Array.from({length:31}, (_,i) => ({...anuncios[0], id:String(i), vitrine_id:loja, microrregiao_id:regiao, titulo:'A & B'}));
+  const html = await ambiente({linhas})({ loja, regiao, status:'ativo', q:'A & B', pagina:'2' });
+  const voltar = `${caminho}?status=ativo&q=A+%26+B&regiao=${regiao}&loja=${loja}&pagina=2`;
+  assert.ok(html.includes(`href="${caminho}/30?${new URLSearchParams({voltar})}"`));
+  assert.ok(html.includes(`name="loja" value="${loja}"`));
+  assert.ok(html.includes(`href="${caminho}?loja=${loja}"`));
+  const detalhe = await ficha({voltar});
+  assert.ok(detalhe.includes(`href="${voltar.replaceAll('&','&amp;')}"`));
+  assert.ok(detalhe.includes(`name="voltar" value="${voltar.replaceAll('&','&amp;')}"`));
+  const externos = ['https://exemplo.test', '/admin/anuncios/../usuarios', '//exemplo.test', '/admin/anuncios#destino', ['/admin/anuncios/conversas']];
+  for (const valor of externos) {
+    assert.equal(carregar('src/app/admin/anuncios/origem.ts').voltarAnuncios(valor), caminho);
+  }
+});
+
+async function ficha({ status = 'em_analise', dono = false, superAdmin = false, falha = false, voltar, descricao } = {}) {
   const id = '43000000-0000-4000-a000-000000000001';
   const dados = {
-    ...anuncios[0], id, status, fotos: ['https://exemplo.test/item.webp', 'javascript:alert(1)'],
+    ...anuncios[0], id, status, descricao, fotos: ['https://exemplo.test/item.webp', 'javascript:alert(1)'],
     motivo_analise: 'Conferir descrição', vitrines_lojas: {nome: 'Loja', dono_id: 'vendedor'},
   };
   const db = {
@@ -155,7 +170,7 @@ async function ficha({ status = 'em_analise', dono = false, superAdmin = false, 
     '@/components/atendimento/conversa': {ConversaAtendimento: () => null},
     './actions': {administrarAnuncio(){}, editarComoEquipe(){}, abrirAtendimento(){}, lixeiraAnuncioEquipe(){}, apagarDeVez(){}},
   }).default;
-  return renderToStaticMarkup(await pagina({ params:Promise.resolve({id}), searchParams:Promise.resolve({}) }));
+  return renderToStaticMarkup(await pagina({ params:Promise.resolve({id}), searchParams:Promise.resolve({voltar}) }));
 }
 
 test('ficha preserva motivo e imagens da revisão antes da aprovação e exige motivo ao recusar', async () => {
@@ -174,4 +189,61 @@ test('ficha protege ações da equipe e não consulta contato do próprio anunci
   assert.doesNotMatch(excluida, /Aprovar e colocar no ar|Editar anúncio|Mandar para a lixeira/);
   assert.match(excluida, /Apagar de vez agora.*Digite Item ativo para confirmar/);
   assert.match(await ficha({falha:true}), /role="alert".*Tentar de novo.*Voltar aos anúncios/);
+});
+
+test('a descrição longa continua à vista antes da aprovação e fica acessível na ficha ativa', async () => {
+  const descricao = 'Detalhes do produto. '.repeat(20);
+  const revisao = await ficha({descricao});
+  assert.ok(revisao.indexOf(descricao) > 0 && revisao.indexOf(descricao) < revisao.indexOf('Aprovar e colocar no ar'));
+  assert.doesNotMatch(revisao, /Descrição do anúncio/);
+  const ativa = await ficha({status:'ativo', superAdmin:true, descricao});
+  assert.match(ativa, /<summary [^>]*>Descrição do anúncio.*Detalhes do produto/);
+  assert.match(ativa, /<summary [^>]*><h2 [^>]*>Ações restritas.*Editar anúncio.*Mandar para a lixeira/);
+});
+
+test('atendimentos da equipe abrem a conversa pela linha inteira e voltam à página de origem', async () => {
+  const id = '43000000-0000-4000-a000-000000000001';
+  const lista = caminho + '/conversas';
+  const voltar = lista + '?pagina=2';
+  const origem = new URLSearchParams({voltar});
+  const mocks = {
+    '@/lib/admin/equipe': {exigirTela: async tela => {
+      assert.equal(tela, 'anuncios');
+      return {supabase:{}};
+    }},
+    '@/lib/dados/atendimento': {
+      ...carregar('src/lib/dados/atendimento.ts'),
+      listarAtendimentos: async () => ({data:[{id:'teste', anuncio_id:id, anuncios:{titulo:'Mesa'}}, {id}], count:32}),
+      atendimentoCadastro: async () => ({data:{aguarda_equipe:true}}),
+    },
+    '@/components/atendimento/conversa': { ConversaAtendimento: () => null },
+  };
+  const { default: atendimentos } = carregar('src/app/admin/anuncios/conversas/page.tsx', mocks);
+  const html = renderToStaticMarkup(await atendimentos({ searchParams: Promise.resolve({pagina:'2'}) }));
+  assert.ok(html.includes(`href="${caminho}/${id}?${origem}#conversa"`));
+  assert.ok(html.includes(`href="${lista}/${id}?${origem}"`));
+  assert.match(html, /<li [^>]*><a [^>]*min-h-toque[^>]*>.*Mesa.*Gerenciar conversa/);
+  const { default: cadastro } = carregar('src/app/admin/anuncios/conversas/[id]/page.tsx', mocks);
+  const retorno = renderToStaticMarkup(await cadastro({ params: Promise.resolve({id}), searchParams: Promise.resolve({voltar}) }));
+  for (const pagina of [retorno, await ficha({voltar})]) {
+    assert.ok(pagina.includes(`href="${voltar}"`));
+    assert.match(pagina, /Voltar aos atendimentos/);
+  }
+});
+
+test('a decisão volta à ficha com a origem preservada, sem aceitar links externos', async () => {
+  const id = '43000000-0000-4000-a000-000000000001';
+  const voltar = caminho + '?status=em_analise&pagina=2';
+  const { administrarAnuncio } = carregar('src/app/admin/anuncios/[id]/actions.ts', {
+    'next/navigation': {redirect: url => { throw Error('redirect:' + url); }},
+    'next/cache': {revalidatePath() {}},
+    '@/lib/admin/equipe': {exigirTela: async () => ({supabase:{rpc:async () => ({data:'ativo'})}})},
+  });
+  const form = new FormData();
+  form.set('voltar', voltar);
+  await assert.rejects(administrarAnuncio(id, 'em_analise', anuncios[0].atualizado_em, 'aprovar', form), erro =>
+    erro.message.startsWith(`redirect:${caminho}/${id}?${new URLSearchParams({voltar})}&ok=`));
+  form.set('voltar', 'https://exemplo.test');
+  await assert.rejects(administrarAnuncio(id, 'em_analise', anuncios[0].atualizado_em, 'recusar', form), erro =>
+    erro.message.startsWith(`redirect:${caminho}/${id}?erro=`) && !erro.message.includes('voltar'));
 });

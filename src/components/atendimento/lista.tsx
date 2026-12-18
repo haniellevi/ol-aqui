@@ -39,15 +39,13 @@ export function ListaAtendimentos({ dados, caminho, link, pagina, total, equipe 
             <time dateTime={c.atualizado_em} className="tabular-nums">{quando(c.atualizado_em)}</time>
           </span>
         </>;
-        return <li key={c.id} className={equipe ? "flex flex-wrap items-center justify-between gap-3 p-3" : undefined}>
-          {equipe ? <>
-            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">{resumo}</div>
-            <Botao href={link(c)} variante="secundario" tamanho="toque" prefetch={false}>Gerenciar conversa</Botao>
-          </> : <a href={link(c)}
-            className="olaki-toque flex min-h-toque items-center justify-between gap-2 px-3 py-2 hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro">
+        return <li key={c.id} className={equipe ? "py-1" : undefined}>
+          <a href={link(c)}
+            className={`olaki-toque flex min-h-toque items-center justify-between gap-2 px-3 ${equipe ? "py-1" : "py-2"} hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro`}>
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{resumo}</span>
+            {equipe && <span className="sr-only">Gerenciar conversa</span>}
             <ChevronRight className="size-5 shrink-0 text-texto-suave" aria-hidden />
-          </a>}
+          </a>
         </li>;
       })}
     </ul>}

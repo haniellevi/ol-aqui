@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
+import { useGestaoForm } from "@/components/admin/form-gestao";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Aviso, estiloBotaoPerigo, estiloCampo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
@@ -12,12 +13,14 @@ export function FormCortesiaRadar({ vitrineId, ativa }: { vitrineId: string; ati
   // Só a última ação mostra o resultado (um erro antigo de "Dar" não fica na tela depois de "Tirar").
   const [ultima, setUltima] = useState<"dar" | "tirar" | null>(null);
   const [confirmar, setConfirmar] = useState(false);
-  const [estadoDar, dar, daPendente] = useActionState(
+  const formulario = useRef<HTMLFormElement>(null);
+  const [estadoDar, dar, daPendente] = useGestaoForm(
     async (_: EstadoForm, dados: FormData): Promise<EstadoForm> => {
       setUltima("dar");
-      return darCortesiaRadar(vitrineId, String(dados.get("ate") ?? ""), String(dados.get("motivo") ?? "")).catch(() => ({ erro: "Não foi possível confirmar a ação. Atualize a ficha antes de tentar novamente." }));
+      const resultado: EstadoForm = await darCortesiaRadar(vitrineId, String(dados.get("ate") ?? ""), String(dados.get("motivo") ?? "")).catch(() => ({ erro: "Não foi possível confirmar a ação. Atualize a ficha antes de tentar novamente." }));
+      if (resultado?.ok) formulario.current?.reset();
+      return resultado;
     },
-    null,
   );
   const [estadoTirar, tirar, tiraPendente] = useActionState(
     async (): Promise<EstadoForm> => {
@@ -32,25 +35,25 @@ export function FormCortesiaRadar({ vitrineId, ativa }: { vitrineId: string; ati
 
   return (
     <div className="flex flex-col gap-3">
-      <form action={dar} className="grid grid-cols-2 items-end gap-3">
-        <label className="col-span-2 text-sm font-medium sm:col-span-1">
-          Até
+      <form ref={formulario} onSubmit={dar} className="grid min-w-0 items-end gap-2 @lg/painel:grid-cols-2">
+        <label className="min-w-0 text-sm font-semibold">
+          Válida até
           <input name="ate" type="date" required className={estiloCampo} />
         </label>
-        <label className="col-span-2 text-sm font-medium">
+        <label className="min-w-0 text-sm font-semibold">
           Motivo (fica no histórico)
           <input name="motivo" required minLength={3} maxLength={300} placeholder="Ex.: teste do Radar com a loja" className={estiloCampo} />
         </label>
-        <div className="col-span-2 flex flex-wrap justify-end gap-2">
-          <Botao type="submit" variante="secundario" carregando={daPendente} textoCarregando="Salvando...">
-            {ativa ? "Mudar a data da cortesia" : "Dar cortesia"}
+        <div className="flex flex-wrap justify-end gap-2 @lg/painel:col-span-2">
+          <Botao type="submit" variante="secundario" className="max-w-full" carregando={daPendente} textoCarregando="Salvando...">
+            {ativa ? "Alterar data" : "Dar cortesia"}
           </Botao>
         </div>
       </form>
       {ativa && (
         <div className="flex justify-end">
           <AlertDialog open={confirmar} onOpenChange={(valor) => { if (!tiraPendente) setConfirmar(valor); }}>
-            <AlertDialogTrigger className={estiloBotaoPerigo}>Tirar cortesia</AlertDialogTrigger>
+            <AlertDialogTrigger disabled={daPendente} className={estiloBotaoPerigo}>Tirar cortesia</AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Tirar a cortesia do Radar?</AlertDialogTitle>
@@ -63,7 +66,7 @@ export function FormCortesiaRadar({ vitrineId, ativa }: { vitrineId: string; ati
                 <AlertDialogFooter>
                   <AlertDialogCancel disabled={tiraPendente}>Cancelar</AlertDialogCancel>
                   <Botao type="submit" variante="perigo" carregando={tiraPendente} textoCarregando="Salvando…">
-                    Confirmar
+                    Tirar cortesia
                   </Botao>
                 </AlertDialogFooter>
               </form>
@@ -71,7 +74,7 @@ export function FormCortesiaRadar({ vitrineId, ativa }: { vitrineId: string; ati
           </AlertDialog>
         </div>
       )}
-      {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
+      {!confirmar && estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
       {estado?.ok && <Aviso tipo="ok">{estado.ok}</Aviso>}
     </div>
   );

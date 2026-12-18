@@ -10,17 +10,19 @@ import { cancelarConviteDono, convidarDono, montarLoja } from "./montagem-action
 
 export function FormMontarLoja({ locais }: { locais: LocalidadesGestao }) {
   const [estado, acao, pendente] = useGestaoForm(montarLoja);
-  return <form onSubmit={acao} className="space-y-5">
-    <fieldset disabled={pendente} className="space-y-5">
-      <Cartao><h2 className="mb-4 text-lg font-semibold">Dados da loja</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+  return <form onSubmit={acao} className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
+    <fieldset disabled={pendente} className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
+      <Cartao>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <CampoGestao rotulo="Nome da loja" name="nome" required minLength={2} maxLength={80} />
-          <CampoGestao rotulo="Endereço público da loja" name="slug" required pattern="[a-z0-9-]{3,60}" maxLength={60} />
-          <LocalidadeGestao locais={locais} obrigatoria />
-          <p className="text-sm text-texto-suave sm:col-span-2">Use letras minúsculas, números e hífen no endereço. O WhatsApp da loja será o do dono, confirmado quando ele aceitar.</p>
+          <CampoGestao rotulo="Endereço público da loja" name="slug" placeholder="minha-loja" required pattern={String.raw`[a-z0-9\-]{3,60}`} maxLength={60} />
+          <div className="col-span-full grid grid-cols-1 gap-2 min-[19rem]:grid-cols-2">
+            <LocalidadeGestao locais={locais} obrigatoria />
+          </div>
+          <p className="text-legenda text-texto-suave sm:col-span-2">Use letras minúsculas, números ou hífens no endereço. O WhatsApp será o do titular.</p>
         </div>
       </Cartao>
-      <Botao type="submit" carregando={pendente} textoCarregando="Montando...">Montar loja</Botao>
+      <Botao type="submit" larguraTotal tamanho="acao" carregando={pendente} textoCarregando="Montando...">Montar loja</Botao>
     </fieldset>
     <RetornoGestao estado={estado} />
   </form>;
@@ -45,7 +47,7 @@ export function FormConvidarDono({ loja, nome }: { loja: string; nome: string })
   return <div className="space-y-3">
     <form action={acao} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
       <CampoGestao rotulo="WhatsApp do dono" name="whatsapp" type="tel" inputMode="tel" autoComplete="off" required maxLength={30} placeholder="(89) 99999-0000" />
-      <Botao type="submit" carregando={pendente} textoCarregando="Gerando...">Gerar convite</Botao>
+      <Botao type="submit" variante="secundario" carregando={pendente} textoCarregando="Gerando...">Gerar convite</Botao>
     </form>
     {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
     {link && estado?.whatsapp && mensagem && (
