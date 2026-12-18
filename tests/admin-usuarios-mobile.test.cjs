@@ -40,7 +40,7 @@ async function abrir({ ficha = false, busca = {}, usuario = titular, lista, lixe
     'next/link': { default: (props) => {
       const { href } = props;
       assert.notEqual(href, '/admin/usuarios/' + usuario.id, 'A linha abre a ficha por navegação direta');
-      if (ficha) assert.notEqual(href, '/admin/usuarios', 'A ficha retorna à lista por navegação direta');
+      assert.notEqual(href, '/admin/usuarios', 'A ficha e o filtro retornam à lista por navegação direta');
       return require('react').createElement(require('next/link').default, props);
     } },
     'next/navigation': { redirect: destino => { throw new Error(destino); } },
@@ -60,7 +60,7 @@ test('Busca única preserva filtros na paginação e abre a ficha pela linha int
   assert.match(html, /<a [^>]*href="\/admin\/usuarios\/user_Exemplo"[^>]*>[^]*?Ana Lima[^]*?Corrente[^]*?Gerenciar[^]*?<\/a>/);
   assert.match(html, /Página 2 de 3/);
   for (const n of [1, 3]) assert.ok(html.includes('q=Ana+Lima&amp;pagina=' + n));
-  assert.match(html, /Limpar busca/);
+  assert.match(html, /<a [^>]*href="\/admin\/usuarios"[^>]*>Limpar busca<\/a>/);
 });
 
 test('Busca por e-mail usa os IDs encontrados e nunca abre uma lista sem filtro se a consulta falhar', async () => {
@@ -77,7 +77,7 @@ test('Busca vazia oferece saída e página inexistente volta à primeira página
   const lista = { total: 0, itens: [] };
   const { html } = await abrir({ lista, busca: { q: 'teste' } });
   assert.match(html, /Nenhuma conta encontrada/);
-  assert.match(html, /Limpar busca/);
+  assert.match(html, /<a [^>]*href="\/admin\/usuarios"[^>]*>Limpar busca<\/a>/);
   await assert.rejects(abrir({ lista, busca: { q: 'teste', pagina: '5' } }), /usuarios\?q=teste&pagina=1/);
   const erro = await abrir({ falhas: ['admin_usuarios'] });
   assert.match(erro.html, /Tentar de novo/);

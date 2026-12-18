@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LinkArea } from "@/components/admin/link-area";
 import { Aviso, Titulo, estiloBotaoSec } from "@/components/admin/ui";
 import { CampoBusca } from "@/components/busca/campo-busca";
 import { Badge } from "@/components/ui/badge";
@@ -50,10 +51,10 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
         </Aviso>
       ) : !dados.itens.length ? (
         <Vazio titulo={q ? "Nenhuma conta encontrada" : "Nenhuma conta cadastrada"}>
-          <Link href={q ? caminho : "/admin"} className={estiloBotaoSec}>{q ? "Limpar busca" : "Voltar ao painel"}</Link>
+          <LinkArea href={q ? caminho : "/admin"} className={estiloBotaoSec}>{q ? "Limpar busca" : "Voltar ao painel"}</LinkArea>
         </Vazio>
       ) : <>
-        {q && <Link href={caminho} className={classesBotao("texto", false, "px-1 text-sm", "toque")}>Limpar busca</Link>}
+        {q && <LinkArea href={caminho} className={classesBotao("texto", false, "px-1 text-sm", "toque")}>Limpar busca</LinkArea>}
         <ul aria-label="Contas de usuários" className="@container/lista divide-y divide-borda rounded-card border border-borda bg-cartao">
           {dados.itens.map(u => (
             <li key={u.id} className="py-1">
