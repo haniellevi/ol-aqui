@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { exigirAdmin } from "@/lib/admin/auth";
@@ -52,10 +51,10 @@ export default async function CategoriaPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="[overflow-wrap:anywhere]">
-      <Link href={LINK_ADMIN_CATEGORIAS} className="inline-flex min-h-toque items-center gap-2 text-sm font-semibold text-laranja-escuro">
+      <a href={LINK_ADMIN_CATEGORIAS} className="inline-flex min-h-toque items-center gap-2 text-sm font-semibold text-laranja-escuro">
         <ArrowLeft className="size-5" aria-hidden />
         Categorias
-      </Link>
+      </a>
       <Titulo sub={`${mae ? `Dentro de ${mae.nome}` : "Categoria principal"} · ${uso || "sem anúncios"}`}>{categoria.nome}</Titulo>
 
       <div className="space-y-2">

@@ -57,7 +57,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
         <ul aria-label="Contas de usuários" className="@container/lista divide-y divide-borda rounded-card border border-borda bg-cartao">
           {dados.itens.map(u => (
             <li key={u.id} className="py-1">
-              <Link href={`${caminho}/${u.id}`} prefetch={false}
+              <a href={`${caminho}/${u.id}`}
                 className="grid min-h-toque items-center gap-1 rounded-campo px-3 py-1 hover:bg-fundo @3xs/lista:grid-cols-[minmax(0,1fr)_auto] @3xs/lista:gap-2">
                 <div className="min-w-0">
                   <h2 className="text-base font-semibold text-beringela">{u.nome?.trim() || "Sem nome"}</h2>
@@ -68,7 +68,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
                     <span className="text-legenda text-texto-suave">{u.loja_id ? "Com vitrine" : u.tipo_pessoa === "pj" ? "Pessoa jurídica" : "Pessoa física"}</span>}
                   <span className="inline-flex items-center text-legenda font-semibold text-laranja-escuro">Gerenciar<ChevronRight aria-hidden className="size-4" /></span>
                 </div>
-              </Link>
+              </a>
             </li>
           ))}
         </ul>

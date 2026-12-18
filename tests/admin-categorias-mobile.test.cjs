@@ -22,6 +22,11 @@ async function tela(caminho = '', respostas = {}) {
   const supabase = { rpc: async nome => ({ data: dados[nome], error: dados[nome] == null }) };
   const { default: pagina } = carregar(`src/app/admin/categorias/${caminho}page.tsx`, {
     '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase }), eSuperAdmin: async () => true },
+    'next/link': { default: (props) => {
+      const { href } = props;
+      if (caminho === '[id]/' && dados.admin_categorias) assert.notEqual(href, '/admin/categorias', 'O retorno da ficha usa navegação direta');
+      return require('react').createElement(require('next/link').default, props);
+    } },
     './actions': { criarCategoria() {}, moverCategoria() {}, salvarCategoria() {}, apagarCategoria() {} },
   });
   return renderToStaticMarkup(await pagina({ params: Promise.resolve({ id: id(3) }), searchParams: Promise.resolve({ dias: '7' }) }));
@@ -52,6 +57,7 @@ test('falha de leitura não vira lista vazia, contagem zero ou criação sem dad
 
 test('edição mantém categoria atual, ícone e campos no envio mesmo com os detalhes fechados', async () => {
   const html = await tela('[id]/');
+  assert.match(html, /<a [^>]*href="\/admin\/categorias"[^>]*>[^]*?Categorias<\/a>/);
   assert.match(html, new RegExp(`value="${id(2)}" selected`));
   assert.match(html, /name="icone" value="car"/);
   assert.match(html, /name="campos" value="[^"]*chave&quot;:&quot;ano/);

@@ -37,6 +37,12 @@ async function abrir({ ficha = false, busca = {}, usuario = titular, lista, lixe
     '@/components/admin/historico-gestao': { HistoricoGestao: () => 'Eventos' },
     '@/app/admin/imagens-actions': {}, '@/lib/fotos': {},
     './actions': { alterarAcesso() {}, salvarUsuario() {}, bloquearUsuario() {}, lixeiraConta() {} },
+    'next/link': { default: (props) => {
+      const { href } = props;
+      assert.notEqual(href, '/admin/usuarios/' + usuario.id, 'A linha abre a ficha por navegação direta');
+      if (ficha) assert.notEqual(href, '/admin/usuarios', 'A ficha retorna à lista por navegação direta');
+      return require('react').createElement(require('next/link').default, props);
+    } },
     'next/navigation': { redirect: destino => { throw new Error(destino); } },
   });
   const html = renderToStaticMarkup(await pagina({ searchParams: Promise.resolve(busca), params: Promise.resolve({ id: usuario.id }) }));
@@ -112,4 +118,13 @@ test('Falhas de acesso e lixeira preservam o cadastro sem liberar edição de se
   const erro = await abrir({ ficha: true, falhas: ['admin_usuario'] });
   assert.match(erro.html, /Não foi possível abrir o cadastro/);
   assert.doesNotMatch(erro.html, /<form/);
+});
+
+test('Os dois atalhos da ficha para Usuários usam navegação direta', async () => {
+  const { LinkArea } = carregar('src/components/admin/link-area.tsx');
+  const atalho = LinkArea({ href: '/admin/usuarios', children: 'Usuários' });
+  assert.equal(atalho.type, 'a');
+  assert.equal(atalho.props.href, '/admin/usuarios');
+  const { html } = await abrir({ ficha: true });
+  assert.match(html, /<a [^>]*href="\/admin\/usuarios"[^>]*>[^]*?Usuários<\/a>/);
 });

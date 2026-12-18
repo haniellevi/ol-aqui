@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronDown } from "lucide-react";
-import Link from "next/link";
+import { LinkArea } from "@/components/admin/link-area";
 import { notFound } from "next/navigation";
 import { clerkClient } from "@clerk/nextjs/server";
 import { exigirAdmin } from "@/lib/admin/auth";
@@ -36,9 +36,9 @@ export default async function Usuario({ params }: { params: Promise<{ id: string
   const contas = (lixeiraR.data as Lixeira | null)?.contas;
   const lixeiraIndisponivel = lixeiraR.error || !contas;
   const naLixeira = contas?.find(c => c.id === id);
-  const voltar = <Link href="/admin/usuarios" prefetch={false} className={classesBotao("texto", false, "px-1 text-sm", "toque")}>
+  const voltar = <LinkArea href="/admin/usuarios" className={classesBotao("texto", false, "px-1 text-sm", "toque")}>
     <ArrowLeft aria-hidden className="size-4" />Usuários
-  </Link>;
+  </LinkArea>;
   const tentar = <a href={`/admin/usuarios/${id}`} className={classesBotao("texto", false, "justify-self-start px-1 text-sm", "toque")}>Tentar de novo</a>;
   if (r.error || !locais) return <>{voltar}<Aviso tipo="erro">Não foi possível abrir o cadastro.{tentar}</Aviso></>;
   if (!r.data) notFound();
