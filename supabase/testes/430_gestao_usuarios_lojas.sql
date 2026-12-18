@@ -11,6 +11,7 @@ insert into perfis(id,microrregiao_id,nome,whatsapp,whatsapp_verificado_em,e_adm
  ('user_gestaoAdmin',:'reg','Gestor de teste','5589999910101',now(),true),
  ('user_gestaoDono',:'reg','Titular de teste','5589999910102',now(),false),
  ('user_gestaoOutro',:'reg','Outro titular','5589999910103',now(),false),
+ ('user_gestao10102',:'reg','Loja 10102',null,null,false),
  ('user_gestaoSuporte',:'reg','Suporte de teste',null,null,false);
 insert into equipe(usuario_id,papel,ativo) values('user_gestaoSuporte','suporte',true);
 set local role authenticated;
@@ -28,6 +29,11 @@ select pg_temp.recusa($q$select admin_usuarios()$q$,'42501');
 select pg_temp.recusa($q$select admin_loja_detalhe(gen_random_uuid())$q$,'42501');
 set local request.jwt.claim.sub='user_gestaoAdmin';
 select pg_temp.confere((admin_usuarios('Titular de teste')->>'total')::int=1,'busca por nome');
+-- O nome e o ID da loja contêm o final do WhatsApp de outro titular.
+select pg_temp.confere((admin_usuarios('Sem cadastro 10102')->>'total')::int=0,'texto com dígitos não busca por WhatsApp');
+select pg_temp.confere(admin_usuarios('loja 10102') @> '{"total":1,"itens":[{"id":"user_gestao10102"}]}','nome com dígitos identifica só a loja');
+select pg_temp.confere(admin_usuarios('user_gestao10102') @> '{"total":1,"itens":[{"id":"user_gestao10102"}]}','ID com dígitos identifica só a loja');
+select pg_temp.confere(admin_usuarios('+55 (89) 99991-0102') @> '{"total":1,"itens":[{"id":"user_gestaoDono"}]}','WhatsApp formatado identifica só o titular');
 select pg_temp.confere((admin_usuarios('9910102')->>'total')::int=1,'busca por telefone');
 select pg_temp.confere((admin_usuarios('',1,'{}')->>'total')::int=0,'email ausente nao retorna todos');
 select pg_temp.recusa($q$select admin_salvar_usuario('user_gestaoDono',now(),'{"e_admin":true}','teste')$q$,'22023');
