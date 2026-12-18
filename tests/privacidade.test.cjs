@@ -78,6 +78,12 @@ test('exportação: pagina coleções e mensagens sem truncar pelo limite menor 
 });
 test('exportação: propostas recebidas são apenas ativas de pedidos próprios e sem campo de IP', async () => {
   const a = exportacao(); const dados = await (await a.get()).json();
+  const recebidas = a.consultas.filter(c => c.tabela === 'radar_propostas' && c.filtros.some(([col]) => col === 'radar_pedidos.comprador_id'));
+  assert.ok(recebidas.length > 0);
+  for (const pagina of recebidas) {
+    assert.match(pagina.colunas, /radar_pedidos!radar_propostas_pedido_id_fkey!inner\(comprador_id\)/);
+    assert.deepEqual(pagina.filtros, [['radar_pedidos.comprador_id', usuario], ['status', 'ativa']]);
+  }
   assert.deepEqual(dados.propostas_radar_recebidas.map(p => p.id), ['recebida']);
   assert.equal('radar_pedidos' in dados.propostas_radar_recebidas[0], false);
   assert.deepEqual(dados.propostas_radar_enviadas.map(p => p.id), ['enviada']);

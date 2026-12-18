@@ -68,8 +68,9 @@ export async function GET() {
       daVitrine("anuncios", COLUNAS_ANUNCIOS_DONO),
       daVitrine("radar_propostas", COLUNAS_PROPOSTA),
       daVitrine("pagamentos", "id, tipo, plano_codigo, anuncio_id, valor_centavos, forma, status, vencimento, pago_em, criado_em"),
+      // O pedido de origem é a ligação correta, inclusive para propostas que não foram escolhidas.
       lerPaginas((inicio, fim) => db.from("radar_propostas")
-        .select(`${COLUNAS_PROPOSTA}, radar_pedidos!inner(comprador_id)`)
+        .select(`${COLUNAS_PROPOSTA}, radar_pedidos!radar_propostas_pedido_id_fkey!inner(comprador_id)`)
         .eq("radar_pedidos.comprador_id", userId).eq("status", "ativa").order("id").range(inicio, fim)),
     ]);
 
