@@ -258,7 +258,7 @@ function LinhaAnuncio({
   return (
     <article aria-label={titulo} className="flex w-full min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-2 md:gap-3 md:p-4">
       {publico ? (
-        <Link href={linkAnuncio(a.id, a.titulo, a.slug)} aria-label={`Ver anúncio ${titulo}`} className="flex gap-2 md:gap-3 rounded-campo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro hover:[&_h2]:underline">
+        <Link href={linkAnuncio(a.id, a.titulo, a.slug)} aria-label={`Ver anúncio ${titulo}`} className="flex gap-2 rounded-campo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro md:gap-3 hover:[&_h2]:underline">
           {resumo}
         </Link>
       ) : (

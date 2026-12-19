@@ -123,7 +123,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
           <div className="flex min-w-0 items-center gap-3">
             <AvatarVitrine nome={v.nome} logo={v.logo_url} tamanho="md" />
             <div className="min-w-0 [overflow-wrap:anywhere]">
-              <h2 className="text-base md:text-lg font-semibold text-beringela">{formatarNome(v.nome)}</h2>
+              <h2 className="text-base font-semibold text-beringela md:text-lg">{formatarNome(v.nome)}</h2>
               <p className="text-sm text-texto-suave">{[v.bairro, v.cidade].filter(Boolean).join(", ")}</p>
             </div>
           </div>
@@ -185,9 +185,9 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
         </Aviso>
       )}
 
-      <div className="grid items-start gap-2 md:gap-4 md:grid-cols-2">
+      <div className="grid items-start gap-2 md:grid-cols-2 md:gap-4">
         <section aria-labelledby="titulo-gestao-loja" className="flex min-w-0 flex-col gap-2">
-          <h2 id="titulo-gestao-loja" className="text-base md:text-lg font-semibold text-beringela">Gestão da loja</h2>
+          <h2 id="titulo-gestao-loja" className="text-base font-semibold text-beringela md:text-lg">Gestão da loja</h2>
           <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
             {vitrineNova && (
               <ItemMenu href={LINK_LOJA_DESEMPENHO} icone={<ChartNoAxesColumn />} titulo="Desempenho da loja" detalhe="Visitas, cliques no WhatsApp e dicas" />
@@ -198,7 +198,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
           </ul>
         </section>
         <section aria-labelledby="titulo-vitrine" className="flex min-w-0 flex-col gap-2">
-          <h2 id="titulo-vitrine" className="text-base md:text-lg font-semibold text-beringela">
+          <h2 id="titulo-vitrine" className="text-base font-semibold text-beringela md:text-lg">
             Sua vitrine
           </h2>
           <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
@@ -226,7 +226,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
           </details>
         </section>
         <section aria-labelledby="dados-da-loja" className="flex min-w-0 flex-col gap-3">
-          <h2 id="dados-da-loja" tabIndex={-1} className="scroll-mt-20 text-base md:text-lg font-semibold text-beringela">
+          <h2 id="dados-da-loja" tabIndex={-1} className="scroll-mt-20 text-base font-semibold text-beringela md:text-lg">
             Dados da loja
           </h2>
           {ajudante && v.status !== "montagem" && (
@@ -250,7 +250,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
           <div className="flex min-w-0 flex-col gap-4">
             {v.status === "ativa" && (
               <section aria-labelledby="titulo-destacar-loja" className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4">
-                <h2 id="titulo-destacar-loja" className="flex items-center gap-2 text-base md:text-lg font-semibold">
+                <h2 id="titulo-destacar-loja" className="flex items-center gap-2 text-base font-semibold md:text-lg">
                   <Sparkles className="size-5 text-laranja-escuro" aria-hidden />
                   Destacar minha loja
                 </h2>
@@ -301,7 +301,7 @@ function ItemMenu({ href, icone, titulo, detalhe }: { href: string; icone: React
       <Link
         href={href}
         prefetch={false}
-        className="flex min-h-toque items-center gap-2 md:gap-3 rounded-campo px-3 py-1 md:py-2 hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro"
+        className="flex min-h-toque items-center gap-2 rounded-campo px-3 py-1 hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro md:gap-3 md:py-2"
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-campo bg-selecao text-beringela [&>svg]:size-4" aria-hidden>
           {icone}

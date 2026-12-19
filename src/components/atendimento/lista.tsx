@@ -12,7 +12,7 @@ export function ListaAtendimentos({ dados, caminho, link, pagina, total, equipe 
 }) {
   const paginas = Math.ceil(total / CONVERSAS_POR_PAGINA);
   return <div className="min-w-0 space-y-2">
-    {!equipe && dados.length > 0 && <h2 className="text-base md:text-lg font-semibold text-beringela">Conversas privadas</h2>}
+    {!equipe && dados.length > 0 && <h2 className="text-base font-semibold text-beringela md:text-lg">Conversas privadas</h2>}
     {dados.length === 0 ? (
       <Vazio
         icone={<MessagesSquare />}
@@ -33,7 +33,7 @@ export function ListaAtendimentos({ dados, caminho, link, pagina, total, equipe 
         const titulo = c.anuncio_id ? formatarNome(c.anuncios?.titulo) || "Anúncio sem título" : "Confirmação do WhatsApp";
         const situacao = c.aguarda_equipe ? "Aguardando equipe" : c.aki_ativo ? "Com a Lia" : "Com a equipe";
         const resumo = <>
-          <span className="block text-base md:font-semibold text-beringela">{titulo}</span>
+          <span className="block text-base text-beringela md:font-semibold">{titulo}</span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-legenda text-texto-suave">
             {c.aguarda_equipe ? <Badge variant="default">{situacao}</Badge> : <span>{situacao}</span>}
             <time dateTime={c.atualizado_em} className="tabular-nums">{quando(c.atualizado_em)}</time>

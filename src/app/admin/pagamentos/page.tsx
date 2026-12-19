@@ -185,7 +185,7 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
           {lista?.length !== 0 && <a href={LINK_ADMIN_PAGAMENTOS} className={acao}>Limpar filtros</a>}
         </div>}
         {!resumoR.error && resumoR.data && <>
-          <dl aria-label="Totais dos pagamentos" className="grid gap-x-2 gap-y-1 border-t border-borda py-2 tabular-nums @3xs/painel:grid-cols-2 lg:grid-cols-4">
+          <dl aria-label="Totais dos pagamentos" className="grid gap-x-2 gap-y-1 border-t border-borda py-2 tabular-nums lg:grid-cols-4 @3xs/painel:grid-cols-2">
             {totais.map(({ nome, valor, quantidade }) => (
               <div key={nome} className="flex flex-col justify-between">
                 <dt className="text-legenda text-texto-suave">{nome} ·&nbsp;{inteiro(quantidade)}</dt>
@@ -295,15 +295,15 @@ function LinhaPagamento({ p, nomePlano, nomeRegiao, misto }: { p: PagamentoAdmin
     <li className="py-1">
       <details className="group @container/cobranca px-3">
         <summary className={`${abrir} py-1`}>
-          <span className="grid min-w-0 flex-1 items-center gap-x-2 @3xs/cobranca:grid-cols-[1fr_auto] lg:grid-cols-6">
+          <span className="grid min-w-0 flex-1 items-center gap-x-2 lg:grid-cols-6 @3xs/cobranca:grid-cols-[1fr_auto]">
             <span className="font-semibold lg:col-span-2">{p.vitrine_nome || "Loja"}</span>
-            <span className="text-base md:text-lg font-bold tabular-nums @3xs/cobranca:text-right lg:col-start-6 lg:row-start-1">{reais(p.valor_centavos)}</span>
+            <span className="text-base font-bold tabular-nums md:text-lg lg:col-start-6 lg:row-start-1 @3xs/cobranca:text-right">{reais(p.valor_centavos)}</span>
             <span className="text-legenda text-texto-suave lg:contents">
               <span className="lg:text-sm">{NOME_TIPO[p.tipo]}{forma && <span className="hidden lg:block lg:text-legenda">{forma}</span>}</span>
               <span className="lg:hidden"> · </span>
               <span className="tabular-nums">{data}</span>
             </span>
-            <Badge className="@3xs/cobranca:justify-self-end lg:justify-self-center" variant={COR_STATUS[p.status]}>{NOME_STATUS[p.status]}</Badge>
+            <Badge className="lg:justify-self-center @3xs/cobranca:justify-self-end" variant={COR_STATUS[p.status]}>{NOME_STATUS[p.status]}</Badge>
             {(misto || p.ambiente !== "producao") && (
               <span className={`col-span-full text-legenda font-semibold ${p.ambiente === "producao" ? "text-texto-suave" : "text-aviso"}`}>{ambientes[p.ambiente]}</span>
             )}
