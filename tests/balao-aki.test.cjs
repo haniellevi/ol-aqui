@@ -183,3 +183,16 @@ test('atalho e dica da Lia não cobrem respostas e preferências no celular', ()
   }
   assert.doesNotMatch(renderBalao(), /data-aki-atalho[^>]*max-md:hidden/);
 });
+
+test('atalho integrado da loja e dos planos respeita o estado da Lia e substitui o balão no celular', () => {
+  function atalho(ligado) {
+    const { AtalhoLiaMovel } = carregar('src/components/aki/botao-abrir-aki.tsx', {
+      react: { ...React, useState: () => [ligado, () => {}], useEffect: () => {} },
+    });
+    return render(React.createElement(AtalhoLiaMovel));
+  }
+  assert.doesNotMatch(atalho(false), /<button/);
+  assert.match(atalho(true), /data-lia-integrada[^>]*md:hidden.*<button[^>]*aria-haspopup="dialog"[^>]*min-h-toque.*Abrir conversa com a .*Lia/s);
+  const css = require('node:fs').readFileSync('src/app/globals.css', 'utf8');
+  assert.match(css, /:has\(\[data-lia-integrada\]\) :is\(\[data-aki-atalho\], \[data-aki-dica\]\)[^{]*\{\s*display: none/);
+});

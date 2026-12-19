@@ -167,7 +167,7 @@ export function FormBanner({
                   aria-pressed={cor === c}
                   aria-label={`Cor ${c}`}
                   disabled={ocupado}
-                  className={`grid size-10 place-items-center rounded-full border-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro ${
+                  className={`grid size-toque place-items-center rounded-full border-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro ${
                     cor === c ? "border-laranja-escuro" : "border-cartao ring-1 ring-borda"
                   }`}
                   style={{ backgroundColor: c }}
@@ -232,7 +232,7 @@ export function FormBanner({
                   value={Math.round(posicao * 100)}
                   onChange={(e) => setPosicao(Number(e.target.value) / 100)}
                   disabled={enviando}
-                  className="h-10 w-full accent-laranja-escuro"
+                  className="h-toque w-full accent-laranja-escuro"
                 />
               </label>
               <div className="flex flex-wrap gap-2">

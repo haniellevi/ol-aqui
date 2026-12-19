@@ -108,9 +108,9 @@ export function FormLojista({ lojista, opcoes, regiaoPadrao }: { lojista?: Lojis
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <input name="proximo_em" type="date" value={proximo} onChange={(e) => setProximo(e.target.value)} className={`${estiloCampo} mt-0 w-auto`} />
           {ATALHOS.map((a) => (
-            <Botao key={a.nome} type="button" variante="secundario" tamanho="pequeno" onClick={() => setProximo(diaDaqui(a.dias))}>{a.nome}</Botao>
+            <Botao key={a.nome} type="button" variante="secundario" className="max-w-full px-3 text-sm" onClick={() => setProximo(diaDaqui(a.dias))}>{a.nome}</Botao>
           ))}
-          {proximo && <Botao type="button" variante="texto" tamanho="pequeno" onClick={() => setProximo("")}>Limpar</Botao>}
+          {proximo && <Botao type="button" variante="texto" className="max-w-full px-3 text-sm" onClick={() => setProximo("")}>Limpar</Botao>}
         </div>
       </div>
       {perdido && (
@@ -126,7 +126,7 @@ export function FormLojista({ lojista, opcoes, regiaoPadrao }: { lojista?: Lojis
         </label>
       )}
       <div className="@2xl/painel:col-span-2">
-        <Botao type="submit" carregando={pendente} textoCarregando="Salvando...">{lojista ? "Salvar" : "Anotar no funil"}</Botao>
+        <Botao type="submit" className="max-md:min-h-acao" carregando={pendente} textoCarregando="Salvando...">{lojista ? "Salvar" : "Anotar no funil"}</Botao>
       </div>
       <div className="@2xl/painel:col-span-2"><Retorno estado={estado} /></div>
     </form>
@@ -137,7 +137,7 @@ export function FormLojista({ lojista, opcoes, regiaoPadrao }: { lojista?: Lojis
 export function MudarEtapa({ id, etapa, etapas }: { id: string; etapa: string; etapas: EtapaFunil[] }) {
   const [estado, acao, pendente] = useActionState(mudarEtapa, null);
   return (
-    <form action={acao}>
+    <form action={acao} className="max-w-full min-w-0">
       <input type="hidden" name="id" value={id} />
       <NativeSelect
         name="etapa"
@@ -158,10 +158,10 @@ export function MudarEtapa({ id, etapa, etapas }: { id: string; etapa: string; e
 export function AgendarRapido({ id }: { id: string }) {
   const [estado, acao, pendente] = useActionState(agendarPasso, null);
   return (
-    <form action={acao} className="flex flex-wrap items-center gap-1">
+    <form action={acao} className="flex flex-wrap items-center gap-2 md:gap-1">
       <input type="hidden" name="lojista" value={id} />
       {ATALHOS.slice(1).map((a) => (
-        <Botao key={a.nome} type="submit" name="dia" value={diaDaqui(a.dias)} variante="texto" tamanho="pequeno" disabled={pendente}>{a.nome}</Botao>
+        <Botao key={a.nome} type="submit" name="dia" value={diaDaqui(a.dias)} variante="texto" className="max-w-full px-3 text-sm" disabled={pendente}>{a.nome}</Botao>
       ))}
       {estado?.erro && <span role="alert" className="text-legenda text-perigo">{estado.erro}</span>}
     </form>
@@ -177,11 +177,11 @@ export function NovaNota({ id }: { id: string }) {
   return (
     <form ref={form} action={acao} className="space-y-2">
       <input type="hidden" name="id" value={id} />
-      <label className={rotulo}>
+      <label className={`block ${rotulo}`}>
         Nova anotação
         <textarea name="texto" required maxLength={1000} rows={3} placeholder="ex.: dono só fica à tarde; pediu para mandar o vídeo" className={`${estiloCampo} h-auto py-2`} />
       </label>
-      <Botao type="submit" variante="secundario" tamanho="pequeno" carregando={pendente}>Anotar</Botao>
+      <Botao type="submit" variante="secundario" className="max-w-full px-3 text-sm" carregando={pendente}>Anotar</Botao>
       {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
     </form>
   );
@@ -194,7 +194,7 @@ export function BotaoApagarNota({ id, nota }: { id: string; nota: string }) {
     <form action={acao} onSubmit={confirmarAntes(confirmar, { titulo: "Apagar esta anotação?", acao: "Apagar", perigo: true })}>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="nota" value={nota} />
-      <Botao type="submit" variante="texto" tamanho="pequeno" carregando={pendente}>Apagar</Botao>
+      <Botao type="submit" variante="texto" className="max-w-full px-3 text-sm" carregando={pendente}>Apagar</Botao>
       {estado?.erro && <span role="alert" className="text-legenda text-perigo">{estado.erro}</span>}
     </form>
   );
@@ -206,7 +206,7 @@ export function BotaoApagarLojista({ id, nome }: { id: string; nome: string }) {
   return (
     <form action={acao} onSubmit={confirmarAntes(confirmar, { titulo: `Tirar "${nome}" do funil?`, texto: "As anotações também somem. A loja no site não muda.", acao: "Tirar do funil", perigo: true })}>
       <input type="hidden" name="id" value={id} />
-      <Botao type="submit" variante="perigo" tamanho="pequeno" carregando={pendente}>Tirar do funil</Botao>
+      <Botao type="submit" variante="perigo" className="max-w-full px-3 text-sm" carregando={pendente}>Tirar do funil</Botao>
       {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
     </form>
   );
@@ -216,7 +216,7 @@ export function BotaoImportar() {
   const [estado, acao, pendente] = useActionState(importarLojas, null);
   return (
     <form action={acao} className="space-y-2">
-      <Botao type="submit" variante="secundario" tamanho="pequeno" carregando={pendente}>Trazer lojas já cadastradas</Botao>
+      <Botao type="submit" variante="secundario" className="max-w-full px-3 text-sm" carregando={pendente}>Trazer lojas já cadastradas</Botao>
       <Retorno estado={estado} />
     </form>
   );
@@ -225,7 +225,7 @@ export function BotaoImportar() {
 function LinhaEtapa({ e }: { e?: EtapaFunil }) {
   const [estado, acao, pendente] = useActionState(salvarEtapa, null);
   return (
-    <form action={acao} className="grid grid-cols-2 items-end gap-2 border-b border-borda py-3 last:border-b-0 @3xl/painel:grid-cols-[1.5fr_1fr_5rem_7rem_auto]">
+    <form action={acao} className="grid grid-cols-1 items-end gap-2 border-b border-borda py-3 last:border-b-0 @3xs/etapas:grid-cols-2 @3xl/painel:grid-cols-[1.5fr_1fr_5rem_7rem_auto]">
       {e ? <input type="hidden" name="codigo" value={e.codigo} /> : <input type="hidden" name="nova" value="1" />}
       <label className={rotulo}>
         Nome
@@ -250,7 +250,7 @@ function LinhaEtapa({ e }: { e?: EtapaFunil }) {
           <option value="false">Desligada</option>
         </NativeSelect>
       </label>
-      <Botao type="submit" variante={e ? "secundario" : "primario"} tamanho="pequeno" carregando={pendente}>{e ? "Salvar" : "Adicionar"}</Botao>
+      <Botao type="submit" variante={e ? "secundario" : "primario"} className="max-w-full px-3 text-sm" carregando={pendente}>{e ? "Salvar" : "Adicionar"}</Botao>
       {estado && <div className="col-span-full"><Retorno estado={estado} /></div>}
     </form>
   );

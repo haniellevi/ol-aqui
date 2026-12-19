@@ -197,14 +197,14 @@ export function FormInformacoes({ dados, formasDoPainel, salvarComoGerente }: {
             return (
               <li key={d}>
                 <details className="group">
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-campo py-2 focus-visible:outline-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
+                  <summary className="grid min-h-12 cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-2 rounded-campo py-2 [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-laranja-escuro @3xs/conta:grid-cols-[1fr_auto_auto] [&::-webkit-details-marker]:hidden">
                     <span className="min-w-0 flex-1 font-semibold">{NOME_DIA[d]}</span>
-                    <span className="text-right text-sm text-texto-suave">{dia.aberto ? dia.faixas.map((f) => `${f.abre}–${f.fecha}`).join(", ") : "Fechado"}</span>
-                    <ChevronDown className="size-4 shrink-0 text-beringela group-open:rotate-180" aria-hidden />
+                    <span className="col-start-1 text-sm text-texto-suave @3xs/conta:col-start-auto @3xs/conta:text-right">{dia.aberto ? dia.faixas.map((f) => `${f.abre}–${f.fecha}`).join(", ") : "Fechado"}</span>
+                    <ChevronDown className="col-start-2 row-span-2 row-start-1 size-4 text-beringela group-open:rotate-180 @3xs/conta:col-start-auto @3xs/conta:row-auto" aria-hidden />
                   </summary>
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
                   <span className="text-sm font-semibold">Funcionamento</span>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Chip aria-label={`Aberto: ${NOME_DIA[d]}`} ativo={dia.aberto} onClick={() => mudarDia(d, (x) => ({ ...x, aberto: true }))}>
                       Aberto
                     </Chip>
@@ -240,7 +240,7 @@ export function FormInformacoes({ dados, formasDoPainel, salvarComoGerente }: {
                             className="w-auto"
                           />
                         </label>
-                        <label className="flex min-h-10 items-center gap-2 text-sm font-semibold">
+                        <label className="flex min-h-toque items-center gap-2 text-sm font-semibold">
                           <input type="checkbox" className="size-5 accent-laranja-escuro"
                             aria-label={`Fecha à meia-noite: ${NOME_DIA[d]}, horário ${i + 1}`}
                             checked={f.fecha === "24:00"}
@@ -251,7 +251,7 @@ export function FormInformacoes({ dados, formasDoPainel, salvarComoGerente }: {
                           <button
                             type="button"
                             onClick={() => mudarDia(d, (x) => ({ ...x, faixas: x.faixas.filter((_, j) => j !== i) }))}
-                            className="inline-flex size-10 items-center justify-center rounded-campo text-perigo hover:bg-perigo-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro"
+                            className="inline-flex size-toque items-center justify-center rounded-campo text-perigo hover:bg-perigo-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro"
                             aria-label={`Tirar o horário ${i + 1} de ${NOME_DIA[d]}`}
                           >
                             <Trash2 className="size-5" aria-hidden />
@@ -263,7 +263,7 @@ export function FormInformacoes({ dados, formasDoPainel, salvarComoGerente }: {
                       <Botao
                         variante="texto"
                         icone={<Plus />}
-                        className="h-auto min-h-10 w-fit px-0 text-left whitespace-normal"
+                        className="h-auto min-h-toque w-fit max-w-full px-0 text-left whitespace-normal"
                         onClick={() => {
                           const ultimo = dia.faixas[dia.faixas.length - 1];
                           mudarDia(d, (x) => ({ ...x, faixas: [...x.faixas, { abre: ultimo?.fecha ?? "14:00", fecha: "23:59" }] }));
@@ -275,7 +275,7 @@ export function FormInformacoes({ dados, formasDoPainel, salvarComoGerente }: {
                   </div>
                 )}
                 {d === "seg" && (
-                  <Botao variante="texto" icone={<Copy />} className="h-auto min-h-10 w-fit px-0 text-left whitespace-normal" onClick={copiarParaDiasUteis}>
+                  <Botao variante="texto" icone={<Copy />} className="h-auto min-h-toque w-fit max-w-full px-0 text-left whitespace-normal" onClick={copiarParaDiasUteis}>
                     Copiar segunda para os dias úteis
                   </Botao>
                 )}

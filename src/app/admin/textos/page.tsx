@@ -75,14 +75,14 @@ async function AbaAjuda({ supabase }: { supabase: Db }) {
 
   return (
     <>
-      <Cartao className="grid gap-2 px-2 py-1 min-[19rem]:grid-cols-2">
+      <Cartao className="flex flex-wrap gap-2 px-2 py-1">
         {categorias.length > 0 && (
-          <details className="min-w-0 open:col-span-full">
+          <details className="min-w-0 grow basis-32 open:basis-full">
             <summary className={abrir}>Nova pergunta{seta}</summary>
             <FormPergunta categorias={categorias} />
           </details>
         )}
-        <details className="min-w-0 open:col-span-full">
+        <details className="min-w-0 grow basis-32 open:basis-full">
           <summary className={abrir}>Novo assunto{seta}</summary>
           <FormCategoria />
         </details>
@@ -95,20 +95,24 @@ async function AbaAjuda({ supabase }: { supabase: Db }) {
             return (
               <details key={c.slug} className="py-1">
                 <summary className={abrir}>
-                  <span className="min-w-0 flex-1 text-base">
-                    {c.nome}
-                    {!c.ativa && <Badge variant="warning" className="ml-1">Oculto</Badge>}
-                  </span>
-                  <span className="text-legenda font-normal text-texto-suave tabular-nums">
-                    {itens.length} {itens.length === 1 ? "pergunta" : "perguntas"}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+                    <span className="min-w-0 grow basis-32 text-base">
+                      {c.nome}
+                      {!c.ativa && <Badge variant="warning" className="ml-1">Oculto</Badge>}
+                    </span>
+                    <span className="text-legenda font-normal text-texto-suave tabular-nums">
+                      {itens.length} {itens.length === 1 ? "pergunta" : "perguntas"}
+                    </span>
                   </span>
                   {seta}
                 </summary>
                 <div className="divide-y divide-borda pt-1 pl-2">
                   <details className="py-1">
                     <summary className={abrir}>
-                      <span className="flex-1">Editar assunto</span>
-                      <span className="text-legenda font-normal text-texto-suave">Posição {c.ordem}</span>
+                      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+                        <span className="grow basis-32">Editar assunto</span>
+                        <span className="text-legenda font-normal text-texto-suave">Posição {c.ordem}</span>
+                      </span>
                       {seta}
                     </summary>
                     <FormCategoria categoria={c} quantas={itens.length} />

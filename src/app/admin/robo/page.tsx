@@ -120,7 +120,7 @@ export default async function RoboPage() {
         Confira o modelo e a chave do provedor para {semModelo.join(" e ")}.
       </Alert>}
       {painel && <Cartao className="py-2" aria-label="Uso da Lia">
-        <dl className="grid gap-2 min-[19rem]:grid-cols-2 md:grid-cols-4">
+        <dl className="grid gap-2 md:grid-cols-4 @3xs/painel:max-md:grid-cols-2">
           <Indicador nome="Gasto no mês" valor={reais(painel.custo_mes_centavos)} detalhe={uso !== null ? `(${inteiro(Math.floor(uso))}%)` : undefined} />
           <Indicador nome="Orçamento do mês" valor={orcamento === null ? "Indisponível" : reais(orcamento)} />
           <Indicador nome="Respostas no mês" valor={inteiro(painel.respostas_mes)} />

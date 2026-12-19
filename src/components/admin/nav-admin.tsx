@@ -102,13 +102,13 @@ export function NavAdmin({ pendencias, papel, inicio, aberta = true }: { pendenc
         </SidebarFooter>
       </Sidebar>
     </SidebarProvider>
-    <nav aria-label="Painel administrativo" className="admin-nav-mobile fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-borda bg-cartao md:hidden">
+    <nav aria-label="Painel administrativo" className="admin-nav-mobile @container/nav fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-borda bg-cartao md:hidden">
       {atalhos.map(({ href, rotulo, icone: Icone }) => (
         <LinkArea
           key={href}
           href={href}
           aria-current={ehAtivo(href) ? "page" : undefined}
-          className={cn(atalho(ehAtivo(href)), href === "/admin" && "min-w-16", href === "/admin/anuncios" && "min-w-14", href !== inicio && "max-[19rem]:hidden")}
+          className={cn(atalho(ehAtivo(href)), href === "/admin" && "min-w-16", href === "/admin/anuncios" && "min-w-14", href !== inicio && "@max-[19rem]/nav:hidden")}
         >
           <span className="flex items-center gap-1">
             <Icone className="size-5" aria-hidden />
@@ -128,17 +128,19 @@ export function NavAdmin({ pendencias, papel, inicio, aberta = true }: { pendenc
         </FolhaTrigger>
         <FolhaContent>
           <FolhaHeader><FolhaTitle>Painel administrativo</FolhaTitle></FolhaHeader>
-          <nav aria-label="Todas as áreas" className="grid gap-2 min-[19rem]:grid-cols-2">
-            {itens.map(({ href, rotulo, icone: Icone }) => (
-              <LinkArea key={href} href={href} aria-current={ehAtivo(href) ? "page" : undefined}
-                onClick={() => abrirMenu(false)}
-                className="flex min-h-toque flex-wrap items-center gap-2 rounded-campo px-2 text-sm font-semibold text-beringela hover:bg-fundo aria-[current=page]:bg-selecao">
-                <Icone className="size-4 shrink-0 text-laranja-escuro" aria-hidden />
-                <span className="min-w-0">{rotulo}</span>
-                {href === "/admin/moderacao" && contador}
-              </LinkArea>
-            ))}
-          </nav>
+          <div className="@container/menu">
+            <nav aria-label="Todas as áreas" className="grid gap-2 @min-[17rem]/menu:grid-cols-2">
+              {itens.map(({ href, rotulo, icone: Icone }) => (
+                <LinkArea key={href} href={href} aria-current={ehAtivo(href) ? "page" : undefined}
+                  onClick={() => abrirMenu(false)}
+                  className="flex min-h-toque flex-wrap items-center gap-2 rounded-campo px-2 text-sm font-semibold text-beringela hover:bg-fundo aria-[current=page]:bg-selecao">
+                  <Icone className="size-4 shrink-0 text-laranja-escuro" aria-hidden />
+                  <span className="min-w-0">{rotulo}</span>
+                  {href === "/admin/moderacao" && contador}
+                </LinkArea>
+              ))}
+            </nav>
+          </div>
           <div className="flex flex-wrap justify-between gap-2 border-t border-borda pt-2 text-sm font-semibold text-beringela">
             <Link href="/" prefetch={false} onClick={() => abrirMenu(false)} className="flex min-h-toque items-center gap-2 px-2">
               <House className="size-4" aria-hidden />Ver site

@@ -81,6 +81,8 @@ test('desempenho da loja: some com a vitrine nova desligada', async () => {
 test('desempenho da loja: números com comparação, mais vistos e dicas com link de edição', async () => {
   const { h, pedidos } = await tela();
   assert.deepEqual(pedidos, [7]);
+  assert.match(h, /<header[^>]*>.*data-lia-integrada.*<\/header>/s);
+  assert.match(h, /<details class="group"><summary[^>]*min-h-toque[^>]*>.*Como ler os números<\/summary>.*consentimento.*<\/details>.*aria-label="Período"/s);
   assert.match(h, /Visitas na loja/); assert.match(h, />12</); assert.match(h, /2 a mais que na semana anterior/);
   assert.match(h, /2 a menos que na semana anterior/); assert.match(h, /Igual à semana anterior/);
   assert.match(h, /Mesa de jantar/); assert.match(h, /25 vistas · 1 clique no WhatsApp/);

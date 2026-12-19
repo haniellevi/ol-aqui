@@ -321,7 +321,7 @@ export function FormModelo({ modelo }: { modelo?: ModeloIA }) {
   const base = modelo ?? pre;
   const chaveCampos = novo ? `${provedor}|${pre?.modelo ?? ""}` : modelo.id;
   return (
-    <form method="post" onSubmit={enviar} className="grid min-w-0 grid-cols-1 items-end gap-2 min-[19rem]:grid-cols-2 @3xl/painel:grid-cols-4">
+    <form method="post" onSubmit={enviar} className="grid min-w-0 grid-cols-1 items-end gap-2 @3xs/painel:grid-cols-2 @3xl/painel:grid-cols-4">
       {novo ? (
         <>
           <SeletorProvedor

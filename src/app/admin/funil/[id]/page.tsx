@@ -30,16 +30,16 @@ export default async function ContatoPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <Botao href="/admin/funil" variante="texto" tamanho="pequeno">← Funil de lojistas</Botao>
-      <Titulo sub={loja ? <>Tem loja no site: <a className="text-laranja-escuro underline-offset-4 hover:underline" href={`/loja/${loja.slug}`} target="_blank" rel="noopener noreferrer">{loja.nome}</a> (plano {loja.plano}{loja.status !== "ativa" ? `, ${loja.status}` : ""}).</> : "Ainda não tem loja no site. Quando se cadastrar com este WhatsApp, a ficha se liga sozinha."}>
-        {lojista.nome_loja}
+      <Botao href="/admin/funil" variante="texto" className="max-w-full px-3 text-sm">← Funil de lojistas</Botao>
+      <Titulo sub={loja ? <>Tem loja no site: <a className="inline-flex min-h-toque max-w-full min-w-toque items-center [overflow-wrap:anywhere] text-laranja-escuro underline-offset-4 hover:underline md:inline" href={`/loja/${loja.slug}`} target="_blank" rel="noopener noreferrer">{loja.nome}</a> (plano {loja.plano}{loja.status !== "ativa" ? `, ${loja.status}` : ""}).</> : "Ainda não tem loja no site. Quando se cadastrar com este WhatsApp, a ficha se liga sozinha."}>
+        <span className="[overflow-wrap:anywhere]">{lojista.nome_loja}</span>
       </Titulo>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr]">
         <Cartao>
           <FormLojista lojista={lojista} opcoes={opcoes} />
         </Cartao>
         <Cartao>
-          <h2 className="mb-2 text-xl font-semibold text-beringela">Anotações</h2>
+          <h2 className="mb-2 text-base font-semibold text-beringela md:text-xl">Anotações</h2>
           <NovaNota id={lojista.id} />
           <ol className="mt-4 space-y-3">
             {notas.map((n) => (

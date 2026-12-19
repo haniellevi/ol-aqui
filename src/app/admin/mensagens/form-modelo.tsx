@@ -22,8 +22,10 @@ export function LinhaMensagem({ modelo, original, canal, atualizado }: Props & {
   return (
     <details className="group/aviso py-1" ref={el => { if (el?.open) iniciar(true); }} onToggle={e => { if (e.currentTarget.open) iniciar(true); }}>
       <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 rounded-campo py-1 text-sm font-semibold text-beringela hover:bg-selecao [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 flex-1">{modelo.nome}{canal && <span className="block text-legenda font-normal text-texto-suave">{canal}</span>}</span>
-        <Badge variant={modelo.ativo ? "success" : "warning"}>{modelo.ativo ? "Ligada" : "Desligada"}</Badge>
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 grow basis-32">{modelo.nome}{canal && <span className="block text-legenda font-normal text-texto-suave">{canal}</span>}</span>
+          <Badge variant={modelo.ativo ? "success" : "warning"}>{modelo.ativo ? "Ligada" : "Desligada"}</Badge>
+        </span>
         <ChevronDown className="size-4 shrink-0 group-open/aviso:rotate-180" aria-hidden />
       </summary>
       <div className="space-y-2 pb-2">

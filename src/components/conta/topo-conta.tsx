@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
+import { AtalhoLiaMovel } from "@/components/aki/botao-abrir-aki";
+import { LINK_MINHA_LOJA } from "@/lib/rotas";
 
 // No modo compacto, voltar e título dividem a primeira linha.
 export function TopoConta({
@@ -8,6 +10,7 @@ export function TopoConta({
   voltar = "/minha-conta",
   textoVoltar = "Minha conta",
   compacto = false,
+  comLia = voltar === LINK_MINHA_LOJA,
   acao,
   children,
 }: {
@@ -17,19 +20,23 @@ export function TopoConta({
   voltar?: string | null;
   textoVoltar?: string;
   compacto?: boolean;
+  comLia?: boolean;
   acao?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <header className={compacto ? "flex min-w-0 flex-wrap items-center gap-2" : "flex flex-col gap-1"}>
       {voltar && (
-        <a
-          href={voltar}
-          className={`inline-flex min-h-toque w-fit items-center gap-1 rounded-campo px-2 text-rotulo font-semibold text-texto-suave hover:text-texto focus-visible:outline-3 focus-visible:outline-laranja-escuro ${compacto ? "min-w-toque shrink-0 justify-center" : "-ml-2"}`}
-        >
-          <ChevronLeft className="size-5" aria-hidden />
-          <span className={compacto ? "sr-only" : undefined}>{textoVoltar}</span>
-        </a>
+        <div className={comLia ? "flex flex-wrap items-center justify-between gap-x-2 md:contents" : "contents"}>
+          <a
+            href={voltar}
+            className={`inline-flex min-h-toque w-fit items-center gap-1 rounded-campo px-2 text-rotulo font-semibold text-texto-suave hover:text-texto focus-visible:outline-3 focus-visible:outline-laranja-escuro ${compacto ? "min-w-toque shrink-0 justify-center" : "-ml-2"}`}
+          >
+            <ChevronLeft className="size-5" aria-hidden />
+            <span className={compacto ? "sr-only" : undefined}>{textoVoltar}</span>
+          </a>
+          {comLia && <AtalhoLiaMovel />}
+        </div>
       )}
       <div className={compacto ? "flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2" : acao ? "flex flex-wrap items-center justify-between gap-x-3 gap-y-2" : undefined}>
         <div className={acao ? "min-w-0 flex-1 basis-28" : undefined}>

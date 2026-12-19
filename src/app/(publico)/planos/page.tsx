@@ -8,6 +8,7 @@ import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { perguntasDosPlanos, planosPublicos } from "@/lib/dados/vitrine-completa";
 import { preco } from "@/lib/formato";
 import type { PlanoPublico } from "@/lib/tipos-vitrine";
+import { AtalhoLiaMovel } from "@/components/aki/botao-abrir-aki";
 import { Badge } from "@/components/ui/badge";
 import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
@@ -88,11 +89,12 @@ export default async function PaginaPlanos({ searchParams }: Props) {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] sm:py-4 md:gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-1 md:gap-x-3">
         {ajudada ? <Botao href="/minha-conta/loja" variante="texto" tamanho="toque">Voltar à loja</Botao> : <Voltar />}
         <Botao href={userId ? linkCupom : `/entrar?redirect_url=${encodeURIComponent(linkCupom)}`} variante="texto" tamanho="toque">
           Usar cupom
         </Botao>
+        <AtalhoLiaMovel />
       </div>
       <header className="flex flex-col gap-1">
         <h1 className="text-titulo font-semibold text-beringela">Compare os planos</h1>

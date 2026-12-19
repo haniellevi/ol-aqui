@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { ChartNoAxesColumn, ChevronRight, Eye, Heart, ImageOff, Lightbulb, MapPin, MessageCircle, Sparkles, Store } from "lucide-react";
+import { ChartNoAxesColumn, ChevronDown, ChevronRight, Eye, Heart, ImageOff, Lightbulb, MapPin, MessageCircle, Sparkles, Store } from "lucide-react";
 import { melhoriaIAAtiva, minhaVitrineCompleta, vitrineNovaAtiva } from "@/lib/dados/vitrine-completa";
 import { meuDesempenhoLoja, minhasDicasLoja, type MotivoDica, type NumerosLoja } from "@/lib/dados/painel-loja";
 import { meusNumerosProdutos, type PeriodoProdutos } from "@/lib/dados/metricas-produtos";
@@ -75,20 +75,26 @@ export default async function PaginaDesempenhoLoja({ searchParams }: Props) {
     <PaginaConta>
       <TopoConta
         titulo="Desempenho da loja"
-        texto="Visitas, visualizações e cliques na sua loja. Suas próprias visitas não contam."
+        texto="Suas próprias visitas não entram na contagem."
         voltar={LINK_MINHA_LOJA}
         textoVoltar="Minha loja"
       />
 
-      <AvisoSerieMetrica />
-      <p className="text-sm text-texto-suave">Visita é uma abertura da loja; clique no WhatsApp é uma intenção de contato. Venda só é declarada quando você marca um anúncio como vendido e informa se vendeu pelo Mercado da Região. Esses números não confirmam vendas e a atividade sem consentimento não entra na série atual.</p>
+      <details className="group">
+        <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 text-sm font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
+          <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
+          Como ler os números
+        </summary>
+        <p className="text-sm text-texto-suave">Cada abertura da loja conta como uma visita. Um clique no WhatsApp indica interesse em conversar. Esses números não confirmam vendas. Ao marcar um anúncio como vendido, informe se vendeu pelo Mercado da Região. A contagem atual exclui atividades sem consentimento.</p>
+        <AvisoSerieMetrica />
+      </details>
       <nav aria-label="Período" className="flex flex-wrap gap-2">
         <Chip href={`?dias=7&produtos=${periodoProdutos}`} ativo={dias === 7}>Últimos 7 dias</Chip>
         <Chip href={`?dias=30&produtos=${periodoProdutos}`} ativo={dias === 30}>Últimos 30 dias</Chip>
       </nav>
 
       <section aria-labelledby="titulo-numeros" className="flex flex-col gap-3">
-        <h2 id="titulo-numeros" className="flex items-center gap-2 text-lg font-semibold">
+        <h2 id="titulo-numeros" className="flex items-center gap-2 text-base font-semibold md:text-lg">
           <ChartNoAxesColumn className="size-5 text-laranja-escuro" aria-hidden />
           Números
         </h2>
@@ -97,12 +103,12 @@ export default async function PaginaDesempenhoLoja({ searchParams }: Props) {
         ) : (
           <ul className="divide-y divide-borda overflow-hidden rounded-card border border-borda bg-cartao">
             {CARTOES.map((c) => (
-              <li key={c.chave} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-3">
+              <li key={c.chave} className="grid grid-cols-1 items-center gap-x-2 px-3 py-2 [overflow-wrap:anywhere] md:gap-x-4 md:px-4 md:py-3 @3xs/conta:grid-cols-[minmax(0,1fr)_auto]">
                 <span className="flex min-w-0 items-center gap-2 font-semibold text-texto">
                   <span className="inline-flex shrink-0 text-beringela [&>svg]:size-4" aria-hidden>{c.icone}</span>
                   <span>{c.titulo}</span>
                 </span>
-                <span className="row-span-2 text-right text-2xl font-bold text-beringela tabular-nums">{inteiro(d.atual[c.chave])}</span>
+                <span className="pl-6 text-lg font-semibold text-beringela tabular-nums md:text-2xl md:font-bold @3xs/conta:row-span-2 @3xs/conta:pl-0 @3xs/conta:text-right">{inteiro(d.atual[c.chave])}</span>
                 <span className="pl-6 text-sm text-texto-suave">{comparacao(d.atual[c.chave], d.anterior[c.chave], d.dias)}</span>
               </li>
             ))}
@@ -114,7 +120,7 @@ export default async function PaginaDesempenhoLoja({ searchParams }: Props) {
 
       {d !== null && (
         <section aria-labelledby="titulo-mais-vistos" className="flex flex-col gap-3">
-          <h2 id="titulo-mais-vistos" className="flex items-center gap-2 text-lg font-semibold">
+          <h2 id="titulo-mais-vistos" className="flex items-center gap-2 text-base font-semibold md:text-lg">
             <Eye className="size-5 text-laranja-escuro" aria-hidden />
             Produtos mais vistos
           </h2>
@@ -144,7 +150,7 @@ export default async function PaginaDesempenhoLoja({ searchParams }: Props) {
       )}
 
       <section aria-labelledby="titulo-dicas" className="flex flex-col gap-3">
-        <h2 id="titulo-dicas" className="flex items-center gap-2 text-lg font-semibold">
+        <h2 id="titulo-dicas" className="flex items-center gap-2 text-base font-semibold md:text-lg">
           <Lightbulb className="size-5 text-laranja-escuro" aria-hidden />
           Dicas para vender mais
         </h2>

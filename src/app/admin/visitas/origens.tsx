@@ -11,13 +11,13 @@ export type OrigemLinha = { codigo: string; nome: string; dominios: string[]; or
 function Linha({ o }: { o?: OrigemLinha }) {
   const [estado, acao, pendente] = useActionState(salvarOrigem, null);
   return (
-    <form action={acao} className="grid grid-cols-2 items-end gap-2 border-b border-borda py-3 last:border-b-0 @3xl/painel:grid-cols-[1.2fr_2fr_5rem_7rem_auto]">
+    <form action={acao} className="grid grid-cols-1 items-end gap-2 border-b border-borda py-3 last:border-b-0 @3xs/origens:grid-cols-2 @3xl/painel:grid-cols-[1.2fr_2fr_5rem_7rem_auto]">
       {o ? <input type="hidden" name="codigo" value={o.codigo} /> : <input type="hidden" name="nova" value="1" />}
       <label className="text-sm font-medium text-beringela">
         Nome
         <input name="nome" defaultValue={o?.nome} required maxLength={60} placeholder={o ? undefined : "ex.: Feira de sábado"} className={estiloCampo} />
       </label>
-      <label className="col-span-2 text-sm font-medium text-beringela @3xl/painel:col-span-1">
+      <label className="col-span-full text-sm font-medium text-beringela @3xl/painel:col-span-1">
         Sites que contam como esta origem
         <input name="dominios" defaultValue={o?.dominios.join(", ")} placeholder="ex.: instagram.com" className={estiloCampo} />
       </label>
@@ -32,7 +32,7 @@ function Linha({ o }: { o?: OrigemLinha }) {
           <option value="false">Desligada</option>
         </NativeSelect>
       </label>
-      <Botao type="submit" variante={o ? "secundario" : "primario"} tamanho="pequeno" carregando={pendente}>{o ? "Salvar" : "Adicionar"}</Botao>
+      <Botao type="submit" variante={o ? "secundario" : "primario"} className="max-w-full px-3 text-sm" carregando={pendente}>{o ? "Salvar" : "Adicionar"}</Botao>
       {estado && <div className="col-span-full"><Aviso tipo={estado.erro ? "erro" : "ok"}>{estado.erro ?? estado.ok}</Aviso></div>}
     </form>
   );

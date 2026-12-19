@@ -310,6 +310,7 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
     text-overflow: ellipsis;
   }
 
+  body:has([data-lia-integrada]) :is([data-aki-atalho], [data-aki-dica]),
   .publico:has([data-comprador]) :is([data-aki-atalho], [data-aki-dica], .conta-cabecalho),
   .publico:has([data-detalhe-anuncio]) > :is(.cabecalho-publico, .navegacao-inferior) {
     display: none;

@@ -43,7 +43,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
   if (!v || v.tipo !== "loja") {
     return (
       <PaginaConta>
-        <TopoConta titulo="Minha loja" />
+        <TopoConta comLia titulo="Minha loja" />
         <Vazio
           titulo="Você ainda não tem uma loja"
           texto="Com uma loja você ganha uma vitrine com seu nome e seu link no Mercado da Região."
@@ -76,7 +76,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
   if (exclusao?.na_lixeira) {
     return (
       <PaginaConta>
-        <TopoConta titulo="Minha loja" />
+        <TopoConta comLia titulo="Minha loja" />
         <LojaNaLixeira apagarApos={exclusao.apagar_apos} podeRestaurar={exclusao.pode_restaurar === true} />
       </PaginaConta>
     );
@@ -112,7 +112,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
 
   return (
     <PaginaConta larga>
-      <TopoConta titulo="Minha loja" acao={v.status === "ativa" ? (
+      <TopoConta comLia titulo="Minha loja" acao={v.status === "ativa" ? (
           <Botao href={linkLoja(v.slug)} variante="secundario" tamanho="toque" icone={<ExternalLink />} className="max-w-full">
             Ver vitrine
           </Botao>

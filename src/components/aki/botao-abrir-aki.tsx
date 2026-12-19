@@ -5,7 +5,18 @@ import { Botao, type TamanhoBotao, type VarianteBotao } from "@/components/ui/bo
 import { MascoteAki } from "./mascote";
 import { abrirAki, akiLigado, EVENTO_ESTADO_AKI, type PedidoAbrirAki } from "./abrir";
 
-// Botão que abre o Merc (busca vazia, passo Fotos do anúncio). Some quando o Merc está desligado.
+// Com espaço reservado na página, o atalho não cobre ações ou números da loja.
+export function AtalhoLiaMovel() {
+  return (
+    <div data-lia-integrada className="empty:hidden md:hidden">
+      <BotaoAbrirAki variante="texto" tamanho="toque" larguraTotal={false}>
+        <span><span className="sr-only">Abrir conversa com a </span>Lia</span>
+      </BotaoAbrirAki>
+    </div>
+  );
+}
+
+// O botão só aparece quando a Lia está ligada.
 export function BotaoAbrirAki({
   children,
   pedido,
@@ -28,7 +39,7 @@ export function BotaoAbrirAki({
   }, []);
   if (!ligado) return null;
   return (
-    <Botao variante={variante} tamanho={tamanho} larguraTotal={larguraTotal} icone={<MascoteAki tamanho={20} />} onClick={() => abrirAki(pedido)}>
+    <Botao aria-haspopup="dialog" variante={variante} tamanho={tamanho} larguraTotal={larguraTotal} icone={<MascoteAki tamanho={20} />} onClick={() => abrirAki(pedido)}>
       {children}
     </Botao>
   );

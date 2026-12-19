@@ -64,13 +64,13 @@ export default async function VisitasPage({ searchParams }: { searchParams: Prom
     <>
       <Titulo>Visitas e origem (legado)</Titulo>
 
-      <nav aria-label="Período" className="mb-4 flex gap-2">
+      <nav aria-label="Período" className="mb-4 flex flex-wrap gap-2">
         {PERIODOS.map((p) => (
           <Link
             key={p.dias}
             href={`/admin/visitas?dias=${p.dias}`}
             aria-current={p.dias === dias ? "page" : undefined}
-            className={`olaki-controle-pequeno inline-flex min-h-8 items-center rounded-full border px-3 text-legenda font-medium ${
+            className={`olaki-controle-pequeno inline-flex min-h-toque min-w-toque items-center rounded-full border px-2 text-legenda font-medium md:px-3 ${
               p.dias === dias ? "border-beringela bg-beringela text-white" : "border-borda bg-cartao text-beringela hover:bg-fundo"
             }`}
           >
@@ -82,8 +82,8 @@ export default async function VisitasPage({ searchParams }: { searchParams: Prom
       {resumoR.error || !r ? (
         <Aviso tipo="erro">Não consegui carregar as visitas agora. Atualize a página.</Aviso>
       ) : (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="@container/painel space-y-4">
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-4 @3xs/painel:max-xl:grid-cols-2">
             <Numero rotulo="Navegadores" valor={inteiro(r.pessoas)} detalhe={`${inteiro(r.novas)} vieram pela primeira vez`} />
             <Numero rotulo="Páginas vistas" valor={inteiro(r.visitas)} />
             <Numero rotulo="No celular" valor={pct(r.celular, r.visitas)} />
@@ -96,7 +96,7 @@ export default async function VisitasPage({ searchParams }: { searchParams: Prom
             <>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <Cartao>
-                  <h2 className="mb-3 text-xl font-semibold text-beringela">Pessoas por origem</h2>
+                  <h2 className="mb-3 text-base font-semibold text-beringela md:text-xl">Pessoas por origem</h2>
                   <Barras
                     rotulo="Pessoas por origem"
                     itens={r.por_origem.map((o) => ({
@@ -108,7 +108,7 @@ export default async function VisitasPage({ searchParams }: { searchParams: Prom
                   />
                 </Cartao>
                 <Cartao>
-                  <h2 className="mb-3 text-xl font-semibold text-beringela">Pessoas por dia</h2>
+                  <h2 className="mb-3 text-base font-semibold text-beringela md:text-xl">Pessoas por dia</h2>
                   <Barras
                     rotulo="Pessoas por dia"
                     cor="beringela"
@@ -124,7 +124,7 @@ export default async function VisitasPage({ searchParams }: { searchParams: Prom
 
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <Cartao>
-                  <h2 className="mb-2 text-xl font-semibold text-beringela">Campanhas</h2>
+                  <h2 className="mb-2 text-base font-semibold text-beringela md:text-xl">Campanhas</h2>
                   {r.por_campanha.length === 0 ? (
                     <p className="text-sm text-texto-suave">Nenhum link com nome de campanha foi usado. Crie um abaixo.</p>
                   ) : (
@@ -143,7 +143,7 @@ export default async function VisitasPage({ searchParams }: { searchParams: Prom
                   )}
                 </Cartao>
                 <Cartao>
-                  <h2 className="mb-2 text-xl font-semibold text-beringela">Páginas mais vistas</h2>
+                  <h2 className="mb-2 text-base font-semibold text-beringela md:text-xl">Páginas mais vistas</h2>
                   <Table>
                     <TableHeader><TableRow><TableHead>Página</TableHead><TableHead className="text-right">Vezes</TableHead></TableRow></TableHeader>
                     <TableBody>
@@ -163,12 +163,12 @@ export default async function VisitasPage({ searchParams }: { searchParams: Prom
       )}
 
       <div className="mt-6 space-y-4">
-        <details className="rounded-card border border-borda bg-cartao p-4">
-          <summary className="cursor-pointer font-semibold text-beringela">Criar link de divulgação</summary>
-          <div className="mt-3"><GeradorLink site={SITE} origens={paraLink} destinos={DESTINOS} lojas={lojas} /></div>
+        <details className="rounded-card border border-borda bg-cartao px-3 py-1 md:p-4">
+          <summary className="cursor-pointer font-semibold text-beringela max-md:min-h-toque max-md:content-center">Criar link de divulgação</summary>
+          <div className="my-2 md:mt-3 md:mb-0"><GeradorLink site={SITE} origens={paraLink} destinos={DESTINOS} lojas={lojas} /></div>
         </details>
-        <details className="rounded-card border border-borda bg-cartao p-4">
-          <summary className="cursor-pointer font-semibold text-beringela">Configurar origens</summary>
+        <details className="@container/origens rounded-card border border-borda bg-cartao px-3 py-1 md:p-4">
+          <summary className="cursor-pointer font-semibold text-beringela max-md:min-h-toque max-md:content-center">Configurar origens</summary>
           <p className="mt-1 text-sm text-texto-suave">Quem chega por um site da lista conta para aquela origem, mesmo sem link marcado.</p>
           <Origens origens={origens} />
         </details>

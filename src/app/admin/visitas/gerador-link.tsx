@@ -53,7 +53,7 @@ export function GeradorLink({ site, origens, destinos, lojas }: { site: string; 
 
   return (
     <Cartao>
-      <h2 className="text-xl font-semibold text-beringela">Criar link com origem</h2>
+      <h2 className="text-base font-semibold text-beringela md:text-xl">Criar link com origem</h2>
       <div className="mt-3 grid grid-cols-1 gap-3 @2xl/painel:grid-cols-2">
         <label className="text-sm font-medium text-beringela">
           De onde a pessoa vai clicar

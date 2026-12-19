@@ -67,13 +67,20 @@ export default async function PaginaProdutos({ searchParams }: { searchParams: P
 
   return (
     <>
-      <Titulo sub="Observações de abertura e contato por categoria, região e produto. Só números agregados.">Produtos</Titulo>
-      <AvisoSerieMetrica />
+      <Titulo sub={<>
+        <span className="md:hidden">Totais de aberturas e contatos dos anúncios.</span>
+        <span className="hidden md:inline">Observações de abertura e contato por categoria, região e produto. Só números agregados.</span>
+      </>}>Produtos</Titulo>
+      <details className="mb-2 md:hidden">
+        <summary className="min-h-toque cursor-pointer content-center text-sm font-semibold text-beringela">Como ler os números</summary>
+        <AvisoSerieMetrica />
+      </details>
+      <div className="hidden md:block"><AvisoSerieMetrica /></div>
 
       <nav aria-label="Período" className="mb-3 flex flex-wrap gap-2">
         {PERIODOS.map((p) => (
           <Link key={p} href={link(p, visao)} aria-current={p === dias ? "page" : undefined}
-            className={`olaki-controle-pequeno inline-flex min-h-8 items-center rounded-full border px-3 text-legenda font-medium ${
+            className={`olaki-controle-pequeno inline-flex min-h-toque min-w-toque items-center rounded-full border px-2 text-legenda font-medium md:px-3 ${
               p === dias ? "border-beringela bg-beringela text-white" : "border-borda bg-cartao text-beringela hover:bg-fundo"}`}>
             {p} dias
           </Link>
@@ -82,7 +89,7 @@ export default async function PaginaProdutos({ searchParams }: { searchParams: P
       <nav aria-label="Visão" className="mb-4 flex flex-wrap gap-2">
         {VISOES.map((v) => (
           <Link key={v.valor} href={link(dias, v.valor)} aria-current={v.valor === visao ? "page" : undefined}
-            className={`olaki-controle-pequeno inline-flex min-h-8 items-center rounded-full border px-3 text-legenda font-medium ${
+            className={`olaki-controle-pequeno inline-flex min-h-toque min-w-toque items-center rounded-full border px-2 text-legenda font-medium md:px-3 ${
               v.valor === visao ? "border-beringela bg-beringela text-white" : "border-borda bg-cartao text-beringela hover:bg-fundo"}`}>
             {v.nome}
           </Link>

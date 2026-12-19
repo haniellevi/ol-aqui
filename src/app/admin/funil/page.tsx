@@ -80,19 +80,19 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 max-md:mb-2 max-md:items-center">
         <Titulo>Captação de lojas</Titulo>
-        <Botao href="/admin/funil/novo" icone={<Plus className="size-4" aria-hidden />}>Novo contato</Botao>
+        <Botao href="/admin/funil/novo" className="max-w-full max-md:min-h-acao" icone={<Plus className="size-4" aria-hidden />}>Novo contato</Botao>
       </div>
 
-      <nav aria-label="Etapas" className="mb-3 flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1">
+      <nav aria-label="Etapas" className="mb-3 flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1 max-md:[scrollbar-width:thin]">
         {[{ codigo: "", nome: "Em andamento", n: total - etapas.filter((e) => e.tipo === "perdido").reduce((s, e) => s + (porEtapa.get(e.codigo) ?? 0), 0) },
           ...etapas.filter((e) => e.ativa || (porEtapa.get(e.codigo) ?? 0) > 0).map((e) => ({ codigo: e.codigo, nome: e.nome, n: porEtapa.get(e.codigo) ?? 0 }))].map((t) => (
           <Link
             key={t.codigo || "todas"}
             href={link(t.codigo)}
             aria-current={t.codigo === filtroEtapa ? "page" : undefined}
-            className={`olaki-controle-pequeno inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-legenda font-medium ${
+            className={`olaki-controle-pequeno inline-flex min-h-toque min-w-toque shrink-0 items-center gap-1.5 rounded-full border px-2 text-legenda font-medium md:px-3 ${
               t.codigo === filtroEtapa ? "border-beringela bg-beringela text-white" : "border-borda bg-cartao text-beringela hover:bg-fundo"
             }`}
           >
@@ -125,8 +125,8 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
             const hojeMesmo = l.proximo_em === hoje;
             return (
               <li key={l.id} className="flex flex-col gap-2 p-3 md:flex-row md:items-center md:gap-4">
-                <div className="min-w-0 flex-1">
-                  <Link href={`/admin/funil/${l.id}`} className="text-lg font-medium [overflow-wrap:anywhere] text-beringela hover:underline">{l.nome_loja}</Link>
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <Link href={`/admin/funil/${l.id}`} className="text-base font-semibold text-beringela hover:underline max-md:-my-2 max-md:inline-flex max-md:min-h-toque max-md:max-w-full max-md:min-w-toque max-md:items-center md:text-lg md:font-medium">{l.nome_loja}</Link>
                   <p className="text-sm text-texto-suave">
                     {[l.contato_nome, l.cidades?.nome, e ? `${e.nome} há ${diasDesde(l.etapa_desde)} ${diasDesde(l.etapa_desde) === 1 ? "dia" : "dias"}` : null].filter(Boolean).join(" · ")}
                   </p>
@@ -140,10 +140,10 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
                     {l.vitrines_lojas && <Badge variant={TOM_ETAPA[e?.tipo ?? "aberta"]}>No site: plano {l.vitrines_lojas.plano}{l.vitrines_lojas.status !== "ativa" ? `, ${l.vitrines_lojas.status}` : ""}</Badge>}
                   </div>
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
                   <MudarEtapa id={l.id} etapa={l.etapa} etapas={etapas} />
                   {l.whatsapp && (
-                    <Botao href={`https://wa.me/${l.whatsapp}`} target="_blank" rel="noopener noreferrer" variante="whatsapp" tamanho="pequeno">WhatsApp</Botao>
+                    <Botao href={`https://wa.me/${l.whatsapp}`} target="_blank" rel="noopener noreferrer" variante="whatsapp" className="max-w-full px-3 text-sm max-md:min-h-acao">WhatsApp</Botao>
                   )}
                   {!l.proximo_em && <AgendarRapido id={l.id} />}
                 </div>
@@ -154,8 +154,8 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
       )}
       {linhas.length === 200 && <p className="mt-2 text-legenda text-texto-suave">Mostrando os 200 primeiros. Use a busca para achar os outros.</p>}
 
-      <details className="mt-6 rounded-card border border-borda bg-cartao p-4">
-        <summary className="cursor-pointer font-semibold text-beringela">Configurar etapas da captação</summary>
+      <details className="@container/etapas mt-6 rounded-card border border-borda bg-cartao px-3 py-1 md:p-4">
+        <summary className="cursor-pointer font-semibold text-beringela max-md:min-h-toque max-md:content-center">Configurar etapas da captação</summary>
         <EditarEtapas etapas={etapas} />
       </details>
       {total > 0 && <Cartao className="mt-4">

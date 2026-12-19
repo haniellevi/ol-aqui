@@ -286,6 +286,10 @@ const figtree = Figtree({ subsets: ["latin"], weight: ["400", "600", "700"], var
 
 ### Densidade no celular
 
+Na gestão da loja e na comparação de planos, a Lia ocupa espaço próprio na página, sem balão nem convite sobre o conteúdo. Manter o acesso à conversa quando estiver habilitada. No desempenho da loja, mostrar os indicadores em 16 px, com a explicação completa em “Como ler os números”. Em Produtos, manter uma introdução curta e a explicação disponível por expansão.
+
+No painel móvel, usar subtítulos de 14 px em 600 nas seções repetidas, inclusive em Visitas. O resumo das avaliações da Lia usa 16 px. Filtros, abas e controles precisam de 44 px de toque, com a rolagem horizontal restrita à faixa de opções.
+
 Na conta, nas listas de trabalho, nos planos e no painel, usar títulos de tela de 16 px, seções repetidas de 14 px em 600 e 8 px entre blocos relacionados. Cartões repetidos podem usar 8 px internos. Conversas, atendimento e avisos podem usar 4 px acima e abaixo do texto dentro da linha tocável de pelo menos 44 px. Reservar o seminegrito para mensagens novas. Na barra inferior, usar peso 400 nos destinos inativos. Cobranças individuais do painel podem usar 14 px em 700. Totais e indicadores de relatórios mantêm 16 px ou mais. Quando a fonte aumentar, reorganizar perfil, navegação e colunas de valores pelo espaço disponível em relação à letra.
 
 No Início, busca e anúncio, priorizar a leitura em uma tela de 360 px. Usar margens de 12 px e intervalos de 8 px, título da página entre 16 e 18 px, título do cartão com 13 px e metadados com 12 px. Manter o preço do cartão em 16 px e o do anúncio em 20 px. O texto longo continua em 14 px e os campos de digitação em 16 px. Os controles podem parecer menores, mantendo a área de toque da seção 4. A galeria mostra uma prévia de até 192 px de altura com ampliação disponível. Com zoom e palavras longas, deixar o texto quebrar e os controles se reorganizarem.
