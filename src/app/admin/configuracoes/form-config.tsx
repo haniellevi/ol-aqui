@@ -2,12 +2,16 @@
 
 import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useId } from "react";
-import { Aviso, estiloBotaoSec, estiloCampo } from "@/components/admin/ui";
+import { estiloCampo } from "@/components/admin/ui";
+import { RetornoGestao, useGestaoForm } from "@/components/admin/form-gestao";
+import { Botao } from "@/components/ui/botao";
+import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
+import { classesCampo } from "@/components/ui/input";
 import { Campo } from "@/components/ui/campo";
 import { useCampoTelefone } from "@/components/ui/use-campo-telefone";
 import { CampoBusca } from "@/components/admin/campo-busca";
 import { emCentavos, valorParaForm, type Opcao, type TipoValor } from "@/lib/admin/config";
-import { criarExcecao, salvarConfig } from "./actions";
+import { criarExcecao, removerExcecao, salvarConfig } from "./actions";
 
 /** Até este tanto de opções, lista simples; acima, campo com filtro digitando. */
 const LISTA_CURTA = 6;
@@ -16,7 +20,7 @@ const AJUDA: Record<TipoValor, string> = {
   numero: "",
   texto: "Deixe vazio para não usar.",
   lista: "Um item por linha.",
-  mapa: "Um item por linha, no formato: categoria = valor",
+  mapa: "Um item por linha. Use categoria = valor.",
   json: "Formato JSON.",
   simnao: "",
 };
@@ -26,14 +30,14 @@ function CampoWhatsappSuporte({ valor }: { valor: string }) {
   return <Campo id={useId()} rotulo="WhatsApp do suporte" name="valor" opcional {...telefone.campo} erro={telefone.erro} />;
 }
 
-function CampoValor({ tipo, valor, chave, opcoes }: { tipo: TipoValor; valor: unknown; chave: string; opcoes?: Opcao[] }) {
+function CampoValor({ tipo, valor, chave, opcoes, rotulo }: { tipo: TipoValor; valor: unknown; chave: string; opcoes?: Opcao[]; rotulo: string }) {
   const ajudaId = useId();
   if (chave === "contato.whatsapp_suporte") return <CampoWhatsappSuporte valor={String(valor ?? "")} />;
   const texto = valorParaForm(tipo, valor);
   const ajuda = [AJUDA[tipo], emCentavos(chave) ? "Valores em centavos (R$ 9,90 = 990)." : ""].filter(Boolean).join(" ");
   if (tipo === "simnao") {
     return (
-      <NativeSelect name="valor" aria-label={`Valor de ${chave}`} defaultValue={texto} className="mt-1">
+      <NativeSelect name="valor" aria-label={rotulo} defaultValue={texto}>
         <option value="true">Sim</option>
         <option value="false">Não</option>
       </NativeSelect>
@@ -42,12 +46,12 @@ function CampoValor({ tipo, valor, chave, opcoes }: { tipo: TipoValor; valor: un
   if (opcoes && opcoes.length > LISTA_CURTA) {
     // lista longa: a pessoa digita algumas letras e a lista filtra na hora
     const comAtual = opcoes.some((o) => o.valor === texto) || !texto ? opcoes : [{ valor: texto, nome: `${texto} (valor atual, fora da lista)` }, ...opcoes];
-    return <CampoBusca nome="valor" opcoes={comAtual} valorInicial={texto} rotulo={chave} placeholder="Digite parte do nome para filtrar" />;
+    return <CampoBusca nome="valor" opcoes={comAtual} valorInicial={texto} rotulo={rotulo} placeholder="Digite para filtrar" />;
   }
   if (opcoes && opcoes.length > 0) {
     const conhecido = opcoes.some((o) => o.valor === texto);
     return (
-      <NativeSelect name="valor" aria-label={`Valor de ${chave}`} defaultValue={texto} className="mt-1">
+      <NativeSelect name="valor" aria-label={rotulo} defaultValue={texto}>
         {!conhecido && <option value={texto}>{texto || "(vazio)"} (valor atual, fora da lista)</option>}
         {opcoes.map((o) => (
           <option key={o.valor} value={o.valor}>
@@ -60,15 +64,15 @@ function CampoValor({ tipo, valor, chave, opcoes }: { tipo: TipoValor; valor: un
   return (
     <>
       {tipo === "numero" || tipo === "texto" ? (
-        <input name="valor" aria-label={`Valor de ${chave}`} aria-describedby={ajuda ? ajudaId : undefined} defaultValue={texto} inputMode={tipo === "numero" ? "decimal" : "text"} className={estiloCampo} />
+        <input name="valor" aria-label={rotulo} aria-describedby={ajuda ? ajudaId : undefined} defaultValue={texto} inputMode={tipo === "numero" ? "decimal" : "text"} className={estiloCampo} />
       ) : (
         <textarea
           name="valor"
-          aria-label={`Valor de ${chave}`}
+          aria-label={rotulo}
           aria-describedby={ajuda ? ajudaId : undefined}
           defaultValue={texto}
           rows={Math.min(8, Math.max(3, texto.split("\n").length))}
-          className={`${estiloCampo} h-auto py-2 font-mono`}
+          className={`${classesCampo} admin-campo py-2 font-mono`}
         />
       )}
       {ajuda && <p id={ajudaId} className="mt-1 text-legenda text-texto-suave">{ajuda}</p>}
@@ -76,47 +80,46 @@ function CampoValor({ tipo, valor, chave, opcoes }: { tipo: TipoValor; valor: un
   );
 }
 
-export function FormConfig({ id, chave, tipo, valor, opcoes }: { id: string; chave: string; tipo: TipoValor; valor: unknown; opcoes?: Opcao[] }) {
-  const [estado, acao, pendente] = useActionState(salvarConfig, null);
+export function FormConfig({ id, chave, tipo, valor, opcoes, rotulo = chave }: { id: string; chave: string; tipo: TipoValor; valor: unknown; opcoes?: Opcao[]; rotulo?: string }) {
+  const [estado, enviar, pendente] = useGestaoForm(salvarConfig);
   return (
-    <form action={acao} className="space-y-2">
+    <form method="post" onSubmit={enviar} aria-label={rotulo} className="space-y-2">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="tipo" value={tipo} />
-      <CampoValor tipo={tipo} valor={valor} chave={chave} opcoes={opcoes} />
+      <CampoValor key={valorParaForm(tipo, valor)} tipo={tipo} valor={valor} chave={chave} opcoes={opcoes} rotulo={rotulo} />
       <div className="flex flex-wrap items-center gap-2">
-        <button disabled={pendente} className={estiloBotaoSec}>
-          {pendente ? "Salvando…" : "Salvar"}
-        </button>
-        {estado?.ok && <span role="status" className="text-sm font-semibold text-verde-escuro">{estado.ok}</span>}
+        <Botao type="submit" variante="secundario" tamanho="toque" carregando={pendente} textoCarregando="Salvando...">Salvar</Botao>
+        <RetornoGestao estado={estado} />
       </div>
-      {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
     </form>
   );
 }
 
 export function FormExcecao({
   chave,
+  rotulo,
   tipo,
   valor,
   regioes,
   opcoes,
 }: {
   chave: string;
+  rotulo: string;
   tipo: TipoValor;
   valor: unknown;
   regioes: { id: string; nome: string }[];
   opcoes?: Opcao[];
 }) {
-  const [estado, acao, pendente] = useActionState(criarExcecao, null);
+  const [estado, enviar, pendente] = useGestaoForm(criarExcecao);
   return (
-    <details className="rounded-card bg-fundo px-3">
-      <summary className="min-h-toque cursor-pointer py-3 text-sm font-semibold text-beringela">Criar exceção para uma região</summary>
-      <form action={acao} className="space-y-2 pb-3">
+    <details className="rounded-campo bg-fundo px-2">
+      <summary className="min-h-toque cursor-pointer py-3 text-sm font-semibold text-beringela">Criar exceção regional</summary>
+      <form key={regioes.length} method="post" onSubmit={enviar} aria-label={`Exceção regional de ${rotulo}`} className="space-y-2 py-2">
         <input type="hidden" name="chave" value={chave} />
         <input type="hidden" name="tipo" value={tipo} />
-        <NativeSelect name="microrregiao_id" aria-label={`Região da exceção de ${chave}`} defaultValue="" className="mt-1">
+        <NativeSelect name="microrregiao_id" required aria-label="Região da exceção" defaultValue="">
           <option value="" disabled>
-            Escolha a região
+            Região
           </option>
           {regioes.map((r) => (
             <option key={r.id} value={r.id}>
@@ -124,13 +127,27 @@ export function FormExcecao({
             </option>
           ))}
         </NativeSelect>
-        <CampoValor tipo={tipo} valor={valor} chave={chave} opcoes={opcoes} />
-        <button disabled={pendente} className={estiloBotaoSec}>
-          {pendente ? "Criando…" : "Criar exceção"}
-        </button>
-        {estado?.ok && <Aviso tipo="ok">{estado.ok}</Aviso>}
-        {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
+        <CampoValor tipo={tipo} valor={valor} chave={chave} opcoes={opcoes} rotulo={`Valor regional de ${rotulo}`} />
+        <Botao type="submit" variante="secundario" tamanho="toque" carregando={pendente} textoCarregando="Criando...">Criar exceção</Botao>
+        <RetornoGestao estado={estado} />
       </form>
     </details>
+  );
+}
+
+export function RemoverExcecao({ id, regiao, rotulo }: { id: string; regiao: string; rotulo: string }) {
+  const confirmar = useConfirmar();
+  const [estado, acao, pendente] = useActionState(removerExcecao, null);
+  return (
+    <form action={acao} onSubmit={confirmarAntes(confirmar, {
+      titulo: "Remover exceção regional?",
+      texto: `A região ${regiao} voltará a usar o valor geral de “${rotulo}”.`,
+      acao: "Remover",
+      perigo: true,
+    })}>
+      <input type="hidden" name="id" value={id} />
+      <Botao type="submit" variante="texto" tamanho="toque" aria-label={`Remover exceção de ${regiao}`} className="max-w-full px-1 text-sm text-perigo" carregando={pendente} textoCarregando="Removendo...">Remover exceção</Botao>
+      <RetornoGestao estado={estado} />
+    </form>
   );
 }

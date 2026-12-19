@@ -1,176 +1,160 @@
 "use client";
 
-import { NativeSelect } from "@/components/ui/native-select";
-import { useActionState, useState } from "react";
-import { Check, Search } from "lucide-react";
+import { useActionState, useId, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { RetornoGestao, useGestaoForm } from "@/components/admin/form-gestao";
 import { Aviso } from "@/components/admin/ui";
+import { CampoBusca } from "@/components/busca/campo-busca";
 import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
-import { classesChip } from "@/components/ui/chip";
+import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Vazio } from "@/components/ui/vazio";
 import { telefone } from "@/lib/formato";
-import { NOME_PAPEL, O_QUE_FAZ, PAPEIS, type Papel, type Regiao } from "@/lib/tipos-equipe";
-import { buscarConta, desativarMembro, salvarMembro, type EstadoEquipe } from "./actions";
-import { Alert } from "@/components/ui/alert";
+import { LINK_ADMIN_EQUIPE } from "@/lib/rotas";
+import { ehPapel, NOME_PAPEL, O_QUE_FAZ, PAPEIS, type Papel, type Regiao } from "@/lib/tipos-equipe";
+import { buscarConta, desativarMembro, salvarMembro } from "./actions";
 
-// Formulários da tela 14. Cada botão gira e troca o texto enquanto salva (sem toque duplo).
+const seletor = "mt-1 max-[19rem]:[&_select]:pr-6 max-[19rem]:[&_select]:pl-1 max-[19rem]:[&_svg]:right-1";
 
-function Retorno({ estado }: { estado: EstadoEquipe }) {
-  if (!estado) return null;
-  return estado.erro ? <Aviso tipo="erro">{estado.erro}</Aviso> : estado.ok ? <Aviso tipo="ok">{estado.ok}</Aviso> : null;
-}
-
-/** Escolher o papel (chips) e, para franqueado, a região. */
 export function FormPapel({
   usuarioId,
+  nome,
   papelAtual = null,
   regiaoAtual = null,
   regioes,
   rotulo,
 }: {
   usuarioId: string;
+  nome: string;
   papelAtual?: Papel | null;
   regiaoAtual?: string | null;
   regioes: Regiao[];
   rotulo: string;
 }) {
-  const [estado, acao, pendente] = useActionState(salvarMembro, null);
+  const [estado, enviar, pendente] = useGestaoForm(salvarMembro);
   const [papel, setPapel] = useState<Papel | null>(papelAtual);
-  const idGrupo = `papel-${usuarioId}`;
+  const [regiao, setRegiao] = useState(regiaoAtual ?? "");
+  const nomeRegiao = papel === "franqueado" && regioes.find((r) => r.id === regiao)?.nome;
+  const confirmar = useConfirmar();
+  const id = useId();
 
   return (
-    <form action={acao} className="flex flex-col gap-4">
+    <form method="post" className="space-y-2" onSubmit={confirmarAntes(confirmar, {
+      titulo: "Confirmar acesso ao painel?",
+      texto: papel && `${nome} · ${NOME_PAPEL[papel]}${nomeRegiao ? ` · ${nomeRegiao}` : ""}. ${O_QUE_FAZ[papel]}`,
+      acao: rotulo,
+    }, enviar)}>
       <input type="hidden" name="usuario" value={usuarioId} />
-      <fieldset>
-        <legend className="mb-2 text-base font-semibold text-texto">Papel</legend>
-        <div className="flex flex-wrap gap-2">
-          {PAPEIS.map((p) => {
-            const ativo = papel === p;
-            return (
-              <label key={p} className={`${classesChip(ativo)} cursor-pointer has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-laranja-escuro`}>
-                <input
-                  type="radio"
-                  name="papel"
-                  value={p}
-                  checked={ativo}
-                  onChange={() => setPapel(p)}
-                  className="sr-only"
-                  aria-describedby={`${idGrupo}-${p}`}
-                />
-                {ativo && <Check className="size-4 shrink-0" aria-hidden />}
-                {NOME_PAPEL[p]}
-              </label>
-            );
-          })}
-        </div>
-        {papel && (
-          <p id={`${idGrupo}-${papel}`} className="mt-2 text-sm text-texto-suave">
-            {O_QUE_FAZ[papel]}
-          </p>
-        )}
-      </fieldset>
-
-      {papel === "franqueado" && (
-        <label className="text-base font-medium text-texto">
-          Região do franqueado
-          <NativeSelect name="regiao" required defaultValue={regiaoAtual ?? ""} className="mt-1">
-            <option value="" disabled>
-              Escolha a região
-            </option>
-            {regioes.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.nome}
-              </option>
-            ))}
+      <fieldset className="grid min-w-0 gap-2" disabled={pendente}>
+        <label className="min-w-0 text-sm font-semibold text-beringela">
+          Papel
+          <NativeSelect name="papel" required className={seletor} value={papel ?? ""}
+            aria-describedby={papel ? id : undefined}
+            onChange={(e) => setPapel(ehPapel(e.target.value) ? e.target.value : null)}>
+            <option value="" disabled>Escolha</option>
+            {PAPEIS.map((p) => <option key={p} value={p}>{NOME_PAPEL[p]}</option>)}
           </NativeSelect>
         </label>
-      )}
-
-      <Campo
-        rotulo="Observação"
-        opcional
-        name="observacao"
-        maxLength={300}
-        placeholder="Ex.: cuida da moderação à noite"
-        dica="Fica no histórico junto com quem mudou e quando."
-      />
-
-      <div>
-        <Botao type="submit" variante="secundario" carregando={pendente} textoCarregando="Salvando..." disabled={!papel}>
+        {papel && <p id={id} aria-live="polite" className="text-sm text-texto-suave">{O_QUE_FAZ[papel]}</p>}
+        {papel === "franqueado" && (regioes.length ? (
+          <label className="min-w-0 text-sm font-semibold text-beringela">
+            Região do franqueado
+            <NativeSelect name="regiao" required value={regiao} className={seletor} onChange={(e) => setRegiao(e.target.value)}>
+              <option value="" disabled>Escolha</option>
+              {regioes.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}
+            </NativeSelect>
+            {nomeRegiao && <span className="mt-1 block text-legenda font-normal text-texto-suave">Acesso restrito a {nomeRegiao}</span>}
+          </label>
+        ) : (
+          <Aviso tipo="erro">Não há regiões disponíveis. <a href={LINK_ADMIN_EQUIPE} className="inline-flex min-h-toque items-center font-semibold underline">Tentar novamente</a></Aviso>
+        ))}
+        <Campo id={`${id}-nota`} rotulo="Observação" opcional name="observacao" maxLength={300} dica="A mudança fica no histórico." />
+        <Botao tamanho="toque" type="submit" className="max-w-full justify-self-start px-2" variante="secundario" carregando={pendente}
+          textoCarregando="Salvando..." disabled={!papel || (papel === "franqueado" && !nomeRegiao)}>
           {rotulo}
         </Botao>
-      </div>
-      <Retorno estado={estado} />
+      </fieldset>
+      <RetornoGestao estado={estado} />
     </form>
   );
 }
 
-/** Tirar da equipe: pede confirmação (a pessoa perde o acesso ao painel na hora). */
 export function FormDesativar({ usuarioId, nome }: { usuarioId: string; nome: string }) {
-  const [estado, acao, pendente] = useActionState(desativarMembro, null);
+  const [estado, enviar, pendente] = useGestaoForm(desativarMembro);
+  const id = useId();
   return (
-    <form action={acao} className="flex flex-col gap-3">
-      <input type="hidden" name="usuario" value={usuarioId} />
-      <Campo rotulo="Motivo" opcional name="observacao" maxLength={300} placeholder="Ex.: saiu da empresa" />
-      <label className="flex min-h-10 cursor-pointer items-center gap-3 text-base text-texto">
-        <input type="checkbox" name="confirmar" value="sim" required className="size-5 accent-laranja-escuro" />
-        Sim, tirar {nome} da equipe
-      </label>
-      <div>
-        <Botao type="submit" variante="perigo" carregando={pendente} textoCarregando="Tirando...">
-          Tirar da equipe
+    <details className="border-t border-borda">
+      <summary className="flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-perigo [&::-webkit-details-marker]:hidden [[open]>&>svg]:rotate-180">
+        Tirar da equipe
+        <ChevronDown aria-hidden className="size-4 shrink-0" />
+      </summary>
+      <form method="post" onSubmit={enviar} className="mt-2 space-y-2">
+        <input type="hidden" name="usuario" value={usuarioId} />
+        <Campo id={id} rotulo="Motivo" opcional name="observacao" maxLength={300} disabled={pendente} />
+        <label className="flex min-h-toque cursor-pointer items-center gap-2 text-sm">
+          <input type="checkbox" name="confirmar" value="sim" required disabled={pendente} className="size-5 shrink-0 accent-laranja-escuro" />
+          Confirmo que {nome} perderá o acesso ao painel agora.
+        </label>
+        <Botao tamanho="toque" type="submit" variante="perigo" className="max-w-full px-2" carregando={pendente} textoCarregando="Removendo...">
+          Confirmar remoção
         </Botao>
-      </div>
-      <Retorno estado={estado} />
-    </form>
+        <RetornoGestao estado={estado} />
+      </form>
+    </details>
   );
 }
 
-/** Buscar uma conta que já existe (celular ou e-mail) e escolher o papel dela. */
-export function BuscaConta({ regioes, euId }: { regioes: Regiao[]; euId: string }) {
+// Quando a conta já tem acesso, abra a ficha atual para não manter dois formulários com papéis divergentes.
+function abrirMembro(usuarioId: string) {
+  const ficha = document.getElementById(`membro-${usuarioId}`);
+  if (ficha instanceof HTMLDetailsElement) {
+    ficha.open = true;
+    ficha.querySelector("summary")?.focus();
+    ficha.scrollIntoView({ block: "start" });
+  }
+}
+
+export function BuscaConta({ regioes, euId, ativos }: { regioes: Regiao[]; euId: string; ativos: Record<string, Papel> }) {
   const [estado, acao, pendente] = useActionState(buscarConta, null);
+  const id = useId();
   return (
-    <div className="flex flex-col gap-4">
-      <form action={acao} className="flex flex-col gap-3 md:flex-row md:items-end">
-        <Campo
-          className="md:flex-1"
-          rotulo="Celular ou e-mail da pessoa"
-          name="q"
-          required
-          minLength={3}
-          maxLength={120}
-          defaultValue={estado?.termo ?? ""}
-          placeholder="Ex.: (89) 99999-0000"
-          dica="A pessoa precisa ter entrado no Mercado da Região pelo menos uma vez."
-          autoComplete="off"
-        />
-        <Botao type="submit" carregando={pendente} textoCarregando="Buscando..." icone={<Search />} className="md:mb-7">
-          Buscar conta
-        </Botao>
-      </form>
-
-      {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
-      {estado?.aviso && <Alert variant="warning" role="note">{estado.aviso}</Alert>}
-
-      {estado?.contas && estado.contas.length > 0 && (
-        <ul className="flex flex-col gap-3">
+    <div className="space-y-2 py-2">
+      <CampoBusca id={id} valor={estado?.termo} rotulo="Nome, celular ou e-mail" rotuloVisivel placeholder="Buscar conta"
+        buscaPrivada={{ acao, pendente, minLength: 3 }} />
+      <p className="text-legenda text-texto-suave">A pessoa precisa ter entrado no site pelo menos uma vez.</p>
+      {!pendente && estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
+      {!pendente && estado?.aviso && (
+        <Vazio titulo="Nenhuma conta encontrada" className="p-1">
+          <Botao variante="texto" tamanho="toque" className="max-w-full px-1" onClick={() => document.getElementById(id)?.focus()}>
+            Refazer busca
+          </Botao>
+        </Vazio>
+      )}
+      {!pendente && estado?.contas && estado.contas.length > 0 && (
+        <ul key={estado.termo} className="divide-y divide-borda">
           {estado.contas.map((c) => (
-            <li key={c.usuario_id} className="rounded-card border border-borda bg-cartao p-4">
-              <p className="text-base font-semibold text-beringela">{c.nome}</p>
-              <p className="mb-3 text-sm text-texto-suave">
-                {[c.whatsapp ? telefone(c.whatsapp) : null, c.cidade, c.papel ? `${NOME_PAPEL[c.papel]}${c.ativo ? "" : " (saiu)"}` : "Fora da equipe"]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              {c.usuario_id === euId ? (
-                <p className="text-sm font-semibold text-texto-suave">É você. Peça a outro administrador para mudar o seu papel.</p>
-              ) : (
-                <FormPapel
-                  usuarioId={c.usuario_id}
-                  papelAtual={c.ativo ? c.papel : null}
-                  regioes={regioes}
-                  rotulo={c.papel && c.ativo ? "Trocar o papel" : "Pôr na equipe"}
-                />
-              )}
+            <li key={c.usuario_id} className="py-1">
+              <details>
+                <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 py-1 text-sm text-beringela [&::-webkit-details-marker]:hidden [[open]>&>svg]:rotate-180">
+                  <span className="min-w-0 flex-1">
+                    <span className="font-semibold">{c.nome}{c.usuario_id === euId && " (você)"}</span>
+                    <span className="block text-legenda text-texto-suave" aria-live="polite">
+                      {[c.whatsapp && telefone(c.whatsapp), c.cidade, ativos[c.usuario_id] ? NOME_PAPEL[ativos[c.usuario_id]] : "Fora da equipe"].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  <ChevronDown aria-hidden className="size-4 shrink-0" />
+                </summary>
+                {c.usuario_id === euId ? (
+                  <p className="text-sm text-texto-suave">Peça a outro administrador para alterar seu acesso.</p>
+                ) : ativos[c.usuario_id] ? (
+                  <Botao variante="texto" tamanho="toque" className="mt-2 max-w-full px-1" onClick={() => abrirMembro(c.usuario_id)}>Ver na equipe</Botao>
+                ) : (
+                  <div className="pt-2">
+                    <FormPapel usuarioId={c.usuario_id} nome={c.nome} regioes={regioes} rotulo="Adicionar à equipe" />
+                  </div>
+                )}
+              </details>
             </li>
           ))}
         </ul>

@@ -22,7 +22,7 @@ export async function buscarConta(_: EstadoBusca, form: FormData): Promise<Estad
   try {
     const { supabase } = await exigirAdmin();
     const termo = String(form.get("q") ?? "").trim();
-    if (termo.length < 3) return { erro: "Digite o celular com DDD ou o e-mail da pessoa.", termo };
+    if (termo.length < 3) return { erro: "Digite pelo menos 3 caracteres do nome, celular ou e-mail.", termo };
     const r = await buscarContas(supabase, termo);
     if (r.erro) return { erro: r.erro, termo };
     if (r.emailIndisponivel) return { erro: "A busca por e-mail não está funcionando agora. Tente pelo celular.", termo };

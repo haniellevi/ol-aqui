@@ -35,7 +35,7 @@ export async function criarExcecao(_: EstadoForm, form: FormData): Promise<Estad
   try {
     const { supabase, userId } = await exigirAdmin();
     const chave = String(form.get("chave"));
-    const microrregiao_id = String(form.get("microrregiao_id"));
+    const microrregiao_id = String(form.get("microrregiao_id") ?? "");
     if (!microrregiao_id) return { erro: "Escolha a região." };
     if (!permiteExcecaoRegional(chave) || !configGenericaEditavel(chave, true)) return { erro: "Este ajuste não admite uma exceção regional neste formulário." };
     const { data: base, error: erroBase } = await supabase.from("configuracoes").select("grupo, descricao, publico, valor").eq("chave", chave).is("microrregiao_id", null).single();
@@ -54,10 +54,13 @@ export async function criarExcecao(_: EstadoForm, form: FormData): Promise<Estad
   }
 }
 
-export async function removerExcecao(form: FormData) {
+export async function removerExcecao(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const { supabase } = await exigirAdmin();
-  await supabase.from("configuracoes").delete().eq("id", String(form.get("id"))).not("microrregiao_id", "is", null);
+  const { data, error } = await supabase.from("configuracoes").delete()
+    .eq("id", String(form.get("id"))).not("microrregiao_id", "is", null).select("id").maybeSingle();
+  if (error || !data) return { erro: "Não foi possível remover a exceção. Atualize a página e tente de novo." };
   revalidatePath("/", "layout");
+  return { ok: "A região voltou a usar o valor geral." };
 }
 
 function valorDaConfig(chave: string, atual: unknown, form: FormData): unknown {

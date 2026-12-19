@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Search, X } from "lucide-react";
+import { Loader2, Search, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { classesEntradaGrupo, classesGrupoCampo } from "@/components/ui/input";
 import { manterFiltros, type ParametrosUrl } from "@/components/busca/parametros";
@@ -22,6 +22,7 @@ export function CampoBusca({
   placeholder,
   rotulo = "O que você procura?",
   maxLength = 120,
+  buscaPrivada,
   filtroLocal,
   children,
   camposOcultos = {},
@@ -42,13 +43,16 @@ export function CampoBusca({
   placeholder?: string;
   rotulo?: string;
   maxLength?: number;
+  /** Uma ação privada envia o termo por POST, sem contato na URL nem sugestões públicas. */
+  buscaPrivada?: { acao: (dados: FormData) => void; pendente: boolean; minLength: number };
   /** Filtra uma lista já carregada, sem enviar o texto para a busca de anúncios. */
   filtroLocal?: { aoDigitar: (texto: string) => void; rotuloLimpar: string };
   /** Filtro adicional incluído no mesmo envio da busca (ex.: categoria da loja). */
   children?: ReactNode;
 }) {
   return (
-    <form action={filtroLocal ? undefined : caminho} method="get" role="search" aria-label={children || filtroLocal ? rotulo : undefined}
+    <form action={buscaPrivada?.acao ?? (filtroLocal ? undefined : caminho)} method={buscaPrivada ? undefined : "get"} role="search" aria-label={children || filtroLocal || buscaPrivada ? rotulo : undefined}
+      aria-busy={buscaPrivada?.pendente}
       onSubmit={filtroLocal && ((e) => {
         e.preventDefault();
         const campo = document.getElementById(id);
@@ -57,7 +61,7 @@ export function CampoBusca({
       })}
       className={children ? "flex flex-wrap items-end gap-2 [&>div]:grow [&>div]:basis-36" : "flex flex-col gap-2"}>
       {children}
-      <label htmlFor={id} className={rotuloVisivel ? "text-titulo font-semibold" : "sr-only"}>
+      <label htmlFor={id} className={rotuloVisivel ? buscaPrivada ? "text-sm font-semibold" : "text-titulo font-semibold" : "sr-only"}>
         {rotulo}
       </label>
       {Object.entries(manterFiltros(manter)).flatMap(([k, v]) =>
@@ -65,7 +69,7 @@ export function CampoBusca({
       )}
       {Object.entries(camposOcultos).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       <div className={classesGrupoCampo}>
-        {sugestoes && !filtroLocal ? (
+        {sugestoes && !filtroLocal && !buscaPrivada ? (
           <EntradaComSugestoes key={`${regiao}|${valor}`} id={id} valor={valor} autoFocus={autoFocus} className={classesEntradaGrupo} placeholder={placeholder ?? rotulo} />
         ) : (
           <input
@@ -75,6 +79,9 @@ export function CampoBusca({
             placeholder={placeholder ?? rotulo}
             enterKeyHint="search"
             autoComplete="off"
+            minLength={buscaPrivada?.minLength}
+            required={!!buscaPrivada}
+            readOnly={buscaPrivada?.pendente}
             maxLength={maxLength}
             autoFocus={autoFocus}
             className={filtroLocal ? `${classesEntradaGrupo} [&::-webkit-search-cancel-button]:hidden` : classesEntradaGrupo}
@@ -87,8 +94,8 @@ export function CampoBusca({
             <X className="size-5" aria-hidden />
           </button>
         ) : (
-          <button type="submit" aria-label="Buscar" className={buttonVariants({ variant: "busca", size: "icon-lg" })}>
-            <Search className="size-5" aria-hidden />
+          <button type="submit" aria-label={buscaPrivada?.pendente ? "Buscando" : "Buscar"} disabled={buscaPrivada?.pendente} className={buttonVariants({ variant: "busca", size: "icon-lg" })}>
+            {buscaPrivada?.pendente ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Search className="size-5" aria-hidden />}
           </button>
         )}
       </div>

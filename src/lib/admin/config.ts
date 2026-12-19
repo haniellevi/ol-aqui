@@ -72,6 +72,8 @@ export function valorParaForm(tipo: TipoValor, valor: unknown): string {
 
 export const NOMES_GRUPO: Record<string, string> = {
   anuncios: "Catálogo e fotos",
+  vitrine: "Vitrine",
+  verificacao: "Verificação de lojas",
   busca: "Busca",
   funil: "Captação",
   hoje: "Tarefas de hoje",

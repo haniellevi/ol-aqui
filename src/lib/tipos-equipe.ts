@@ -15,11 +15,11 @@ export const NOME_PAPEL: Record<Papel, string> = {
 };
 
 export const O_QUE_FAZ: Record<Papel, string> = {
-  administrador: "Vê e muda tudo, em todas as regiões.",
-  moderador: "Só a Moderação: aprova ou recusa anúncios e pedidos, resolve denúncias. Não congela.",
-  financeiro: "Só os Pagamentos: vê a lista, os totais e baixa a planilha.",
-  suporte: "Só as Lojas: suspende, reativa e confere documentos. Não mexe em plano nem em dinheiro.",
-  franqueado: "Só vê as lojas da região dele. Não muda nada nem vê preços de outras regiões.",
+  administrador: "Gerencia o painel em todas as regiões. Algumas ações, como criar cupons, são exclusivas do administrador principal.",
+  moderador: "Analisa anúncios, pedidos e denúncias. Não pode congelar anúncios.",
+  financeiro: "Consulta cobranças e totais, baixa a planilha e pode reenviar links de pagamento.",
+  suporte: "Confere documentos, suspende e reativa lojas. Não altera planos nem pagamentos.",
+  franqueado: "Consulta as lojas da região escolhida, sem poder fazer alterações.",
 };
 
 /** Telas do painel (cada uma tem o seu endereço em /admin). */
