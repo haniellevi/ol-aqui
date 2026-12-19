@@ -18,12 +18,14 @@ async function abrir(tela, { filtros = {}, falha, vazio } = {}) {
       { codigo: 'saiu', nome: 'Desistiu', ativa: false, tipo: 'perdido' },
     ],
     microrregioes: [{ id: regiao, nome: 'Região modelo' }],
+    equipe: [{ usuario_id: 'user_Equipe', perfis: { nome: 'Pessoa da equipe' } }],
     funil_lojistas: vazio ? [] : [loja],
     funil_notas: [{ id, texto: 'Primeira visita', automatica: true, criado_em: '2026-03-14T17:25:00Z' }],
   };
   const consultas = [];
   const supabase = {
     from(tabela) {
+      assert.notEqual(tabela, 'perfis', 'A sessão de usuário não tem leitura de perfis.e_admin');
       return {
         data: dados[tabela] ?? [], error: tabela === falha,
         select(_, opcoes) {
@@ -85,6 +87,7 @@ test('novo contato mostra campos essenciais e mantém os opcionais no formulári
   const essenciais = html.split('<details')[0];
   for (const campo of ['nome_loja', 'whatsapp', 'regiao', 'etapa']) assert.ok(essenciais.includes(`name="${campo}"`));
   assert.doesNotMatch(essenciais, /name="nota"/);
+  assert.match(html, /value="user_Equipe">Pessoa da equipe/);
   for (const campo of ['cidade', 'categoria', 'origem', 'responsavel', 'nota', 'proximo_em']) assert.ok(html.includes(`name="${campo}"`));
 });
 

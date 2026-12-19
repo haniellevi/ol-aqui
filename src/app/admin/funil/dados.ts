@@ -19,18 +19,17 @@ function caminhosDe(linhas: { id: unknown; nome: unknown; pai_id: unknown }[]): 
 
 /** Opções dos selects do funil, todas do banco. */
 export async function carregarOpcoes(supabase: SupabaseClient): Promise<OpcoesFunil | null> {
-  const [etapas, regioes, cidades, origens, categorias, admins, equipe] = await Promise.all([
+  const [etapas, regioes, cidades, origens, categorias, equipe] = await Promise.all([
     supabase.from("funil_etapas").select("codigo, nome, tipo, ordem, ativa").order("ordem"),
     supabase.from("microrregioes").select("id, nome").order("nome"),
     supabase.from("cidades").select("id, nome, uf, microrregiao_id").eq("ativa", true).order("nome"),
     supabase.from("origens_visita").select("codigo, nome").eq("ativa", true).order("ordem"),
     supabase.from("categorias").select("id, nome, pai_id").eq("ativa", true).order("ordem"),
-    supabase.from("perfis").select("id, nome").eq("e_admin", true).order("nome"),
+    // A equipe já inclui os administradores. A sessão não pode filtrar perfis.e_admin.
     supabase.from("equipe").select("usuario_id, perfis!equipe_usuario_id_fkey(nome)").eq("ativo", true),
   ]);
-  if ([etapas, regioes, cidades, origens, categorias, admins, equipe].some((r) => r.error)) return null;
+  if ([etapas, regioes, cidades, origens, categorias, equipe].some((r) => r.error)) return null;
   const responsaveis = new Map<string, string>();
-  for (const a of admins.data ?? []) responsaveis.set(a.id as string, a.nome as string);
   for (const e of equipe.data ?? []) {
     const p = (Array.isArray(e.perfis) ? e.perfis[0] : e.perfis) as { nome: string } | null;
     if (p) responsaveis.set(e.usuario_id as string, p.nome);

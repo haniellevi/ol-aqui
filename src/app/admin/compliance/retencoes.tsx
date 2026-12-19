@@ -48,7 +48,7 @@ export function RevisaoRetencao({ item, consulta }: { item: Retencao; consulta: 
         <input type="hidden" name="tipo" value={item.tipo} />
         <input type="hidden" name="retencao" value={item.retencao_id} />
         <input type="hidden" name="acao" value={liberada ? "revisar" : "liberar"} />
-        <Campo rotulo={liberada ? "Motivo e observações da revisão" : "Motivo da liberação"} id={`motivo-${item.tipo}-${item.id}`} autoComplete="off" name="motivo" minLength={3} maxLength={300} required />
+        <Campo tamanho="toque" rotulo={liberada ? "Motivo e observações da revisão" : "Motivo da liberação"} id={`motivo-${item.tipo}-${item.id}`} autoComplete="off" name="motivo" minLength={3} maxLength={300} required />
         <Botao type="submit" variante="secundario" tamanho="toque" className="max-w-full" carregando={pendente}>{liberada ? "Registrar revisão pendente" : "Liberar para revisão manual"}</Botao>
         {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
         {estado?.ok && <Aviso tipo="ok">{estado.ok}</Aviso>}

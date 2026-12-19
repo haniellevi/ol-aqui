@@ -18,6 +18,7 @@ export function FormAbrirConsulta({ aviso }: { aviso: string }) {
     <form action={acao} className="space-y-2">
       <Campo
         rotulo="Motivo da consulta"
+        tamanho="toque"
         name="motivo"
         required
         minLength={3}
@@ -86,6 +87,7 @@ export function FormRelatorio({ consulta, usuario, motivoConsulta }: { consulta:
       <input type="hidden" name="usuario" value={usuario} />
       <Campo
         rotulo="Motivo do relatório"
+        tamanho="toque"
         name="motivo"
         required
         minLength={3}
