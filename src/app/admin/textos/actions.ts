@@ -47,7 +47,7 @@ export async function salvarPergunta(_: EstadoForm, form: FormData): Promise<Est
       : await supabase.from("ajuda_perguntas").insert(dados);
     if (error) return { erro: traduzirErro(error).mensagem };
     atualizarAjuda();
-    return { ok: id ? "Salvo. Já aparece na Ajuda." : "Pergunta criada." };
+    return { ok: id ? "Pergunta salva." : "Pergunta criada." };
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Erro ao salvar." };
   }
@@ -185,7 +185,8 @@ export async function moverBloco(_: EstadoForm, form: FormData): Promise<EstadoF
     const { supabase } = await exigirAdmin();
     const chave = txt(form, "chave") as ChaveBlocoHome;
     if (!CHAVES_HOME.includes(chave)) return { erro: "Bloco inválido." };
-    const direcao = txt(form, "direcao") === "subir" ? "subir" : "descer";
+    const direcao = txt(form, "direcao");
+    if (direcao !== "subir" && direcao !== "descer") return { erro: "Escolha subir ou descer." };
     const { data, error } = await supabase.rpc("mover_bloco_home", { p_chave: chave, p_direcao: direcao });
     if (error) return { erro: traduzirErro(error).mensagem };
     if (data === "ponta") return { ok: "Já está na ponta." };

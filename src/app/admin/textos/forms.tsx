@@ -1,9 +1,11 @@
 "use client";
 
 import { NativeSelect } from "@/components/ui/native-select";
-import { useActionState, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Loader2 } from "lucide-react";
-import { Aviso, estiloBotao, estiloBotaoPerigo, estiloBotaoSec, estiloCampo } from "@/components/admin/ui";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { Botao } from "@/components/ui/botao";
+import { classesCampo } from "@/components/ui/input";
+import { Aviso, estiloCampo } from "@/components/admin/ui";
 import { Markdown } from "@/components/paginas/markdown";
 import type { AjudaCategoria, AjudaPergunta, BlocoHome } from "@/lib/tipos-paginas";
 import { enviarSemLimpar } from "./enviar-sem-limpar";
@@ -15,13 +17,9 @@ import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
 
 const rotulo = "block text-sm font-semibold text-beringela";
 
-function Girando() {
-  return <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />;
-}
-
 function Marcar({ nome, rotuloTexto, marcado, desligado, dica }: { nome: string; rotuloTexto: string; marcado: boolean; desligado?: boolean; dica?: string }) {
   return (
-    <label className={`flex min-h-10 items-center gap-3 text-base text-beringela ${desligado ? "opacity-70" : ""}`}>
+    <label className={`flex min-h-toque items-center gap-2 text-sm text-beringela ${desligado ? "opacity-70" : ""}`}>
       <input type="checkbox" name={nome} defaultChecked={marcado} disabled={desligado} className="size-5 accent-laranja-escuro" />
       <span>
         {rotuloTexto}
@@ -39,7 +37,7 @@ export function FormPergunta({ pergunta, categorias }: { pergunta?: AjudaPergunt
   const confirmar = useConfirmar();
   const [resposta, setResposta] = useState(pergunta?.resposta ?? "");
   const [previa, setPrevia] = useState(false);
-  const id = pergunta?.id ?? "nova";
+  const id = useId();
   const ref = useRef<HTMLFormElement>(null);
   // pergunta nova: depois de criar, o formulário volta em branco (só quando deu certo)
   useEffect(() => {
@@ -49,8 +47,8 @@ export function FormPergunta({ pergunta, categorias }: { pergunta?: AjudaPergunt
     }
   }, [estado, pergunta]);
   return (
-    <div className="space-y-3">
-      <form ref={ref} onSubmit={enviarSemLimpar(acao)} className="space-y-3">
+    <div className="space-y-2 py-2">
+      <form method="post" ref={ref} onSubmit={enviarSemLimpar(acao)} className="space-y-2">
         {pergunta && <input type="hidden" name="id" value={pergunta.id} />}
         <div>
           <label htmlFor={`cat-${id}`} className={rotulo}>
@@ -69,7 +67,7 @@ export function FormPergunta({ pergunta, categorias }: { pergunta?: AjudaPergunt
           <label htmlFor={`perg-${id}`} className={rotulo}>
             Pergunta
           </label>
-          <input id={`perg-${id}`} name="pergunta" defaultValue={pergunta?.pergunta ?? ""} maxLength={200} required className={estiloCampo} />
+          <input id={`perg-${id}`} name="pergunta" defaultValue={pergunta?.pergunta ?? ""} minLength={5} maxLength={200} required className={estiloCampo} />
         </div>
         <div>
           <label htmlFor={`resp-${id}`} className={rotulo}>
@@ -80,17 +78,17 @@ export function FormPergunta({ pergunta, categorias }: { pergunta?: AjudaPergunt
             name="resposta"
             value={resposta}
             onChange={(e) => setResposta(e.target.value)}
-            maxLength={4000}
-            rows={Math.min(14, Math.max(5, resposta.split("\n").length + 1))}
+            minLength={5} maxLength={4000}
+            rows={Math.min(10, Math.max(4, resposta.split("\n").length + 1))}
             required
-            className={`${estiloCampo} h-auto py-2`}
+            className={`${classesCampo} admin-campo mt-1 py-2`}
           />
           <p className="mt-1 text-legenda text-texto-suave">
-            Frases curtas. **negrito**, lista com &quot;- &quot; no começo da linha, link assim: [Planos](/planos). HTML não funciona.
+            Use **negrito**, listas com “- ” e links como [Planos](/planos). HTML não funciona.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-6">
-          <div className="w-28">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-24 max-w-full">
             <label htmlFor={`ord-${id}`} className={rotulo}>
               Posição
             </label>
@@ -98,15 +96,14 @@ export function FormPergunta({ pergunta, categorias }: { pergunta?: AjudaPergunt
           </div>
           <Marcar nome="ativo" rotuloTexto="Aparece na Ajuda" marcado={pergunta?.ativo ?? true} />
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button disabled={pendente} className={pergunta ? estiloBotaoSec : estiloBotao}>
-            {pendente && <Girando />}
-            {pendente ? "Salvando…" : pergunta ? "Salvar" : "Criar pergunta"}
-          </button>
-          <button type="button" onClick={() => setPrevia((v) => !v)} className={estiloBotaoSec} aria-expanded={previa}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Botao type="submit" variante={pergunta ? "secundario" : "primario"} tamanho={pergunta ? "toque" : "acao"} carregando={pendente} textoCarregando="Salvando..." className="max-w-full px-3">
+            {pergunta ? "Salvar" : "Criar pergunta"}
+          </Botao>
+          <Botao variante="texto" tamanho="toque" className="max-w-full px-2" onClick={() => setPrevia((v) => !v)} aria-expanded={previa}>
             {previa ? "Esconder prévia" : "Ver como fica"}
-          </button>
-          {estado?.ok && <span className="text-sm font-semibold text-verde-escuro">{estado.ok}</span>}
+          </Botao>
+          {estado?.ok && <span role="status" className="text-sm font-semibold text-verde-escuro">{estado.ok}</span>}
         </div>
         {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
       </form>
@@ -122,10 +119,9 @@ export function FormPergunta({ pergunta, categorias }: { pergunta?: AjudaPergunt
           onSubmit={confirmarAntes(confirmar, { titulo: "Apagar esta pergunta da Ajuda?", texto: "Para só esconder, desmarque “Aparece na Ajuda”.", acao: "Apagar pergunta", perigo: true })}
         >
           <input type="hidden" name="id" value={pergunta.id} />
-          <button disabled={apagando} className={estiloBotaoPerigo}>
-            {apagando && <Girando />}
-            {apagando ? "Apagando…" : "Apagar pergunta"}
-          </button>
+          <Botao type="submit" variante="perigo" tamanho="toque" carregando={apagando} textoCarregando="Apagando..." className="max-w-full">
+            Apagar pergunta
+          </Botao>
           {apagado?.erro && <Aviso tipo="erro">{apagado.erro}</Aviso>}
         </form>
       )}
@@ -137,20 +133,20 @@ export function FormCategoria({ categoria, quantas }: { categoria?: AjudaCategor
   const [estado, acao, pendente] = useActionState(salvarCategoria, null);
   const [apagado, apagar, apagando] = useActionState(apagarCategoria, null);
   const confirmar = useConfirmar();
-  const id = categoria?.slug ?? "novo";
+  const id = useId();
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (estado?.ok && !categoria) ref.current?.reset();
   }, [estado, categoria]);
   return (
-    <div className="space-y-3">
-      <form ref={ref} onSubmit={enviarSemLimpar(acao)} className="space-y-3">
+    <div className="space-y-2 py-2">
+      <form method="post" ref={ref} onSubmit={enviarSemLimpar(acao)} className="space-y-2">
         {categoria && <input type="hidden" name="original" value={categoria.slug} />}
         <div>
           <label htmlFor={`cnome-${id}`} className={rotulo}>
             Nome do assunto
           </label>
-          <input id={`cnome-${id}`} name="nome" defaultValue={categoria?.nome ?? ""} maxLength={60} required className={estiloCampo} />
+          <input id={`cnome-${id}`} name="nome" defaultValue={categoria?.nome ?? ""} minLength={2} maxLength={60} required className={estiloCampo} />
         </div>
         <div>
           <label htmlFor={`cdesc-${id}`} className={rotulo}>
@@ -158,8 +154,8 @@ export function FormCategoria({ categoria, quantas }: { categoria?: AjudaCategor
           </label>
           <input id={`cdesc-${id}`} name="descricao" defaultValue={categoria?.descricao ?? ""} maxLength={160} className={estiloCampo} />
         </div>
-        <div className="flex flex-wrap items-center gap-x-6">
-          <div className="w-28">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-24 max-w-full">
             <label htmlFor={`cord-${id}`} className={rotulo}>
               Posição
             </label>
@@ -167,12 +163,11 @@ export function FormCategoria({ categoria, quantas }: { categoria?: AjudaCategor
           </div>
           <Marcar nome="ativa" rotuloTexto="Aparece na Ajuda" marcado={categoria?.ativa ?? true} />
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button disabled={pendente} className={estiloBotaoSec}>
-            {pendente && <Girando />}
-            {pendente ? "Salvando…" : categoria ? "Salvar assunto" : "Criar assunto"}
-          </button>
-          {estado?.ok && <span className="text-sm font-semibold text-verde-escuro">{estado.ok}</span>}
+        <div className="flex flex-wrap items-center gap-2">
+          <Botao type="submit" variante="secundario" tamanho="toque" carregando={pendente} textoCarregando="Salvando..." className="max-w-full">
+            {categoria ? "Salvar assunto" : "Criar assunto"}
+          </Botao>
+          {estado?.ok && <span role="status" className="text-sm font-semibold text-verde-escuro">{estado.ok}</span>}
         </div>
         {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
       </form>
@@ -182,10 +177,9 @@ export function FormCategoria({ categoria, quantas }: { categoria?: AjudaCategor
           onSubmit={confirmarAntes(confirmar, { titulo: `Apagar o assunto "${categoria.nome}"?`, acao: "Apagar assunto", perigo: true })}
         >
           <input type="hidden" name="slug" value={categoria.slug} />
-          <button disabled={apagando || (quantas ?? 0) > 0} className={estiloBotaoPerigo} title={(quantas ?? 0) > 0 ? "Tem perguntas neste assunto" : undefined}>
-            {apagando && <Girando />}
-            {apagando ? "Apagando…" : "Apagar assunto"}
-          </button>
+          <Botao type="submit" variante="perigo" tamanho="toque" carregando={apagando} textoCarregando="Apagando..." disabled={(quantas ?? 0) > 0} className="max-w-full">
+            Apagar assunto
+          </Botao>
           {(quantas ?? 0) > 0 && <p className="mt-1 text-legenda text-texto-suave">Só dá para apagar assunto sem perguntas.</p>}
           {apagado?.erro && <Aviso tipo="erro">{apagado.erro}</Aviso>}
         </form>
@@ -206,7 +200,7 @@ const MAX_CAMPO = { titulo: 80, texto: 200, botao: 30 } as const;
 export function FormBloco({ bloco }: { bloco: BlocoHome }) {
   const [estado, acao, pendente] = useActionState(salvarBloco, null);
   return (
-    <form onSubmit={enviarSemLimpar(acao)} className="space-y-3">
+    <form method="post" onSubmit={enviarSemLimpar(acao)} className="space-y-2">
       <input type="hidden" name="chave" value={bloco.chave} />
       {/* bloco que não desliga: o campo vai marcado (o navegador não envia checkbox desativado) */}
       {!bloco.pode_desligar && <input type="hidden" name="ativo" value="on" />}
@@ -218,47 +212,30 @@ export function FormBloco({ bloco }: { bloco: BlocoHome }) {
             {NOMES_CAMPO_BLOCO[bloco.chave]?.[c] ?? NOMES_CAMPO[c]}
           </label>
           {c === "texto" ? (
-            <textarea id={`${bloco.chave}-${c}`} name={c} defaultValue={bloco[c] ?? ""} maxLength={MAX_CAMPO[c]} rows={3} className={`${estiloCampo} h-auto py-2 leading-relaxed`} />
+            <textarea id={`${bloco.chave}-${c}`} name={c} defaultValue={bloco[c] ?? ""} maxLength={MAX_CAMPO[c]} rows={3} className={`${classesCampo} admin-campo mt-1 py-2 leading-relaxed`} />
           ) : (
             <input id={`${bloco.chave}-${c}`} name={c} defaultValue={bloco[c] ?? ""} maxLength={MAX_CAMPO[c]} className={estiloCampo} />
           )}
         </div>
       ))}
       {bloco.campos.includes("titulo") && <p className="text-legenda text-texto-suave">Use {"{lugar}"} para mostrar a cidade ou região da pessoa.</p>}
-      <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pendente} className={estiloBotaoSec}>
-          {pendente && <Girando />}
-          {pendente ? "Salvando…" : "Salvar"}
-        </button>
-        {estado?.ok && <span className="text-sm font-semibold text-verde-escuro">{estado.ok}</span>}
+      <div className="flex flex-wrap items-center gap-2">
+        <Botao type="submit" variante="secundario" tamanho="toque" carregando={pendente} textoCarregando="Salvando..." className="max-w-full">Salvar</Botao>
+        {estado?.ok && <span role="status" className="text-sm font-semibold text-verde-escuro">{estado.ok}</span>}
       </div>
       {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
     </form>
   );
 }
 
-export function MoverBloco({ chave, primeiro, ultimo }: { chave: string; primeiro: boolean; ultimo: boolean }) {
+export function MoverBloco({ chave, bloqueiaSubir, bloqueiaDescer }: { chave: string; bloqueiaSubir: boolean; bloqueiaDescer: boolean }) {
   const [estado, acao, pendente] = useActionState(moverBloco, null);
   return (
-    <form onSubmit={enviarSemLimpar(acao)} className="flex flex-wrap items-center gap-1">
+    <form method="post" onSubmit={enviarSemLimpar(acao)} aria-label="Posição do bloco" className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="chave" value={chave} />
-      <button
-        name="direcao"
-        value="subir"
-        disabled={pendente || primeiro}
-        className="flex h-10 items-center gap-1 rounded-campo border border-borda bg-cartao px-3 text-sm font-semibold text-beringela disabled:opacity-40"
-      >
-        <ArrowUp className="size-4" aria-hidden /> Subir
-      </button>
-      <button
-        name="direcao"
-        value="descer"
-        disabled={pendente || ultimo}
-        className="flex h-10 items-center gap-1 rounded-campo border border-borda bg-cartao px-3 text-sm font-semibold text-beringela disabled:opacity-40"
-      >
-        <ArrowDown className="size-4" aria-hidden /> Descer
-      </button>
-      {pendente && <Girando />}
+      <Botao type="submit" name="direcao" value="subir" variante="secundario" tamanho="toque" disabled={pendente || bloqueiaSubir} icone={<ArrowUp />} className="max-w-full px-2 text-sm">Subir</Botao>
+      <Botao type="submit" name="direcao" value="descer" variante="secundario" tamanho="toque" disabled={pendente || bloqueiaDescer} icone={<ArrowDown />} className="max-w-full px-2 text-sm">Descer</Botao>
+      <span role="status" className="text-sm text-texto-suave">{pendente ? "Movendo..." : estado?.ok}</span>
       {estado?.erro && (
         <span role="alert" className="basis-full text-sm text-perigo">
           {estado.erro}

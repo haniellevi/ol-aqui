@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState } from "react";
-import { Loader2 } from "lucide-react";
-import { Aviso, estiloBotao, estiloBotaoSec, estiloCampo } from "@/components/admin/ui";
+import { Botao } from "@/components/ui/botao";
+import { classesCampo } from "@/components/ui/input";
+import { Aviso, estiloCampo } from "@/components/admin/ui";
 import { Markdown } from "@/components/paginas/markdown";
 import { contarMudancas, diffLinhas, type LinhaDiff } from "@/lib/diff-linhas";
 import { NOME_DOCUMENTO, type DocumentoLegal, type TipoDocumento } from "@/lib/tipos-paginas";
@@ -62,11 +63,13 @@ export function PublicarDocumento({ tipo, atual }: { tipo: TipoDocumento; atual:
 
   const linhas = useMemo(() => (ver === "diferencas" || confirmar ? diffLinhas(atual?.conteudo ?? "", conteudo) : []), [ver, confirmar, atual?.conteudo, conteudo]);
   const mudancas = contarMudancas(linhas);
-  const igual = !!atual && atual.conteudo.trim() === conteudo.trim() && atual.titulo.trim() === titulo.trim();
+  const mudouTitulo = atual && atual.titulo.trim() !== titulo.trim();
+  const igual = !!atual && !mudouTitulo && atual.conteudo.trim() === conteudo.trim();
+  const incompleto = conteudo.trim().length < 50 || titulo.trim().length < 3;
   const proxima = (atual?.versao ?? 0) + 1;
 
   return (
-    <form onSubmit={enviarSemLimpar(acao)} className="space-y-4">
+    <form method="post" onSubmit={enviarSemLimpar(acao, () => confirmar && !pendente && !igual && !incompleto)} className="space-y-2 pb-2">
       <input type="hidden" name="tipo" value={tipo} />
       <div>
         <label htmlFor={`titulo-${tipo}`} className={rotulo}>
@@ -79,6 +82,7 @@ export function PublicarDocumento({ tipo, atual }: { tipo: TipoDocumento; atual:
           onChange={(e) => {
             setTitulo(e.target.value);
             setConfirmar(false);
+            setRevisado(false);
           }}
           minLength={3} maxLength={120} required className={estiloCampo} />
       </div>
@@ -93,11 +97,12 @@ export function PublicarDocumento({ tipo, atual }: { tipo: TipoDocumento; atual:
           onChange={(e) => {
             setConteudo(e.target.value);
             setConfirmar(false);
+            setRevisado(false);
           }}
-          rows={18}
+          rows={10}
           maxLength={100000}
           required
-          className={`${estiloCampo} h-auto py-2 font-mono text-base leading-6`}
+          className={`${classesCampo} admin-campo mt-1 py-2 leading-6`}
         />
         <p className="mt-1 text-legenda text-texto-suave">
           ## para título de seção, &quot;- &quot; para lista, **negrito**, [texto](/endereco) para link. HTML não funciona.
@@ -111,30 +116,31 @@ export function PublicarDocumento({ tipo, atual }: { tipo: TipoDocumento; atual:
           id={`resumo-${tipo}`}
           name="resumo"
           value={resumo}
-          onChange={(e) => setResumo(e.target.value)}
+          onChange={(e) => { setResumo(e.target.value); setConfirmar(false); }}
           maxLength={500} placeholder="Ex.: Explicamos melhor como apagar a conta." className={estiloCampo} />
       </div>
-      <label className="flex min-h-10 items-center gap-3 text-base text-beringela">
-        <input type="checkbox" name="revisado" checked={revisado} onChange={(e) => setRevisado(e.target.checked)} className="size-5 accent-laranja-escuro" />
+      <label className="flex min-h-toque items-center gap-2 text-sm text-beringela">
+        <input type="checkbox" name="revisado" checked={revisado} onChange={(e) => { setRevisado(e.target.checked); setConfirmar(false); }} className="size-5 accent-laranja-escuro" />
         <span>
           Um advogado revisou este texto
-          <span className="block text-legenda text-texto-suave">Deixe desmarcado se ninguém revisou: a versão fica marcada como RASCUNHO no painel.</span>
+          <span className="block text-legenda text-texto-suave">Sem revisão, deixe em branco. O painel exibirá o aviso de rascunho.</span>
         </span>
       </label>
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={estiloBotaoSec} aria-pressed={ver === "diferencas"} onClick={() => setVer((v) => (v === "diferencas" ? "nada" : "diferencas"))}>
+        {!confirmar && <Botao variante="secundario" tamanho="toque" className="max-w-full px-2 text-sm" aria-pressed={ver === "diferencas"} onClick={() => setVer((v) => (v === "diferencas" ? "nada" : "diferencas"))}>
           {ver === "diferencas" ? "Esconder diferenças" : "Ver diferenças"}
-        </button>
-        <button type="button" className={estiloBotaoSec} aria-pressed={ver === "previa"} onClick={() => setVer((v) => (v === "previa" ? "nada" : "previa"))}>
+        </Botao>}
+        <Botao variante="secundario" tamanho="toque" className="max-w-full px-2 text-sm" aria-pressed={ver === "previa"} onClick={() => setVer((v) => (v === "previa" ? "nada" : "previa"))}>
           {ver === "previa" ? "Esconder prévia" : "Ver como fica"}
-        </button>
+        </Botao>
       </div>
 
       {(ver === "diferencas" || confirmar) && (
         <div className="space-y-2">
+          {mudouTitulo && <p className="text-sm">O título passa de “{atual.titulo}” para “{titulo.trim()}”.</p>}
           <p className="text-sm text-texto-suave">
-            Comparado com a versão {atual?.versao ?? "—"}: {mudancas.mais} {mudancas.mais === 1 ? "linha entrou" : "linhas entraram"}, {mudancas.menos}{" "}
+            {atual ? `Em relação à versão ${atual.versao}, ` : "Na primeira versão, "}{mudancas.mais} {mudancas.mais === 1 ? "linha entrou" : "linhas entraram"}, {mudancas.menos}{" "}
             {mudancas.menos === 1 ? "linha saiu" : "linhas saíram"}.
           </p>
           {mudancas.mais + mudancas.menos > 0 && <Diferencas linhas={linhas} />}
@@ -143,31 +149,31 @@ export function PublicarDocumento({ tipo, atual }: { tipo: TipoDocumento; atual:
       {ver === "previa" && (
         <div className="rounded-card border border-borda bg-fundo p-4">
           <p className="mb-2 text-legenda font-semibold text-texto-suave uppercase">Prévia</p>
-          <h3 className="mb-2 text-2xl leading-7 font-semibold">{titulo}</h3>
+          <h3 className="mb-2 text-lg font-semibold">{titulo}</h3>
           <Markdown texto={conteudo || "(vazio)"} />
         </div>
       )}
 
-      {igual && <p className="text-sm text-texto-suave">O texto está igual ao que está no ar. Mude alguma coisa para publicar.</p>}
+      {igual ? <p className="text-sm text-texto-suave">Altere o título ou o texto para publicar uma nova versão.</p>
+        : incompleto && <p className="text-sm text-texto-suave">Use pelo menos 3 caracteres no título e 50 no texto.</p>}
 
       {!confirmar ? (
-        <button type="button" disabled={igual || conteudo.trim().length < 50 || titulo.trim().length < 3} className={estiloBotao} onClick={() => setConfirmar(true)}>
-          Publicar versão {proxima}
-        </button>
+        <Botao tamanho="acao" disabled={igual || incompleto} className="max-w-full px-3" onClick={() => setConfirmar(true)}>
+          Conferir versão {proxima}
+        </Botao>
       ) : (
         <Alert variant="warning" role="note" className="flex flex-col gap-3">
           <p className="text-base text-aviso">
-            A versão {proxima} entra no ar agora e a {atual?.versao ?? "anterior"} deixa de valer. Todo mundo que entrar vai ver o aviso para aceitar de novo.
+            A versão {proxima} entra no ar agora{atual ? ` e substitui a versão ${atual.versao}` : ""}. Quem entrar terá de aceitar o novo texto.
             Confira as diferenças acima.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button disabled={pendente} className={estiloBotao}>
-              {pendente && <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />}
-              {pendente ? "Publicando…" : `Sim, publicar versão ${proxima}`}
-            </button>
-            <button type="button" disabled={pendente} className={estiloBotaoSec} onClick={() => setConfirmar(false)}>
+            <Botao type="submit" tamanho="acao" className="max-w-full px-3" carregando={pendente} textoCarregando="Publicando...">
+              Sim, publicar versão {proxima}
+            </Botao>
+            <Botao variante="secundario" tamanho="toque" className="max-w-full" disabled={pendente} onClick={() => setConfirmar(false)}>
               Voltar
-            </button>
+            </Botao>
           </div>
         </Alert>
       )}
@@ -184,15 +190,16 @@ export function MarcarRevisado({ id, revisado }: { id: string; revisado: boolean
   return (
     <form
       action={acao}
-      onSubmit={confirmarAntes(confirmar, () => (revisado ? null : { titulo: "Um advogado revisou esta versão?", texto: "Confirme só se a revisão foi feita neste texto, do jeito que está agora.", acao: "Sim, foi revisado" }))}
+      onSubmit={confirmarAntes(confirmar, revisado
+        ? { titulo: "Voltar para rascunho?", texto: "A versão continua no ar e o painel volta a pedir revisão.", acao: "Voltar para rascunho" }
+        : { titulo: "Um advogado revisou esta versão?", texto: "Confirme só se a revisão foi feita neste texto, do jeito que está agora.", acao: "Sim, foi revisado" })}
       className="space-y-2"
     >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="revisado" value={revisado ? "0" : "1"} />
-      <button disabled={pendente} className={estiloBotaoSec}>
-        {pendente && <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />}
-        {pendente ? "Salvando…" : revisado ? "Voltar para RASCUNHO" : "Um advogado revisou esta versão"}
-      </button>
+      <Botao type="submit" variante="secundario" tamanho="toque" className="max-w-full px-2 text-sm" carregando={pendente} textoCarregando="Salvando...">
+        {revisado ? "Voltar para rascunho" : "Um advogado revisou esta versão"}
+      </Botao>
       {estado?.ok && <Aviso tipo="ok">{estado.ok}</Aviso>}
       {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
     </form>

@@ -17,7 +17,8 @@ type Linha = Pick<ModeloMensagem, "id" | "canal" | "variaveis" | "titulo_padrao"
 
 async function lerModelo(supabase: Awaited<ReturnType<typeof exigirAdmin>>["supabase"], id: string): Promise<Linha | null> {
   if (!ehUuid(id)) return null;
-  const { data } = await supabase.from("modelos_mensagem").select("id, canal, variaveis, titulo_padrao, texto_padrao").eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("modelos_mensagem").select("id, canal, variaveis, titulo_padrao, texto_padrao").eq("id", id).maybeSingle();
+  if (error) throw new Error("Falha ao abrir a mensagem.");
   return (data as Linha | null) ?? null;
 }
 
@@ -43,15 +44,16 @@ export async function salvarModelo(_: EstadoForm, form: FormData): Promise<Estad
       return { erro: `O texto precisa ter de 2 a ${limites.texto.toLocaleString("pt-BR")} letras.` };
     }
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("modelos_mensagem")
       .update({ titulo, texto, ativo: form.get("ativo") === "on" })
-      .eq("id", modelo.id);
+      .eq("id", modelo.id).select("id").maybeSingle();
     if (error) return { erro: traduzirErro(error).mensagem };
+    if (!data) return { erro: "Mensagem não encontrada. Recarregue a página." };
     revalidatePath(LINK_ADMIN_MENSAGENS);
     return { ok: "Salvo. Vale para as próximas mensagens." };
-  } catch (e) {
-    return { erro: e instanceof Error ? e.message : "Erro ao salvar." };
+  } catch {
+    return { erro: "Não foi possível salvar a mensagem. Tente novamente." };
   }
 }
 
@@ -60,14 +62,15 @@ export async function voltarTextoOriginal(_: EstadoForm, form: FormData): Promis
     const { supabase } = await exigirAdmin();
     const modelo = await lerModelo(supabase, String(form.get("id") ?? ""));
     if (!modelo) return { erro: "Mensagem não encontrada. Recarregue a página." };
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("modelos_mensagem")
       .update({ titulo: modelo.titulo_padrao, texto: modelo.texto_padrao })
-      .eq("id", modelo.id);
+      .eq("id", modelo.id).select("id").maybeSingle();
     if (error) return { erro: traduzirErro(error).mensagem };
+    if (!data) return { erro: "Mensagem não encontrada. Recarregue a página." };
     revalidatePath(LINK_ADMIN_MENSAGENS);
     return { ok: "Voltou para o texto original." };
-  } catch (e) {
-    return { erro: e instanceof Error ? e.message : "Erro ao salvar." };
+  } catch {
+    return { erro: "Não foi possível salvar a mensagem. Tente novamente." };
   }
 }

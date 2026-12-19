@@ -1,8 +1,8 @@
 "use client";
 
 import { NativeSelect } from "@/components/ui/native-select";
-import { useActionState, useEffect, useState, useTransition } from "react";
-import { Aviso, estiloBotao, estiloBotaoSec, estiloCampo } from "@/components/admin/ui";
+import { useState, useTransition } from "react";
+import { Aviso, estiloCampo } from "@/components/admin/ui";
 import { CampoBusca, type OpcaoBusca } from "@/components/admin/campo-busca";
 import { reais } from "@/lib/admin/formato";
 import type { ModeloAoVivo } from "@/lib/aki/catalogo-ao-vivo";
@@ -18,6 +18,9 @@ import {
   salvarTextos,
   testarModelo,
 } from "./actions";
+import { Botao } from "@/components/ui/botao";
+import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
+import { RetornoGestao as Retorno, useGestaoForm } from "@/components/admin/form-gestao";
 import { Alert } from "@/components/ui/alert";
 
 const NOMES_PROVEDOR: Record<ProvedorIA, string> = { openrouter: "OpenRouter", anthropic: "Anthropic", openai: "OpenAI" };
@@ -33,31 +36,34 @@ function detalheModelo(m: ModeloAoVivo): string {
 /** Mesma regra do servidor: lê imagem, usa ferramentas e tem preço. */
 const serveParaOAki = (m: ModeloAoVivo) => m.le_imagem && m.usa_ferramentas && m.preco_entrada_usd !== null && m.preco_saida_usd !== null;
 
-/** Carrega a lista ao vivo sempre que o provedor muda. */
-function useModelosAoVivo(provedor: ProvedorIA | "") {
-  const [estado, setEstado] = useState<{ carregando: boolean; modelos: ModeloAoVivo[]; erro: string | null }>({
-    carregando: false,
-    modelos: [],
-    erro: null,
-  });
-  useEffect(() => {
-    if (!provedor) return;
-    let vivo = true;
-    setEstado({ carregando: true, modelos: [], erro: null });
-    buscarModelos(provedor).then((r) => {
-      if (!vivo) return;
-      setEstado(r.ok ? { carregando: false, modelos: r.modelos, erro: null } : { carregando: false, modelos: [], erro: r.erro });
+/** A página pode ser consultada sem disparar chamadas aos provedores. */
+function useModelosAoVivo(provedor: ProvedorIA) {
+  const [carregando, iniciar] = useTransition();
+  const [lista, setLista] = useState<{ provedor: ProvedorIA; modelos: ModeloAoVivo[]; erro?: string } | null>(null);
+  const atual = lista?.provedor === provedor ? lista : null;
+  function consultar() {
+    iniciar(async () => {
+      try {
+        const r = await buscarModelos(provedor);
+        setLista(r.ok ? { provedor, modelos: r.modelos } : { provedor, modelos: [], erro: r.erro });
+      } catch {
+        setLista({ provedor, modelos: [], erro: "A consulta falhou. Tente novamente." });
+      }
     });
-    return () => {
-      vivo = false;
-    };
-  }, [provedor]);
-  return estado;
+  }
+  return {
+    carregando, modelos: atual?.modelos ?? [], erro: atual?.erro,
+    botao: !atual || atual.erro
+      ? <Botao variante="secundario" className="max-w-full" tamanho="toque" carregando={carregando} textoCarregando="Consultando..." onClick={consultar}>
+          {atual?.erro ? "Consultar novamente" : "Consultar modelos"}
+        </Botao>
+      : null,
+  };
 }
 
 function SeletorProvedor({ valor, onMudar, chaves, nome }: { valor: string; onMudar: (p: ProvedorIA) => void; chaves?: Record<string, boolean>; nome?: string }) {
   return (
-    <label className="block text-sm font-medium">
+    <label className="block text-sm font-semibold">
       Provedor
       <NativeSelect name={nome} value={valor} onChange={(e) => onMudar(e.target.value as ProvedorIA)} className="mt-1">
         {!valor && (
@@ -76,50 +82,46 @@ function SeletorProvedor({ valor, onMudar, chaves, nome }: { valor: string; onMu
   );
 }
 
-function Retorno({ estado }: { estado: { ok?: string; erro?: string } | null }) {
-  if (!estado) return null;
-  return estado.erro ? <Aviso tipo="erro">{estado.erro}</Aviso> : estado.ok ? <Aviso tipo="ok">{estado.ok}</Aviso> : null;
-}
-
-/* ------------------------------ Ligar / desligar ------------------------------ */
-
 export function FormLigarGeral({ ligado }: { ligado: boolean }) {
-  const [estado, acao, pendente] = useActionState(ligarGeral, null);
+  const [estado, enviar, pendente] = useGestaoForm(ligarGeral);
+  const confirmar = useConfirmar();
+  const acao = ligado ? "Desligar a Lia" : "Ligar a Lia";
   return (
-    <form action={acao} className="space-y-3">
+    <form method="post" onSubmit={confirmarAntes(confirmar, {
+      titulo: acao + "?",
+      texto: "A mudança vale para todas as regiões que seguem a regra geral. As exceções continuam como estão.",
+      perigo: ligado, acao,
+    }, enviar)} className="flex flex-wrap items-center justify-between gap-2 py-2">
       <input type="hidden" name="ligar" value={ligado ? "0" : "1"} />
-      <p className="text-base">
-        Agora a Lia está <strong className={ligado ? "text-verde-escuro" : "text-perigo"}>{ligado ? "ligada" : "desligada"}</strong> em
-        todas as regiões (menos as exceções abaixo).
-      </p>
-      <button disabled={pendente} className={ligado ? estiloBotaoSec : estiloBotao}>
-        {pendente ? (ligado ? "Desligando…" : "Ligando…") : ligado ? "Desligar a Lia" : "Ligar a Lia"}
-      </button>
+      <p className="text-sm">Regra geral · <strong className={ligado ? "text-verde-escuro" : "text-perigo"}>{ligado ? "Ligada" : "Desligada"}</strong></p>
+      <Botao type="submit" tamanho="toque" variante="secundario" className="max-w-full px-3 text-sm" carregando={pendente} textoCarregando="Salvando...">{acao}</Botao>
       <Retorno estado={estado} />
     </form>
   );
 }
 
 export function FormRegiao({ id, nome, situacao }: { id: string; nome: string; situacao: "ligado" | "desligado" | "geral" }) {
-  const [estado, acao, pendente] = useActionState(ligarRegiao, null);
-  const [modo, setModo] = useState<string>(situacao === "geral" ? "geral" : situacao === "ligado" ? "ligar" : "desligar");
+  const [estado, enviar, pendente] = useGestaoForm(ligarRegiao);
+  const inicial = situacao === "geral" ? "geral" : situacao === "ligado" ? "ligar" : "desligar";
+  const [modo, setModo] = useState(inicial);
+  const confirmar = useConfirmar();
   return (
-    <form action={acao} className="flex flex-wrap items-end gap-2">
+    <form method="post" onSubmit={confirmarAntes(confirmar, {
+      titulo: modo === "geral" ? "Remover a exceção?" : modo === "ligar" ? "Ligar a Lia?" : "Desligar a Lia?",
+      texto: modo === "geral" ? `A região ${nome} voltará a seguir a regra geral.` : `A mudança vale só para ${nome}.`,
+      acao: "Salvar", perigo: modo !== "ligar",
+    }, enviar)} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="microrregiao_id" value={id} />
-      <label className="min-w-48 flex-1 text-sm font-medium">
+      <label className="min-w-0 flex-1 basis-44 text-sm font-semibold">
         {nome}
-        <NativeSelect name="modo" value={modo} onChange={(e) => setModo(e.target.value)} className="mt-1">
+        <NativeSelect name="modo" value={modo} onChange={(e) => setModo(e.target.value)} className="mt-1" disabled={pendente}>
           <option value="geral">Seguir o geral</option>
-          <option value="ligar">Ligado nesta região</option>
-          <option value="desligar">Desligado nesta região</option>
+          <option value="ligar">Ligada aqui</option>
+          <option value="desligar">Desligada aqui</option>
         </NativeSelect>
       </label>
-      <button disabled={pendente} className={estiloBotaoSec}>
-        {pendente ? "Salvando…" : "Salvar"}
-      </button>
-      <div className="w-full">
-        <Retorno estado={estado} />
-      </div>
+      <Botao type="submit" variante="secundario" tamanho="toque" aria-label={`Salvar região ${nome}`} disabled={modo === inicial} carregando={pendente} textoCarregando="Salvando...">Salvar</Botao>
+      <Retorno estado={estado} />
     </form>
   );
 }
@@ -141,7 +143,8 @@ export function FormModeloEscolhido({
   modelos: ModeloIA[];
   chaves: Record<string, boolean>;
 }) {
-  const [estado, acao, pendente] = useActionState(escolherModelo, null);
+  const [estado, enviar, pendente] = useGestaoForm(escolherModelo);
+  const confirmar = useConfirmar();
   const [teste, setTeste] = useState<ResultadoTeste | null>(null);
   const [testando, iniciarTeste] = useTransition();
   const [provAtual, ...resto] = atual.split("|");
@@ -150,7 +153,7 @@ export function FormModeloEscolhido({
   // provedor salvo inválido (ex.: "deepseek"): começa pelo OpenRouter, que tem a lista pública
   const [provedor, setProvedor] = useState<ProvedorIA>(provedorValido ? (provAtual as ProvedorIA) : "openrouter");
   const [modelo, setModelo] = useState(provedorValido && provAtual === provedor ? modeloAtual : "");
-  const { carregando, modelos: aoVivo, erro } = useModelosAoVivo(provedor);
+  const { carregando, modelos: aoVivo, erro, botao } = useModelosAoVivo(provedor);
   const servem = aoVivo.filter(serveParaOAki);
   const opcoes: OpcaoBusca[] = servem.map((m) => ({ valor: m.modelo, nome: m.nome, detalhe: `${m.modelo} · ${detalheModelo(m)}` }));
   // o modelo salvo continua aparecendo mesmo que tenha saído da lista do provedor
@@ -159,11 +162,12 @@ export function FormModeloEscolhido({
   const escolhido = modelo ? `${provedor}|${modelo}` : "";
 
   return (
-    <div className="space-y-3">
-      <form action={acao} className="space-y-2">
+    <div className="space-y-2 border-t border-borda pt-2">
+      <form method="post" onSubmit={enviar} className="space-y-2">
         <input type="hidden" name="tipo" value={tipo} />
         <input type="hidden" name="modelo" value={escolhido} />
         <h3 className="text-base font-semibold text-beringela">{titulo}</h3>
+        <p className="text-legenda text-texto-suave">Atual · {modeloAtual ? atual.replace("|", " · ") : "Nenhum"}</p>
         <SeletorProvedor
           valor={provedor}
           chaves={chaves}
@@ -173,11 +177,12 @@ export function FormModeloEscolhido({
             setTeste(null);
           }}
         />
-        <div className="text-sm font-semibold">
+        {botao}
+        {!botao && <div className="text-sm font-semibold">
           Modelo
           <CampoBusca
             key={`${provedor}|${carregando}`}
-            rotulo={`Modelo de ${titulo.toLowerCase()}`}
+            rotulo={titulo}
             opcoes={opcoes}
             valorInicial={modelo}
             desativado={carregando || !!erro}
@@ -189,33 +194,32 @@ export function FormModeloEscolhido({
           />
           {!carregando && !erro && (
             <p className="mt-1 text-legenda font-normal text-texto-suave">
-              {servem.length} modelos que leem foto e usam as funções do site, do mais novo para o mais antigo. A lista vem do {NOMES_PROVEDOR[provedor]} na hora.
+              {servem.length} {servem.length === 1 ? "modelo compatível" : "modelos compatíveis"}. Ao salvar, o modelo entra no catálogo com o preço do provedor.
             </p>
           )}
-        </div>
+        </div>}
         {erro && <Aviso tipo="erro">{erro}</Aviso>}
         {!atualServe && (
           <p className="text-legenda text-aviso">
-            O modelo salvo ({atual.replace("|", " · ") || "nenhum"}) não está pronto para uso. A Lia fica descansando até escolher outro e salvar.
+            Escolha e salve um modelo compatível para usar esta função.
           </p>
         )}
         <div className="flex flex-wrap gap-2">
-          <button disabled={pendente} className={estiloBotaoSec}>
-            {pendente ? "Salvando…" : "Salvar"}
-          </button>
-          <button
-            type="button"
-            disabled={testando || !escolhido}
-            className={estiloBotaoSec}
-            onClick={() =>
+          {!botao && <Botao type="submit" variante="secundario" tamanho="toque" disabled={testando || !escolhido} carregando={pendente} textoCarregando="Salvando...">Salvar</Botao>}
+          <Botao variante="secundario" tamanho="toque" disabled={pendente || !escolhido}
+            carregando={testando} textoCarregando="Testando..."
+            onClick={async () => {
+              if (!await confirmar({ titulo: "Testar o modelo?", texto: <>O provedor pode cobrar pelo teste de <span className="[overflow-wrap:anywhere]">{modelo}</span>. O modelo em uso não muda.</>, acao: "Testar" })) return;
               iniciarTeste(async () => {
                 setTeste(null);
-                setTeste(await testarModelo(tipo, escolhido));
-              })
-            }
-          >
-            {testando ? "Testando…" : "Testar"}
-          </button>
+                try {
+                  setTeste(await testarModelo(tipo, escolhido));
+                } catch {
+                  setTeste({ ok: false, erro: "Não foi possível confirmar o resultado do teste." });
+                }
+              });
+            }}
+          >Testar</Botao>
         </div>
         <Retorno estado={estado} />
       </form>
@@ -239,39 +243,36 @@ export function FormModeloEscolhido({
 /* --------------------------- Limites e orçamento --------------------------- */
 
 export function FormLimites(p: { limite: number; orcamentoReais: string; alerta: number; cotacao: number; reservaTokens: number }) {
-  const [estado, acao, pendente] = useActionState(salvarLimites, null);
+  const [estado, enviar, pendente] = useGestaoForm(salvarLimites);
   return (
-    <form action={acao} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <label className="text-sm font-medium">
-        Mensagens por pessoa por dia
-        <input name="limite_diario" type="number" min={0} max={1000} defaultValue={p.limite} className={estiloCampo} />
+    <form method="post" onSubmit={enviar} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <label className="text-sm font-semibold">
+        Mensagens por pessoa ao dia
+        <input name="limite_diario" required type="number" min={0} max={1000} defaultValue={p.limite} className={estiloCampo} />
       </label>
-      <label className="text-sm font-medium">
+      <label className="text-sm font-semibold">
         Orçamento do mês (R$)
-        <input name="orcamento_reais" inputMode="decimal" defaultValue={p.orcamentoReais} className={estiloCampo} />
+        <input name="orcamento_reais" required inputMode="decimal" defaultValue={p.orcamentoReais} className={estiloCampo} />
       </label>
-      <label className="text-sm font-medium">
-        Avisar quando passar de (% do orçamento)
-        <input name="alerta_percentual" type="number" min={1} max={100} defaultValue={p.alerta} className={estiloCampo} />
+      <label className="text-sm font-semibold">
+        Alerta de uso (%)
+        <input name="alerta_percentual" required type="number" min={1} max={100} defaultValue={p.alerta} className={estiloCampo} />
       </label>
-      <label className="text-sm font-medium">
+      <label className="text-sm font-semibold">
         Cotação do dólar (R$)
-        <input name="cotacao_dolar" inputMode="decimal" defaultValue={String(p.cotacao).replace(".", ",")} className={estiloCampo} />
+        <input name="cotacao_dolar" required inputMode="decimal" defaultValue={String(p.cotacao).replace(".", ",")} className={estiloCampo} />
       </label>
-      <label className="text-sm font-medium sm:col-span-2">
-        Tokens de entrada reservados por volta (enquanto a resposta não termina)
-        <input name="reserva_tokens_entrada" type="number" min={0} max={1000000} defaultValue={p.reservaTokens} className={estiloCampo} />
+      <label className="text-sm font-semibold sm:col-span-full">
+        Reserva por resposta (tokens de entrada)
+        <input name="reserva_tokens_entrada" required type="number" min={0} max={1000000} defaultValue={p.reservaTokens} className={estiloCampo} />
       </label>
-      <p className="text-legenda text-texto-suave sm:col-span-2">
-        Antes de cada resposta a Lia separa do orçamento o máximo que ela pode custar; no fim entra o valor certo. Assim muita gente ao
-        mesmo tempo não passa do orçamento. Quando o gasto do mês chega no orçamento, a Lia descansa até o mês seguinte e o resto do site funciona normal.
+      <p className="text-legenda text-texto-suave sm:col-span-full">
+        A Lia reserva o custo estimado e depois desconta o gasto real. Quando o saldo acaba, as respostas param até o próximo mês ou um aumento do orçamento.
       </p>
-      <div className="sm:col-span-2">
-        <button disabled={pendente} className={estiloBotaoSec}>
-          {pendente ? "Salvando…" : "Salvar limites"}
-        </button>
+      <div className="sm:col-span-full">
+        <Botao type="submit" variante="secundario" tamanho="toque" className="max-w-full" carregando={pendente} textoCarregando="Salvando...">Salvar limites</Botao>
       </div>
-      <div className="sm:col-span-2">
+      <div className="sm:col-span-full">
         <Retorno estado={estado} />
       </div>
     </form>
@@ -281,28 +282,26 @@ export function FormLimites(p: { limite: number; orcamentoReais: string; alerta:
 /* --------------------------------- Textos --------------------------------- */
 
 export function FormTextos(p: { boasVindas: string; avisoIa: string; sugestoes: string[]; temas: string[] }) {
-  const [estado, acao, pendente] = useActionState(salvarTextos, null);
+  const [estado, enviar, pendente] = useGestaoForm(salvarTextos);
   return (
-    <form action={acao} className="space-y-3">
-      <label className="block text-sm font-medium">
+    <form method="post" onSubmit={enviar} className="space-y-2">
+      <label className="block text-sm font-semibold">
         Mensagem de boas-vindas
-        <textarea name="boas_vindas" rows={3} maxLength={600} defaultValue={p.boasVindas} className={`${estiloCampo} h-auto py-2`} />
+        <textarea name="boas_vindas" required rows={3} maxLength={600} defaultValue={p.boasVindas} className={`${estiloCampo} h-auto py-2`} />
       </label>
-      <label className="block text-sm font-medium">
-        Aviso de que é uma IA (aparece sempre no topo da conversa)
-        <textarea name="aviso_ia" rows={2} maxLength={300} defaultValue={p.avisoIa} className={`${estiloCampo} h-auto py-2`} />
+      <label className="block text-sm font-semibold">
+        Aviso de IA no topo da conversa
+        <textarea name="aviso_ia" required rows={2} maxLength={300} defaultValue={p.avisoIa} className={`${estiloCampo} h-auto py-2`} />
       </label>
-      <label className="block text-sm font-medium">
+      <label className="block text-sm font-semibold">
         Sugestões de perguntas (uma por linha, até 6)
         <textarea name="sugestoes" rows={4} defaultValue={p.sugestoes.join("\n")} className={`${estiloCampo} h-auto py-2`} />
       </label>
-      <label className="block text-sm font-medium">
-        Temas proibidos (um por linha): a Lia explica que não pode ajudar
+      <label className="block text-sm font-semibold">
+        Temas proibidos (um por linha, até 30)
         <textarea name="temas_proibidos" rows={4} defaultValue={p.temas.join("\n")} className={`${estiloCampo} h-auto py-2`} />
       </label>
-      <button disabled={pendente} className={estiloBotaoSec}>
-        {pendente ? "Salvando…" : "Salvar textos"}
-      </button>
+      <Botao type="submit" variante="secundario" tamanho="toque" className="max-w-full" carregando={pendente} textoCarregando="Salvando...">Salvar textos</Botao>
       <Retorno estado={estado} />
     </form>
   );
@@ -314,15 +313,15 @@ const usd = (n: number | null) => (n == null ? "" : String(n));
 
 export function FormModelo({ modelo }: { modelo?: ModeloIA }) {
   const novo = !modelo;
-  const [estado, acao, pendente] = useActionState(salvarModelo, null);
+  const [estado, enviar, pendente] = useGestaoForm(salvarModelo);
   const [provedor, setProvedor] = useState<ProvedorIA>(modelo?.provedor ?? "openrouter");
   // novo modelo: a lista vem do provedor e, ao escolher, preenche nome, preços e capacidades
-  const { carregando, modelos: aoVivo, erro } = useModelosAoVivo(novo ? provedor : "");
+  const { carregando, modelos: aoVivo, erro, botao } = useModelosAoVivo(provedor);
   const [pre, setPre] = useState<ModeloAoVivo | null>(null);
   const base = modelo ?? pre;
   const chaveCampos = novo ? `${provedor}|${pre?.modelo ?? ""}` : modelo.id;
   return (
-    <form action={acao} className="grid grid-cols-2 items-end gap-3 @3xl/painel:grid-cols-4">
+    <form method="post" onSubmit={enviar} className="grid min-w-0 grid-cols-1 items-end gap-2 min-[19rem]:grid-cols-2 @3xl/painel:grid-cols-4">
       {novo ? (
         <>
           <SeletorProvedor
@@ -333,8 +332,9 @@ export function FormModelo({ modelo }: { modelo?: ModeloIA }) {
               setPre(null);
             }}
           />
-          <div className="col-span-2 text-sm font-semibold @3xl/painel:col-span-3">
-            Modelo
+          <div className="col-span-full text-sm font-semibold @3xl/painel:col-span-3">
+            {botao}
+            {!botao && <>Modelo
             <CampoBusca
               key={`${provedor}|${carregando}`}
               nome="modelo"
@@ -344,6 +344,7 @@ export function FormModelo({ modelo }: { modelo?: ModeloIA }) {
               placeholder={carregando ? "Carregando a lista do provedor…" : "Digite parte do nome para filtrar"}
               onEscolher={(v) => setPre(aoVivo.find((m) => m.modelo === v) ?? null)}
             />
+            </>}
             {erro && (
               <div className="mt-1">
                 <Aviso tipo="erro">{erro}</Aviso>
@@ -354,56 +355,58 @@ export function FormModelo({ modelo }: { modelo?: ModeloIA }) {
       ) : (
         <input type="hidden" name="id" value={modelo.id} />
       )}
-      <label key={`nome-${chaveCampos}`} className="col-span-2 text-sm font-medium">
-        Nome no painel
-        <input name="nome" required defaultValue={base?.nome} className={estiloCampo} />
-      </label>
-      <label key={`e-${chaveCampos}`} className="text-sm font-medium">
-        Entrada (US$/milhão)
-        <input name="preco_entrada_usd" inputMode="decimal" defaultValue={usd(base?.preco_entrada_usd ?? null)} className={estiloCampo} />
-      </label>
-      <label key={`s-${chaveCampos}`} className="text-sm font-medium">
-        Saída (US$/milhão)
-        <input name="preco_saida_usd" inputMode="decimal" defaultValue={usd(base?.preco_saida_usd ?? null)} className={estiloCampo} />
-      </label>
-      <label key={`cl-${chaveCampos}`} className="text-sm font-medium">
-        Leitura de cache (US$/milhão)
-        <input name="preco_cache_leitura_usd" inputMode="decimal" placeholder="igual à entrada" defaultValue={usd(base?.preco_cache_leitura_usd ?? null)} className={estiloCampo} />
-      </label>
-      <label key={`ce-${chaveCampos}`} className="text-sm font-medium">
-        Escrita de cache (US$/milhão)
-        <input name="preco_cache_escrita_usd" inputMode="decimal" placeholder="igual à entrada" defaultValue={usd(base?.preco_cache_escrita_usd ?? null)} className={estiloCampo} />
-      </label>
-      <div key={`caps-${chaveCampos}`} className="col-span-2 flex flex-wrap gap-x-4 @3xl/painel:col-span-4">
-        <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
-          <input type="checkbox" name="le_imagem" defaultChecked={base?.le_imagem ?? false} className="size-5 accent-laranja-escuro" />
-          Lê imagem
+      {base && <>
+        <label key={`nome-${chaveCampos}`} className="col-span-full text-sm font-semibold">
+          Nome no painel
+          <input name="nome" required maxLength={80} defaultValue={base?.nome} className={estiloCampo} />
         </label>
-        <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
-          <input type="checkbox" name="usa_ferramentas" defaultChecked={base?.usa_ferramentas ?? false} className="size-5 accent-laranja-escuro" />
-          Usa ferramentas
+        <label key={`e-${chaveCampos}`} className="text-sm font-semibold">
+          Entrada (US$/milhão)
+          <input name="preco_entrada_usd" inputMode="decimal" defaultValue={usd(base?.preco_entrada_usd ?? null)} className={estiloCampo} />
         </label>
-        <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
-          <input type="checkbox" name="ativo" defaultChecked={modelo?.ativo ?? !!pre} className="size-5 accent-laranja-escuro" />
-          Ativo (aparece na escolha)
+        <label key={`s-${chaveCampos}`} className="text-sm font-semibold">
+          Saída (US$/milhão)
+          <input name="preco_saida_usd" inputMode="decimal" defaultValue={usd(base?.preco_saida_usd ?? null)} className={estiloCampo} />
         </label>
-        {(modelo?.provedor ?? provedor) === "anthropic" && (
-          <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
-            <input type="checkbox" name="fallback_servidor" defaultChecked={modelo?.fallback_servidor ?? false} className="size-5 accent-laranja-escuro" />
-            Outro modelo responde se este recusar
+        <label key={`cl-${chaveCampos}`} className="text-sm font-semibold">
+          Leitura de cache (US$/milhão)
+          <input name="preco_cache_leitura_usd" inputMode="decimal" placeholder="igual à entrada" defaultValue={usd(base?.preco_cache_leitura_usd ?? null)} className={estiloCampo} />
+        </label>
+        <label key={`ce-${chaveCampos}`} className="text-sm font-semibold">
+          Escrita de cache (US$/milhão)
+          <input name="preco_cache_escrita_usd" inputMode="decimal" placeholder="igual à entrada" defaultValue={usd(base?.preco_cache_escrita_usd ?? null)} className={estiloCampo} />
+        </label>
+        <div key={`caps-${chaveCampos}`} className="col-span-full flex flex-wrap gap-x-4 gap-y-2 @3xl/painel:col-span-4">
+          <label className="flex min-h-toque items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" name="le_imagem" defaultChecked={base?.le_imagem ?? false} className="size-5 accent-laranja-escuro" />
+            Lê imagem
           </label>
-        )}
-      </div>
-      <label className="col-span-2 text-sm font-medium @3xl/painel:col-span-4">
-        Observação
-        <input name="observacao" maxLength={300} defaultValue={modelo?.observacao ?? ""} className={estiloCampo} />
-      </label>
-      <div className="col-span-2 flex items-center gap-3 @3xl/painel:col-span-4">
-        <button disabled={pendente} className={estiloBotaoSec}>
-          {pendente ? "Salvando…" : novo ? "Adicionar modelo" : "Salvar modelo"}
-        </button>
-      </div>
-      <div className="col-span-2 @3xl/painel:col-span-4">
+          <label className="flex min-h-toque items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" name="usa_ferramentas" defaultChecked={base?.usa_ferramentas ?? false} className="size-5 accent-laranja-escuro" />
+            Usa ferramentas
+          </label>
+          <label className="flex min-h-toque items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" name="ativo" defaultChecked={modelo?.ativo ?? !!pre} className="size-5 accent-laranja-escuro" />
+            Ativo (aparece na escolha)
+          </label>
+          {(modelo?.provedor ?? provedor) === "anthropic" && (
+            <label className="flex min-h-toque items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" name="fallback_servidor" defaultChecked={modelo?.fallback_servidor ?? false} className="size-5 accent-laranja-escuro" />
+              Outro modelo responde se este recusar
+            </label>
+          )}
+        </div>
+        <label className="col-span-full text-sm font-semibold @3xl/painel:col-span-4">
+          Observação
+          <input name="observacao" maxLength={300} defaultValue={modelo?.observacao ?? ""} className={estiloCampo} />
+        </label>
+        <div className="col-span-full">
+          <Botao type="submit" variante="secundario" tamanho="toque" className="max-w-full" carregando={pendente} textoCarregando="Salvando...">
+            {novo ? "Adicionar modelo" : "Salvar modelo"}
+          </Botao>
+        </div>
+      </>}
+      <div className="col-span-full @3xl/painel:col-span-4">
         <Retorno estado={estado} />
       </div>
     </form>
@@ -412,14 +415,17 @@ export function FormModelo({ modelo }: { modelo?: ModeloIA }) {
 
 /* ---------------------------- Buscas sem resultado ---------------------------- */
 
-export function FormResolverBusca({ id }: { id: number }) {
-  const [estado, acao, pendente] = useActionState(resolverBuscaVazia, null);
+export function FormResolverBusca({ id, termo }: { id: number; termo: string }) {
+  const [estado, enviar, pendente] = useGestaoForm(resolverBuscaVazia);
+  const confirmar = useConfirmar();
   return (
-    <form action={acao} className="flex flex-col items-end gap-1">
+    <form method="post" onSubmit={confirmarAntes(confirmar, {
+      titulo: "Marcar como resolvida?",
+      texto: <>A busca <span className="[overflow-wrap:anywhere]">“{termo}”</span> sairá da lista e ficará no histórico.</>,
+      acao: "Marcar como resolvida",
+    }, enviar)} className="flex min-w-0 flex-col items-end gap-1">
       <input type="hidden" name="id" value={id} />
-      <button disabled={pendente} className={estiloBotaoSec}>
-        {pendente ? "Salvando…" : "Resolvido"}
-      </button>
+      <Botao type="submit" variante="secundario" tamanho="toque" className="max-w-full" aria-label={`Resolvido · ${termo}`} carregando={pendente} textoCarregando="Salvando...">Resolvido</Botao>
       {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
     </form>
   );

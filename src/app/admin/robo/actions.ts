@@ -34,8 +34,9 @@ async function gravarConfig(supabase: Supa, userId: string, chave: string, valor
 }
 
 function inteiro(form: FormData, campo: string, min: number, max: number, rotulo: string): number {
-  const n = Number(String(form.get(campo) ?? "").trim());
-  if (!Number.isInteger(n) || n < min || n > max) throw new Error(`${rotulo}: use um número inteiro de ${min} a ${max}.`);
+  const valor = String(form.get(campo) ?? "").trim();
+  const n = Number(valor);
+  if (!valor || !Number.isInteger(n) || n < min || n > max) throw new Error(`${rotulo}: use um número inteiro de ${min} a ${max}.`);
   return n;
 }
 
@@ -55,7 +56,9 @@ const erroDe = (e: unknown): EstadoForm => ({ erro: e instanceof Error ? e.messa
 export async function ligarGeral(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   try {
     const { supabase, userId } = await exigirAdmin();
-    const ligar = form.get("ligar") === "1";
+    const valor = form.get("ligar");
+    if (valor !== "0" && valor !== "1") return { erro: "Confirme se deseja ligar ou desligar a Lia." };
+    const ligar = valor === "1";
     await gravarConfig(supabase, userId, "robo.ativo", ligar);
     revalidatePath(CAMINHO);
     return { ok: ligar ? "Lia ligada para todas as regiões (menos as exceções)." : "Lia desligada (menos nas regiões com exceção ligada)." };
@@ -72,32 +75,34 @@ export async function ligarRegiao(_: EstadoForm, form: FormData): Promise<Estado
     const modo = String(form.get("modo") ?? "");
     if (!ehId(regiao) || !["ligar", "desligar", "geral"].includes(modo)) return { erro: "Escolha a região e o que fazer." };
 
-    const { data: existente } = await supabase
+    const { data: existente, error: falha } = await supabase
       .from("configuracoes")
       .select("id")
       .eq("chave", "robo.ativo")
       .eq("microrregiao_id", regiao)
       .maybeSingle();
+    if (falha) return { erro: "Não foi possível conferir a regra da região. Tente de novo." };
     if (modo === "geral") {
       if (existente) {
-        const { error } = await supabase.from("configuracoes").delete().eq("id", existente.id);
-        if (error) return { erro: error.message };
+        const { data, error } = await supabase.from("configuracoes").delete().eq("id", existente.id).select("id");
+        if (error || !data?.length) return { erro: "Não foi possível remover a exceção. Confira a região e tente de novo." };
       }
     } else if (existente) {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("configuracoes")
         .update({ valor: modo === "ligar", atualizado_em: new Date().toISOString(), atualizado_por: userId })
-        .eq("id", existente.id);
-      if (error) return { erro: error.message };
+        .eq("id", existente.id).select("id");
+      if (error || !data?.length) return { erro: "Não foi possível mudar a regra da região. Confira e tente de novo." };
     } else {
-      const { data: base } = await supabase.from("configuracoes").select("grupo, descricao, publico").eq("chave", "robo.ativo").is("microrregiao_id", null).single();
+      const { data: base, error: erroBase } = await supabase.from("configuracoes").select("grupo, descricao, publico").eq("chave", "robo.ativo").is("microrregiao_id", null).single();
+      if (erroBase || !base) return { erro: "Não foi possível conferir a regra geral. Tente de novo." };
       const { error } = await supabase.from("configuracoes").insert({
         chave: "robo.ativo",
         microrregiao_id: regiao,
         valor: modo === "ligar",
-        grupo: base?.grupo ?? "robo",
-        descricao: base?.descricao,
-        publico: base?.publico ?? true,
+        grupo: base.grupo,
+        descricao: base.descricao,
+        publico: base.publico,
         atualizado_por: userId,
       });
       if (error) return { erro: error.message };
@@ -181,7 +186,7 @@ export async function escolherModelo(_: EstadoForm, form: FormData): Promise<Est
     await gravarConfig(supabase, userId, `robo.modelo_${tipo}`, modelo);
     revalidatePath(CAMINHO);
     const semChave = !adaptador(provedor)?.temChave();
-    return { ok: semChave ? `Salvo. Atenção: falta a chave ${NOME_CHAVE[provedor as ProvedorIA]} na Vercel; até lá a Lia descansa.` : "Salvo." };
+    return { ok: semChave ? `Salvo. Falta configurar a chave ${NOME_CHAVE[provedor as ProvedorIA]} no servidor para usar o modelo.` : "Salvo." };
   } catch (e) {
     return erroDe(e);
   }
@@ -224,7 +229,7 @@ export async function testarModelo(tipo: "conversa" | "foto", escolhido: string)
       }
       linha = { fallback_servidor: false };
     }
-    if (!prov.temChave()) return { ok: false, erro: `Falta a chave ${NOME_CHAVE[prov.nome]} nas variáveis de ambiente da Vercel. ${ERROS_PROVEDOR.sem_chave}` };
+    if (!prov.temChave()) return { ok: false, erro: `Falta a chave ${NOME_CHAVE[prov.nome]} no servidor. ${ERROS_PROVEDOR.sem_chave}` };
 
     gravarCusto = async (uso, latenciaMs, erro) => {
       // tipo "teste": não conta no limite de ninguém; sem a chave do servidor o teste funciona, só não grava
