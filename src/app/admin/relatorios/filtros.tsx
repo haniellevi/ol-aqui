@@ -28,19 +28,20 @@ export function FiltrosRelatorio({
     return () => window.removeEventListener("pageshow", destravar);
   }, []);
   return (
-    <form method="get" action={LINK_ADMIN_RELATORIOS} onSubmit={() => setCarregando(true)} className="grid grid-cols-1 items-end gap-3 @sm/painel:grid-cols-2 @3xl/painel:grid-cols-4">
-      <label className="text-sm font-medium text-beringela">
+    <form method="get" action={LINK_ADMIN_RELATORIOS} onSubmit={() => setCarregando(true)} className="grid grid-cols-1 items-end gap-2 @2xs/painel:grid-cols-2 @3xl/painel:grid-cols-5">
+      <label className="min-w-0 text-sm font-semibold text-beringela">
         De
-        <input type="date" name="de" defaultValue={de} required className={estiloCampo} />
+        <input type="date" name="de" defaultValue={de} required className={`${estiloCampo} max-[22rem]:px-1`} />
       </label>
-      <label className="text-sm font-medium text-beringela">
+      <label className="min-w-0 text-sm font-semibold text-beringela">
         Até
-        <input type="date" name="ate" defaultValue={ate} required className={estiloCampo} />
+        <input type="date" name="ate" defaultValue={ate} required className={`${estiloCampo} max-[22rem]:px-1`} />
       </label>
-      <label className="col-span-full text-sm font-medium text-beringela @3xl/painel:col-span-2">
+      <label className="col-span-full min-w-0 text-sm font-semibold text-beringela @3xl/painel:col-span-2">
         Região
-        <NativeSelect name="regiao" defaultValue={regiao ?? ""} className="mt-1">
+        <NativeSelect name="regiao" defaultValue={regiao ?? ""} className="mt-1 max-[19rem]:[&_select]:pr-6 max-[19rem]:[&_select]:pl-1 max-[19rem]:[&_svg]:right-1">
           <option value="">Todas as regiões</option>
+          {regiao && !regioes.some((r) => r.id === regiao) && <option value={regiao}>Região escolhida</option>}
           {regioes.map((r) => (
             <option key={r.id} value={r.id}>
               {r.nome}
@@ -48,11 +49,9 @@ export function FiltrosRelatorio({
           ))}
         </NativeSelect>
       </label>
-      <div className="col-span-full ">
-        <Botao type="submit" tamanho="acao" carregando={carregando} textoCarregando="Carregando…" className="w-full md:w-auto">
-          Ver relatório
-        </Botao>
-      </div>
+      <Botao type="submit" tamanho="acao" carregando={carregando} textoCarregando="Carregando…" className="col-span-full w-full px-2 @3xl/painel:col-span-1">
+        Aplicar filtros
+      </Botao>
     </form>
   );
 }

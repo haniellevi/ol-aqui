@@ -1,11 +1,12 @@
 import { NativeSelect } from "@/components/ui/native-select";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
-import { ChevronDown, Download, ExternalLink, MessageCircle, Receipt, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, CircleAlert, Download, ExternalLink, MessageCircle, Receipt, SlidersHorizontal } from "lucide-react";
 import { exigirTela } from "@/lib/admin/equipe";
 import { LINK_ADMIN_PAGAMENTOS } from "@/lib/rotas";
 import { inteiro, quando, reais } from "@/lib/admin/formato";
 import {
+  LIMITE_DEVOLUCOES,
   NOME_AMBIENTE,
   NOME_STATUS,
   NOME_TIPO,
@@ -31,6 +32,7 @@ export const metadata = { title: "Pagamentos" };
 const LIMITE = 200;
 const ambientes = { ...NOME_AMBIENTE, sandbox: "Testes" };
 const dataCurta = (data: string) => data.split("-").reverse().join("/");
+const dia = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "America/Fortaleza" });
 const acao = classesBotao("texto", false, "max-w-full px-2 text-sm", "toque");
 const abrir = "flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 text-sm text-beringela [&::-webkit-details-marker]:hidden";
 const seta = <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />;
@@ -78,6 +80,7 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
   const endereco = filtrosNoEndereco(filtros);
   const filtrando = endereco.length > 0;
   const recarregar = `${LINK_ADMIN_PAGAMENTOS}${endereco ? `?${endereco}` : ""}`;
+  const contexto = { nomePlano, nomeRegiao, misto: filtros.ambiente === "todos" };
 
   const loja = filtros.loja && (lista?.[0]?.vitrine_nome || devolver?.[0]?.vitrine_nome || "Loja selecionada");
   const criterios = [
@@ -102,7 +105,7 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
   ].filter(Boolean);
 
   return (
-    <div className="space-y-3 [overflow-wrap:anywhere]">
+    <div className="space-y-2 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <Titulo>Pagamentos</Titulo>
         <a href={`${LINK_ADMIN_PAGAMENTOS}/csv${endereco ? `?${endereco}` : ""}`} className={acao} download>
@@ -111,7 +114,7 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
       </div>
 
       <Cartao className="py-1">
-        <details className="group">
+        <details key={endereco} className="group">
           <summary className={`${abrir} font-semibold max-[19rem]:flex-wrap max-[19rem]:gap-0`}>
             <span className="min-w-0 py-1">
               <span className={filtros.ambiente === "producao" ? undefined : "text-aviso"}>{ambientes[filtros.ambiente]}</span>
@@ -163,11 +166,11 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
             </label>
             <label className="min-w-0 text-sm font-semibold text-beringela">
               De
-              <input type="date" name="de" defaultValue={filtros.de ?? ""} className={estiloCampo} />
+              <input type="date" name="de" defaultValue={filtros.de ?? ""} className={`${estiloCampo} max-[22rem]:px-1`} />
             </label>
             <label className="min-w-0 text-sm font-semibold text-beringela">
               Até
-              <input type="date" name="ate" defaultValue={filtros.ate ?? ""} className={estiloCampo} />
+              <input type="date" name="ate" defaultValue={filtros.ate ?? ""} className={`${estiloCampo} max-[22rem]:px-1`} />
             </label>
             <p className="col-span-full text-legenda text-texto-suave">
               Usamos a data do pagamento ou, se ainda não foi pago, a do pedido. Horário de Fortaleza.
@@ -175,21 +178,14 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
             <Botao type="submit" tamanho="acao" className="col-span-full justify-self-start">Aplicar filtros</Botao>
           </form>
         </details>
-        {filtrando && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-borda">
+        {filtrando && (loja || lista?.length !== 0) && <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-borda pt-1">
           {loja && (papel === "administrador"
             ? <a href={`/admin/lojas/${filtros.loja}`} className={acao}>{loja}</a>
             : <span className="text-sm">{loja}</span>)}
-          <a href={LINK_ADMIN_PAGAMENTOS} className={acao}>Limpar filtros</a>
+          {lista?.length !== 0 && <a href={LINK_ADMIN_PAGAMENTOS} className={acao}>Limpar filtros</a>}
         </div>}
-      </Cartao>
-      {falhas.length > 0 && <Aviso tipo="erro">
-        Não foi possível consultar {falhas.join(", ")}.
-        <a href={recarregar} className={acao}>Tentar novamente</a>
-      </Aviso>}
-
-      {!resumoR.error && resumoR.data && (
-        <Cartao aria-label="Totais dos pagamentos">
-          <dl className="grid gap-2 tabular-nums min-[19rem]:grid-cols-2 lg:grid-cols-4">
+        {!resumoR.error && resumoR.data && <>
+          <dl aria-label="Totais dos pagamentos" className="grid gap-x-2 gap-y-1 border-t border-borda py-2 tabular-nums min-[19rem]:grid-cols-2 lg:grid-cols-4">
             {totais.map(({ nome, valor, quantidade }) => (
               <div key={nome} className="flex flex-col justify-between">
                 <dt className="text-legenda text-texto-suave">{nome} ·&nbsp;{inteiro(quantidade)}</dt>
@@ -197,7 +193,7 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
               </div>
             ))}
           </dl>
-          {resumo.length > 0 && <details className="group mt-2 border-t border-borda">
+          {resumo.length > 0 && <details className="group border-t border-borda">
             <summary className={`${abrir} font-semibold`}>Totais por tipo{seta}</summary>
             <Table rotulo="Resumo de pagamentos por tipo" className="text-sm">
               <TableCaption className="sr-only">Totais de pagamentos por tipo e situação</TableCaption>
@@ -222,28 +218,37 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
               </TableBody>
             </Table>
           </details>}
-        </Cartao>
-      )}
+        </>}
+      </Cartao>
+      {falhas.length > 0 && <Aviso tipo="erro">
+        Não foi possível consultar {falhas.join(", ")}.
+        <a href={recarregar} className={acao}>Tentar novamente</a>
+      </Aviso>}
 
       {devolver && devolver.length > 0 && (
-        <section aria-labelledby="devolver">
-          <h2 id="devolver" className="text-lg font-semibold text-perigo">
-            Devoluções a fazer ({devolver.length})
-          </h2>
-          <p className="mt-1 mb-2 text-sm text-texto-suave">
-            Só os filtros de ambiente e loja valem aqui. Confira o ambiente antes de devolver no Asaas.
+        <details className="group/fila rounded-card border border-borda bg-cartao">
+          <summary id="devolver" className={`${abrir} px-3 py-1`}>
+            <CircleAlert aria-hidden className="size-4 shrink-0 text-perigo" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-perigo">Devoluções a fazer ({devolver.length}{devolver.length === LIMITE_DEVOLUCOES && " mais recentes"})</span>
+              <span className="block text-legenda text-texto-suave">Só os filtros de ambiente e loja se aplicam.</span>
+            </span>
+            <ChevronDown aria-hidden className="size-4 shrink-0 group-open/fila:rotate-180" />
+          </summary>
+          <p className="px-3 pb-2 text-sm text-texto-suave">
+            Confira o ambiente antes de devolver no Asaas.
           </p>
-          <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
+          <ul className="divide-y divide-borda border-t border-borda">
             {devolver.map((p) => (
-              <LinhaPagamento key={p.id} p={p} nomePlano={nomePlano} nomeRegiao={nomeRegiao} />
+              <LinhaPagamento key={p.id} p={p} {...contexto} />
             ))}
           </ul>
-        </section>
+        </details>
       )}
 
       {lista && <section aria-labelledby="lista">
-        <h2 id="lista" className="mb-2 text-lg font-semibold text-beringela">
-          {lista.length >= LIMITE ? `Os ${LIMITE} mais recentes` : "Cobranças"}
+        <h2 id="lista" className="mb-1 text-lg font-semibold text-beringela">
+          Cobranças{lista.length >= LIMITE ? ` · ${LIMITE} mais recentes` : lista.length > 0 && ` (${inteiro(lista.length)})`}
         </h2>
         {lista.length === 0 ? (
           <Vazio icone={<Receipt />} titulo={filtrando ? "Nenhuma cobrança com estes filtros" : "Nenhuma cobrança em produção"}>
@@ -252,7 +257,7 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
         ) : (
           <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
             {lista.map((p) => (
-              <LinhaPagamento key={p.id} p={p} nomePlano={nomePlano} nomeRegiao={nomeRegiao} />
+              <LinhaPagamento key={p.id} p={p} {...contexto} />
             ))}
           </ul>
         )}
@@ -272,7 +277,7 @@ function reenviarNoWhatsApp(numero: string | null, link: string, oQue: string): 
   return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`;
 }
 
-function LinhaPagamento({ p, nomePlano, nomeRegiao }: { p: PagamentoAdmin; nomePlano: Map<string, string>; nomeRegiao: Map<string, string> }) {
+function LinhaPagamento({ p, nomePlano, nomeRegiao, misto }: { p: PagamentoAdmin; nomePlano: Map<string, string>; nomeRegiao: Map<string, string>; misto: boolean }) {
   const link = linkSeguro(p.link_pagamento);
   const oQue =
     p.tipo === "assinatura"
@@ -282,29 +287,35 @@ function LinhaPagamento({ p, nomePlano, nomeRegiao }: { p: PagamentoAdmin; nomeP
         : `${NOME_TIPO.destaque}${p.anuncio_titulo ? ` · ${p.anuncio_titulo}` : ""}`;
   const whatsapp = link && p.status === "pendente" ? reenviarNoWhatsApp(p.vitrine_whatsapp, link, oQue) : null;
   const mostrarVencimento = !p.pago_em && (p.status === "pendente" || p.status === "vencido") && p.vencimento;
-  const data = p.pago_em ? `Pago em ${quando(p.pago_em)}`
-    : mostrarVencimento ? `Vencimento ${dataCurta(mostrarVencimento)}`
-    : `Pedido em ${quando(p.criado_em)}`;
+  const forma = p.forma && (p.forma === "pix" ? "Pix" : p.forma === "cartao" ? "Cartão" : "Boleto");
+  const data = p.pago_em ? `Pago em ${dia.format(new Date(p.pago_em))}`
+    : mostrarVencimento ? `Venc. ${dataCurta(mostrarVencimento)}`
+    : `Pedido em ${dia.format(new Date(p.criado_em))}`;
   return (
-    <li>
+    <li className="py-1">
       <details className="group px-3">
-        <summary className={`${abrir} py-2`}>
-          <span className="grid min-w-0 flex-1 gap-x-2 gap-y-1 min-[19rem]:grid-cols-[1fr_auto]">
-            <span className="font-semibold">{p.vitrine_nome || "Loja"}</span>
-            <span className="text-lg font-bold tabular-nums min-[19rem]:text-right">{reais(p.valor_centavos)}</span>
-            <span className="text-texto">{oQue}{p.forma && ` · ${p.forma === "pix" ? "Pix" : p.forma === "cartao" ? "Cartão" : "Boleto"}`}</span>
-            <Badge className="self-start min-[19rem]:justify-self-end" variant={COR_STATUS[p.status]}>{NOME_STATUS[p.status]}</Badge>
-            <span className="col-span-full text-legenda text-texto-suave">
-              <span className={p.ambiente === "producao" ? undefined : "font-semibold text-aviso"}>{ambientes[p.ambiente]}</span>
-              {" · "}{data}
+        <summary className={`${abrir} py-1`}>
+          <span className="grid min-w-0 flex-1 items-center gap-x-2 min-[19rem]:grid-cols-[1fr_auto] lg:grid-cols-6">
+            <span className="font-semibold lg:col-span-2">{p.vitrine_nome || "Loja"}</span>
+            <span className="text-lg font-bold tabular-nums min-[19rem]:text-right lg:col-start-6 lg:row-start-1">{reais(p.valor_centavos)}</span>
+            <span className="text-legenda text-texto-suave lg:contents">
+              <span className="lg:text-sm">{NOME_TIPO[p.tipo]}{forma && <span className="hidden lg:block lg:text-legenda">{forma}</span>}</span>
+              <span className="lg:hidden"> · </span>
+              <span className="tabular-nums">{data}</span>
             </span>
+            <Badge className="min-[19rem]:justify-self-end lg:justify-self-center" variant={COR_STATUS[p.status]}>{NOME_STATUS[p.status]}</Badge>
+            {(misto || p.ambiente !== "producao") && (
+              <span className={`col-span-full text-legenda font-semibold ${p.ambiente === "producao" ? "text-texto-suave" : "text-aviso"}`}>{ambientes[p.ambiente]}</span>
+            )}
             {p.devolver_motivo && p.status === "pago" && <span className="col-span-full font-semibold text-perigo">Devolver: {p.devolver_motivo}</span>}
           </span>
           {seta}
         </summary>
         <div className="space-y-2 border-t border-borda py-2 text-sm text-texto-suave">
-          <p>{nomeRegiao.get(p.microrregiao_id) ?? "Região não informada"}
-            {(p.pago_em || mostrarVencimento) && ` · Pedido em ${quando(p.criado_em)}`}
+          <p className="font-semibold text-beringela">{oQue}{forma && ` · ${forma}`}</p>
+          <p>{ambientes[p.ambiente]} · {nomeRegiao.get(p.microrregiao_id) ?? "Região não informada"}
+            {` · Pedido em ${quando(p.criado_em)}`}
+            {p.pago_em && ` · Pago em ${quando(p.pago_em)}`}
             {p.vencimento && !mostrarVencimento && ` · Vencimento ${dataCurta(p.vencimento)}`}
           </p>
           {p.asaas_cobranca_id && <p>Asaas {p.asaas_cobranca_id}</p>}

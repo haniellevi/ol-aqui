@@ -183,13 +183,15 @@ function consultaPagamentos(supabase: SupabaseClient, f: Pick<FiltrosPagamentos,
   return consulta;
 }
 
+export const LIMITE_DEVOLUCOES = 100;
+
 /** Pagamentos que chegaram mas não puderam ser aplicados: a equipe devolve (todos os tipos). */
 export async function devolucoesAFazer(supabase: SupabaseClient, filtros: FiltrosPagamentos): Promise<PagamentoAdmin[]> {
   const { data, error } = await consultaPagamentos(supabase, filtros)
     .eq("status", "pago")
     .not("devolver_motivo", "is", null)
     .order("pago_em", { ascending: false })
-    .limit(100);
+    .limit(LIMITE_DEVOLUCOES);
   if (error) throw new Error("Não deu para ler as devoluções agora.");
   return ((data ?? []) as unknown as Linha[]).map((l) => paraAdmin(l));
 }

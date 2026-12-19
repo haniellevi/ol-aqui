@@ -1,8 +1,8 @@
-import Link from "next/link";
-import { BarChart3, Download } from "lucide-react";
+import { Check, ChevronDown, Download, SlidersHorizontal } from "lucide-react";
 import { exigirAdmin } from "@/lib/admin/auth";
 import { inteiro, reais } from "@/lib/admin/formato";
 import {
+  NOME_RELATORIO,
   NOME_TIPO_RECEITA,
   TIPOS_RECEITA,
   atalhosPeriodo,
@@ -14,9 +14,10 @@ import {
   receitaPorMes,
   somarPor,
 } from "@/lib/admin/relatorios";
-import { Aviso, Cartao, Numero, Titulo } from "@/components/admin/ui";
-import { classesBotao } from "@/components/ui/botao";
-import { Chip } from "@/components/ui/chip";
+import { Aviso, Cartao, Titulo } from "@/components/admin/ui";
+import { Vazio } from "@/components/ui/vazio";
+import { Botao, classesBotao } from "@/components/ui/botao";
+import { classesChip } from "@/components/ui/chip";
 import { LINK_ADMIN_RELATORIOS } from "@/lib/rotas";
 import type { FiltrosRelatorio as Filtros, RelatorioId } from "@/lib/tipos-relatorios";
 import { Barras } from "./barras";
@@ -26,58 +27,66 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 
 export const metadata = { title: "Relatórios" };
 
-// Tela 15 · Relatórios: funil, anúncios por categoria e cidade, teste grátis → plano pago,
-// receita por tipo e custo do Merc. Só números somados (funções relatorio_* do banco, que conferem
-// e_admin), filtro por período (até 12 meses) e região, e CSV de cada bloco.
-
 type Params = Promise<Record<string, string | string[] | undefined>>;
 
-const pct = (parte: number, todo: number) => (todo > 0 ? `${((parte / todo) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "—");
-/** Custo do Merc vem em centavos com fração: mostra em reais com 2 casas. */
-const reaisFracao = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2 });
+const pct = (parte: number, todo: number) => (todo > 0 ? `${((parte / todo) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "Sem base");
 
-function BaixarCsv({ id, filtros }: { id: RelatorioId; filtros: Filtros }) {
+function Bloco({
+  id, filtros, valor, detalhe, falhou, saida, children,
+}: {
+  id: RelatorioId;
+  filtros: Filtros;
+  valor: string;
+  detalhe: string;
+  falhou: boolean;
+  saida: { href: string; texto: string };
+  children: React.ReactNode;
+}) {
+  const nome = NOME_RELATORIO[id];
   return (
-    <a href={`${LINK_ADMIN_RELATORIOS}/csv?${filtrosNoEndereco(filtros, { r: id })}`} download className={classesBotao("texto")}>
-      <Download className="size-5" aria-hidden />
-      Baixar CSV
-    </a>
-  );
-}
-
-function Bloco({ titulo, sub, id, filtros, children }: { titulo: string; sub?: string; id: RelatorioId; filtros: Filtros; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={`rel-${id}`} className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 id={`rel-${id}`} className="text-lg font-semibold text-beringela">
-            {titulo}
-          </h2>
-          {sub && <p className="text-sm text-texto-suave">{sub}</p>}
-        </div>
-        <BaixarCsv id={id} filtros={filtros} />
+    <details className="group py-1">
+      <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 rounded-campo py-1 text-beringela hover:bg-selecao [&::-webkit-details-marker]:hidden">
+        <h2 id={`rel-${id}`} className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+            <span className="text-base @lg/painel:text-lg">{id === "anuncios" ? "Anúncios" : nome}</span>
+            {falhou ? (
+              <span className="text-sm text-perigo">Falha na consulta</span>
+            ) : children ? (
+              <span className="text-lg font-bold tabular-nums">{valor}</span>
+            ) : (
+              <span className="text-sm text-texto-suave">Sem dados</span>
+            )}
+          </span>
+          {!falhou && children && <span className="block text-sm font-normal text-texto-suave tabular-nums">{detalhe}</span>}
+        </h2>
+        <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />
+      </summary>
+      <div className="space-y-2 pt-1 pb-2">
+        <a
+          href={`${LINK_ADMIN_RELATORIOS}/csv?${filtrosNoEndereco(filtros, { r: id })}`}
+          download
+          aria-label={`Baixar CSV de ${nome}`}
+          className={classesBotao("texto", false, "max-w-full gap-1 px-1 text-sm", "toque")}
+        >
+          <Download className="size-4" aria-hidden />
+          Baixar CSV
+        </a>
+        {falhou ? (
+          <>
+            <Aviso tipo="erro">Não foi possível consultar este relatório.</Aviso>
+            <a href={`${LINK_ADMIN_RELATORIOS}?${filtrosNoEndereco(filtros)}`} className={classesBotao("secundario", false, "max-w-full px-1", "toque")}>
+              Tentar de novo
+            </a>
+          </>
+        ) : children || (
+          <Vazio titulo="Sem dados neste período" className="gap-1 p-1">
+            <Botao variante="texto" tamanho="toque" href={saida.href} className="max-w-full px-1">{saida.texto}</Botao>
+          </Vazio>
+        )}
       </div>
-      {children}
-    </section>
+    </details>
   );
 }
-
-/** Saída do "nada neste período": 12 meses; se já está nos 12 meses, todas as regiões; senão, o resumo. */
-function SemDados({ saida }: { saida: { href: string; texto: string } }) {
-  return (
-    <Cartao>
-      <p className="text-base text-texto-suave">Nada neste período.</p>
-      <Link href={saida.href} className={`${classesBotao("texto")} -ml-3`}>
-        {saida.texto}
-      </Link>
-    </Cartao>
-  );
-}
-
-function Falhou() {
-  return <Aviso tipo="erro">Não deu para ler este relatório agora. Recarregue a página.</Aviso>;
-}
-
 
 export default async function RelatoriosPage({ searchParams }: { searchParams: Params }) {
   const { supabase } = await exigirAdmin();
@@ -109,43 +118,62 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: P
   const aki = rel.aki ?? [];
   const akiTotal = aki.reduce((t, m) => t + m.custo_centavos, 0);
 
-  return (
-    <>
-      <Titulo sub="Números somados do Mercado da Região. Escolha o período (até 12 meses) e a região. Cada bloco pode ser baixado em planilha (CSV).">Relatórios</Titulo>
+  const noAr = porCategoria.reduce((soma, c) => soma + c.valores[0], 0);
+  const publicados = porCategoria.reduce((soma, c) => soma + c.valores[1], 0);
+  const pagamentos = rel.receita?.reduce((soma, l) => soma + l.quantidade, 0);
+  const respostas = aki.reduce((soma, l) => soma + l.respostas, 0);
+  const erros = aki.reduce((soma, l) => soma + l.erros, 0);
+  const conversas = aki.reduce((soma, l) => soma + l.conversas, 0);
+  const colunas = ["Iniciaram", "Pagaram", "Em teste", "Sem pagar", "Conversão"];
+  const comum = { filtros, saida };
 
-      <Cartao className="mb-6 space-y-4">
-        <div className="flex flex-wrap gap-2">
-          {atalhos.map((a) => (
-            <Chip key={a.id} href={linkAtalho(a.de, a.ate)} ativo={a.de === filtros.de && a.ate === filtros.ate}>
-              {a.nome}
-            </Chip>
-          ))}
-        </div>
-        <FiltrosRelatorio de={filtros.de} ate={filtros.ate} regiao={filtros.regiao} regioes={regioes} />
-        <p className="text-legenda text-texto-suave">
-          Mostrando de {dataBr(filtros.de)} até {dataBr(filtros.ate)} · {nomeRegiao}. Datas no horário de Fortaleza.
-        </p>
-        {aviso && (
-          <Alert variant="warning" role="status">
-            {aviso}
-          </Alert>
-        )}
+  return (
+    <div className="space-y-2 [overflow-wrap:anywhere]">
+      <Titulo>Relatórios</Titulo>
+      <Cartao className="py-1 max-[19rem]:px-1">
+        <details className="group">
+          <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 rounded-campo py-1 text-beringela hover:bg-selecao [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
+            <span className="min-w-0 flex-1 text-sm">
+              <span className="block font-semibold">Período e região</span>
+              <span className="text-texto-suave">{dataBr(filtros.de)} a {dataBr(filtros.ate)} · {nomeRegiao}</span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
+          </summary>
+          <div className="space-y-2 py-2">
+            <div className="grid grid-cols-1 gap-2 @3xs/painel:grid-cols-2 @2xl/painel:flex @2xl/painel:flex-wrap">
+              {/* O GET direto também repõe datas editadas ao tocar no período já selecionado. */}
+              {atalhos.map((a) => {
+                const ativo = a.de === filtros.de && a.ate === filtros.ate;
+                return (
+                  <a key={a.id} href={linkAtalho(a.de, a.ate)} className={classesChip(ativo, "justify-center", "toque")} aria-current={ativo ? "true" : undefined}>
+                    {ativo && <Check className="size-4 shrink-0" aria-hidden />}
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{a.nome}</span>
+                  </a>
+                );
+              })}
+            </div>
+            <p className="text-legenda text-texto-suave">Até 12 meses, no horário de Fortaleza.</p>
+            <FiltrosRelatorio key={filtrosNoEndereco(filtros)} de={filtros.de} ate={filtros.ate} regiao={filtros.regiao} regioes={regioes} />
+          </div>
+        </details>
+        {aviso && <Alert variant="warning" role="status">{aviso}</Alert>}
+        {regioesR.error && <Aviso tipo="erro">Não foi possível listar as regiões. Recarregue a página.</Aviso>}
       </Cartao>
 
-      <div className="space-y-10">
-        {/* 1. Funil */}
+      <Cartao className="divide-y divide-borda py-1" aria-label="Totais e detalhes por relatório">
         <Bloco
+          {...comum}
           id="funil"
-          filtros={filtros}
-          titulo="Funil"
-          sub="Quem viu um anúncio, quem chamou no WhatsApp e quem disse que vendeu pelo Mercado da Região. Buscas ainda não são contadas."
+          falhou={!f}
+          valor={`${inteiro(f?.visualizacoes)} ${f?.visualizacoes === 1 ? "visualização" : "visualizações"}`}
+          detalhe={f && !f.visualizacoes && !f.cliques_whatsapp && !f.vendidos
+            ? `Compartilhamentos: ${inteiro(f.compartilhamentos)}`
+            : `Cliques no WhatsApp: ${inteiro(f?.cliques_whatsapp)} · Vendidos: ${inteiro(f?.vendidos)}`}
         >
-          {!f ? (
-            <Falhou />
-          ) : f.visualizacoes + f.cliques_whatsapp + f.vendidos === 0 ? (
-            <SemDados saida={saida} />
-          ) : (
-            <Cartao>
+          {f && f.visualizacoes + f.cliques_whatsapp + f.compartilhamentos + f.vendidos > 0 && (
+            <>
+              <p className="text-sm text-texto-suave">O funil começa nas visualizações dos anúncios. Buscas ficam de fora.</p>
               <Barras
                 rotulo="Funil do período"
                 itens={[
@@ -154,181 +182,132 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: P
                     rotulo: "Cliques no WhatsApp",
                     valor: f.cliques_whatsapp,
                     texto: inteiro(f.cliques_whatsapp),
-                    detalhe: `${pct(f.cliques_whatsapp, f.visualizacoes)} de quem viu chamou no WhatsApp`,
+                    detalhe: f.visualizacoes ? `Cliques por visualização: ${pct(f.cliques_whatsapp, f.visualizacoes)}` : undefined,
                   },
+                  { rotulo: "Compartilhamentos", valor: f.compartilhamentos, texto: inteiro(f.compartilhamentos) },
                   {
-                    rotulo: "Anúncios marcados como vendidos",
+                    rotulo: "Marcados como vendidos",
                     valor: f.vendidos,
                     texto: inteiro(f.vendidos),
-                    detalhe: `${inteiro(f.vendidos_fora)} venderam fora do Mercado da Região · ${inteiro(f.vendidos_sem_resposta)} não responderam`,
+                    detalhe: `Vendas fora do site: ${inteiro(f.vendidos_fora)} · Sem resposta: ${inteiro(f.vendidos_sem_resposta)}`,
                   },
                   {
-                    rotulo: "“Vendi pelo Mercado da Região”",
+                    rotulo: "Vendidos pelo Mercado da Região",
                     valor: f.vendidos_pelo_olaki,
                     texto: inteiro(f.vendidos_pelo_olaki),
-                    detalhe: `${pct(f.vendidos_pelo_olaki, f.vendidos)} dos vendidos`,
+                    detalhe: f.vendidos ? `${pct(f.vendidos_pelo_olaki, f.vendidos)} dos vendidos` : undefined,
                   },
                 ]}
               />
-              <p className="mt-4 text-sm text-texto-suave">Compartilhamentos de anúncio: {inteiro(f.compartilhamentos)}</p>
-            </Cartao>
+            </>
           )}
         </Bloco>
 
-        {/* 2. Anúncios por categoria e cidade */}
-        <Bloco id="anuncios" filtros={filtros} titulo="Anúncios por categoria e cidade" sub="No ar agora e publicados no período.">
-          {!rel.anuncios ? (
-            <Falhou />
-          ) : rel.anuncios.length === 0 ? (
-            <SemDados saida={saida} />
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              <Cartao>
-                <h3 className="mb-3 text-base font-semibold text-beringela">Por categoria</h3>
-                <Barras
-                  rotulo="Anúncios no ar por categoria"
-                  itens={porCategoria.map((c) => ({
-                    rotulo: c.nome,
-                    valor: c.valores[0],
-                    texto: `${inteiro(c.valores[0])} no ar`,
-                    detalhe: `${inteiro(c.valores[1])} publicados no período`,
-                  }))}
-                />
-              </Cartao>
-              <Cartao>
-                <h3 className="mb-3 text-base font-semibold text-beringela">Por cidade</h3>
-                <Barras
-                  rotulo="Anúncios no ar por cidade"
-                  cor="beringela"
-                  itens={porCidade.map((c) => ({
-                    rotulo: c.nome,
-                    valor: c.valores[0],
-                    texto: `${inteiro(c.valores[0])} no ar`,
-                    detalhe: `${inteiro(c.valores[1])} publicados no período`,
-                  }))}
-                />
-              </Cartao>
+        <Bloco {...comum} id="anuncios" falhou={!rel.anuncios} valor={`${inteiro(noAr)} no ar`} detalhe={`Publicados no período: ${inteiro(publicados)}`}>
+          {porCategoria.length > 0 && (
+            <div className="grid gap-3 @2xl/painel:grid-cols-2">
+              {[porCategoria, porCidade].map((linhas, i) => (
+                <div key={i}>
+                  <h3 className="mb-2 text-base text-beringela">{i ? "Por cidade" : "Por categoria"}</h3>
+                  <Barras
+                    rotulo={i ? "Anúncios no ar por cidade" : "Anúncios no ar por categoria"}
+                    cor={i ? "beringela" : "laranja"}
+                    itens={linhas.map((c) => ({
+                      rotulo: c.nome,
+                      valor: c.valores[0],
+                      texto: `${inteiro(c.valores[0])} no ar`,
+                      detalhe: `Publicados no período: ${inteiro(c.valores[1])}`,
+                    }))}
+                  />
+                </div>
+              ))}
             </div>
           )}
         </Bloco>
 
-        {/* 3. Teste grátis → plano pago */}
         <Bloco
+          {...comum}
           id="conversao"
-          filtros={filtros}
-          titulo="Teste grátis para plano pago"
-          sub="Lojas que começaram o teste no período, pelo mês em que começaram."
+          falhou={!rel.conversao}
+          valor={pct(convTotal.pagaram, convTotal.comecaram)}
+          detalhe={`Lojas que pagaram: ${inteiro(convTotal.pagaram)} de ${inteiro(convTotal.comecaram)}`}
         >
-          {!rel.conversao ? (
-            <Falhou />
-          ) : conv.length === 0 ? (
-            <SemDados saida={saida} />
-          ) : (
+          {conv.length > 0 && (
             <>
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                <Numero rotulo="Começaram o teste" valor={inteiro(convTotal.comecaram)} />
-                <Numero rotulo="Pagaram um plano" valor={inteiro(convTotal.pagaram)} detalhe={`${pct(convTotal.pagaram, convTotal.comecaram)} das lojas`} />
-                <Numero rotulo="Ainda em teste" valor={inteiro(convTotal.em_teste)} />
-                <Numero rotulo="Acabou sem pagar" valor={inteiro(convTotal.nao)} />
-              </div>
-              <Cartao className="p-0">
-                <Table rotulo="Conversão de teste em plano por mês" className="min-w-[520px]">
-                  <TableCaption className="sr-only">Teste grátis para plano pago, por mês</TableCaption>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead scope="col">Mês</TableHead>
-                      <TableHead scope="col">Começaram</TableHead>
-                      <TableHead scope="col">Pagaram</TableHead>
-                      <TableHead scope="col">Em teste</TableHead>
-                      <TableHead scope="col">Sem pagar</TableHead>
-                      <TableHead scope="col">Viraram pagantes</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {conv.map((l) => (
-                      <TableRow key={l.mes}>
-                        <TableRowHead>{nomeMes(l.mes)}</TableRowHead>
-                        <TableCell>{inteiro(l.comecaram)}</TableCell>
-                        <TableCell>{inteiro(l.pagaram)}</TableCell>
-                        <TableCell>{inteiro(l.em_teste)}</TableCell>
-                        <TableCell>{inteiro(l.nao_pagaram)}</TableCell>
-                        <TableCell>{pct(l.pagaram, l.comecaram)}</TableCell>
-                      </TableRow>
+              <p className="text-sm">Ainda em teste: {inteiro(convTotal.em_teste)} · Terminaram sem pagar: {inteiro(convTotal.nao)}</p>
+              <Table className="block text-sm @xl/painel:table @xl/painel:table-fixed">
+                <TableCaption className="sr-only">Conversão por mês de início do teste grátis</TableCaption>
+                <TableHeader className="sr-only @xl/painel:not-sr-only">
+                  <TableRow>
+                    {["Início", ...colunas].map((coluna) => (
+                      <TableHead key={coluna} scope="col" className="px-1 text-right whitespace-normal first:text-left">{coluna}</TableHead>
                     ))}
-                  </TableBody>
-                </Table>
-              </Cartao>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="block @xl/painel:table-row-group">
+                  {conv.map((l) => (
+                    <TableRow key={l.mes} className="grid grid-cols-1 gap-1 py-2 @3xs/painel:grid-cols-3 @xl/painel:table-row">
+                      <TableRowHead className="px-0 py-1 font-semibold @xl/painel:px-1">{nomeMes(l.mes)}</TableRowHead>
+                      {[inteiro(l.comecaram), inteiro(l.pagaram), inteiro(l.em_teste), inteiro(l.nao_pagaram), pct(l.pagaram, l.comecaram)].map((valor, i) => (
+                        <TableCell key={colunas[i]} className="px-0 py-1 @xl/painel:px-1 @xl/painel:text-right">
+                          <span className="block text-legenda text-texto-suave @xl/painel:hidden" aria-hidden>{colunas[i]}</span>
+                          {valor}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </>
           )}
         </Bloco>
 
-        {/* 4. Receita */}
-        <Bloco id="receita" filtros={filtros} titulo="Recebimentos da empresa por tipo" sub="Soma os pagamentos confirmados com origem em produção, pela data do pagamento. Estornos, testes e pagamentos sem origem identificada ficam fora da soma.">
-          {!rel.receita ? (
-            <Falhou />
-          ) : receita.length === 0 ? (
-            <SemDados saida={saida} />
-          ) : (
+        <Bloco {...comum} id="receita" falhou={!rel.receita} valor={reais(receitaTotal)} detalhe={`Pagamentos confirmados: ${inteiro(pagamentos)}`}>
+          {receita.length > 0 && (
             <>
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                <Numero rotulo="Total recebido" valor={reais(receitaTotal)} />
+              <p className="text-sm text-texto-suave">Somente pagamentos de produção, pela data de pagamento. Exclui estornos, testes e valores sem origem identificada.</p>
+              <dl className="grid gap-2 @2xs/painel:grid-cols-3">
                 {receitaTipo.map((r) => (
-                  <Numero key={r.tipo} rotulo={NOME_TIPO_RECEITA[r.tipo]} valor={reais(r.total)} detalhe={pct(r.total, receitaTotal)} />
+                  <div key={r.tipo}>
+                    <dt className="text-sm text-texto-suave">{NOME_TIPO_RECEITA[r.tipo]}</dt>
+                    <dd className="font-semibold text-beringela tabular-nums">{reais(r.total)} <span className="text-legenda font-normal">({pct(r.total, receitaTotal)})</span></dd>
+                  </div>
                 ))}
-              </div>
-              <Cartao>
-                <h3 className="mb-3 text-base font-semibold text-beringela">Total por mês</h3>
-                <Barras
-                  rotulo="Recebimentos por mês"
-                  cor="verde"
-                  itens={receita.map((m) => ({
-                    rotulo: nomeMes(m.mes),
-                    valor: m.total,
-                    texto: reais(m.total),
-                    detalhe: TIPOS_RECEITA.map((t) => `${NOME_TIPO_RECEITA[t]}: ${reais(m.tipos[t])}`).join(" · "),
-                  }))}
-                />
-              </Cartao>
+              </dl>
+              <h3 className="text-base text-beringela">Recebimentos por mês</h3>
+              <Barras
+                rotulo="Recebimentos por mês"
+                cor="verde"
+                itens={receita.map((m) => ({
+                  rotulo: nomeMes(m.mes),
+                  valor: m.total,
+                  texto: reais(m.total),
+                  detalhe: TIPOS_RECEITA.map((t) => `${NOME_TIPO_RECEITA[t]}: ${reais(m.tipos[t])}`).join(" · "),
+                }))}
+              />
             </>
           )}
         </Bloco>
 
-        {/* 5. Custo do Merc */}
-        <Bloco id="aki" filtros={filtros} titulo="Custo da assistente Lia" sub="Custo gravado em cada resposta da Lia (inclui os testes do painel).">
-          {!rel.aki ? (
-            <Falhou />
-          ) : aki.length === 0 ? (
-            <SemDados saida={saida} />
-          ) : (
+        <Bloco {...comum} id="aki" falhou={!rel.aki} valor={reais(akiTotal)} detalhe={`Respostas: ${inteiro(respostas)} · Com erro: ${inteiro(erros)}`}>
+          {aki.length > 0 && (
             <>
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                <Numero rotulo="Custo no período" valor={reaisFracao(akiTotal)} />
-                <Numero rotulo="Respostas" valor={inteiro(aki.reduce((t, m) => t + m.respostas, 0))} />
-                <Numero rotulo="Conversas" valor={inteiro(aki.reduce((t, m) => t + m.conversas, 0))} detalhe="somando os meses" />
-                <Numero rotulo="Respostas com erro" valor={inteiro(aki.reduce((t, m) => t + m.erros, 0))} />
-              </div>
-              <Cartao>
-                <h3 className="mb-3 text-base font-semibold text-beringela">Custo por mês</h3>
-                <Barras
-                  rotulo="Custo da Lia por mês"
-                  cor="beringela"
-                  itens={aki.map((m) => ({
-                    rotulo: nomeMes(m.mes),
-                    valor: m.custo_centavos,
-                    texto: reaisFracao(m.custo_centavos),
-                    detalhe: `${inteiro(m.respostas)} respostas · ${inteiro(m.conversas)} conversas · ${pct(m.custo_centavos, akiTotal)} do período`,
-                  }))}
-                />
-              </Cartao>
+              <p className="text-sm text-texto-suave">Conversas somadas por mês: {inteiro(conversas)}. O custo inclui os testes do painel.</p>
+              <Barras
+                rotulo="Custo da Lia por mês"
+                cor="beringela"
+                itens={aki.map((m) => ({
+                  rotulo: nomeMes(m.mes),
+                  valor: m.custo_centavos,
+                  texto: reais(m.custo_centavos),
+                  detalhe: `Respostas: ${inteiro(m.respostas)} · Conversas: ${inteiro(m.conversas)} · Erros: ${inteiro(m.erros)}${akiTotal ? ` · ${pct(m.custo_centavos, akiTotal)} do período` : ""}`,
+                }))}
+              />
             </>
           )}
         </Bloco>
-
-        <p className="flex items-center gap-2 text-legenda text-texto-suave">
-          <BarChart3 className="size-4" aria-hidden />
-          Os relatórios mostram só totais. Nenhum nome ou telefone aparece aqui.
-        </p>
-      </div>
-    </>
+      </Cartao>
+      <p className="text-legenda text-texto-suave">Abra um relatório para ver detalhes e baixar o CSV. Os dados não identificam pessoas.</p>
+    </div>
   );
 }

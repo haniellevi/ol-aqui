@@ -25,7 +25,7 @@ async function tela({ params = {}, papel = 'financeiro', lista = [pagamento], de
         },
         async rpc(nome, filtro) {
           assert.equal(nome, 'admin_resumo_pagamentos_filtrado');
-          assert.equal(filtro.p_ambiente, params.ambiente ?? 'producao');
+          assert.equal(filtro.p_ambiente, params.ambiente === 'todos' ? null : params.ambiente ?? 'producao');
           return falha ? { error: true } : { data: [{ tipo: 'assinatura', status: 'pendente', quantidade: 1, total_centavos: 9900 }] };
         },
       } };
@@ -71,4 +71,32 @@ test('Pagamentos distingue falha de consulta de lista vazia e oferece nova tenta
   assert.match(html, /href="\/admin\/pagamentos\?status=pago"/);
   assert.doesNotMatch(html, /Nenhuma cobrança|Totais dos pagamentos/);
   assert.match(await tela({lista:[]}), /Nenhuma cobrança em produção/);
+});
+
+test('Pagamentos mostra a origem de cada cobrança no recorte misto e preserva data local, título e forma no detalhe', async () => {
+  const anuncio = { ...pagamento, tipo:'anuncio_avulso', anuncio_titulo:'Mesa de madeira', forma:'boleto' };
+  const html = await tela({ params:{ ambiente:'todos' }, lista:[
+    { ...anuncio, status:'pago', pago_em:'2026-12-16T01:20:00Z' },
+    { ...anuncio, id:'2', ambiente:'sandbox' },
+    { ...anuncio, id:'3', ambiente:'sem_origem', status:'cancelado' },
+  ] });
+  const lista = html.split('aria-labelledby="lista"')[1];
+  const resumos = Array.from(lista.matchAll(/<summary[^>]*>(.*?)<\/summary>/gs), m => m[1]);
+  assert.equal(resumos.length, 3);
+  assert.match(resumos[0], /Pago em 15\/12\/2026.*Produção/);
+  assert.match(resumos[1], /Venc\. 21\/12\/2026.*Testes/);
+  assert.match(resumos[2], /Pedido em 10\/12\/2026.*Sem origem registrada/);
+  assert.doesNotMatch(resumos.join(''), /Mesa de madeira/);
+  assert.match(lista, /Mesa de madeira · Boleto/);
+  assert.match(lista, /Pago em 15\/12\/2026, 22:20/);
+});
+
+test('Pagamentos separa devoluções da busca vazia e oferece uma única saída para limpar filtros', async () => {
+  const p = { ...pagamento, status:'pago', devolver_motivo:'Pagamento depois do cancelamento' };
+  const html = await tela({ params:{ status:'vencido' }, lista:[], devolver:[p] });
+  assert.match(html, /<summary id="devolver"[^>]*>.*Devoluções a fazer \(1\).*ambiente e loja.*<\/summary>/s);
+  assert.match(html, /Confira o ambiente antes de devolver no Asaas/);
+  assert.match(html, /Pagamento depois do cancelamento/);
+  assert.match(html, /Nenhuma cobrança com estes filtros/);
+  assert.equal((html.match(/Limpar filtros/g) || []).length, 1);
 });
