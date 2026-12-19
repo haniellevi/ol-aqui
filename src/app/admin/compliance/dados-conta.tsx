@@ -2,6 +2,7 @@ import { quando, reais } from "@/lib/admin/formato";
 import { telefone } from "@/lib/formato";
 import { NOME_ACAO, NOME_PAPEL, NOME_TABELA, type DadosCompliance } from "@/lib/tipos-equipe";
 import { Alert } from "@/components/ui/alert";
+import { Resumo } from "@/components/ui/summary";
 
 // Dados de uma conta para o Compliance (tela e relatório impresso). Só mostra: quem lê e grava o
 // acesso é o banco (compliance_conta / compliance_relatorio).
@@ -33,19 +34,27 @@ function valor(chave: string, v: unknown): string {
   return String(v);
 }
 
-function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Secao({ titulo, children, relatorio }: { titulo: string; children: React.ReactNode; relatorio: boolean }) {
+  if (relatorio) {
+    return (
+      <section className="@container/dados mt-3 min-w-0">
+        <h2 className="mb-1 break-after-avoid border-b border-borda pb-1 text-base font-semibold text-beringela">{titulo}</h2>
+        {children}
+      </section>
+    );
+  }
   return (
-    <section className="@container/dados mt-6 min-w-0 break-inside-avoid-page">
-      <h3 className="mb-2 border-b border-borda pb-1 text-lg font-semibold text-beringela">{titulo}</h3>
-      {children}
-    </section>
+    <details className="@container/dados min-w-0 border-b border-borda py-1 last:border-0">
+      <Resumo>{titulo}</Resumo>
+      <div className="py-1">{children}</div>
+    </details>
   );
 }
 
 function Linha({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-1 py-2 @xl/dados:grid-cols-[12rem_minmax(0,1fr)]">
-      <dt className="text-sm text-texto-suave">{rotulo}</dt>
+    <div className="grid min-w-0 break-inside-avoid gap-x-2 py-1 @2xs/dados:grid-cols-[2fr_3fr] @xl/dados:grid-cols-[12rem_minmax(0,1fr)]">
+      <dt className="text-legenda text-texto-suave">{rotulo}</dt>
       <dd className="min-w-0 text-sm [overflow-wrap:anywhere] text-texto">{children}</dd>
     </div>
   );
@@ -72,10 +81,8 @@ const Nada = ({ children }: { children: React.ReactNode }) => <p className="text
  */
 function AvisoIp() {
   return (
-    <Alert variant="warning" role="note" className="mt-3">
-      <span className="font-semibold">* Sobre os IPs e o navegador:</span> quase todo cadastro e mudança passa pelo servidor do site do
-      Mercado da Região antes de chegar ao banco. Por isso o IP e o navegador gravados costumam ser os do servidor do Mercado da Região, e não os da pessoa.
-      Não use estes dados para dizer de onde a pessoa acessou.
+    <Alert variant="warning" role="note" className="p-2 text-sm">
+      <p>* O IP e o navegador registrados costumam ser do servidor do site. Não use esses dados para determinar de onde a pessoa acessou.</p>
     </Alert>
   );
 }
@@ -95,9 +102,9 @@ export function DadosConta({ d, relatorio = false, emails }: { d: DadosComplianc
   const perfil = d.perfil ?? d.perfil_apagado?.dados ?? null;
   const outros = perfil ? Object.entries(perfil).filter(([k]) => !CONHECIDOS.has(k)) : [];
   return (
-    <div>
+    <div className="min-w-0 [overflow-wrap:anywhere]">
       <AvisoIp />
-      <Secao titulo="Cadastro">
+      <Secao relatorio={relatorio} titulo={!d.perfil && d.perfil_apagado ? "Cadastro da conta apagada" : "Cadastro"}>
         {!d.perfil && d.perfil_apagado && (
           <p className="mb-2 text-base font-semibold text-perigo">
             Conta apagada em {quando(d.perfil_apagado.apagado_em)}
@@ -136,7 +143,7 @@ export function DadosConta({ d, relatorio = false, emails }: { d: DadosComplianc
         )}
       </Secao>
 
-      <Secao titulo="Aceite dos termos e da privacidade">
+      <Secao relatorio={relatorio} titulo={`Aceites de termos e privacidade (${d.aceites.length})`}>
         {d.aceites.length === 0 ? (
           <Nada>Nenhum aceite registrado.</Nada>
         ) : (
@@ -150,12 +157,12 @@ export function DadosConta({ d, relatorio = false, emails }: { d: DadosComplianc
         )}
       </Secao>
 
-      <Secao titulo="Lojas e vitrines">
+      <Secao relatorio={relatorio} titulo={`Lojas e vitrines (${d.lojas.length})`}>
         {d.lojas.length === 0 ? (
           <Nada>Nenhuma loja.</Nada>
         ) : (
           d.lojas.map((l) => (
-            <dl key={l.id} className="mb-3 rounded-card border border-borda p-3">
+            <dl key={l.id} className="mb-2 rounded-campo bg-fundo p-2">
               <Linha rotulo="Nome">{l.nome}</Linha>
               <Linha rotulo="Endereço no site">/loja/{l.slug}</Linha>
               <Linha rotulo="Tipo">{l.tipo === "loja" ? "Loja" : "Pessoa física"}</Linha>
@@ -171,9 +178,9 @@ export function DadosConta({ d, relatorio = false, emails }: { d: DadosComplianc
       </Secao>
 
       {d.lojas_apagadas.length > 0 && (
-        <Secao titulo={`Lojas apagadas (${d.lojas_apagadas.length})`}>
+        <Secao relatorio={relatorio} titulo={`Lojas apagadas (${d.lojas_apagadas.length})`}>
           {d.lojas_apagadas.map((l) => (
-            <dl key={l.id} className="mb-3 rounded-card border border-borda p-3">
+            <dl key={l.id} className="mb-2 rounded-campo bg-fundo p-2">
               <Linha rotulo="Nome">{l.nome ?? "—"}</Linha>
               <Linha rotulo="Endereço no site">{l.slug ? `/loja/${l.slug}` : "—"}</Linha>
               <Linha rotulo="Tipo">{l.tipo === "loja" ? "Loja" : "Pessoa física"}</Linha>
@@ -185,19 +192,19 @@ export function DadosConta({ d, relatorio = false, emails }: { d: DadosComplianc
               <Linha rotulo="Apagada em">
                 {quando(l.apagado_em)} · por {l.apagado_por ?? "sistema (conta apagada)"}
               </Linha>
-              <p className="font-mono text-legenda text-texto-suave">{l.id}</p>
+              <Linha rotulo="Código da loja">{l.id}</Linha>
             </dl>
           ))}
         </Secao>
       )}
 
-      <Secao titulo={`Anúncios (${d.anuncios.length})`}>
+      <Secao relatorio={relatorio} titulo={`Anúncios (${d.anuncios.length})`}>
         {d.anuncios.length === 0 ? (
           <Nada>Nenhum anúncio.</Nada>
         ) : (
           <ul className="flex flex-col gap-2">
             {d.anuncios.map((a) => (
-              <li key={a.id} className="rounded-card border border-borda p-3">
+              <li key={a.id} className="rounded-campo bg-fundo p-2">
                 <p className="text-base font-semibold text-beringela">{a.titulo}</p>
                 <p className="text-sm text-texto-suave">
                   {a.status} · {a.preco_centavos != null ? reais(a.preco_centavos) : "a combinar"} · {a.cidade ?? "—"}
@@ -205,7 +212,7 @@ export function DadosConta({ d, relatorio = false, emails }: { d: DadosComplianc
                 <p className="text-sm text-texto-suave">
                   Criado {quando(a.criado_em)} · IP gravado* {a.criado_ip ?? "—"} · mudou {quando(a.atualizado_em)}
                 </p>
-                {a.congelado_motivo && <p className="text-sm text-texto-suave">Marcador de preservação: {a.congelado_motivo}. Pode permanecer após a liberação jurídica; confira o estado do episódio na fila de retenções.</p>}
+                {a.congelado_motivo && <p className="text-sm text-texto-suave">Preservação: {a.congelado_motivo}. A marca pode permanecer após a liberação jurídica. Confira a situação na fila de retenções.</p>}
                 <p className="font-mono text-legenda text-texto-suave">{a.id}</p>
               </li>
             ))}
@@ -214,10 +221,10 @@ export function DadosConta({ d, relatorio = false, emails }: { d: DadosComplianc
       </Secao>
 
       {d.anuncios_apagados.length > 0 && (
-        <Secao titulo={`Anúncios apagados (${d.anuncios_apagados.length})`}>
+        <Secao relatorio={relatorio} titulo={`Anúncios apagados (${d.anuncios_apagados.length})`}>
           <ul className="flex flex-col gap-2">
             {d.anuncios_apagados.map((a) => (
-              <li key={a.id} className="rounded-card border border-borda p-3">
+              <li key={a.id} className="rounded-campo bg-fundo p-2">
                 <p className="text-base font-semibold text-beringela">{a.titulo ?? "Sem título"}</p>
                 <p className="text-sm text-texto-suave">
                   Apagado {quando(a.apagado_em)} · por {a.apagado_por ?? "sistema"} · IP gravado* {a.ip ?? "—"}
@@ -229,10 +236,10 @@ export function DadosConta({ d, relatorio = false, emails }: { d: DadosComplianc
         </Secao>
       )}
 
-      <Secao titulo={`Histórico: IPs, datas e alterações (${d.historico.length})`}>
-        <p className="mb-3 text-sm text-texto-suave">
+      <Secao relatorio={relatorio} titulo={`Histórico de alterações e IPs (${d.historico.length})`}>
+        <p className="mb-2 text-sm text-texto-suave">
           Desde {quando(d.desde)} (últimos {d.meses_historico} meses), mais novo primeiro.
-          {d.historico.length >= d.historico_limite
+          {d.historico.length > 0 && d.historico.length >= d.historico_limite
             ? ` Lista cortada: mostrando só as ${d.historico_limite} linhas mais novas (a mais antiga é de ${quando(d.historico[d.historico.length - 1].criado_em)}).`
             : ""}
         </p>
@@ -241,7 +248,7 @@ export function DadosConta({ d, relatorio = false, emails }: { d: DadosComplianc
         ) : (
           <ol className="flex flex-col gap-2">
             {d.historico.map((h, i) => (
-              <li key={i} className="break-inside-avoid rounded-card border border-borda p-3">
+              <li key={i} className="break-inside-avoid rounded-campo bg-fundo p-2">
                 <p className="text-base font-semibold text-beringela">
                   {quando(h.criado_em)} · {NOME_ACAO[h.acao] ?? h.acao} · {NOME_TABELA[h.tabela] ?? h.tabela}
                 </p>
@@ -254,10 +261,8 @@ export function DadosConta({ d, relatorio = false, emails }: { d: DadosComplianc
                   relatorio ? (
                     <Campos campos={h.campos} />
                   ) : (
-                    <details className="mt-1" open={h.acao !== "INSERT"}>
-                      <summary className="flex min-h-10 cursor-pointer items-center text-sm font-semibold text-laranja-escuro">
-                        Ver campos ({Object.keys(h.campos).length})
-                      </summary>
+                    <details className="mt-1">
+                      <Resumo>Campos alterados ({Object.keys(h.campos).length})</Resumo>
                       <Campos campos={h.campos} />
                     </details>
                   )

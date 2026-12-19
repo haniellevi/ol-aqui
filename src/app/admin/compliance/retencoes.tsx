@@ -5,6 +5,7 @@ import { useGestaoForm } from "@/components/admin/form-gestao";
 import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
 import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
+import { Resumo } from "@/components/ui/summary";
 import { registrarRetencao } from "./retencoes-actions";
 
 export type Retencao = {
@@ -19,20 +20,20 @@ export function RevisaoRetencao({ item, consulta }: { item: Retencao; consulta: 
   const [estado, enviar, pendente] = useGestaoForm(registrarRetencao);
   const confirmar = useConfirmar();
   const liberada = item.estado === "revisao_manual_pendente";
-  return <Cartao className="min-w-0 space-y-3">
-    <h3 className="text-lg font-semibold break-words">{item.tipo === "anuncio" ? "Anúncio" : "Pedido Radar"}: {item.titulo}</h3>
-    <p className="text-sm break-all text-texto-suave">Código do item: {item.id}</p>
-    <p className="text-sm">Retenção {item.retencao_id}{item.retencao_em ? `, registrada em ${instante(item.retencao_em)}` : ", sem instante disponível"}.</p>
-    <p className="text-base break-words">Motivo da retenção própria: {item.retencao_motivo || "Sem motivo registrado."}</p>
-    <p className="text-base">{liberada ? "Liberação registrada. Revisão manual pendente." : "Retido para Compliance."}</p>
+  return <Cartao className="space-y-1 px-2 py-1 [overflow-wrap:anywhere]">
+    <h3 className="text-base font-semibold text-beringela">{item.tipo === "anuncio" ? "Anúncio" : "Pedido Radar"}: {item.titulo}</h3>
+    <p className="text-sm font-semibold">{liberada ? "Liberação registrada. Revisão manual pendente." : "Retido para análise jurídica."}</p>
+    <p className="text-sm">Motivo da retenção: {item.retencao_motivo || "Sem motivo registrado."}</p>
+    <p className="text-legenda text-texto-suave">Código do item: {item.id}</p>
+    <p className="text-legenda text-texto-suave">Retenção {item.retencao_id}{item.retencao_em ? ` · ${instante(item.retencao_em)}` : " · Data e hora indisponíveis"}</p>
     <p className="text-sm text-texto-suave">Estado preservado: {item.estado_comercial}. Dados, fotos e referências continuam guardados.</p>
-    {item.motivo && <p className="text-base break-words">Motivo da liberação: {item.motivo}</p>}
-    {item.autor && item.criado_em && <p className="text-sm break-all text-texto-suave">Registrado por {item.autor} em {instante(item.criado_em)}.</p>}
-    {item.ultima_revisao && <p className="text-sm break-words">Última revisão: {item.ultima_revisao.motivo} ({item.ultima_revisao.autor}, {instante(item.ultima_revisao.criado_em)}).</p>}
-    <details>
-      <summary className="flex min-h-toque cursor-pointer items-center font-semibold text-laranja-escuro underline underline-offset-4">{liberada ? "Revisar item" : "Registrar liberação"}</summary>
-      <p className="my-3 text-base">A revisão continuará pendente até uma decisão sobre o destino. Esta ação não publica, restaura ou apaga o item.</p>
-      <form className="space-y-3" onSubmit={confirmarAntes(confirmar, {
+    {item.motivo && <p className="text-sm">Motivo da liberação: {item.motivo}</p>}
+    {item.autor && item.criado_em && <p className="text-legenda text-texto-suave">Registrado por {item.autor} em {instante(item.criado_em)}.</p>}
+    {item.ultima_revisao && <p className="text-sm">Última revisão: {item.ultima_revisao.motivo} ({item.ultima_revisao.autor}, {instante(item.ultima_revisao.criado_em)}).</p>}
+    <details className="border-t border-borda">
+      <Resumo>{liberada ? "Revisar item" : "Registrar liberação"}<span className="sr-only"> ({item.titulo})</span></Resumo>
+      <p className="my-2 text-sm">A revisão continuará pendente até uma decisão sobre o destino. Esta ação não publica, restaura ou apaga o item.</p>
+      <form method="post" className="space-y-2 pb-1" onSubmit={confirmarAntes(confirmar, {
         titulo: liberada ? "Registrar revisão?" : "Registrar liberação da retenção?",
         texto: <>
           <span className="block break-words">{item.titulo}</span>
@@ -47,8 +48,8 @@ export function RevisaoRetencao({ item, consulta }: { item: Retencao; consulta: 
         <input type="hidden" name="tipo" value={item.tipo} />
         <input type="hidden" name="retencao" value={item.retencao_id} />
         <input type="hidden" name="acao" value={liberada ? "revisar" : "liberar"} />
-        <Campo rotulo={liberada ? "Motivo e observações da revisão" : "Motivo da liberação"} name="motivo" minLength={3} maxLength={300} required />
-        <Botao type="submit" variante="secundario" carregando={pendente}>{liberada ? "Registrar revisão pendente" : "Liberar para revisão manual"}</Botao>
+        <Campo rotulo={liberada ? "Motivo e observações da revisão" : "Motivo da liberação"} id={`motivo-${item.tipo}-${item.id}`} autoComplete="off" name="motivo" minLength={3} maxLength={300} required />
+        <Botao type="submit" variante="secundario" tamanho="toque" className="max-w-full" carregando={pendente}>{liberada ? "Registrar revisão pendente" : "Liberar para revisão manual"}</Botao>
         {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
         {estado?.ok && <Aviso tipo="ok">{estado.ok}</Aviso>}
       </form>

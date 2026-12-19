@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Scale } from "lucide-react";
 import { exigirAdmin } from "@/lib/admin/auth";
 import { ipDoNavegador } from "@/lib/admin/equipe";
@@ -9,13 +8,15 @@ import { ehUuid } from "@/lib/formato";
 import { LINK_ADMIN_COMPLIANCE } from "@/lib/rotas";
 import type { ResultadoCompliance } from "@/lib/tipos-equipe";
 import { Aviso, Cartao, Titulo } from "@/components/admin/ui";
-import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
 import { DadosConta } from "./dados-conta";
 import { FormAbrirConsulta, FormBusca, FormRelatorio } from "./formularios";
+import { Resumo } from "@/components/ui/summary";
 import { RevisaoRetencao, type Retencao } from "./retencoes";
 
-export const metadata = { title: "Compliance jurídico" };
+export const metadata = { title: "Consultas e histórico" };
+const registro = "Registramos os acessos com o motivo, a data, a hora e seu IP.";
+const link = "inline-flex min-h-toque min-w-toque items-center text-sm font-semibold text-laranja-escuro underline underline-offset-4";
 export const dynamic = "force-dynamic";
 
 // Tela 8 · Compliance jurídico (só administrador). Para atender ordem judicial ou pedido da polícia
@@ -46,10 +47,11 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
   const gravou = await registrarEntrada(supabase, ip);
   if (!gravou) {
     return (
-      <>
-        <Titulo>Compliance jurídico</Titulo>
-        <Aviso tipo="erro">Não deu para gravar o acesso agora, então nenhum dado é mostrado. Atualize a página.</Aviso>
-      </>
+      <div className="space-y-2">
+        <Titulo>{metadata.title}</Titulo>
+        <Aviso tipo="erro">Não foi possível registrar o acesso. Nenhum dado foi exibido.</Aviso>
+        <a href={LINK_ADMIN_COMPLIANCE} className={link}>Tentar novamente</a>
+      </div>
     );
   }
 
@@ -57,20 +59,13 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
 
   if (!consulta) {
     return (
-      <>
-        <Titulo sub="Para atender ordem judicial ou pedido da polícia. Tudo o que você vê aqui fica gravado com o motivo, a data e o seu IP.">
-          Compliance jurídico
-        </Titulo>
-        {idConsulta && (
-          <div className="mb-4">
-            <Aviso tipo="erro">Esta consulta acabou. Escreva o motivo de novo para continuar.</Aviso>
-          </div>
-        )}
-        <Cartao>
-          <h2 className="mb-3 text-lg font-semibold text-beringela">Por que você vai consultar?</h2>
-          <FormAbrirConsulta />
+      <div className="max-w-xl space-y-2 [overflow-wrap:anywhere]">
+        <Titulo sub="Só para ordem judicial ou pedido da polícia.">{metadata.title}</Titulo>
+        {idConsulta && <Aviso tipo="erro">Consulta encerrada. Informe o motivo de novo para continuar.</Aviso>}
+        <Cartao className="px-2 py-2 md:px-3 md:py-3">
+          <FormAbrirConsulta aviso={registro} />
         </Cartao>
-      </>
+      </div>
     );
   }
 
@@ -83,108 +78,97 @@ export default async function CompliancePage({ searchParams }: { searchParams: P
   const paginaRetencoes = Math.min(100000, Math.max(0, Number.parseInt(um(sp.retencoes), 10) || 0));
   const fila = await supabase.rpc("compliance_fila_retencoes", { p_consulta: consulta.id, p_pagina: paginaRetencoes });
   const retencoes = (Array.isArray(fila.data) ? fila.data : []) as Retencao[];
-  const linkConta = (usuario: string) =>
-    `${LINK_ADMIN_COMPLIANCE}?c=${consulta.id}${termo ? `&q=${encodeURIComponent(termo)}` : ""}&conta=${encodeURIComponent(usuario)}`;
+  // Cada nova leitura precisa passar pela verificação e pelo registro no servidor.
+  const base = `${LINK_ADMIN_COMPLIANCE}?c=${consulta.id}`;
+  const busca = termo ? `${base}&q=${encodeURIComponent(termo)}` : base;
+  const pagina = (n: number) => `${base}&retencoes=${n}#retencoes`;
 
   return (
-    <>
-      <Titulo sub="Tudo o que você vê aqui fica gravado com o motivo, a data e o seu IP.">Compliance jurídico</Titulo>
-
-      <Cartao className="mb-6">
-        <p className="text-sm text-texto-suave">Consulta aberta · vale até {quando(consulta.vence_em)}</p>
-        <p className="mt-1 text-base font-semibold break-words text-beringela">Motivo: {consulta.motivo}</p>
-        <Link href={LINK_ADMIN_COMPLIANCE} prefetch={false} className="mt-2 inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline underline-offset-4">
-          Começar outra consulta (outro motivo)
-        </Link>
-      </Cartao>
-
-      <section aria-labelledby="retencoes-titulo" className="mb-6 space-y-4">
-        <h2 id="retencoes-titulo" className="text-lg font-semibold">Retenções e revisão manual</h2>
-        <p className="text-base">Liberar registra o fim da retenção jurídica. A preservação continua até uma decisão manual sobre o destino, sem usar o prazo antigo da lixeira.</p>
-        {fila.error ? <Aviso tipo="erro">Não deu para consultar as retenções. Atualize a página para tentar novamente.</Aviso>
-          : retencoes.length ? retencoes.slice(0, 50).map(item => <RevisaoRetencao key={`${item.tipo}-${item.id}`} item={item} consulta={consulta.id} />)
-          : <Vazio titulo="Nenhuma retenção nesta página" texto="Você pode continuar a consulta abaixo." />}
-        <nav aria-label="Páginas de retenções" className="flex flex-wrap gap-3">
-          {paginaRetencoes > 0 && <Botao href={`${LINK_ADMIN_COMPLIANCE}?c=${consulta.id}&retencoes=${paginaRetencoes - 1}`} variante="secundario">Página anterior</Botao>}
-          {retencoes.length > 50 && <Botao href={`${LINK_ADMIN_COMPLIANCE}?c=${consulta.id}&retencoes=${paginaRetencoes + 1}`} variante="secundario">Próxima página</Botao>}
-        </nav>
-      </section>
-
-      <Cartao className="mb-6">
-        <FormBusca consulta={consulta.id} termo={termo} />
-        {termo.length > 0 && termo.length < 3 && <p className="mt-3 text-sm text-perigo">Digite pelo menos 3 letras ou números.</p>}
-      </Cartao>
-
-      {resultados && !resultados.ok && (
-        <div className="mb-6">
-          <Aviso tipo="erro">{resultados.erro}</Aviso>
+    <div className="space-y-2 [overflow-wrap:anywhere]">
+      <Titulo sub={registro}>{metadata.title}</Titulo>
+      <Cartao className="space-y-2 px-2 py-2 md:px-3 md:py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <div className="min-w-0">
+            <p className="text-legenda text-texto-suave">Consulta válida até {quando(consulta.vence_em)}</p>
+            <p className="text-sm font-semibold text-beringela">Motivo: {consulta.motivo}</p>
+          </div>
+          <a href={LINK_ADMIN_COMPLIANCE} className={link}>Trocar motivo</a>
         </div>
+        <FormBusca consulta={consulta.id} termo={termo} />
+      </Cartao>
+
+      {dados && !dados.ok && <div id="conta"><Aviso tipo="erro">{dados.erro}</Aviso></div>}
+      {dados?.ok && conta && (
+        <Cartao id="conta" className="space-y-2 px-2 py-2 md:px-3 md:py-3">
+          <div>
+            <h2 className="text-base font-semibold text-beringela">Dados da conta</h2>
+            <p className="font-mono text-legenda text-texto-suave">{conta}</p>
+          </div>
+          <DadosConta d={dados.dados} emails={emails} />
+          <details className="border-t border-borda pt-1">
+            <Resumo>Relatório para imprimir</Resumo>
+            <FormRelatorio key={conta} consulta={consulta.id} usuario={conta} motivoConsulta={consulta.motivo} />
+          </details>
+        </Cartao>
       )}
+
+      {resultados && !resultados.ok && <Aviso tipo="erro">{resultados.erro}</Aviso>}
       {resultados?.ok && resultados.dados.length === 0 && (
-        <Vazio
-          className="mb-6"
-          icone={<Scale />}
-          titulo="Nada encontrado"
-          texto="Tente o celular com DDD, o e-mail, o nome completo, o CNPJ ou o código do anúncio (aparece no endereço da página do anúncio)."
-        />
+        <Vazio icone={<Scale />} titulo="Nada encontrado" texto="Confira o DDD, o nome completo ou o código no endereço do anúncio.">
+          <a className={link} href="#consulta-busca">Ajustar busca</a>
+        </Vazio>
       )}
       {resultados?.ok && resultados.dados.length > 0 && (
-        <section aria-labelledby="resultados" className="mb-6">
-          <h2 id="resultados" className="mb-3 text-sm font-semibold tracking-wide text-texto-suave uppercase">
-            Encontrados ({resultados.dados.length})
-          </h2>
-          <ul className="flex flex-col gap-3">
+        <Cartao aria-labelledby="resultados" className="px-2 pt-2 pb-0 md:px-3">
+          <h2 id="resultados" className="text-base font-semibold text-beringela">Resultados ({resultados.dados.length})</h2>
+          <ul className="divide-y divide-borda">
             {resultados.dados.map((r) => (
-              <li key={`${r.tipo}-${r.id}`} className="rounded-card border border-borda bg-cartao p-4 shadow-1">
-                <p className="text-legenda font-bold tracking-wide text-texto-suave uppercase">{NOME_TIPO[r.tipo]}</p>
-                <p className="text-base font-semibold break-words text-beringela">{r.titulo ?? "Sem nome"}</p>
+              <li key={`${r.tipo}-${r.id}`} className="py-1">
+                <p className="text-legenda text-texto-suave">{NOME_TIPO[r.tipo]}</p>
+                <p className="text-base font-semibold text-beringela">{r.titulo ?? "Sem nome"}</p>
                 {r.detalhe && <p className="text-sm text-texto-suave">{r.detalhe}</p>}
                 <p className="font-mono text-legenda text-texto-suave">{r.id}</p>
                 {r.usuario_id ? (
-                  <Link
-                    href={linkConta(r.usuario_id)}
-                    prefetch={false}
-                    className="mt-2 inline-flex min-h-10 items-center font-semibold text-laranja-escuro underline underline-offset-4"
-                  >
+                  <a className={link} href={r.usuario_id === conta && dados?.ok ? "#conta" : `${busca}&conta=${encodeURIComponent(r.usuario_id)}#conta`}>
                     {r.tipo === "conta" || r.tipo === "conta_apagada" ? "Ver dados da conta" : "Ver dados de quem anunciou"}
-                  </Link>
+                    <span className="sr-only"> ({r.titulo ?? r.id})</span>
+                  </a>
                 ) : (
-                  <p className="mt-2 text-sm text-texto-suave">Não foi possível achar o dono deste anúncio no histórico.</p>
+                  <p className="text-sm text-texto-suave">Dono do anúncio não encontrado no histórico.</p>
                 )}
               </li>
             ))}
           </ul>
-        </section>
-      )}
-
-      {dados && !dados.ok && (
-        <div className="mb-6">
-          <Aviso tipo="erro">{dados.erro}</Aviso>
-        </div>
-      )}
-      {dados?.ok && conta && (
-        <Cartao className="mb-6">
-          <h2 className="text-xl font-semibold text-beringela">Dados da conta</h2>
-          <p className="font-mono text-legenda text-texto-suave">{conta}</p>
-          <DadosConta d={dados.dados} emails={emails} />
-          <div className="mt-8 border-t border-borda pt-4">
-            <h3 className="mb-3 text-lg font-semibold text-beringela">Relatório para imprimir</h3>
-            <FormRelatorio consulta={consulta.id} usuario={conta} motivoConsulta={consulta.motivo} />
-          </div>
         </Cartao>
       )}
 
-      {!termo && !conta && (
-        <Vazio
-          icone={<Scale />}
-          titulo="Busque a pessoa ou o anúncio"
-          texto="Use o celular com DDD, o e-mail, o nome, o CNPJ da loja, o título ou o código do anúncio."
-        >
-          <Botao href={LINK_ADMIN_COMPLIANCE} variante="texto" prefetch={false}>
-            Trocar o motivo
-          </Botao>
-        </Vazio>
-      )}
-    </>
+      <Cartao id="retencoes" className="px-2 py-1 md:px-3">
+        <details open={!!fila.error || sp.retencoes !== undefined}>
+          <Resumo>
+            Retenções e revisão manual
+            {!fila.error && (paginaRetencoes > 0 ? ` · Página ${paginaRetencoes + 1}` : ` (${retencoes.length > 50 ? "50+" : retencoes.length})`)}
+          </Resumo>
+          <div className="space-y-2 pb-1">
+            <p className="text-sm text-texto-suave">A liberação encerra a retenção jurídica. O item fica preservado até uma decisão manual, sem voltar ao prazo antigo da lixeira.</p>
+            {fila.error ? (
+              <Aviso tipo="erro">
+                Não foi possível consultar as retenções.
+                <a className={link} href={pagina(paginaRetencoes)}>Tentar novamente</a>
+              </Aviso>
+            ) : retencoes.length ? retencoes.slice(0, 50).map(item => (
+              <RevisaoRetencao key={`${item.tipo}-${item.id}`} item={item} consulta={consulta.id} />
+            )) : (
+              <Vazio titulo="Nenhuma retenção nesta página"><a className={link} href="#consulta-busca">Voltar à busca</a></Vazio>
+            )}
+            {(paginaRetencoes > 0 || retencoes.length > 50) && (
+              <nav aria-label="Páginas de retenções" className="flex flex-wrap justify-between gap-2">
+                {paginaRetencoes > 0 && <a className={link} href={pagina(paginaRetencoes - 1)}>Página anterior</a>}
+                {retencoes.length > 50 && <a className={link} href={pagina(paginaRetencoes + 1)}>Próxima página</a>}
+              </nav>
+            )}
+          </div>
+        </details>
+      </Cartao>
+    </div>
   );
 }

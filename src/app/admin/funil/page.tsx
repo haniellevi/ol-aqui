@@ -1,16 +1,19 @@
 import { NativeSelect } from "@/components/ui/native-select";
-import Link from "next/link";
+import { CampoBusca } from "@/components/busca/campo-busca";
+import { LinkArea } from "@/components/admin/link-area";
+import { Resumo } from "@/components/ui/summary";
+import { Falha, link } from "./falha";
 import { Plus } from "lucide-react";
 import { exigirTela } from "@/lib/admin/equipe";
 import { hojeLocal } from "@/lib/admin/hoje";
 import { diasDesde, TOM_ETAPA, type EtapaFunil } from "@/lib/admin/funil";
-import { Aviso, Cartao, Titulo, estiloCampo } from "@/components/admin/ui";
+import { Cartao, Titulo } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
 import { AgendarRapido, BotaoImportar, EditarEtapas, MudarEtapa } from "./formularios";
 
-export const metadata = { title: "Funil de lojistas" };
+export const metadata = { title: "Captação de lojas" };
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ etapa?: string; regiao?: string; q?: string }>;
@@ -36,12 +39,20 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
   const { supabase } = await exigirTela("funil");
   const sp = await searchParams;
   const busca = String(sp.q ?? "").trim().slice(0, 60).replace(/[%,()*"\\]/g, " ");
-  const regiao = /^[0-9a-f-]{36}$/.test(sp.regiao ?? "") ? sp.regiao! : "";
 
   const [etapasR, regioesR] = await Promise.all([
     supabase.from("funil_etapas").select("codigo, nome, tipo, ordem, ativa").order("ordem"),
     supabase.from("microrregioes").select("id, nome").order("nome"),
   ]);
+  const filtros = new URLSearchParams();
+  if (sp.etapa) filtros.set("etapa", sp.etapa);
+  if (sp.regiao) filtros.set("regiao", sp.regiao);
+  if (busca) filtros.set("q", busca);
+  const repetir = <Falha href={`/admin/funil?${filtros}`}>Não foi possível carregar a captação.</Falha>;
+  if (etapasR.error || regioesR.error) return <><Titulo>Captação de lojas</Titulo>{repetir}</>;
+  const regioes = regioesR.data ?? [];
+  const atual = regioes.find((r) => r.id === sp.regiao);
+  const regiao = atual?.id ?? "";
   const etapas = (etapasR.data ?? []) as EtapaFunil[];
   const filtroEtapa = etapas.some((e) => e.codigo === sp.etapa) ? sp.etapa! : "";
 
@@ -50,10 +61,6 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
     if (regiao) q = q.eq("microrregiao_id", regiao);
     return q;
   };
-  const contagens = await Promise.all(etapas.map((e) => base().eq("etapa", e.codigo)));
-  const porEtapa = new Map(etapas.map((e, i) => [e.codigo, contagens[i].count ?? 0]));
-  const total = [...porEtapa.values()].reduce((a, b) => a + b, 0);
-
   let consulta = supabase
     .from("funil_lojistas")
     .select("id, nome_loja, contato_nome, whatsapp, etapa, etapa_desde, proximo_passo, proximo_em, vitrine_id, cidades(nome), vitrines_lojas(slug, plano, status)")
@@ -64,105 +71,113 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
   else consulta = consulta.in("etapa", etapas.filter((e) => e.tipo !== "perdido").map((e) => e.codigo));
   if (regiao) consulta = consulta.eq("microrregiao_id", regiao);
   if (busca) consulta = consulta.or(`nome_loja.ilike."%${busca}%",contato_nome.ilike."%${busca}%",whatsapp.ilike."%${busca.replace(/\D/g, "") || "x"}%"`);
-  const { data, error } = await consulta;
+  const [{ data, error }, contagens] = await Promise.all([
+    consulta,
+    Promise.all(etapas.map((e) => base().eq("etapa", e.codigo))),
+  ]);
+  const semContagem = contagens.some((c) => c.error || c.count == null);
+  const porEtapa = new Map(etapas.map((e, i) => [e.codigo, contagens[i].count ?? 0]));
+  const emAndamento = etapas.filter((e) => e.tipo !== "perdido").reduce((n, e) => n + (porEtapa.get(e.codigo) ?? 0), 0);
+  const opcoes = [
+    { codigo: "", nome: "Em andamento", n: emAndamento },
+    ...etapas.filter((e) => e.ativa || e.codigo === filtroEtapa || semContagem || porEtapa.get(e.codigo))
+      .map((e) => ({ codigo: e.codigo, nome: e.nome, n: porEtapa.get(e.codigo) })),
+  ];
+  const rotulo = (o: typeof opcoes[number]) => semContagem ? o.nome : `${o.nome} (${o.n})`;
+  const filtrado = !!(busca || filtroEtapa || regiao);
   const linhas = ((data ?? []) as unknown as Linha[]).map((l) => ({ ...l, cidades: um(l.cidades), vitrines_lojas: um(l.vitrines_lojas) }));
   const nomeEtapa = new Map(etapas.map((e) => [e.codigo, e]));
   const hoje = hojeLocal();
 
-  const link = (etapa: string) => {
-    const q = new URLSearchParams();
-    if (etapa) q.set("etapa", etapa);
-    if (regiao) q.set("regiao", regiao);
-    if (busca) q.set("q", busca);
-    const s = q.toString();
-    return `/admin/funil${s ? `?${s}` : ""}`;
-  };
-
   return (
-    <>
-      <div className="flex flex-wrap items-start justify-between gap-3 max-md:mb-2 max-md:items-center">
+    <div className="space-y-2 [overflow-wrap:anywhere] [&_input[type=search]]:mr-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 [&>header]:mb-0">
         <Titulo>Captação de lojas</Titulo>
-        <Botao href="/admin/funil/novo" className="max-w-full max-md:min-h-acao" icone={<Plus className="size-4" aria-hidden />}>Novo contato</Botao>
+        <Botao href="/admin/funil/novo" tamanho="acao" className="max-w-full px-3" icone={<Plus aria-hidden />}>Novo contato</Botao>
       </div>
 
-      <nav aria-label="Etapas" className="mb-3 flex [scrollbar-width:none] gap-2 overflow-x-auto pb-1 max-md:[scrollbar-width:thin]">
-        {[{ codigo: "", nome: "Em andamento", n: total - etapas.filter((e) => e.tipo === "perdido").reduce((s, e) => s + (porEtapa.get(e.codigo) ?? 0), 0) },
-          ...etapas.filter((e) => e.ativa || (porEtapa.get(e.codigo) ?? 0) > 0).map((e) => ({ codigo: e.codigo, nome: e.nome, n: porEtapa.get(e.codigo) ?? 0 }))].map((t) => (
-          <Link
-            key={t.codigo || "todas"}
-            href={link(t.codigo)}
-            aria-current={t.codigo === filtroEtapa ? "page" : undefined}
-            className={`olaki-controle-pequeno inline-flex min-h-toque min-w-toque shrink-0 items-center gap-1.5 rounded-full border px-2 text-legenda font-medium md:px-3 ${
-              t.codigo === filtroEtapa ? "border-beringela bg-beringela text-white" : "border-borda bg-cartao text-beringela hover:bg-fundo"
-            }`}
-          >
-            {t.nome} <span className="tabular-nums opacity-80">{t.n}</span>
-          </Link>
-        ))}
-      </nav>
+      <CampoBusca caminho="/admin/funil" valor={busca} maxLength={60} rotulo="Buscar loja, pessoa ou WhatsApp" placeholder="Loja, pessoa ou WhatsApp">
+        <details className="min-w-0 basis-full rounded-campo border border-borda bg-cartao md:basis-80 md:open:basis-full">
+          <Resumo className="px-2">Filtros · {rotulo(opcoes.find((o) => o.codigo === filtroEtapa)!)} · {atual?.nome ?? "Todas as regiões"}</Resumo>
+          <div className="grid grid-cols-1 items-end gap-2 p-2 text-sm font-semibold sm:grid-cols-[1fr_1fr_auto]">
+            <label className="min-w-0">Etapa
+              <NativeSelect name="etapa" defaultValue={filtroEtapa} className="mt-1">
+                {opcoes.map((o) => <option key={o.codigo} value={o.codigo}>{rotulo(o)}</option>)}
+              </NativeSelect>
+            </label>
+            <label className="min-w-0">Região
+              <NativeSelect name="regiao" defaultValue={regiao} className="mt-1">
+                <option value="">Todas as regiões</option>
+                {regioes.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}
+              </NativeSelect>
+            </label>
+            <Botao type="submit" tamanho="toque" variante="secundario" className="max-w-full">Aplicar filtros</Botao>
+          </div>
+        </details>
+      </CampoBusca>
 
-      <form action="/admin/funil" method="get" className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_14rem_auto] sm:items-end">
-        {filtroEtapa && <input type="hidden" name="etapa" value={filtroEtapa} />}
-        <input name="q" defaultValue={busca} placeholder="Nome da loja, pessoa ou WhatsApp" aria-label="Buscar" className={`${estiloCampo} mt-0`} />
-        <NativeSelect name="regiao" defaultValue={regiao} aria-label="Região">
-          <option value="">Todas as regiões</option>
-          {(regioesR.data ?? []).map((r) => <option key={r.id as string} value={r.id as string}>{r.nome as string}</option>)}
-        </NativeSelect>
-        <Botao type="submit" variante="secundario">Filtrar</Botao>
-      </form>
+      {filtrado && (error || linhas.length > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-texto-suave">
+          {!error && <span>{linhas.length} {linhas.length === 1 ? "contato" : "contatos"}</span>}
+          <LinkArea href="/admin/funil" className={link}>Limpar filtros</LinkArea>
+        </div>
+      )}
+      {semContagem && !error && <Falha href={`/admin/funil?${filtros}`}>Contagens por etapa indisponíveis.</Falha>}
 
-      {error && <Aviso tipo="erro">Não consegui carregar o funil. Atualize a página.</Aviso>}
-
-      {!error && linhas.length === 0 ? (
-        <Vazio titulo={total === 0 ? "O funil está vazio" : "Nada nesta etapa"} texto={total === 0 ? "Anote a primeira loja que você visitou ou traga as que já se cadastraram no site." : undefined}>
-          {total === 0 && <BotaoImportar />}
+      {error ? repetir : !linhas.length ? (
+        <Vazio titulo={filtrado ? "Nenhum contato com esses filtros" : "Nenhum contato em andamento"}
+          texto={filtrado ? "Tente outro nome, etapa ou região." : "Adicione um contato ou traga as lojas do site."}>
+          {filtrado ? <LinkArea href="/admin/funil" className={link}>Ver contatos em andamento</LinkArea> : <BotaoImportar />}
         </Vazio>
       ) : (
-        <ul className="divide-y divide-borda overflow-hidden rounded-card border border-borda bg-cartao">
+        <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
           {linhas.map((l) => {
             const e = nomeEtapa.get(l.etapa);
+            const dias = diasDesde(l.etapa_desde);
             const atrasado = !!l.proximo_em && l.proximo_em < hoje;
-            const hojeMesmo = l.proximo_em === hoje;
             return (
-              <li key={l.id} className="flex flex-col gap-2 p-3 md:flex-row md:items-center md:gap-4">
-                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                  <Link href={`/admin/funil/${l.id}`} className="text-base font-semibold text-beringela hover:underline max-md:-my-2 max-md:inline-flex max-md:min-h-toque max-md:max-w-full max-md:min-w-toque max-md:items-center md:text-lg md:font-medium">{l.nome_loja}</Link>
-                  <p className="text-sm text-texto-suave">
-                    {[l.contato_nome, l.cidades?.nome, e ? `${e.nome} há ${diasDesde(l.etapa_desde)} ${diasDesde(l.etapa_desde) === 1 ? "dia" : "dias"}` : null].filter(Boolean).join(" · ")}
+              <li key={l.id} className="grid grid-cols-1 gap-2 p-2 min-[19rem]:grid-cols-[1fr_auto] min-[19rem]:has-[details[open]]:grid-cols-1 md:has-[details[open]]:grid-cols-2">
+                <LinkArea href={`/admin/funil/${l.id}`} className="group flex min-h-toque min-w-0 flex-col items-start justify-center gap-1">
+                  <h2 className="text-base font-semibold text-beringela group-hover:underline">{l.nome_loja}</h2>
+                  <p className="text-legenda text-texto-suave">
+                    {[l.contato_nome, l.cidades?.nome, e ? `${e.nome} há ${dias} ${dias === 1 ? "dia" : "dias"}` : null].filter(Boolean).join(" · ")}
                   </p>
                   {(l.proximo_passo || l.proximo_em) && (
                     <p className={`text-sm ${atrasado ? "text-perigo" : "text-beringela"}`}>
-                      {l.proximo_em && <span className="font-medium">{atrasado ? "Atrasado " : hojeMesmo ? "Hoje " : ""}{dataCurta(l.proximo_em)}: </span>}
-                      {l.proximo_passo ?? "falar com a loja"}
+                      {l.proximo_em && <span className="font-semibold tabular-nums">{atrasado ? "Atrasado " : l.proximo_em === hoje ? "Hoje " : ""}{dataCurta(l.proximo_em)} · </span>}
+                      {l.proximo_passo ?? "Falar com a loja"}
                     </p>
                   )}
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {l.vitrines_lojas && <Badge variant={TOM_ETAPA[e?.tipo ?? "aberta"]}>No site: plano {l.vitrines_lojas.plano}{l.vitrines_lojas.status !== "ativa" ? `, ${l.vitrines_lojas.status}` : ""}</Badge>}
+                  {l.vitrines_lojas && <Badge variant={TOM_ETAPA[e?.tipo ?? "aberta"]}>Plano {l.vitrines_lojas.plano}{l.vitrines_lojas.status !== "ativa" ? ` · ${l.vitrines_lojas.status}` : ""}</Badge>}
+                </LinkArea>
+                <details className="min-w-0">
+                  <Resumo className="px-2">Ações<span className="sr-only"> de {l.nome_loja}</span></Resumo>
+                  <div className="mt-2 grid grid-cols-1 gap-2">
+                    <MudarEtapa id={l.id} etapa={l.etapa} etapas={etapas} />
+                    {l.whatsapp && <Botao href={`https://wa.me/${l.whatsapp}`} target="_blank" rel="noopener noreferrer" variante="whatsapp" tamanho="acao" className="max-w-full md:max-w-xs">Chamar no WhatsApp</Botao>}
+                    {!l.proximo_em && <AgendarRapido id={l.id} />}
                   </div>
-                </div>
-                <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">
-                  <MudarEtapa id={l.id} etapa={l.etapa} etapas={etapas} />
-                  {l.whatsapp && (
-                    <Botao href={`https://wa.me/${l.whatsapp}`} target="_blank" rel="noopener noreferrer" variante="whatsapp" className="max-w-full px-3 text-sm max-md:min-h-acao">WhatsApp</Botao>
-                  )}
-                  {!l.proximo_em && <AgendarRapido id={l.id} />}
-                </div>
+                </details>
               </li>
             );
           })}
         </ul>
       )}
-      {linhas.length === 200 && <p className="mt-2 text-legenda text-texto-suave">Mostrando os 200 primeiros. Use a busca para achar os outros.</p>}
+      {linhas.length === 200 && <p className="text-legenda text-texto-suave">Mostrando os 200 primeiros. Use a busca para achar os outros.</p>}
 
-      <details className="@container/etapas mt-6 rounded-card border border-borda bg-cartao px-3 py-1 md:p-4">
-        <summary className="cursor-pointer font-semibold text-beringela max-md:min-h-toque max-md:content-center">Configurar etapas da captação</summary>
-        <EditarEtapas etapas={etapas} />
-      </details>
-      {total > 0 && <Cartao className="mt-4">
-        <h2 className="text-lg font-semibold text-beringela">Trazer lojas do site</h2>
-        <p className="mt-1 mb-3 text-sm text-texto-suave">As novas lojas entram automaticamente. Importe aqui as que já existiam.</p>
-        <BotaoImportar />
-      </Cartao>}
-    </>
+      <Cartao className="grid gap-2 px-2 py-1 min-[19rem]:grid-cols-2">
+        <details className="min-w-0 open:col-span-full">
+          <Resumo className="px-2">Configurar etapas</Resumo>
+          <EditarEtapas etapas={etapas} />
+        </details>
+        {(filtrado || linhas.length > 0) && <details className="min-w-0 open:col-span-full">
+          <Resumo className="px-2">Trazer lojas do site</Resumo>
+          <div className="space-y-2 p-2">
+            <p className="text-sm text-texto-suave">As novas lojas entram automaticamente. Importe aqui as que já existiam.</p>
+            <BotaoImportar />
+          </div>
+        </details>}
+      </Cartao>
+    </div>
   );
 }

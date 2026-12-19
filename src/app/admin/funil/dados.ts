@@ -18,7 +18,7 @@ function caminhosDe(linhas: { id: unknown; nome: unknown; pai_id: unknown }[]): 
 }
 
 /** Opções dos selects do funil, todas do banco. */
-export async function carregarOpcoes(supabase: SupabaseClient): Promise<OpcoesFunil> {
+export async function carregarOpcoes(supabase: SupabaseClient): Promise<OpcoesFunil | null> {
   const [etapas, regioes, cidades, origens, categorias, admins, equipe] = await Promise.all([
     supabase.from("funil_etapas").select("codigo, nome, tipo, ordem, ativa").order("ordem"),
     supabase.from("microrregioes").select("id, nome").order("nome"),
@@ -28,6 +28,7 @@ export async function carregarOpcoes(supabase: SupabaseClient): Promise<OpcoesFu
     supabase.from("perfis").select("id, nome").eq("e_admin", true).order("nome"),
     supabase.from("equipe").select("usuario_id, perfis!equipe_usuario_id_fkey(nome)").eq("ativo", true),
   ]);
+  if ([etapas, regioes, cidades, origens, categorias, admins, equipe].some((r) => r.error)) return null;
   const responsaveis = new Map<string, string>();
   for (const a of admins.data ?? []) responsaveis.set(a.id as string, a.nome as string);
   for (const e of equipe.data ?? []) {

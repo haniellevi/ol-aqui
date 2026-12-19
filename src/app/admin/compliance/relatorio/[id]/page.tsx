@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { exigirAdmin } from "@/lib/admin/auth";
 import { ipDoNavegador } from "@/lib/admin/equipe";
 import { quando } from "@/lib/admin/formato";
@@ -10,7 +9,7 @@ import { Aviso, Titulo } from "@/components/admin/ui";
 import { DadosConta } from "../../dados-conta";
 import { BotaoImprimir } from "../../formularios";
 
-export const metadata = { title: "Relatório do Compliance" };
+export const metadata = { title: "Relatório de registros de conta" };
 export const dynamic = "force-dynamic";
 
 // Tela 8 · Relatório para imprimir (o navegador salva em PDF; sem biblioteca de PDF).
@@ -32,13 +31,13 @@ export default async function RelatorioPage({ params }: { params: Promise<{ id: 
 
   if (!r || !r.ok) {
     return (
-      <>
-        <Titulo>Relatório do Compliance</Titulo>
+      <div className="space-y-2 [overflow-wrap:anywhere]">
+        <Titulo>{metadata.title}</Titulo>
         <Aviso tipo="erro">{r && !r.ok ? r.erro : "Relatório não encontrado."}</Aviso>
-        <Link href={LINK_ADMIN_COMPLIANCE} prefetch={false} className="mt-4 inline-flex min-h-10 items-center font-semibold text-laranja-escuro underline underline-offset-4">
-          Voltar ao Compliance
-        </Link>
-      </>
+        <a href={LINK_ADMIN_COMPLIANCE} className="inline-flex min-h-toque items-center text-sm font-semibold text-laranja-escuro underline underline-offset-4">
+          Voltar a Consultas e histórico
+        </a>
+      </div>
     );
   }
   const { cabecalho: c, dados } = r.dados;
@@ -48,41 +47,41 @@ export default async function RelatorioPage({ params }: { params: Promise<{ id: 
   const emails = await emailsDaConta(dados.usuario_id);
 
   return (
-    <article className="text-beringela">
+    <article className="min-w-0 space-y-2 [overflow-wrap:anywhere] text-beringela">
       <style>{ESTILO_IMPRESSAO}</style>
-      <div className="nao-imprimir mb-6 flex flex-wrap items-center gap-3">
+      <div className="nao-imprimir flex flex-wrap items-center gap-2">
         <BotaoImprimir />
-        <Link href={LINK_ADMIN_COMPLIANCE} prefetch={false} className="inline-flex min-h-10 items-center font-semibold text-laranja-escuro underline underline-offset-4">
-          Voltar ao Compliance
-        </Link>
+        <a href={LINK_ADMIN_COMPLIANCE} className="inline-flex min-h-toque items-center text-sm font-semibold text-laranja-escuro underline underline-offset-4">
+          Voltar a Consultas e histórico
+        </a>
       </div>
 
-      <header className="rounded-card border border-borda bg-cartao p-4 print:border-beringela">
-        <p className="text-sm font-semibold tracking-wide text-texto-suave uppercase">Mercado da Região · Compliance jurídico</p>
-        <h1 className="mt-1 text-2xl font-bold">Relatório de registros de conta</h1>
-        <p className="text-sm text-texto-suave">Marco Civil da Internet (Lei 12.965/2014), art. 15 · registros de acesso a aplicações</p>
-        <dl className="mt-4 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[12rem_1fr]">
-          <dt className="text-sm text-texto-suave">Relatório nº</dt>
-          <dd className="font-mono text-sm break-all">{c.relatorio_id}</dd>
-          <dt className="text-sm text-texto-suave">Gerado em</dt>
+      <header className="@container/relatorio rounded-card border border-borda bg-cartao p-2 md:p-3 print:border-beringela">
+        <p className="text-legenda text-texto-suave">Mercado da Região · Consultas e histórico</p>
+        <h1 className="text-titulo font-semibold">{metadata.title}</h1>
+        <p className="text-legenda text-texto-suave">Marco Civil da Internet (Lei 12.965/2014), art. 15 · registros de acesso a aplicações</p>
+        <dl className="mt-2 grid grid-cols-1 gap-x-2 gap-y-1 text-sm @2xs/relatorio:grid-cols-[2fr_3fr] @xl/relatorio:grid-cols-[12rem_minmax(0,1fr)]">
+          <dt className="text-legenda text-texto-suave">Relatório nº</dt>
+          <dd className="font-mono text-sm">{c.relatorio_id}</dd>
+          <dt className="text-legenda text-texto-suave">Gerado em</dt>
           <dd>{quando(c.gerado_em)} (horário de Brasília/Fortaleza)</dd>
-          <dt className="text-sm text-texto-suave">Impresso em</dt>
+          <dt className="text-legenda text-texto-suave">Impresso em</dt>
           <dd>{quando(c.impresso_em)}</dd>
-          <dt className="text-sm text-texto-suave">Quem gerou</dt>
+          <dt className="text-legenda text-texto-suave">Quem gerou</dt>
           <dd>
             {c.gerado_por_nome ?? "—"} <span className="font-mono text-sm text-texto-suave">({c.gerado_por_id})</span>
           </dd>
-          <dt className="text-sm text-texto-suave">Motivo</dt>
-          <dd className="font-semibold break-words">{c.motivo}</dd>
+          <dt className="text-legenda text-texto-suave">Motivo</dt>
+          <dd className="font-semibold">{c.motivo}</dd>
           {c.motivo_consulta && c.motivo_consulta !== c.motivo && (
             <>
-              <dt className="text-sm text-texto-suave">Motivo da consulta</dt>
-              <dd className="break-words">{c.motivo_consulta}</dd>
+              <dt className="text-legenda text-texto-suave">Motivo da consulta</dt>
+              <dd>{c.motivo_consulta}</dd>
             </>
           )}
-          <dt className="text-sm text-texto-suave">Conta</dt>
-          <dd className="font-mono text-sm break-all">{dados.usuario_id}</dd>
-          <dt className="text-sm text-texto-suave">Período do histórico</dt>
+          <dt className="text-legenda text-texto-suave">Conta</dt>
+          <dd className="font-mono text-sm">{dados.usuario_id}</dd>
+          <dt className="text-legenda text-texto-suave">Período do histórico</dt>
           <dd>
             {quando(inicio)} a {quando(c.impresso_em)}
             {cortado && (
@@ -91,7 +90,7 @@ export default async function RelatorioPage({ params }: { params: Promise<{ id: 
               </span>
             )}
           </dd>
-          <dt className="text-sm text-texto-suave">IP de quem gerou</dt>
+          <dt className="text-legenda text-texto-suave">IP de quem gerou</dt>
           <dd className="text-sm">
             {c.ip_navegador ?? "—"} (informado pelo painel do Mercado da Região) · {c.ip_banco ?? "—"} (gravado pelo banco)
           </dd>
@@ -100,7 +99,7 @@ export default async function RelatorioPage({ params }: { params: Promise<{ id: 
 
       <DadosConta d={dados} relatorio emails={emails} />
 
-      <footer className="mt-8 border-t border-borda pt-3 text-sm text-texto-suave">
+      <footer className="border-t border-borda pt-2 text-sm text-texto-suave">
         <p>
           Datas e horários são os gravados pelo sistema do Mercado da Região no momento de cada ação. Os IPs marcados com * são os que chegaram ao
           banco: costumam ser do servidor do site do Mercado da Região, e não da pessoa (veja o aviso no começo). A porta lógica de origem não é
