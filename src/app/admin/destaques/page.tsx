@@ -192,7 +192,7 @@ export default async function DestaquesAdminPage() {
           <Cartao className="py-2">
             <h2 className="text-lg font-semibold text-beringela">Acompanhamento</h2>
             {!ativosRes.error && (
-              <dl aria-label="Resultados dos destaques ativos" className="grid grid-cols-1 gap-2 border-b border-borda py-2 min-[19rem]:grid-cols-3">
+              <dl aria-label="Resultados dos destaques ativos" className="grid grid-cols-1 gap-2 border-b border-borda py-2 @3xs/painel:grid-cols-3">
                 {([
                   ["Ativos", ativos.length],
                   ["Visualizações", somaVis],

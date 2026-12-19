@@ -107,7 +107,7 @@ export default async function PaginaMinhaConta() {
         </div>
         <a
           href="/minha-conta/dados"
-          className="flex min-h-toque items-center gap-2 rounded-card bg-beringela p-3 text-white hover:brightness-110 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro max-[19rem]:flex-col md:gap-3 md:p-4"
+          className="flex min-h-toque items-center gap-2 rounded-card bg-beringela p-2 text-white hover:brightness-110 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro @max-2xs/conta:flex-col md:gap-3 md:p-4"
         >
           {perfil.avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element -- foto do Clerk, host externo
@@ -117,7 +117,7 @@ export default async function PaginaMinhaConta() {
               {iniciais}
             </span>
           )}
-          <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere] max-[19rem]:text-center">
+          <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere] @max-2xs/conta:text-center">
             <span className="text-base font-semibold">{formatarNome(ehLoja && vitrine ? vitrine.nome : perfil.nome)}</span>
             {ehLoja && <span className="text-rotulo text-white/85">{formatarNome(perfil.nome)}</span>}
             {selo && (
@@ -137,7 +137,7 @@ export default async function PaginaMinhaConta() {
         </a>
       </header>
 
-      <div className="grid min-w-0 items-start gap-3 md:grid-cols-3 md:gap-4">
+      <div className="grid min-w-0 items-start gap-2 md:grid-cols-3 md:gap-4">
         {!vende && compras}
         <Lista titulo="Lojas e vendas" itens={deVendedor}>
           {!vende && (
@@ -169,7 +169,7 @@ function Lista({ titulo, itens, children }: { titulo: string; itens: Item[]; chi
   return (
     <nav aria-label={titulo} className="flex min-w-0 flex-col gap-2">
       <h2 className="px-1 text-rotulo font-semibold text-beringela">{titulo}</h2>
-      <ul className="grid grid-cols-2 gap-2 overflow-hidden rounded-card bg-cartao px-1 ring-1 ring-borda max-[19rem]:grid-cols-1 md:grid-cols-1">
+      <ul className="grid grid-cols-2 gap-2 overflow-hidden rounded-card bg-cartao px-1 ring-1 ring-borda @max-2xs/conta:grid-cols-1 md:grid-cols-1">
         {itens.map((i) => (
           <li key={i.href} className="min-w-0 last:odd:col-span-full">
             <a

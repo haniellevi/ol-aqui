@@ -36,7 +36,7 @@ typography:
     letterSpacing: "-0.02em"
   titulo:
     fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "1.125rem"
+    fontSize: "1rem"
     fontWeight: 600
     lineHeight: 1.25
     letterSpacing: "-0.015em"
@@ -265,11 +265,11 @@ const figtree = Figtree({ subsets: ["latin"], weight: ["400", "600", "700"], var
 | Papel | Tamanho | Peso | Classe |
 |---|---|---|---|
 | Vitrine (só o h1 do Início) | 22 a 32 px | 700 | `text-vitrine` |
-| Preço na página do anúncio | 24 px | 700 | `text-3xl` |
-| Título da tela | 18 px (20 px a partir de 768 px) | 600 | `text-titulo` |
-| Título de seção | 16 px | 600 | `text-lg font-semibold` |
+| Preço na página do anúncio | 20 px no celular, 24 px no computador | 700 | `text-2xl md:text-3xl` |
+| Título da tela | 16 px (20 px a partir de 768 px) | 600 | `text-titulo` |
+| Título de seção | 14 px em grupos repetidos no celular, demais 16 px | 600 | `text-lg font-semibold` |
 | Preço no card | 16 px | 700 | `text-lg font-bold` |
-| Título no card (até 2 linhas) | 14 px | 400 | `text-base` |
+| Título no card (até 2 linhas) | 13 px na grade móvel, 14 px na lista e no computador | 400 | `text-rotulo`, `text-base` |
 | Texto normal | 14 px | 400 | `text-base` |
 | Botão | 14 px | 600 | `text-base font-semibold` |
 | Rótulo e texto de apoio | 13 px | 600 / 400 | `text-sm`, `text-rotulo` |
@@ -285,6 +285,8 @@ const figtree = Figtree({ subsets: ["latin"], weight: ["400", "600", "700"], var
 - **Modo fácil do Radar** continua com corpo de 18 px e título de 24 px.
 
 ### Densidade no celular
+
+Na conta, nas listas de trabalho, nos planos e no painel, usar títulos de tela de 16 px, seções repetidas de 14 px em 600 e 8 px entre blocos relacionados. Cartões repetidos podem usar 8 px internos. Conversas, atendimento e avisos podem usar 4 px acima e abaixo do texto dentro da linha tocável de pelo menos 44 px. Reservar o seminegrito para mensagens novas. Na barra inferior, usar peso 400 nos destinos inativos. Cobranças individuais do painel podem usar 14 px em 700. Totais e indicadores de relatórios mantêm 16 px ou mais. Quando a fonte aumentar, reorganizar perfil, navegação e colunas de valores pelo espaço disponível em relação à letra.
 
 No Início, busca e anúncio, priorizar a leitura em uma tela de 360 px. Usar margens de 12 px e intervalos de 8 px, título da página entre 16 e 18 px, título do cartão com 13 px e metadados com 12 px. Manter o preço do cartão em 16 px e o do anúncio em 20 px. O texto longo continua em 14 px e os campos de digitação em 16 px. Os controles podem parecer menores, mantendo a área de toque da seção 4. A galeria mostra uma prévia de até 192 px de altura com ampliação disponível. Com zoom e palavras longas, deixar o texto quebrar e os controles se reorganizarem.
 

@@ -46,6 +46,6 @@ export function TopoConta({
 /** Contêiner padrão das telas da conta (celular primeiro, 16px de margem). */
 export function PaginaConta({ children, larga = false, compacta = false }: { children: ReactNode; larga?: boolean; compacta?: boolean }) {
   return (
-    <main className={`mx-auto flex w-full ${larga ? "max-w-5xl" : "max-w-xl"} flex-col px-4 ${compacta ? "gap-3 py-2 md:gap-4" : "gap-4 py-4"} md:py-5`}>{children}</main>
+    <main className={`@container/conta mx-auto flex w-full ${larga ? "max-w-5xl" : "max-w-xl"} flex-col gap-2 px-4 ${compacta ? "py-1" : "py-2"} md:gap-4 md:py-5`}>{children}</main>
   );
 }

@@ -172,7 +172,7 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
           <Botao href="/minha-conta/anuncios" variante="secundario" tamanho="toque" larguraTotal>Ver meus anúncios</Botao>
         </Vazio>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4">
           {lista.map((a) => (
             <li key={a.id} className="flex min-w-0">
               <LinhaAnuncio
@@ -256,9 +256,9 @@ function LinhaAnuncio({
   );
 
   return (
-    <article aria-label={titulo} className="flex w-full min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 md:gap-3 md:p-4">
+    <article aria-label={titulo} className="flex w-full min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-2 md:gap-3 md:p-4">
       {publico ? (
-        <Link href={linkAnuncio(a.id, a.titulo, a.slug)} aria-label={`Ver anúncio ${titulo}`} className="flex gap-3 rounded-campo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro hover:[&_h2]:underline">
+        <Link href={linkAnuncio(a.id, a.titulo, a.slug)} aria-label={`Ver anúncio ${titulo}`} className="flex gap-2 md:gap-3 rounded-campo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro hover:[&_h2]:underline">
           {resumo}
         </Link>
       ) : (

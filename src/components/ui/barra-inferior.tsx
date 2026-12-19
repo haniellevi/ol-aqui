@@ -43,7 +43,7 @@ export function BarraInferior({ loja = null, destacarAtalho = false }: { loja?: 
           const atual = ativo(caminho);
           const atalho = index === 2;
           const principal = atalho && destacarAtalho;
-          const classe = `flex min-h-acao w-full flex-col items-center justify-center gap-0.5 text-legenda font-semibold leading-4 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro ${atual || principal ? "text-beringela" : "text-texto-suave"}`;
+          const classe = `flex min-h-acao w-full flex-col items-center justify-center gap-0.5 text-legenda leading-4 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro ${atual || principal ? "font-semibold text-beringela" : "text-texto-suave"}`;
           const conteudo = <>
             {principal ? (
               <span className="icone-anunciar -mt-4 grid size-11 place-items-center rounded-card bg-laranja text-beringela shadow-2">

@@ -27,6 +27,11 @@
 .painel-admin [data-slot="table-head"] { font-weight: 600; }
 .painel-admin .admin-nav-mobile { padding-bottom: env(safe-area-inset-bottom); }
 @media (max-width: 47.999rem) {
+  .painel-admin :is(h2, h3).text-lg {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
   .painel-admin main :is(a, button, summary, input, select, textarea, [id]) {
     scroll-margin-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }

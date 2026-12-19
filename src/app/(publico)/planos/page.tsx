@@ -87,7 +87,7 @@ export default async function PaginaPlanos({ searchParams }: Props) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-2 [overflow-wrap:anywhere] sm:py-4">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-2 md:gap-3 px-4 py-2 [overflow-wrap:anywhere] sm:py-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
         {ajudada ? <Botao href="/minha-conta/loja" variante="texto" tamanho="toque">Voltar à loja</Botao> : <Voltar />}
         <Botao href={userId ? linkCupom : `/entrar?redirect_url=${encodeURIComponent(linkCupom)}`} variante="texto" tamanho="toque">
@@ -121,9 +121,9 @@ export default async function PaginaPlanos({ searchParams }: Props) {
       ) : (
         <div className="flex flex-col gap-6">
           {grupos.map((grupo) => (
-          <section key={grupo.titulo} className="flex flex-col gap-3" aria-label={grupo.titulo}>
-            <h2 className="text-lg font-bold text-beringela">{grupo.titulo}</h2>
-            <ul className={grupo.planos.length === 2 ? "grid gap-3 sm:grid-cols-2 lg:gap-4" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4"}>
+          <section key={grupo.titulo} className="flex flex-col gap-2 md:gap-3" aria-label={grupo.titulo}>
+            <h2 className="text-base font-semibold md:text-lg md:font-bold text-beringela">{grupo.titulo}</h2>
+            <ul className={grupo.planos.length === 2 ? "grid gap-2 md:gap-3 sm:grid-cols-2 lg:gap-4" : "grid gap-2 md:gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4"}>
           {grupo.planos.map((p) => {
             const valor = textoPreco(p);
             const cta = acao(p);
@@ -132,11 +132,11 @@ export default async function PaginaPlanos({ searchParams }: Props) {
             return (
               <li
                 key={p.codigo}
-                className={`flex min-w-0 flex-col gap-2 rounded-card border bg-cartao p-3 sm:p-4 ${destaque ? "border-beringela" : "border-borda"}`}
+                className={`flex min-w-0 flex-col gap-2 rounded-card border bg-cartao p-2 sm:p-4 ${destaque ? "border-beringela" : "border-borda"}`}
               >
                 <div className="flex min-w-0 flex-col gap-1">
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                    <h3 className="text-lg font-semibold text-beringela">{p.nome}</h3>
+                    <h3 className="text-base md:text-lg font-semibold text-beringela">{p.nome}</h3>
                     {destaque && <Badge>Recomendado</Badge>}
                   </div>
                   {vendedor && !elegivel(p) && (
@@ -149,7 +149,7 @@ export default async function PaginaPlanos({ searchParams }: Props) {
 
                 </div>
 
-                <ul className="flex flex-col gap-1.5 text-sm">
+                <ul className="flex flex-col gap-1 md:gap-1.5 text-sm">
                   <Item sim>{p.limite_anuncios === null ? "Anúncios sem limite" : quantos(p.limite_anuncios, "anúncio no ar", "anúncios no ar")}</Item>
                   {/* Só plano pago atende o Radar (pode_atender_radar): teste e grátis não prometem Radar. */}
                   <Item sim={temRadar(p)}>
@@ -211,15 +211,15 @@ export default async function PaginaPlanos({ searchParams }: Props) {
       )}
 
       {perguntas.length > 0 && (
-        <section aria-labelledby="titulo-perguntas" className="flex flex-col gap-3">
-          <h2 id="titulo-perguntas" className="text-lg font-semibold">
+        <section aria-labelledby="titulo-perguntas" className="flex flex-col gap-2 md:gap-3">
+          <h2 id="titulo-perguntas" className="text-base md:text-lg font-semibold">
             Perguntas frequentes
           </h2>
           <ul className="flex flex-col divide-y divide-borda overflow-hidden rounded-card border border-borda bg-cartao">
             {perguntas.map((q) => (
               <li key={q.pergunta}>
                 <details className="group">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-base font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 md:gap-3 px-4 py-2 text-base font-semibold focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
                     {q.pergunta}
                     <ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
                   </summary>

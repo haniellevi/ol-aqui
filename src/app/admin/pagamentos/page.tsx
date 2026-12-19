@@ -115,12 +115,12 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
 
       <Cartao className="py-1">
         <details key={endereco} className="group">
-          <summary className={`${abrir} font-semibold max-[19rem]:flex-wrap max-[19rem]:gap-0`}>
+          <summary className={`${abrir} font-semibold @max-3xs/painel:flex-wrap @max-3xs/painel:gap-0`}>
             <span className="min-w-0 py-1">
               <span className={filtros.ambiente === "producao" ? undefined : "text-aviso"}>{ambientes[filtros.ambiente]}</span>
               <span className="block text-legenda font-normal text-texto-suave">{criterios || "Todos os períodos"}</span>
             </span>
-            <span className="flex shrink-0 items-center gap-2"><SlidersHorizontal aria-hidden className="size-4 max-[19rem]:hidden" />Filtros{seta}</span>
+            <span className="flex shrink-0 items-center gap-2"><SlidersHorizontal aria-hidden className="size-4 @max-3xs/painel:hidden" />Filtros{seta}</span>
           </summary>
           <form method="get" action={LINK_ADMIN_PAGAMENTOS} className="grid grid-cols-1 items-end gap-2 py-2 @3xs/painel:grid-cols-2 @2xl/painel:grid-cols-4">
             {filtros.loja && <input type="hidden" name="loja" value={filtros.loja} />}
@@ -185,7 +185,7 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
           {lista?.length !== 0 && <a href={LINK_ADMIN_PAGAMENTOS} className={acao}>Limpar filtros</a>}
         </div>}
         {!resumoR.error && resumoR.data && <>
-          <dl aria-label="Totais dos pagamentos" className="grid gap-x-2 gap-y-1 border-t border-borda py-2 tabular-nums min-[19rem]:grid-cols-2 lg:grid-cols-4">
+          <dl aria-label="Totais dos pagamentos" className="grid gap-x-2 gap-y-1 border-t border-borda py-2 tabular-nums @3xs/painel:grid-cols-2 lg:grid-cols-4">
             {totais.map(({ nome, valor, quantidade }) => (
               <div key={nome} className="flex flex-col justify-between">
                 <dt className="text-legenda text-texto-suave">{nome} ·&nbsp;{inteiro(quantidade)}</dt>
@@ -293,17 +293,17 @@ function LinhaPagamento({ p, nomePlano, nomeRegiao, misto }: { p: PagamentoAdmin
     : `Pedido em ${dia.format(new Date(p.criado_em))}`;
   return (
     <li className="py-1">
-      <details className="group px-3">
+      <details className="group @container/cobranca px-3">
         <summary className={`${abrir} py-1`}>
-          <span className="grid min-w-0 flex-1 items-center gap-x-2 min-[19rem]:grid-cols-[1fr_auto] lg:grid-cols-6">
+          <span className="grid min-w-0 flex-1 items-center gap-x-2 @3xs/cobranca:grid-cols-[1fr_auto] lg:grid-cols-6">
             <span className="font-semibold lg:col-span-2">{p.vitrine_nome || "Loja"}</span>
-            <span className="text-lg font-bold tabular-nums min-[19rem]:text-right lg:col-start-6 lg:row-start-1">{reais(p.valor_centavos)}</span>
+            <span className="text-base md:text-lg font-bold tabular-nums @3xs/cobranca:text-right lg:col-start-6 lg:row-start-1">{reais(p.valor_centavos)}</span>
             <span className="text-legenda text-texto-suave lg:contents">
               <span className="lg:text-sm">{NOME_TIPO[p.tipo]}{forma && <span className="hidden lg:block lg:text-legenda">{forma}</span>}</span>
               <span className="lg:hidden"> · </span>
               <span className="tabular-nums">{data}</span>
             </span>
-            <Badge className="min-[19rem]:justify-self-end lg:justify-self-center" variant={COR_STATUS[p.status]}>{NOME_STATUS[p.status]}</Badge>
+            <Badge className="@3xs/cobranca:justify-self-end lg:justify-self-center" variant={COR_STATUS[p.status]}>{NOME_STATUS[p.status]}</Badge>
             {(misto || p.ambiente !== "producao") && (
               <span className={`col-span-full text-legenda font-semibold ${p.ambiente === "producao" ? "text-texto-suave" : "text-aviso"}`}>{ambientes[p.ambiente]}</span>
             )}

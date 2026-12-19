@@ -55,7 +55,7 @@
   --text-facil-titulo: 1.5rem;
   --text-facil-titulo--line-height: 1.25;
   --text-facil-titulo--letter-spacing: -0.015em;
-  --text-titulo: 1.125rem;
+  --text-titulo: 1rem;
   --text-titulo--line-height: 1.25;
   --text-titulo--letter-spacing: -0.015em;
   /* Título da vitrine (h1 do Início): 22px no celular, cresce até 32px no computador. */
@@ -112,7 +112,7 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
 }
 
 @layer utilities {
-  /* Título da tela: 18px no celular, 20px do tablet para cima. */
+  /* Título da tela: 16px no celular, 20px do tablet para cima. */
   @media (min-width: 48rem) {
     .text-titulo { font-size: 1.25rem; line-height: 1.3; }
   }
@@ -317,8 +317,10 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
 
   /* Conta e avisos continuam acessíveis também nas páginas de descoberta. */
   .publico .linha-cabecalho .conta-cabecalho:has(> :nth-child(2)) { display: flex; }
-  .publico .linha-cabecalho .logo-nome { display: none; }
-  .publico .linha-cabecalho .logo-simbolo { display: block; }
+  @media (width < 40rem) {
+    .linha-cabecalho .logo-nome { display: none; }
+    .linha-cabecalho .logo-simbolo { display: block; }
+  }
 
   .publico:has([data-detalhe-anuncio]) > #conteudo { padding-bottom: 0; }
   .publico:has([data-comprador]) .navegacao-inferior :is(a, button) { font-size: 0.75rem; }
@@ -344,14 +346,16 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
 }
 
 /* Texto ampliado: o espaço em relação à fonte decide quando reorganizar o conteúdo. */
-.publico:has([data-comprador]) {
-  container: comprador / inline-size;
+@media (width < 48rem) {
+  body:has(.cabecalho-publico, .navegacao-inferior) { container: comprador / inline-size; }
 }
 
 @container comprador (width < 19rem) {
   /* Em duas linhas, a barra fixa tapava os controles de fim de página. */
-  .publico .navegacao-inferior, .publico .cabecalho-publico { position: static; }
-  .publico .linha-cabecalho { flex-wrap: wrap; }
+  .navegacao-inferior, .cabecalho-publico { position: static; }
+  .linha-cabecalho { flex-wrap: wrap; height: auto; }
+  .conta-cabecalho { flex-wrap: wrap; max-width: 100%; }
+  .linha-cabecalho .conta-cabecalho > a[href="/entrar"] span { display: none; }
   .barra-busca-inicio > details > summary span {
     position: static;
     width: auto;
@@ -371,7 +375,7 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
     padding-block: 0.25rem;
     gap: 0.5rem;
   }
-  .navegacao-inferior li { flex: 1 1 auto; }
+  .navegacao-inferior li { flex: 1 1 auto; min-width: var(--spacing-toque); }
   .navegacao-inferior li > :is(a, form) { flex-direction: row; }
   .navegacao-inferior :is(svg, .icone-anunciar) { display: none; }
   .publico:not(:has([data-vazio-busca])) .navegacao-inferior a[href="/anunciar"]:has(.icone-anunciar) {
@@ -390,7 +394,7 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
   .cartao-vendedor { flex-wrap: wrap; }
   .cartao-vendedor > span:nth-child(2) { flex-basis: 100%; }
   .cartao-vendedor > :first-child { display: none; }
-  .publico > #conteudo { padding-bottom: 1rem; }
+  #conteudo:has(~ .navegacao-inferior) { padding-bottom: 1rem; }
 }
 
 /* Impressão sem navegação, com todas as seções do documento. */

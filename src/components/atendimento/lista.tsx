@@ -12,7 +12,7 @@ export function ListaAtendimentos({ dados, caminho, link, pagina, total, equipe 
 }) {
   const paginas = Math.ceil(total / CONVERSAS_POR_PAGINA);
   return <div className="min-w-0 space-y-2">
-    {!equipe && dados.length > 0 && <h2 className="text-lg font-semibold text-beringela">Conversas privadas</h2>}
+    {!equipe && dados.length > 0 && <h2 className="text-base md:text-lg font-semibold text-beringela">Conversas privadas</h2>}
     {dados.length === 0 ? (
       <Vazio
         icone={<MessagesSquare />}
@@ -33,7 +33,7 @@ export function ListaAtendimentos({ dados, caminho, link, pagina, total, equipe 
         const titulo = c.anuncio_id ? formatarNome(c.anuncios?.titulo) || "Anúncio sem título" : "Confirmação do WhatsApp";
         const situacao = c.aguarda_equipe ? "Aguardando equipe" : c.aki_ativo ? "Com a Lia" : "Com a equipe";
         const resumo = <>
-          <span className="block text-base font-semibold text-beringela">{titulo}</span>
+          <span className="block text-base md:font-semibold text-beringela">{titulo}</span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-legenda text-texto-suave">
             {c.aguarda_equipe ? <Badge variant="default">{situacao}</Badge> : <span>{situacao}</span>}
             <time dateTime={c.atualizado_em} className="tabular-nums">{quando(c.atualizado_em)}</time>
@@ -41,7 +41,7 @@ export function ListaAtendimentos({ dados, caminho, link, pagina, total, equipe 
         </>;
         return <li key={c.id} className={equipe ? "py-1" : undefined}>
           <a href={link(c)}
-            className={`olaki-toque flex min-h-toque items-center justify-between gap-2 px-3 ${equipe ? "py-1" : "py-2"} hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro`}>
+            className={`olaki-toque flex min-h-toque items-center justify-between gap-2 px-3 py-1 ${equipe ? "" : "md:py-2"} hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro`}>
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{resumo}</span>
             {equipe && <span className="sr-only">Gerenciar conversa</span>}
             <ChevronRight className="size-5 shrink-0 text-texto-suave" aria-hidden />

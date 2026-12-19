@@ -60,7 +60,7 @@ export function LinhaAviso({ aviso: a, compacto = false, aoNavegar }: {
   const Icone = a.tipo === "proposta_nova" ? MessageCircle : a.tipo === "proposta_escolhida" ? Star : a.tipo === "categoria_sugerida" ? Tags : Bell;
   return <>
     <Button type="button" variant="ghost" size="toque" disabled={pendente} aria-busy={pendente} onClick={() => executar(() => abrirAviso(a.id))}
-      className={`@container flex w-full gap-2 rounded-none border-0 px-3 py-2 text-left font-normal focus-visible:-outline-offset-3 disabled:cursor-wait ${lido ? "" : "bg-selecao/40"}`}>
+      className={`@container flex w-full gap-2 rounded-none border-0 px-3 py-1 md:py-2 text-left font-normal focus-visible:-outline-offset-3 disabled:cursor-wait ${lido ? "" : "bg-selecao/40"}`}>
       <Icone className="size-4 text-beringela" aria-hidden />
       <span className="grid min-w-0 flex-1 gap-x-2 [overflow-wrap:anywhere] @3xs:grid-cols-[minmax(0,1fr)_auto]">
         <span className={`min-w-0 text-rotulo ${compacto ? "line-clamp-1" : ""} ${lido ? "text-texto" : "font-semibold text-beringela"}`}>{a.titulo}</span>
