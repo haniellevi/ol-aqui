@@ -6,7 +6,8 @@ import type { ComponentProps } from "react";
 const listas = new Set(["/admin", "/admin/usuarios", "/admin/lojas", "/admin/anuncios"]);
 
 export function LinkArea({ href, ...props }: ComponentProps<"a"> & { href: string }) {
-  return listas.has(href)
+  // A troca de grupo precisa carregar o formulário do endereço selecionado.
+  return listas.has(href) || href.startsWith("/admin/configuracoes?grupo=")
     ? <a href={href} {...props} />
     : <Link href={href} prefetch={false} {...props} />;
 }

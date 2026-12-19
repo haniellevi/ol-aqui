@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkArea } from "@/components/admin/link-area";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { exigirAdmin } from "@/lib/admin/auth";
 import { CHAVES_DE_PLANO, emCentavos, NOMES_GRUPO, OPCOES_FIXAS, tipoDe, valorParaForm, type Opcao } from "@/lib/admin/config";
@@ -41,10 +42,10 @@ function LinksDeAjustes({ nome, links, atual }: { nome: string; links: readonly 
   return (
     <nav aria-label={nome} className="grid gap-2 rounded-card border border-borda bg-cartao px-1 min-[19rem]:grid-cols-2 lg:grid-cols-3">
       {links.map(([rotulo, href]) => (
-        <Link key={href} href={href} prefetch={false} aria-current={atual === href ? "page" : undefined}
+        <LinkArea key={href} href={href} aria-current={atual === href ? "page" : undefined}
           className="flex min-h-toque min-w-0 items-center justify-between gap-1 rounded-campo px-1 py-1 text-sm font-semibold [overflow-wrap:anywhere] text-beringela hover:bg-selecao aria-[current=page]:bg-selecao md:px-3">
           {rotulo}<ChevronRight className="size-4 shrink-0 text-texto-suave" aria-hidden />
-        </Link>
+        </LinkArea>
       ))}
     </nav>
   );

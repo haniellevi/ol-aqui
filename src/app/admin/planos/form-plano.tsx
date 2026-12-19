@@ -4,7 +4,7 @@ import { enviarSemLimpar } from "../textos/enviar-sem-limpar";
 
 import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useEffect, useRef } from "react";
-import Link from "next/link";
+import { LinkArea } from "@/components/admin/link-area";
 import { ChevronDown } from "lucide-react";
 import { Botao } from "@/components/ui/botao";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
@@ -60,7 +60,7 @@ export function FormPlano({ plano }: { plano?: Plano }) {
       </label>
       {plano?.e_teste ? <div className="text-sm">
         <input type="hidden" name="periodo_dias" value={plano.periodo_dias} />
-        <Link href="/admin/configuracoes?grupo=planos#teste.dias" className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline">Duração do teste grátis</Link>
+        <LinkArea href="/admin/configuracoes?grupo=planos#teste.dias" className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline">Duração do teste grátis</LinkArea>
       </div> : <label className="font-medium">
         Dias do período
         <input name="periodo_dias" type="number" min={1} defaultValue={plano?.periodo_dias ?? 30} className={estiloCampo} />

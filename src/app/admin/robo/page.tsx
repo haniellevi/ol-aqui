@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LinkArea } from "@/components/admin/link-area";
 import { exigirAdmin } from "@/lib/admin/auth";
 import { inteiro, paraReaisInput, quando, reais } from "@/lib/admin/formato";
 import { Cartao, Numero, Titulo } from "@/components/admin/ui";
@@ -182,9 +182,9 @@ export default async function RoboPage() {
         </Cartao>
         <p className="mt-2 text-legenda text-texto-suave">
           Outros ajustes (tamanho das respostas, histórico, foto, esforço) ficam em{" "}
-          <Link href="/admin/configuracoes?grupo=robo" className="font-semibold text-laranja-escuro underline">
+          <LinkArea href="/admin/configuracoes?grupo=robo" className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline">
             Configurações › Assistente Lia
-          </Link>
+          </LinkArea>
           .
         </p>
       </Secao>

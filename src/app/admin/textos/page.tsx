@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkArea } from "@/components/admin/link-area";
 import { exigirAdmin } from "@/lib/admin/auth";
 import { quando } from "@/lib/admin/formato";
 import { Cartao, Titulo } from "@/components/admin/ui";
@@ -122,9 +123,9 @@ async function AbaAjuda({ supabase }: { supabase: Db }) {
       </Cartao>
       <p className="text-legenda text-texto-suave">
         O WhatsApp e o e-mail da equipe que aparecem na Ajuda ficam em{" "}
-        <Link href="/admin/configuracoes?grupo=geral" className="font-semibold text-laranja-escuro underline">
+        <LinkArea href="/admin/configuracoes?grupo=geral" className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline">
           Configurações &gt; Geral
-        </Link>
+        </LinkArea>
         .
       </p>
     </div>

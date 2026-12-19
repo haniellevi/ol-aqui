@@ -86,3 +86,16 @@ test('remover exige administrador e id de exceção regional, com erro se a linh
     assert.equal(revalidou,!!resposta.data);
   }
 });
+
+test('trocar de grupo usa o endereço completo, inclusive no atalho de duração do teste', () => {
+  const { LinkArea } = carregar('src/components/admin/link-area.tsx');
+  const { NOMES_GRUPO } = carregar('src/lib/admin/config.ts');
+  const destinos = Object.keys(NOMES_GRUPO).map(g => '/admin/configuracoes?grupo=' + g);
+  destinos.push('/admin/configuracoes?grupo=planos#teste.dias');
+  for (const href of destinos) {
+    const link = LinkArea({ href, 'aria-current':'page' });
+    assert.equal(link.type, 'a');
+    assert.equal(link.props.href, href);
+    assert.equal(link.props['aria-current'], 'page');
+  }
+});

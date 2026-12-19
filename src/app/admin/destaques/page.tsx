@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import Link from "next/link";
+import { LinkArea } from "@/components/admin/link-area";
 import { exigirAdmin, eSuperAdmin } from "@/lib/admin/auth";
 import { inteiro, quando, reais } from "@/lib/admin/formato";
 import { linkSeguro, NOME_AMBIENTE } from "@/lib/admin/pagamentos";
@@ -18,7 +19,7 @@ import {
   FormTipoDestaque,
 } from "./formularios";
 import type { ResultadoDestaque, TipoDestaque } from "@/lib/tipos-destaques";
-import { Botao } from "@/components/ui/botao";
+import { Botao, classesBotao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
 import { Badge } from "@/components/ui/badge";
 
@@ -401,7 +402,7 @@ export default async function DestaquesAdminPage() {
                   <FormConfig id={c.id} chave={c.chave} tipo={tipoDe(c.valor)} valor={c.valor} opcoes={OPCOES_FIXAS[c.chave]} />
                 </section>
               ))}
-              <Botao href="/admin/configuracoes?grupo=planos" variante="texto" tamanho="toque">Ver prazos por região</Botao>
+              <LinkArea href="/admin/configuracoes?grupo=planos" className={classesBotao("texto", false, "max-w-full", "toque")}>Ver prazos por região</LinkArea>
             </Grupo>
           </div>
         </Cartao>
