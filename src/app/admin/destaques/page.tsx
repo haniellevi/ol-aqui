@@ -347,7 +347,7 @@ export default async function DestaquesAdminPage() {
             ))}
             {!tipos.length && !tiposRes.error && (
               <Vazio titulo="Nenhum tipo de destaque cadastrado" className="border-0 p-1">
-                <Botao href="/admin/configuracoes" variante="texto" tamanho="toque">Ver configurações</Botao>
+                <LinkArea href="/admin/configuracoes" className={classesBotao("texto", false, "max-w-full", "toque")}>Ver configurações</LinkArea>
               </Vazio>
             )}
             {tipos.length > 0 && !precosRes.error && !regioesRes.error && (

@@ -118,9 +118,9 @@ function valorRegional(c: Config, opcoes?: Opcao[]) {
 
 const abrir = "flex min-h-toque cursor-pointer list-none items-center gap-2 rounded-campo py-1 text-sm font-semibold text-beringela hover:bg-selecao [&::-webkit-details-marker]:hidden";
 const seta = <ChevronDown aria-hidden className="size-4 shrink-0 group-open/ajuste:rotate-180" />;
-const voltar = <Link href="/admin/configuracoes" className="inline-flex min-h-toque min-w-toque items-center gap-1 text-sm font-semibold text-laranja-escuro hover:underline">
+const voltar = <LinkArea href="/admin/configuracoes" className="inline-flex min-h-toque min-w-toque items-center gap-1 text-sm font-semibold text-laranja-escuro hover:underline">
   <ChevronLeft className="size-4 shrink-0" aria-hidden />Configurações
-</Link>;
+</LinkArea>;
 
 export default async function ConfiguracoesPage({ searchParams }: { searchParams: Promise<{ grupo?: string | string[] }> }) {
   const { supabase } = await exigirAdmin();
@@ -242,7 +242,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
       </Cartao>}
       {!ajustes.error && !globais.length && !textosRadar.length && !["ia", "robo", "radar"].includes(grupo) && (
         <Vazio titulo="Nenhum ajuste disponível" className="p-2">
-          <Link href="/admin/configuracoes" className="inline-flex min-h-toque items-center text-sm font-semibold text-laranja-escuro underline">Ver outros grupos</Link>
+          <LinkArea href="/admin/configuracoes" className="inline-flex min-h-toque items-center text-sm font-semibold text-laranja-escuro underline">Ver outros grupos</LinkArea>
         </Vazio>
       )}
     </div>

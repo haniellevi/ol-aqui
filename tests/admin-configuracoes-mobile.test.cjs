@@ -27,6 +27,10 @@ async function tela(grupo, ajustes, falhas = []) {
     };
   } };
   const {default:pagina} = carregar('src/app/admin/configuracoes/page.tsx', {
+    'next/link': {default: ({href, children}) => {
+      assert.ok(!href.startsWith('/admin/configuracoes'), 'O menu e os grupos devem abrir por navegação direta');
+      return require('react').createElement('a', {href}, children);
+    }},
     '@/lib/admin/auth':{exigirAdmin: async()=>({supabase})},
     './actions': new Proxy({}, { get: () => async () => assert.fail('Consulta sem gravação') }),
   });
@@ -91,7 +95,7 @@ test('trocar de grupo usa o endereço completo, inclusive no atalho de duração
   const { LinkArea } = carregar('src/components/admin/link-area.tsx');
   const { NOMES_GRUPO } = carregar('src/lib/admin/config.ts');
   const destinos = Object.keys(NOMES_GRUPO).map(g => '/admin/configuracoes?grupo=' + g);
-  destinos.push('/admin/configuracoes?grupo=planos#teste.dias');
+  destinos.push('/admin/configuracoes', '/admin/configuracoes?grupo=planos#teste.dias');
   for (const href of destinos) {
     const link = LinkArea({ href, 'aria-current':'page' });
     assert.equal(link.type, 'a');

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { LinkArea } from "./link-area";
 import { usePathname } from "next/navigation";
 import { entradaAdminAtiva } from "@/lib/admin/navegacao";
@@ -22,7 +21,7 @@ export function SecoesAdmin() {
   if (entrada === "/admin/configuracoes") {
     // Página mais funda (ex.: /admin/categorias/sugeridas) já tem o próprio "voltar" para a página de cima.
     const funda = caminho.split("/").filter(Boolean).length > 2;
-    return caminho !== entrada && !funda ?<Link href={entrada} className="mb-2 inline-flex min-h-toque items-center text-sm font-semibold text-laranja-escuro hover:underline">Voltar às configurações</Link> : null;
+    return caminho !== entrada && !funda ? <LinkArea href={entrada} className="mb-2 inline-flex min-h-toque items-center text-sm font-semibold text-laranja-escuro hover:underline">Voltar às configurações</LinkArea> : null;
   }
   const secoes = SECOES[entrada];
   if (!secoes) return null;
