@@ -40,9 +40,7 @@ export default async function Usuarios({ searchParams }: { searchParams: Promise
         {inteiro(dados.total)} {dados.total === 1 ? "conta" : "contas"}
       </p>}
     </div>
-    <div className="max-[19rem]:[&_input]:placeholder:text-transparent max-[19rem]:[&_label]:not-sr-only">
-      <CampoBusca caminho={caminho} valor={q} rotulo="Buscar por nome, e-mail, WhatsApp ou ID" placeholder="Nome, e-mail, WhatsApp ou ID" />
-    </div>
+    <CampoBusca caminho={caminho} valor={q} rotulo="Buscar por e-mail, nome, WhatsApp ou ID" placeholder="Nome, e-mail, WhatsApp ou ID" />
     <div className="mt-2 space-y-2 [overflow-wrap:anywhere]">
       {resultado.error || !dados ? (
         <Aviso tipo="erro">

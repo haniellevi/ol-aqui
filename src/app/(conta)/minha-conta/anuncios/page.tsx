@@ -258,11 +258,11 @@ function LinhaAnuncio({
   return (
     <article aria-label={titulo} className="flex w-full min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-2 md:gap-3 md:p-4">
       {publico ? (
-        <Link href={linkAnuncio(a.id, a.titulo, a.slug)} aria-label={`Ver anúncio ${titulo}`} className="flex gap-2 rounded-campo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro md:gap-3 hover:[&_h2]:underline">
+        <Link href={linkAnuncio(a.id, a.titulo, a.slug)} aria-label={`Ver anúncio ${titulo}`} className="flex gap-2 rounded-campo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro md:gap-3 @max-2xs/conta:flex-col hover:[&_h2]:underline">
           {resumo}
         </Link>
       ) : (
-        <div className="flex gap-3">{resumo}</div>
+        <div className="flex gap-3 @max-2xs/conta:flex-col">{resumo}</div>
       )}
 
       {a.status === "excluido" && <p className="rounded-card bg-fundo p-3 text-sm text-texto-suave">Na lixeira{a.excluido_em ? ` ${tempoRelativo(a.excluido_em)}` : ""}. Antes: {a.status_antes_exclusao ? ROTULO[a.status_antes_exclusao].texto.toLowerCase() : "anúncio"}.</p>}

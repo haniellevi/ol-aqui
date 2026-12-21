@@ -41,7 +41,8 @@ export function FormTipoDestaque({ tipo }: { tipo: TipoDestaque }) {
       </label>
       <label className="min-w-0 text-sm font-semibold">
         Vagas por região
-        <input name="vagas" type="number" inputMode="numeric" min={1} max={1000} placeholder="Sem limite" defaultValue={tipo.vagas_por_regiao ?? ""} className={estiloCampo} />
+        <span className="block text-legenda font-normal text-texto-suave">Em branco, sem limite.</span>
+        <input name="vagas" type="number" inputMode="numeric" min={1} max={1000} defaultValue={tipo.vagas_por_regiao ?? ""} className={estiloCampo} />
       </label>
       <label className="min-w-0 text-sm font-semibold">
         Ordem na tela
@@ -79,7 +80,7 @@ export function FormCreditos({
     <form onSubmit={acao} className="space-y-3">
       {planos.map((p) => (
         <fieldset key={p.codigo} className="grid min-w-0 grid-cols-1 items-end gap-2 @3xs/painel:grid-cols-2 @lg/painel:grid-cols-4">
-          <legend className="mb-1 w-full border-b border-borda pb-1 font-semibold text-beringela">{p.nome}</legend>
+          <legend className="mb-1 max-w-full font-semibold text-beringela">{p.nome}</legend>
           {tipos.map((t) => (
             <label key={t.slug} className="min-w-0 text-sm font-semibold">
               {t.nome}
@@ -122,22 +123,19 @@ export function FormCortesia({ tipos }: { tipos: { slug: SlugDestaque; nome: str
       </label>
       <label className="min-w-0 text-sm font-semibold">
         {tipo === "loja" ? "Endereço da loja" : "Link do anúncio"}
-        <input
-          name="alvo"
-          required
-          placeholder={tipo === "loja" ? "/loja/nome-da-loja" : "/anuncio/..."}
-          className={estiloCampo}
-        />
+        <span className="block text-legenda font-normal text-texto-suave">{tipo === "loja" ? "/loja/nome-da-loja" : "/anuncio/..."}</span>
+        <input name="alvo" required className={estiloCampo} />
       </label>
       {tipo !== "subir" && (
         <label className="min-w-0 text-sm font-semibold">
-          Dias
-          <input name="dias" type="number" inputMode="numeric" min={1} max={365} placeholder={atual?.dias ? `${atual.dias} (padrão)` : ""} className={estiloCampo} />
+          Dias{atual?.dias ? ` (padrão de ${atual.dias})` : ""}
+          <input name="dias" type="number" inputMode="numeric" min={1} max={365} className={estiloCampo} />
         </label>
       )}
       <label className="min-w-0 text-sm font-semibold">
         Motivo para o histórico
-        <input name="motivo" required minLength={3} maxLength={300} placeholder="Lançamento da loja" className={estiloCampo} />
+        <span className="block text-legenda font-normal text-texto-suave">Por exemplo, lançamento da loja.</span>
+        <input name="motivo" required minLength={3} maxLength={300} className={estiloCampo} />
       </label>
       <label className="col-span-full flex min-h-toque items-center gap-2 text-sm">
         <input type="checkbox" name="ignorar_vagas" className="size-5 accent-laranja-escuro" />
@@ -243,7 +241,8 @@ export function BotaoCancelarDestaque({ id, texto = "Cancelar destaque" }: { id:
       <input type="hidden" name="id" value={id} />
       <label className="min-w-0 text-sm font-semibold text-perigo">
         Motivo do cancelamento
-        <input name="motivo" maxLength={300} placeholder="Pedido do vendedor" className={estiloCampo} />
+        <span className="block text-legenda font-normal text-texto-suave">Por exemplo, pedido do vendedor.</span>
+        <input name="motivo" maxLength={300} className={estiloCampo} />
       </label>
       <p className="text-legenda text-perigo">
         Se o pedido foi pago, devolva o valor no Asaas. Se ainda estiver pendente, o sistema tentará apagar a cobrança.

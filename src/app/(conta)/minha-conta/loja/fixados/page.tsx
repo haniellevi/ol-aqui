@@ -117,7 +117,7 @@ export default async function PaginaFixadosLoja() {
 function Linha({ anuncio: a, aviso, children }: { anuncio: MeuAnuncioVitrine; aviso?: string | null; children?: ReactNode }) {
   return (
     <article className="flex flex-col gap-3 rounded-card bg-cartao p-3 shadow-1">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 @max-2xs/conta:flex-col @max-2xs/conta:items-start">
         <span className="relative size-16 shrink-0 overflow-hidden rounded-campo bg-borda">
           {a.capa ? (
             // eslint-disable-next-line @next/next/no-img-element -- miniatura do Storage
@@ -127,7 +127,7 @@ function Linha({ anuncio: a, aviso, children }: { anuncio: MeuAnuncioVitrine; av
           )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="line-clamp-2 text-base leading-5">{formatarNome(a.titulo)}</span>
+          <span className="text-base leading-5 [overflow-wrap:anywhere] @2xs/conta:line-clamp-2">{formatarNome(a.titulo)}</span>
           <span className="text-base font-bold">{preco(a.preco_centavos)}</span>
           {aviso && <span className="text-legenda font-semibold text-aviso">{aviso}</span>}
         </span>

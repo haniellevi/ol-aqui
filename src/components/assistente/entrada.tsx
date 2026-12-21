@@ -53,13 +53,13 @@ export function EntradaAssistente({ dono, ocultarContinuar = false }: { dono: st
   return (
     <section aria-label="Assistente de primeiros passos" className="ml-auto flex max-w-full flex-wrap items-center gap-2 has-[h2]:w-full">
       {aberto ? (
-        <div className="flex w-full flex-col gap-2 rounded-card border border-borda bg-cartao p-3" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setAberto(false); } }}>
+        <div className="@container flex w-full flex-col gap-2 rounded-card border border-borda bg-cartao p-3" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setAberto(false); } }}>
           <div className="flex items-center justify-between gap-2">
             <h2 ref={titulo} tabIndex={-1} className="text-base font-semibold">O que você quer fazer hoje?</h2>
             <Button variant="ghost" size="icon-lg" aria-label="Fechar ajuda" onClick={() => setAberto(false)}><X className="size-5" aria-hidden /></Button>
           </div>
           {!ocultarContinuar && estado?.atual && <Botao variante="secundario" tamanho="toque" href={estado.atual.radar ? destinoRadarAssistente(estado.atual, estado.atual.tentativa) : linkAssistente(estado.atual.objetivo, estado.atual.tentativa)}>Continuar {estado.atual.radar ? "pedido" : "de onde parei"}</Botao>}
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <div className="grid gap-2 sm:flex sm:flex-wrap @3xs:grid-cols-2">
             {(Object.keys(OBJETIVOS) as ObjetivoAssistente[]).map((objetivo) => (
               <Botao key={objetivo} variante="secundario" tamanho="toque" onClick={() => iniciar(objetivo)}>{OBJETIVOS[objetivo]}</Botao>
             ))}

@@ -54,15 +54,15 @@ export function FaixaLojas({ titulo, lojas, tipos }: { titulo: string; lojas: Lo
   const unica = lojas.length === 1;
   return (
     <section aria-labelledby="titulo-lojas" className={`flex min-w-0 rounded-card border border-borda bg-cartao p-2 md:px-3 ${unica ? "flex-wrap items-center justify-between gap-2" : "flex-col gap-1"}`}>
-      <div className={unica ? "flex min-w-0 flex-1 basis-28 flex-col items-start gap-2 pl-1" : "flex items-center justify-between gap-2"}>
+      <div className={unica ? "flex min-w-0 flex-1 basis-28 flex-col items-start gap-2 pl-1" : "flex flex-wrap items-center justify-between gap-2"}>
         <h2 id="titulo-lojas" className="min-w-0 text-lg font-semibold [overflow-wrap:anywhere] text-beringela">{titulo}</h2>
         <Botao href="/lojas" variante="texto" tamanho="toque" className={unica ? "px-0" : "shrink-0 px-2"}>Ver todas</Botao>
       </div>
       {lojas.length > 0 && (
         <>
-          <div className={`flex min-w-0 items-center gap-2 md:gap-3 ${unica ? "basis-36" : ""}`}>
+          <div className={`flex min-w-0 flex-wrap items-center justify-end gap-2 md:gap-3 ${unica ? "basis-36" : ""}`}>
             {visiveis.length > 0 ? (
-              <div className="relative min-w-0 flex-1">
+              <div className="relative min-w-0 flex-1 basis-28">
                 <ul ref={fila} id="lojas-da-regiao" aria-label="Lojas da região" className="flex min-w-0 snap-x [scrollbar-width:none] gap-2 overflow-x-auto py-1">
                   {visiveis.map((l) => {
                     const nome = formatarNome(l.nome);

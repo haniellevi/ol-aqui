@@ -37,7 +37,7 @@ export function FormDados({ nome, cidade, bairro, cidades }: {
         } catch { setEstado({ erro: "A conexão falhou. Seus dados continuam preenchidos. Tente novamente." }); }
         finally { trava.current = false; }
       });
-    }} className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 [overflow-wrap:anywhere] md:gap-3 md:p-4" noValidate aria-label="Editar perfil" aria-busy={enviando}>
+    }} className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 [overflow-wrap:anywhere] md:gap-3 md:p-4 @max-2xs/conta:px-1" noValidate aria-label="Editar perfil" aria-busy={enviando}>
       {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
       {estado?.ok && <Aviso tipo="ok">Perfil salvo.</Aviso>}
       <fieldset disabled={enviando} className="grid min-w-0 gap-2 sm:grid-cols-2 md:gap-3">

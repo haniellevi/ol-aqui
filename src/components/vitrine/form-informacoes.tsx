@@ -19,6 +19,7 @@ type Dia = { aberto: boolean; faixas: FaixaHorario[] };
 type Semana = Record<DiaSemana, Dia>;
 
 const FAIXA_PADRAO: FaixaHorario = { abre: "08:00", fecha: "18:00" };
+const CLASSE_OPCAO = "max-w-full flex-wrap justify-center whitespace-normal @max-2xs/conta:gap-1 @max-2xs/conta:px-1";
 const DIAS_UTEIS: DiaSemana[] = ["seg", "ter", "qua", "qui", "sex"];
 
 function semanaInicial(h: Horarios | null): Semana {
@@ -135,7 +136,7 @@ export function FormInformacoes({ vitrineId, dados, formasDoPainel, salvarComoGe
 
       <fieldset disabled={salvando} className="flex min-w-0 flex-col gap-5">
       {/* Endereço */}
-      <section aria-labelledby="titulo-endereco" className="flex flex-col gap-4 rounded-card bg-cartao p-4 shadow-1">
+      <section aria-labelledby="titulo-endereco" className="flex flex-col gap-4 rounded-card bg-cartao p-4 shadow-1 @max-2xs/conta:p-2">
         <h2 id="titulo-endereco" className="text-lg font-bold">
           Onde fica
         </h2>
@@ -187,7 +188,7 @@ export function FormInformacoes({ vitrineId, dados, formasDoPainel, salvarComoGe
       </section>
 
       {/* Horários */}
-      <section aria-labelledby="titulo-horarios" className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
+      <section aria-labelledby="titulo-horarios" className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1 @max-2xs/conta:p-2">
         <h2 id="titulo-horarios" className="text-lg font-bold">
           Horário de funcionamento
         </h2>
@@ -294,7 +295,7 @@ export function FormInformacoes({ vitrineId, dados, formasDoPainel, salvarComoGe
       </section>
 
       {/* Instagram e Sobre */}
-      <section aria-labelledby="titulo-sobre" className="flex flex-col gap-4 rounded-card bg-cartao p-4 shadow-1">
+      <section aria-labelledby="titulo-sobre" className="flex flex-col gap-4 rounded-card bg-cartao p-4 shadow-1 @max-2xs/conta:p-2">
         <h2 id="titulo-sobre" className="text-lg font-bold">
           Sobre a loja
         </h2>
@@ -315,7 +316,7 @@ export function FormInformacoes({ vitrineId, dados, formasDoPainel, salvarComoGe
             erro={campos.instagram}
           />
           <Campo rotulo="Site da loja" name="site_url" type="url" opcional maxLength={300}
-            defaultValue={dados.site_url ?? ""} placeholder="https://minhaloja.com.br" erro={campos.site_url} />
+            defaultValue={dados.site_url ?? ""} placeholder="https://loja.com.br" erro={campos.site_url} />
           <Campo rotulo="Telefone comercial" name="telefone_publico" opcional {...telefone.campo}
             erro={telefone.erro ?? campos.telefone_publico} />
           <p className="text-sm text-texto-suave">Site e telefone ficam públicos após a conferência da loja.</p>
@@ -334,12 +335,12 @@ export function FormInformacoes({ vitrineId, dados, formasDoPainel, salvarComoGe
       </section>
 
       {/* Pagamento e entrega */}
-      <section aria-labelledby="titulo-pagamento" className="flex flex-col gap-4 rounded-card bg-cartao p-4 shadow-1">
+      <section aria-labelledby="titulo-pagamento" className="flex flex-col gap-4 rounded-card bg-cartao p-4 shadow-1 @max-2xs/conta:p-2">
         <h2 id="titulo-pagamento" className="text-lg font-bold">
           {salvarComoGerente ? "Entrega" : "Pagamento e entrega"}
         </h2>
         {!salvarComoGerente && opcoesPagamento.length > 0 && (
-          <fieldset className="flex flex-col gap-2">
+          <fieldset className="flex min-w-0 flex-col gap-2">
             <legend className="mb-2 text-base font-semibold">
               Formas de pagamento <span className="font-normal text-texto-suave">(toque para marcar)</span>
             </legend>
@@ -347,7 +348,7 @@ export function FormInformacoes({ vitrineId, dados, formasDoPainel, salvarComoGe
               {opcoesPagamento.map((f) => {
                 const marcado = formas.includes(f);
                 return (
-                  <Chip key={f} ativo={marcado} onClick={() => setFormas((l) => (marcado ? l.filter((x) => x !== f) : [...l, f]))}>
+                  <Chip key={f} className={CLASSE_OPCAO} ativo={marcado} onClick={() => setFormas((l) => (marcado ? l.filter((x) => x !== f) : [...l, f]))}>
                     {f}
                   </Chip>
                 );
@@ -363,17 +364,17 @@ export function FormInformacoes({ vitrineId, dados, formasDoPainel, salvarComoGe
             )}
           </fieldset>
         )}
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex min-w-0 flex-col gap-2">
           <legend className="mb-2 text-base font-semibold">Faz entrega?</legend>
           <input type="hidden" name="faz_entrega" value={entrega} />
           <div className="flex flex-wrap gap-2">
-            <Chip ativo={entrega === "sim"} onClick={() => setEntrega("sim")}>
+            <Chip className={CLASSE_OPCAO} ativo={entrega === "sim"} onClick={() => setEntrega("sim")}>
               Sim, faço entrega
             </Chip>
-            <Chip ativo={entrega === "nao"} onClick={() => setEntrega("nao")}>
+            <Chip className={CLASSE_OPCAO} ativo={entrega === "nao"} onClick={() => setEntrega("nao")}>
               Não faço
             </Chip>
-            <Chip ativo={entrega === ""} onClick={() => setEntrega("")}>
+            <Chip className={CLASSE_OPCAO} ativo={entrega === ""} onClick={() => setEntrega("")}>
               Não mostrar
             </Chip>
           </div>

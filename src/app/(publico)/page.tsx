@@ -148,7 +148,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
         <div className="flex min-w-0 flex-col gap-2 md:gap-3 lg:col-start-2 lg:row-start-2">
           <div className="flex flex-col md:gap-3">
             <div className="flex flex-wrap items-center gap-x-2 md:gap-x-3">
-              <div className="min-w-0 flex-1 leading-5 md:contents">
+              <div className="min-w-0 flex-1 basis-36 leading-5 md:contents">
                 <h1 id="titulo-inicio" className="inline text-lg font-semibold [overflow-wrap:anywhere] text-beringela md:text-vitrine md:font-bold">
                   Anúncios em {lugar}
                 </h1>

@@ -132,7 +132,7 @@ input, textarea { caret-color: var(--color-laranja-escuro); }
 @media (min-width: 48rem) and (pointer: fine) {
   .olaki-controle { min-height: 2.25rem; }
   .olaki-controle-pequeno { min-height: 2rem; }
-  :is(input, select).olaki-campo { height: 2.25rem; }
+  input.olaki-campo { height: 2.25rem; }
   select:not([multiple]):not([size]) { min-height: 2.25rem; }
 }
 

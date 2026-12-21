@@ -12,7 +12,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 
 const data = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long", timeZone: "America/Fortaleza" });
-const pagina = "mx-auto flex w-full max-w-xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] md:gap-3 md:py-5";
+const pagina = "@container/documento mx-auto flex w-full max-w-xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] md:gap-3 md:py-5";
 
 export function versaoPedida(v: string | string[] | undefined): number | null {
   const t = Array.isArray(v) ? v[0] : v;
@@ -53,8 +53,8 @@ export async function PaginaDocumento({ tipo, versao }: { tipo: TipoDocumento; v
 
   const { abertura, secoes } = separarDocumento(doc.conteudo);
   const historico = versoes.length > 1 && (
-    <details id="versoes-documento" className="group col-span-full scroll-mt-20 min-[19rem]:row-start-1">
-      <summary className={classesBotao("texto", false, `flex w-full cursor-pointer list-none px-1 [&::-webkit-details-marker]:hidden ${secoes.length ? "min-[19rem]:ml-auto min-[19rem]:w-1/2" : ""}`, "toque")}>
+    <details id="versoes-documento" className="group col-span-full scroll-mt-20 @3xs/documento:row-start-1">
+      <summary className={classesBotao("texto", false, `flex w-full cursor-pointer list-none px-1 [&::-webkit-details-marker]:hidden ${secoes.length ? "@3xs/documento:ml-auto @3xs/documento:w-1/2" : ""}`, "toque")}>
         Histórico <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
       </summary>
       <ul className="mt-2 divide-y divide-borda rounded-card border border-borda bg-cartao">
@@ -80,7 +80,7 @@ export async function PaginaDocumento({ tipo, versao }: { tipo: TipoDocumento; v
   return (
     <main className={pagina}>
       <header className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 @max-3xs/documento:flex-wrap">
           <Voltar compacto />
           <h1 className="min-w-0 text-titulo font-semibold text-balance text-beringela">{doc.titulo}</h1>
         </div>
@@ -104,7 +104,7 @@ export async function PaginaDocumento({ tipo, versao }: { tipo: TipoDocumento; v
             {secoes.map((secao) => (
               <details key={secao.id} className="group">
                 <summary className="cursor-pointer list-none hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
-                  <h2 id={secao.id} tabIndex={-1} className="flex min-h-toque scroll-mt-20 items-center justify-between gap-2 px-3 py-1 text-base font-semibold text-beringela">
+                  <h2 id={secao.id} tabIndex={-1} className="flex min-h-toque scroll-mt-20 items-center justify-between gap-2 px-3 py-1 text-base font-semibold text-beringela @max-3xs/documento:gap-1 @max-3xs/documento:px-2">
                     <span className="min-w-0">{secao.titulo}</span>
                     <ChevronDown className="size-4 shrink-0 group-open:rotate-180 print:hidden" aria-hidden />
                   </h2>

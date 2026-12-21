@@ -28,7 +28,7 @@ export default async function RegioesPage() {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-x-2 min-[19rem]:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="grid grid-cols-1 gap-x-2 @3xs/area:grid-cols-[minmax(0,1fr)_auto]">
         <Titulo sub={regioes.length ? `${inteiro(regioes.length)} ${regioes.length === 1 ? "região" : "regiões"}` : undefined}>
           Regiões e cidades
         </Titulo>

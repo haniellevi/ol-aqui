@@ -22,7 +22,7 @@ export function FormGestaoLoja({ loja: l, locais }: { loja: LojaGestao | null; l
         <div className="grid grid-cols-1 gap-2 @md/painel:grid-cols-2">
           <div className="col-span-full grid grid-cols-1 items-end gap-2 @2xs/painel:grid-cols-2">
             <CampoGestao rotulo="Nome da loja" name="nome" required minLength={2} maxLength={80} defaultValue={l?.nome} />
-            <CampoGestao rotulo="Endereço público" name="slug" placeholder="minha-loja" title="Use de 3 a 60 letras minúsculas, números ou hífens." required pattern={String.raw`[a-z0-9\-]{3,60}`} maxLength={60} defaultValue={l?.slug} />
+            <CampoGestao rotulo="Endereço público" name="slug" placeholder="loja-sol" title="Use de 3 a 60 letras minúsculas, números ou hífens." required pattern={String.raw`[a-z0-9\-]{3,60}`} maxLength={60} defaultValue={l?.slug} />
           </div>
           {l && <p className="col-span-full text-legenda text-texto-suave">Se mudar o endereço público, os links antigos deixam de funcionar.</p>}
           <div className="col-span-full grid grid-cols-1 items-end gap-2 @2xs/painel:grid-cols-[minmax(0,1fr)_auto]">
@@ -33,7 +33,7 @@ export function FormGestaoLoja({ loja: l, locais }: { loja: LojaGestao | null; l
           </div>
           <label className="block text-sm font-semibold">Tipo<NativeSelect name="tipo" defaultValue={l?.tipo ?? "loja"} className="mt-1"><option value="loja">Loja</option><option value="pf">Vendedor individual</option></NativeSelect></label>
           {l && <p className="self-center text-legenda text-texto-suave">Cada titular pode ter uma loja ou um cadastro de vendedor.</p>}
-          <div className="col-span-full grid grid-cols-1 gap-2 min-[19rem]:grid-cols-2">
+          <div className="col-span-full grid grid-cols-1 gap-2 @3xs/painel:grid-cols-2">
             <LocalidadeGestao locais={locais} regiao={l?.microrregiao_id} cidade={l?.cidade} obrigatoria />
           </div>
         </div>

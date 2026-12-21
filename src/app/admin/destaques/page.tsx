@@ -78,8 +78,8 @@ function Grupo({ id, titulo, quantidade, alerta, children }: {
 }) {
   return (
     <details id={id} className="group/item scroll-mt-3 py-1">
-      <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 py-1 font-semibold text-beringela hover:bg-fundo [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0 flex-1">{titulo}</span>
+      <summary className="flex min-h-toque cursor-pointer list-none flex-wrap items-center justify-end gap-x-2 py-1 font-semibold text-beringela hover:bg-fundo [&::-webkit-details-marker]:hidden">
+        <span className={quantidade == null ? "min-w-0 flex-1" : "min-w-0 flex-1 @max-3xs/painel:basis-full"}>{titulo}</span>
         {quantidade != null && <Badge variant={alerta ? "warning" : "secondary"}>{inteiro(quantidade)}</Badge>}
         <ChevronDown aria-hidden className="size-4 shrink-0 group-open/item:rotate-180" />
       </summary>
@@ -190,7 +190,7 @@ export default async function DestaquesAdminPage() {
 
       <div className="grid items-start gap-3 lg:grid-cols-2">
         {(!ativosRes.error || !pendentesRes.error || devolver.length > 0 || tipos.length > 0) && (
-          <Cartao className="py-2">
+          <Cartao className="py-2 @max-3xs/area:px-2">
             <h2 className="text-lg font-semibold text-beringela">Acompanhamento</h2>
             {!ativosRes.error && (
               <dl aria-label="Resultados dos destaques ativos" className="grid grid-cols-1 gap-2 border-b border-borda py-2 @3xs/painel:grid-cols-3">

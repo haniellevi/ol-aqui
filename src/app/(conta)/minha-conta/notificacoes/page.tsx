@@ -93,14 +93,14 @@ async function preferenciasDeAvisos(voltar: string) {
       textoVoltar={voltar === LINK_CONFIGURACOES ? "Configurações" : "Notificações"}
       acao={<AtualizarRadar tamanho="toque" className="max-w-full px-2" />} />
     <Tabs defaultValue="site" className="min-w-0 gap-3">
-      <TabsList aria-label="Onde receber avisos" variant="line" className="w-full gap-2 p-0">
+      <TabsList aria-label="Onde receber avisos" variant="line" className="w-full gap-2 p-0 @max-2xs/conta:flex-col">
         <TabsTrigger className="text-base font-semibold text-texto-suave data-active:text-beringela" value="site">Avisos no site</TabsTrigger>
         <TabsTrigger className="text-base font-semibold text-texto-suave data-active:text-beringela" value="whatsapp">Radar no WhatsApp</TabsTrigger>
       </TabsList>
       <TabsContent value="site" keepMounted className="min-w-0 space-y-2">
         {preferencias.status === "rejected" ? <Aviso tipo="erro">Não conseguimos carregar suas preferências. Toque em Atualizar.</Aviso> : preferencias.value.length === 0 ? <p className="text-sm text-texto-suave">Nenhuma preferência disponível no momento.</p> :
           <>
-            <ul className="grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1">{preferencias.value.map((p) => <li key={p.tipo} className="min-w-0"><PreferenciaAvisoBotao preferencia={p} /></li>)}</ul>
+            <ul className="grid gap-2 @2xs/conta:grid-cols-2">{preferencias.value.map((p) => <li key={p.tipo} className="min-w-0"><PreferenciaAvisoBotao preferencia={p} /></li>)}</ul>
             <details className="group text-sm text-texto-suave">
               <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 rounded-campo font-semibold underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-laranja-escuro"><ChevronDown className="size-4 group-open:rotate-180" aria-hidden />Sobre estes avisos</summary>
               <p className="mb-3">Desligar uma opção não apaga os avisos anteriores.</p>

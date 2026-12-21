@@ -54,8 +54,8 @@ export function FormLojista({ lojista, opcoes, regiaoPadrao }: { lojista?: Lojis
         <input name="nome_loja" required minLength={2} maxLength={80} defaultValue={lojista?.nome_loja} className={estiloCampo} />
       </label>
       <label className={rotulo}>
-        WhatsApp
-        <input name="whatsapp" {...campoTel} className={estiloCampo} />
+        WhatsApp com DDD
+        <input name="whatsapp" {...campoTel} className={`${estiloCampo} @max-3xs/painel:placeholder:text-transparent`} />
         {tel.erro && <span className="mt-1 block text-legenda font-normal text-perigo">{tel.erro}</span>}
       </label>
       <label className={rotulo}>
@@ -136,7 +136,7 @@ export function FormLojista({ lojista, opcoes, regiaoPadrao }: { lojista?: Lojis
         <div className="mt-2 grid grid-cols-1 gap-2 @lg/painel:grid-cols-2">
           <label className={rotulo}>
             O que fazer
-            <input name="proximo_passo" maxLength={200} defaultValue={lojista?.proximo_passo ?? ""} placeholder="ex.: voltar com o QR do balcão" className={estiloCampo} />
+            <input name="proximo_passo" maxLength={200} defaultValue={lojista?.proximo_passo ?? ""} placeholder="Ex.: ligar" className={estiloCampo} />
           </label>
           <label className={rotulo}>
             Quando
@@ -256,11 +256,11 @@ export function BotaoImportar() {
 function LinhaEtapa({ e }: { e?: EtapaFunil }) {
   const [estado, acao, pendente] = useGestaoForm(salvarEtapa);
   return (
-    <form method="post" onSubmit={acao} className="grid grid-cols-2 items-end gap-2 border-b border-borda py-3 last:border-b-0 max-[19rem]:grid-cols-1 @3xl/painel:grid-cols-[1.5fr_1fr_5rem_7rem_auto]">
+    <form method="post" onSubmit={acao} className="grid grid-cols-2 items-end gap-2 border-b border-borda py-3 last:border-b-0 @max-3xs/painel:grid-cols-1 @3xl/painel:grid-cols-[1.5fr_1fr_5rem_7rem_auto]">
       {e ? <input type="hidden" name="codigo" value={e.codigo} /> : <input type="hidden" name="nova" value="1" />}
       <label className={rotulo}>
         Nome
-        <input name="nome" required maxLength={40} defaultValue={e?.nome} placeholder={e ? undefined : "ex.: Negociando"} className={estiloCampo} />
+        <input name="nome" required maxLength={40} defaultValue={e?.nome} placeholder={e ? undefined : "Ex.: Visita"} className={estiloCampo} />
       </label>
       <label className={rotulo}>
         Tipo

@@ -128,7 +128,7 @@ export default async function RoboPage() {
         </dl>
       </Cartao>}
       <div className="grid items-start gap-2 lg:grid-cols-2">
-        <Cartao className="divide-y divide-borda py-0" aria-label="Ajustes da Lia">
+        <Cartao className="divide-y divide-borda py-0 @max-3xs/area:px-1" aria-label="Ajustes da Lia">
           {configurado && <FormLigarGeral ligado={ligado} />}
           {configurado && temRegioes && (
             <Secao titulo="Por região" resumo={excecoes.size === 1 ? "1 exceção" : `${inteiro(excecoes.size)} exceções`}>

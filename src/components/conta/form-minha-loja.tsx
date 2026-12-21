@@ -56,7 +56,7 @@ export function FormMinhaLoja({ loja, cidades, ajudante = false }: { loja: Dados
       onReset={(e) => e.preventDefault()}
       onChangeCapture={() => setMostrarSucesso(false)}
       onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button[type="button"]')) setMostrarSucesso(false); }}
-      className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4" noValidate
+      className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4 @max-2xs/conta:px-1" noValidate
     >
       <input type="hidden" name="vitrine_id" value={loja.id} />
       <fieldset disabled={enviando || subindo !== null} className="flex min-w-0 flex-col gap-4">

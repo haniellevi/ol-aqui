@@ -50,6 +50,13 @@ export function CampoBusca({
   /** Filtro adicional incluído no mesmo envio da busca (ex.: categoria da loja). */
   children?: ReactNode;
 }) {
+  // Quando nem a dica cabe ao lado da lupa, o rótulo passa para a linha de cima.
+  const dica = placeholder ?? rotulo;
+  const dicaLonga = dica.includes(" ") && id !== "busca-topo";
+  const classeRotulo = rotuloVisivel
+    ? buscaPrivada ? "text-sm font-semibold" : "text-titulo font-semibold"
+    : dicaLonga ? "sr-only text-sm font-semibold @max-2xs/busca:not-sr-only" : "sr-only";
+  const entrada = dicaLonga ? `${classesEntradaGrupo} @max-2xs/busca:placeholder:text-transparent` : classesEntradaGrupo;
   return (
     <form action={buscaPrivada?.acao ?? (filtroLocal ? undefined : caminho)} method={buscaPrivada ? undefined : "get"} role="search" aria-label={children || filtroLocal || buscaPrivada ? rotulo : undefined}
       aria-busy={buscaPrivada?.pendente}
@@ -59,45 +66,47 @@ export function CampoBusca({
         if (valor.trim()) campo?.blur();
         else campo?.focus();
       })}
-      className={children ? "flex flex-wrap items-end gap-2 [&>div]:grow [&>div]:basis-36" : "flex flex-col gap-2"}>
+      className={children ? "flex flex-wrap items-end gap-2" : "flex flex-col gap-2"}>
       {children}
-      <label htmlFor={id} className={rotuloVisivel ? buscaPrivada ? "text-sm font-semibold" : "text-titulo font-semibold" : "sr-only"}>
-        {rotulo}
-      </label>
       {Object.entries(manterFiltros(manter)).flatMap(([k, v]) =>
         (Array.isArray(v) ? v : v ? [v] : []).filter(Boolean).map((valor, i) => <input key={`${k}-${i}`} type="hidden" name={k} value={valor} />),
       )}
       {Object.entries(camposOcultos).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-      <div className={classesGrupoCampo}>
-        {sugestoes && !filtroLocal && !buscaPrivada ? (
-          <EntradaComSugestoes key={`${regiao}|${valor}`} id={id} valor={valor} autoFocus={autoFocus} className={classesEntradaGrupo} placeholder={placeholder ?? rotulo} />
-        ) : (
-          <input
-            id={id}
-            type="search"
-            {...(filtroLocal ? { value: valor, onChange: (e) => filtroLocal.aoDigitar(e.target.value) } : { name: "q", defaultValue: valor })}
-            placeholder={placeholder ?? rotulo}
-            enterKeyHint="search"
-            autoComplete="off"
-            minLength={buscaPrivada?.minLength}
-            required={!!buscaPrivada}
-            readOnly={buscaPrivada?.pendente}
-            maxLength={maxLength}
-            autoFocus={autoFocus}
-            className={filtroLocal ? `${classesEntradaGrupo} [&::-webkit-search-cancel-button]:hidden` : classesEntradaGrupo}
-          />
-        )}
-        {filtroLocal && valor ? (
-          <button type="button" aria-label={filtroLocal.rotuloLimpar}
-            onClick={() => { filtroLocal.aoDigitar(""); document.getElementById(id)?.focus(); }}
-            className={buttonVariants({ variant: "busca", size: "icon-lg" })}>
-            <X className="size-5" aria-hidden />
-          </button>
-        ) : (
-          <button type="submit" aria-label={buscaPrivada?.pendente ? "Buscando" : "Buscar"} disabled={buscaPrivada?.pendente} className={buttonVariants({ variant: "busca", size: "icon-lg" })}>
-            {buscaPrivada?.pendente ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Search className="size-5" aria-hidden />}
-          </button>
-        )}
+      <div className={`@container/busca flex min-w-0 flex-col gap-1${children ? " grow basis-36" : ""}`}>
+        <label htmlFor={id} className={classeRotulo}>
+          {rotulo}
+        </label>
+        <div className={classesGrupoCampo}>
+          {sugestoes && !filtroLocal && !buscaPrivada ? (
+            <EntradaComSugestoes key={`${regiao}|${valor}`} id={id} valor={valor} autoFocus={autoFocus} className={entrada} placeholder={dica} />
+          ) : (
+            <input
+              id={id}
+              type="search"
+              {...(filtroLocal ? { value: valor, onChange: (e) => filtroLocal.aoDigitar(e.target.value) } : { name: "q", defaultValue: valor })}
+              placeholder={dica}
+              enterKeyHint="search"
+              autoComplete="off"
+              minLength={buscaPrivada?.minLength}
+              required={!!buscaPrivada}
+              readOnly={buscaPrivada?.pendente}
+              maxLength={maxLength}
+              autoFocus={autoFocus}
+              className={filtroLocal ? `${entrada} [&::-webkit-search-cancel-button]:hidden` : entrada}
+            />
+          )}
+          {filtroLocal && valor ? (
+            <button type="button" aria-label={filtroLocal.rotuloLimpar}
+              onClick={() => { filtroLocal.aoDigitar(""); document.getElementById(id)?.focus(); }}
+              className={buttonVariants({ variant: "busca", size: "icon-lg" })}>
+              <X className="size-5" aria-hidden />
+            </button>
+          ) : (
+            <button type="submit" aria-label={buscaPrivada?.pendente ? "Buscando" : "Buscar"} disabled={buscaPrivada?.pendente} className={buttonVariants({ variant: "busca", size: "icon-lg" })}>
+              {buscaPrivada?.pendente ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Search className="size-5" aria-hidden />}
+            </button>
+          )}
+        </div>
       </div>
     </form>
   );

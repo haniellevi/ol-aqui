@@ -115,7 +115,7 @@ export function RadarDeNegocios({
           <form action="/radar" method="get" className="@container flex flex-wrap items-center gap-2">
             <input type="hidden" name="aba" value="regiao" />
             {textoBusca && <input type="hidden" name="q" value={textoBusca} />}
-            <NativeSelect aria-label="Filtrar por categoria" name="nicho" id="radar-nicho" defaultValue={nicho} key={nicho} className="@2xs:flex-1 [&>select]:h-toque!">
+            <NativeSelect aria-label="Filtrar por categoria" name="nicho" id="radar-nicho" defaultValue={nicho} key={nicho} className="@2xs:flex-1 [&>select]:min-h-toque!">
               <option value="todas">Todas as categorias</option>
               {vende && <option value="meu_nicho">Das minhas categorias</option>}
               <option value="sem_categoria">Sem categoria</option>

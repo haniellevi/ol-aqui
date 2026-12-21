@@ -90,7 +90,7 @@ export default async function AnunciosAdminPage({ searchParams }: { searchParams
         <Titulo>Anúncios</Titulo>
         {!error && <p className="mb-2 text-sm text-texto-suave tabular-nums">{inteiro(total)} {total === 1 ? "anúncio" : "anúncios"}</p>}
       </div>
-      <div className="mb-2 space-y-2 [overflow-wrap:anywhere] max-[19rem]:[&_input]:placeholder:text-transparent max-[19rem]:[&_label[for]]:not-sr-only">
+      <div className="mb-2 space-y-2 [overflow-wrap:anywhere]">
         <CampoBusca caminho={LINK_ADMIN_ANUNCIOS} valor={busca} maxLength={100}
           rotulo="Buscar anúncio por título ou código" placeholder="Título ou código" camposOcultos={loja ? { loja } : {}}>
           <details className="group min-w-0 open:w-full">
@@ -99,7 +99,7 @@ export default async function AnunciosAdminPage({ searchParams }: { searchParams
               Filtros{selecionados.length > 0 && ` (${selecionados.length})`}
               <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />
             </summary>
-            <div className="grid items-end gap-2 min-[19rem]:grid-cols-2 md:grid-cols-3">
+            <div className="grid items-end gap-2 md:grid-cols-3 @3xs/area:max-md:grid-cols-2">
               <label className="min-w-0 text-sm font-semibold">
                 Situação
                 <NativeSelect name="status" defaultValue={filtro.status} className="mt-1 [&_select]:pr-8 [&_select]:pl-2">

@@ -32,7 +32,7 @@ export function ListaCidades({ opcoes, atualId, voltar }: Lista & { voltar: stri
           : "Toque na cidade para ver anúncios da região."}
       </p>
       {visiveis.length ? (
-        <form action={escolherCidade}>
+        <form action={escolherCidade} className="@container">
           <input type="hidden" name="voltar" value={voltar} />
           <Opcoes opcoes={visiveis} atualId={atualId} />
         </form>
@@ -51,7 +51,7 @@ export function ListaCidades({ opcoes, atualId, voltar }: Lista & { voltar: stri
 function Opcoes({ opcoes, atualId }: Lista) {
   const { pending, data } = useFormStatus();
   return (
-    <div className="grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1 sm:grid-cols-3" aria-busy={pending || undefined}>
+    <div className="grid gap-2 @3xs:grid-cols-2 @xl:grid-cols-3" aria-busy={pending || undefined}>
       {opcoes.map(({ id, nome, uf }) => {
         const atual = id === atualId;
         const trocando = data?.get("cidade") === id;

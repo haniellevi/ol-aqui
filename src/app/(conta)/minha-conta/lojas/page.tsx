@@ -27,7 +27,7 @@ export default async function MinhasLojas({ searchParams }: { searchParams: Prom
   const nomes = lojas.some((l) => !l.dono) ? await responsaveisDasLojas() : new Map<string, string>();
   return (
     <PaginaConta>
-      <TopoConta titulo="Minhas lojas" texto="Encontre sua loja e as vitrines que você ajuda a gerenciar." />
+      <TopoConta comLia titulo="Minhas lojas" texto="Encontre sua loja e as vitrines que você ajuda a gerenciar." />
       {indisponivel && <Aviso tipo="atencao">Não foi possível abrir a loja escolhida. Confira se você ainda tem acesso.</Aviso>}
       {pf && <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Minha vitrine de vendedor</h2>

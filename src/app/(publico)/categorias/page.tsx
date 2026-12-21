@@ -18,7 +18,7 @@ export default async function PaginaCategorias({ searchParams }: { searchParams:
   const filtros = filtrosAoTrocarCategoria(sp);
 
   return (
-    <main data-comprador data-categorias className="@container mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 md:gap-3 md:py-4">
+    <main data-comprador data-categorias className="@container mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2 md:gap-3 md:px-4 md:py-4">
       <header className="flex min-w-0 items-center gap-2">
         <Voltar compacto />
         <h1 className="text-titulo font-semibold [overflow-wrap:anywhere] text-beringela">Categorias</h1>

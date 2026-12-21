@@ -38,7 +38,7 @@ function Membro({ m, eu, regioes }: { m: MembroEquipe; eu: boolean; regioes: Reg
                 {regiao ? `Região · ${regiao}` : m.cidade || (m.ativo ? "Desde" : "Saiu em") + " " + quando(m.ativo ? m.criado_em : m.desativado_em)}
               </span>
             </span>
-            <Badge variant={m.ativo ? COR_PAPEL[m.papel] : "secondary"}>
+            <Badge className="@max-3xs/painel:px-1" variant={m.ativo ? COR_PAPEL[m.papel] : "secondary"}>
               {NOME_PAPEL[m.papel]}
             </Badge>
           </span>
@@ -92,7 +92,7 @@ export default async function EquipePage() {
         <Cartao className="divide-y divide-borda py-1">
           <details id="permissoes" className="group py-1">
             <summary className={abrir}>
-              <ShieldCheck aria-hidden className="size-4 shrink-0" />
+              <ShieldCheck aria-hidden className="hidden size-4 shrink-0 @3xs/painel:block" />
               <span className="min-w-0 flex-1">Permissões por papel</span>
               {seta}
             </summary>
@@ -109,7 +109,7 @@ export default async function EquipePage() {
           {membros && (
             <details id="adicionar" className="group py-1">
               <summary className={abrir}>
-                <UserPlus aria-hidden className="size-4 shrink-0" />
+                <UserPlus aria-hidden className="hidden size-4 shrink-0 @3xs/painel:block" />
                 <span className="min-w-0 flex-1">Adicionar à equipe</span>
                 {seta}
               </summary>
@@ -122,7 +122,7 @@ export default async function EquipePage() {
           {membros === null ? (
             <Aviso tipo="erro">Não foi possível carregar a equipe. {atualizar}</Aviso>
           ) : (
-            <Cartao aria-labelledby="na-equipe" className="py-1">
+            <Cartao aria-labelledby="na-equipe" className="py-1 @max-3xs/area:px-2">
               <h2 id="na-equipe" className="border-b border-borda py-2 text-lg font-semibold text-beringela">
                 Com acesso ({inteiro(ativos.length)})
               </h2>

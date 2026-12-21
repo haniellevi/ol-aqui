@@ -199,7 +199,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
   const voltar = filtrando || pagina > 1 ? "?" + new URLSearchParams({ voltar: linkPagina(pagina) }) : "";
 
   return (
-    <div className="space-y-2 [overflow-wrap:anywhere] [&_form_button]:max-w-full max-[19rem]:[&_input[type=search]]:placeholder:text-transparent max-[19rem]:[&_label[for=buscar-vendedores]]:not-sr-only">
+    <div className="space-y-2 [overflow-wrap:anywhere] [&_form_button]:max-w-full">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Titulo>Lojas</Titulo>
         {papel === "administrador" && (
@@ -229,7 +229,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
           <p className="mb-2 text-legenda text-texto-suave">
             {franqueado ? "Busque por loja ou responsável." : "Busque por nome, responsável, WhatsApp ou CNPJ."}
           </p>
-          <div className="grid items-end gap-2 min-[19rem]:grid-cols-2 md:grid-cols-4">
+          <div className="grid items-end gap-2 md:grid-cols-4 @3xs/area:max-md:grid-cols-2">
             <label className="min-w-0 text-sm font-semibold">
               Situação
               <NativeSelect name="situacao" defaultValue={situacao} className="mt-1">
@@ -376,8 +376,8 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
               const podeRevisar = !franqueado && l.tipo === "loja" && !revisoesR.error && revisao && estadoRevisao;
               const podeAgir = l.tipo === "pf" && (acoesDoPapel === null || acoesDoPapel.length > 0);
               return (
-                <li key={l.id} className="grid min-w-0 grid-cols-1 items-center gap-x-2 px-3 py-1 max-[19rem]:gap-y-2 min-[19rem]:grid-cols-[minmax(0,1fr)_auto]">
-                  <details className="group contents [&::details-content]:col-span-full [&::details-content]:row-start-3 min-[19rem]:[&::details-content]:row-start-2">
+                <li key={l.id} className="grid min-w-0 grid-cols-1 items-center gap-x-2 px-3 py-1 @max-3xs/area:gap-y-2 @3xs/area:grid-cols-[minmax(0,1fr)_auto]">
+                  <details className="group contents [&::details-content]:col-span-full [&::details-content]:row-start-3 @3xs/area:[&::details-content]:row-start-2">
                     <summary className="grid min-h-toque cursor-pointer list-none items-center gap-x-3 gap-y-1 rounded-campo py-1 hover:bg-fundo md:grid-cols-[minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
                       <span>
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -408,7 +408,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
                         {l.dono_nome && <>Responsável · {l.dono_nome}</>}
                         {!franqueado && l.whatsapp && <span className="block tabular-nums">WhatsApp · {telefone(l.whatsapp)}</span>}
                       </p>}
-                      <dl className="grid gap-2 text-sm min-[19rem]:grid-cols-2">
+                      <dl className="grid gap-2 text-sm @3xs/area:grid-cols-2">
                         <div>
                           <dt className="text-texto-suave">Plano</dt>
                           <dd className="font-semibold">
@@ -493,7 +493,7 @@ function PainelRevisaoLoja({ revisao }: { revisao: RevisaoLoja }) {
   return (
     <section className="border-t border-borda pt-2">
       <h4 className="mb-2 text-sm font-semibold text-beringela">Revisar dados da loja</h4>
-      <dl className="grid gap-2 text-sm min-[19rem]:grid-cols-2">
+      <dl className="grid gap-2 text-sm @3xs/area:grid-cols-2">
         <div className="min-w-0">
           <dt className="text-texto-suave">Nome comercial</dt>
           <dd className="font-semibold break-words">{revisao.nome || "Não informado"}</dd>
@@ -530,7 +530,7 @@ function PainelRevisaoLoja({ revisao }: { revisao: RevisaoLoja }) {
         {urlInstagram ? (
           <a href={urlInstagram} target="_blank" rel="noopener noreferrer" className={estiloLink}>Abrir Instagram (@{revisao.instagram})</a>
         ) : (
-          <span className="break-all text-texto-suave">{revisao.instagram ? `Instagram inválido (${revisao.instagram})` : "Instagram não informado"}</span>
+          <span className="text-texto-suave">{revisao.instagram ? `Instagram inválido (${revisao.instagram})` : "Instagram não informado"}</span>
         )}
       </div>
       {motivo && <p className="mt-1 text-sm text-texto-suave">Último motivo registrado. {motivo.rotulo}.</p>}

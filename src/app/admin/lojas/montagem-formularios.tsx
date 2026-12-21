@@ -15,8 +15,8 @@ export function FormMontarLoja({ locais }: { locais: LocalidadesGestao }) {
       <Cartao>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <CampoGestao rotulo="Nome da loja" name="nome" required minLength={2} maxLength={80} />
-          <CampoGestao rotulo="Endereço público da loja" name="slug" placeholder="minha-loja" required pattern={String.raw`[a-z0-9\-]{3,60}`} maxLength={60} />
-          <div className="col-span-full grid grid-cols-1 gap-2 min-[19rem]:grid-cols-2">
+          <CampoGestao rotulo="Endereço público da loja" name="slug" placeholder="loja-sol" required pattern={String.raw`[a-z0-9\-]{3,60}`} maxLength={60} />
+          <div className="col-span-full grid grid-cols-1 gap-2 @3xs/painel:grid-cols-2">
             <LocalidadeGestao locais={locais} obrigatoria />
           </div>
           <p className="text-legenda text-texto-suave sm:col-span-2">Use letras minúsculas, números ou hífens no endereço. O WhatsApp será o do titular.</p>

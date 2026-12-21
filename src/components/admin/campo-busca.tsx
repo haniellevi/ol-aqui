@@ -67,7 +67,10 @@ export function CampoBusca({
   }
 
   return (
-    <div className="relative">
+    <div className="@container/escolha relative">
+      <span className="block text-legenda font-normal [overflow-wrap:anywhere] text-texto-suave @sm/escolha:hidden">
+        {placeholder}
+      </span>
       {nome && <input type="hidden" name={nome} value={valor} />}
       <input
         type="text"
@@ -81,7 +84,7 @@ export function CampoBusca({
         disabled={desativado}
         value={texto}
         placeholder={placeholder}
-        className={estiloCampo}
+        className={`${estiloCampo} @max-sm/escolha:placeholder:text-transparent`}
         onFocus={(e) => {
           e.currentTarget.select();
           setAberto(true);
@@ -135,7 +138,7 @@ export function CampoBusca({
                 escolher(o);
               }}
               onMouseEnter={() => setAtivo(i)}
-              className={`min-h-toque cursor-pointer px-3 py-2 text-base text-beringela ${i === ativo ? "bg-selecao" : ""} ${
+              className={`min-h-toque cursor-pointer px-3 py-2 text-base [overflow-wrap:anywhere] text-beringela ${i === ativo ? "bg-selecao" : ""} ${
                 o.valor === valor ? "font-semibold" : ""
               }`}
             >

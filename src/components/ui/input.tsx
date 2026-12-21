@@ -24,10 +24,20 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
     <InputPrimitive
       type={type}
       data-slot="input"
-      className={cn(classesCampo, "h-controle", className)}
+      className={cn(classesCampo, "h-controle @max-2xs/campo:placeholder:text-transparent", className)}
       {...props}
     />
   )
 }
 
-export { Input }
+// No Campo estreito, a dica ganha uma linha própria. O placeholder original
+// continua disponível para o leitor de tela.
+function DicaCampo({ children }: { children: string }) {
+  return (
+    <span aria-hidden="true" className="hidden text-sm text-muted-foreground @max-2xs/campo:block">
+      {children}
+    </span>
+  )
+}
+
+export { Input, DicaCampo }

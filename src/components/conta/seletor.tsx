@@ -29,7 +29,7 @@ export function Seletor({
       </label>
       <NativeSelect
         {...resto}
-        className={cn(tamanho === "grande" && "[&>select]:h-12! [&>select]:text-facil", tamanho === "toque" && "[&>select]:h-toque!", resto.className)}
+        className={cn(tamanho === "grande" && "[&>select]:min-h-acao! [&>select]:text-facil", tamanho === "toque" && "[&>select]:min-h-toque!", resto.className)}
         id={id}
         name={name}
         aria-invalid={erro ? true : invalido}

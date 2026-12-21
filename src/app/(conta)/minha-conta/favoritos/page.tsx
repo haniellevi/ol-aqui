@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ChevronLeft, Heart, Search } from "lucide-react";
+import { Heart, Search } from "lucide-react";
 import { meusFavoritos, FAVORITOS_POR_PAGINA } from "@/lib/dados/favoritos";
 import { vitrineNovaAtiva } from "@/lib/dados/vitrine-completa";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
@@ -24,19 +24,10 @@ export default async function PaginaFavoritos({ searchParams }: { searchParams: 
   if (dados && pagina > paginas) redirect(`${caminho}?pagina=${paginas}`);
   const voltarHref = pagina > 1 ? `${caminho}?pagina=${pagina}` : caminho;
   return <PaginaConta larga>
-    <div className="flex items-center gap-2">
-      <a href="/minha-conta" aria-label="Voltar para Minha conta" className={classesBotao("texto", false, "px-0 text-beringela", "toque")}>
-        <ChevronLeft className="size-5" aria-hidden />
-      </a>
-      <div className="min-w-0 flex-1">
-        <TopoConta
-          voltar={null}
-          titulo="Favoritos"
-          texto={dados?.total ? `${dados.total} ${dados.total === 1 ? "anúncio salvo" : "anúncios salvos"}` : undefined}
-          acao={dados?.total ? <Botao href="/busca" tamanho="toque" variante="texto" className="px-1" icone={<Search />}>Buscar</Botao> : undefined}
-        />
-      </div>
-    </div>
+    <TopoConta comLia titulo="Favoritos"
+      texto={dados?.total ? `${dados.total} ${dados.total === 1 ? "anúncio salvo" : "anúncios salvos"}` : undefined}
+      acao={dados?.total ? <Botao href="/busca" tamanho="toque" variante="texto" className="px-1" icone={<Search />}>Buscar</Botao> : undefined}
+    />
     {!dados ? (
       <Vazio titulo="Não conseguimos carregar seus favoritos" texto="Sua lista continua guardada." icone={<Heart />} className="mx-auto max-w-xl gap-2 p-3">
         <a href={voltarHref} className={classesBotao("primario", true, "px-2", "acao")}>Tentar novamente</a>

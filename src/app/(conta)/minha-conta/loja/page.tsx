@@ -302,9 +302,9 @@ function ItemMenu({ href, icone, titulo, detalhe }: { href: string; icone: React
       <Link
         href={href}
         prefetch={false}
-        className="flex min-h-toque items-center gap-2 rounded-campo px-3 py-1 hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro md:gap-3 md:py-2"
+        className="flex min-h-toque items-center gap-2 rounded-campo px-3 py-1 hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro md:gap-3 md:py-2 @max-2xs/conta:px-1"
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-campo bg-selecao text-beringela [&>svg]:size-4" aria-hidden>
+        <span className="grid size-8 shrink-0 place-items-center rounded-campo bg-selecao text-beringela @max-2xs/conta:hidden [&>svg]:size-4" aria-hidden>
           {icone}
         </span>
         <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere]">

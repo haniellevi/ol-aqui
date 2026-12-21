@@ -37,18 +37,18 @@ function SeletorUf({ id, padrao = "PI" }: { id: string; padrao?: string }) {
 export function FormNovaRegiao() {
   const [estado, acao, pendente] = useActionState(criarRegiao, null);
   return (
-    <form onSubmit={enviarSemLimpar(acao)} className="grid grid-cols-1 gap-2 min-[19rem]:grid-cols-[minmax(0,1fr)_6rem]">
+    <form onSubmit={enviarSemLimpar(acao)} className="grid grid-cols-1 gap-2 @3xs/painel:grid-cols-[minmax(0,1fr)_6rem]">
       <div className="col-span-full">
         <label htmlFor="nova-regiao-nome" className={rotulo}>
           Nome da região
         </label>
-        <input id="nova-regiao-nome" name="nome" required minLength={2} maxLength={80} placeholder="Ex.: Região Sul" className={estiloCampo} />
+        <input id="nova-regiao-nome" name="nome" required minLength={2} maxLength={80} placeholder="Ex.: Sul" className={estiloCampo} />
       </div>
       <div>
         <label htmlFor="nova-regiao-sede" className={rotulo}>
           Cidade-sede
         </label>
-        <input id="nova-regiao-sede" name="sede" required minLength={2} maxLength={80} placeholder="Ex.: Barreiras" className={estiloCampo} />
+        <input id="nova-regiao-sede" name="sede" required minLength={2} maxLength={80} placeholder="Ex.: Itu" className={estiloCampo} />
       </div>
       <div>
         <label htmlFor="nova-regiao-uf" className={rotulo}>
@@ -117,13 +117,13 @@ export function FormAdicionarCidade({ regiaoId, ufPadrao }: { regiaoId: string; 
     }
   }, [estado]);
   return (
-    <form ref={ref} onSubmit={enviarSemLimpar(acao)} className="grid grid-cols-1 gap-2 min-[19rem]:grid-cols-[minmax(0,1fr)_6rem]">
+    <form ref={ref} onSubmit={enviarSemLimpar(acao)} className="grid grid-cols-1 gap-2 @3xs/painel:grid-cols-[minmax(0,1fr)_6rem]">
       <input type="hidden" name="regiao_id" value={regiaoId} />
       <div>
         <label htmlFor="cidade-nova-nome" className={rotulo}>
           Nome da cidade
         </label>
-        <input id="cidade-nova-nome" name="nome" required minLength={2} maxLength={80} placeholder="Ex.: Formosa" className={estiloCampo} />
+        <input id="cidade-nova-nome" name="nome" required minLength={2} maxLength={80} placeholder="Ex.: Itu" className={estiloCampo} />
       </div>
       <div>
         <label htmlFor="cidade-nova-uf" className={rotulo}>

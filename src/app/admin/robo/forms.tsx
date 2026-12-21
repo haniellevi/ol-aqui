@@ -370,12 +370,13 @@ export function FormModelo({ modelo }: { modelo?: ModeloIA }) {
         </label>
         <label key={`cl-${chaveCampos}`} className="text-sm font-semibold">
           Leitura de cache (US$/milhão)
-          <input name="preco_cache_leitura_usd" inputMode="decimal" placeholder="igual à entrada" defaultValue={usd(base?.preco_cache_leitura_usd ?? null)} className={estiloCampo} />
+          <input name="preco_cache_leitura_usd" inputMode="decimal" defaultValue={usd(base?.preco_cache_leitura_usd ?? null)} className={estiloCampo} />
         </label>
         <label key={`ce-${chaveCampos}`} className="text-sm font-semibold">
           Escrita de cache (US$/milhão)
-          <input name="preco_cache_escrita_usd" inputMode="decimal" placeholder="igual à entrada" defaultValue={usd(base?.preco_cache_escrita_usd ?? null)} className={estiloCampo} />
+          <input name="preco_cache_escrita_usd" inputMode="decimal" defaultValue={usd(base?.preco_cache_escrita_usd ?? null)} className={estiloCampo} />
         </label>
+        <p className="col-span-full text-legenda text-texto-suave">Deixe o preço de cache em branco para usar o preço de entrada.</p>
         <div key={`caps-${chaveCampos}`} className="col-span-full flex flex-wrap gap-x-4 gap-y-2 @3xl/painel:col-span-4">
           <label className="flex min-h-toque items-center gap-2 text-sm font-semibold">
             <input type="checkbox" name="le_imagem" defaultChecked={base?.le_imagem ?? false} className="size-5 accent-laranja-escuro" />

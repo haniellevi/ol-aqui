@@ -23,7 +23,7 @@ export function InformacoesLoja({ v, agora, mapa = false }: { v: VitrinePublica;
   if (!temAlgo) return null;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="@container/info flex flex-col gap-2">
       {(site || telefone) && (
         <div className="flex flex-wrap gap-2">
           {site && <a href={site} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline">Visitar site da loja</a>}
@@ -52,16 +52,16 @@ export function InformacoesLoja({ v, agora, mapa = false }: { v: VitrinePublica;
           )}
           <details>
             <summary className="min-h-toque cursor-pointer py-3 text-rotulo font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">Horários da semana</summary>
-            <Table className="text-sm">
+            <Table className="text-sm @max-3xs/info:block">
               <TableCaption className="sr-only">Horário de cada dia da semana</TableCaption>
-              <TableBody>
+              <TableBody className="@max-3xs/info:block">
                 {DIAS_EM_ORDEM.map((d) => (
-                  <TableRow key={d} className={d === hoje ? "font-semibold" : ""}>
-                    <TableRowHead className={`pl-0 pr-2 ${d === hoje ? "font-semibold" : "font-normal"}`}>
+                  <TableRow key={d} className={`@max-3xs/info:grid @max-3xs/info:py-2 ${d === hoje ? "font-semibold" : ""}`}>
+                    <TableRowHead className={`pr-2 pl-0 whitespace-nowrap @max-3xs/info:p-0 ${d === hoje ? "font-semibold" : "font-normal"}`}>
                       {NOME_DIA[d]}
                       {d === hoje && <span className="sr-only"> (hoje)</span>}
                     </TableRowHead>
-                    <TableCell className="px-0 text-right text-balance">{textoDoDia(faixasDoDia(v.horarios, d))}</TableCell>
+                    <TableCell className="px-0 text-right text-balance @max-3xs/info:py-0 @max-3xs/info:text-left">{textoDoDia(faixasDoDia(v.horarios, d))}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -109,7 +109,7 @@ export function InformacoesLoja({ v, agora, mapa = false }: { v: VitrinePublica;
 
 function Bloco({ icone, titulo, children }: { icone: ReactNode; titulo: string; children: ReactNode }) {
   return (
-    <div className="flex gap-2 border-t border-borda pt-2 first-of-type:border-0 first-of-type:pt-0">
+    <div className="flex gap-2 border-t border-borda pt-2 first-of-type:border-0 first-of-type:pt-0 @max-3xs/info:flex-col">
       <span className="mt-0.5 shrink-0 text-laranja-escuro [&>svg]:size-5" aria-hidden>
         {icone}
       </span>

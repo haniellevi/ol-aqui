@@ -105,7 +105,7 @@ export default async function CatalogoLojas({ searchParams }: {
         </Alert>
       )}
       {opcoes && <CampoBusca key={`${nicho ?? ""}|${busca}`} caminho="/lojas" id="busca-loja" rotulo="Buscar lojas pelo nome" placeholder="Buscar loja" valor={busca} maxLength={80}>
-        {categorias && <NativeSelect name="nicho" aria-label="Categoria da loja" defaultValue={nicho ?? ""} className="grow basis-32 max-sm:has-[option:checked:not([value=''])]:basis-full sm:max-w-xs sm:basis-60 [&>select]:h-toque!">
+        {categorias && <NativeSelect name="nicho" aria-label="Categoria da loja" defaultValue={nicho ?? ""} className="grow basis-32 max-sm:has-[option:checked:not([value=''])]:basis-full sm:max-w-xs sm:basis-60 [&>select]:min-h-toque!">
           <option value="">Categoria</option>
           {categorias.map((c) => (
             <optgroup key={c.id} label={c.nome}>
@@ -146,10 +146,10 @@ export default async function CatalogoLojas({ searchParams }: {
         ) : (
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {lojas.map((l) => (
-              <li key={l.id} className="min-w-0">
-                <Link prefetch={false} href={linkLoja(l.slug)} className="flex h-full min-h-toque items-center gap-2 rounded-card border border-borda bg-cartao px-2 py-1 hover:border-laranja-escuro focus-visible:outline-3 focus-visible:outline-laranja-escuro md:px-3 md:py-2">
+              <li key={l.id} className="@container min-w-0">
+                <Link prefetch={false} href={linkLoja(l.slug)} className="flex h-full min-h-toque items-center gap-2 rounded-card border border-borda bg-cartao px-2 py-1 hover:border-laranja-escuro focus-visible:outline-3 focus-visible:outline-laranja-escuro md:px-3 md:py-2 @max-3xs:grid @max-3xs:grid-cols-[1fr_auto]">
                   <AvatarVitrine nome={l.nome} logo={l.logo_url} tamanho="sm" />
-                  <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere]">
+                  <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere] @max-3xs:col-span-full @max-3xs:row-start-2">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <strong className="text-sm font-semibold text-beringela md:text-base">{formatarNome(l.nome)}</strong>
                       {l.verificada && <SeloLoja />}

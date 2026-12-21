@@ -173,8 +173,8 @@ export function FolhaFiltros({
             <NativeSelect id={`${prefixo}f-categoria`} name="categoria" value={categoria} onChange={(e) => {
               setCategoria(e.target.value);
               setErros((anteriores) => Object.fromEntries(Object.entries(anteriores).filter(([k]) => k !== "categoria" && !k.startsWith("c_"))));
-            }} aria-invalid={!!erros.categoria || undefined} aria-describedby={erros.categoria ? `${prefixo}erro-categoria` : undefined} className="[&>select]:h-toque!">
-              <option value="">Todas as categorias</option>
+            }} aria-invalid={!!erros.categoria || undefined} aria-describedby={erros.categoria ? `${prefixo}erro-categoria` : undefined} className="[&>select]:min-h-toque!">
+              <option value="">Todas</option>
               {categoria && !escolhida && <option value={categoria}>Categoria indisponível</option>}
               {todas.map(({ no, caminho }) => (
                 <option key={no.id} value={no.slug}>
@@ -203,12 +203,12 @@ export function FolhaFiltros({
         )}
 
         <fieldset id={`${prefixo}filtro-cidade`} className="min-w-0 scroll-mt-4">
-          <legend className={LEGENDA}>Cidade</legend>
+          <legend className={LEGENDA}>Cidade da região</legend>
           <label htmlFor={`${prefixo}f-cidade`} className="sr-only">
-            Cidade
+            Cidade da região
           </label>
-          <NativeSelect id={`${prefixo}f-cidade`} name="cidade" defaultValue={estado.cidade} className="[&>select]:h-toque!">
-            <option value="">Todas as cidades da região</option>
+          <NativeSelect id={`${prefixo}f-cidade`} name="cidade" defaultValue={estado.cidade} className="[&>select]:min-h-toque!">
+            <option value="">Todas</option>
             {estado.cidade && !cidades.some((c) => c.nome === estado.cidade) && (
               <option value={estado.cidade}>{estado.cidade}</option>
             )}

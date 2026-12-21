@@ -38,7 +38,7 @@ export function TopoConta({
           {comLia && <AtalhoLiaMovel />}
         </div>
       )}
-      <div className={compacto ? "flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2" : acao ? "flex flex-wrap items-center justify-between gap-x-3 gap-y-2" : undefined}>
+      <div className={compacto ? "flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2 @max-2xs/conta:basis-full" : acao ? "flex flex-wrap items-center justify-between gap-x-3 gap-y-2" : undefined}>
         <div className={acao ? "min-w-0 flex-1 basis-28" : undefined}>
           <h1 className="text-titulo font-semibold text-balance [overflow-wrap:anywhere] text-beringela">{titulo}</h1>
           {texto && <p className="max-w-[65ch] text-sm text-pretty text-texto-suave">{texto}</p>}

@@ -81,7 +81,7 @@ export function MoverFixado({ anuncioId, titulo, primeiro, ultimo }: { anuncioId
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 @max-2xs/conta:grid-cols-1">
         <Botao variante="secundario" icone={<ArrowUp />} className="px-3" aria-label={`Subir ${titulo}`} disabled={pendente || primeiro} carregando={emCurso === "subir"} onClick={() => mover("subir")}>
           Subir
         </Botao>

@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { SeloVisibilidade } from "./selo-visibilidade";
 
 const CARTAO =
-  "flex min-h-toque items-center gap-2 rounded-card border border-borda bg-cartao p-3 [overflow-wrap:anywhere] hover:bg-selecao " +
+  "flex min-h-toque items-center gap-2 rounded-card border border-borda bg-cartao p-3 [overflow-wrap:anywhere] hover:bg-selecao @max-3xs:gap-1 @max-3xs:px-1.5 " +
   "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro";
 
 // Aba "Meus pedidos": cada pedido com a situação, as propostas e o prazo.
@@ -33,7 +33,7 @@ export function ListaMeusPedidos({ pedidos, linkPedir, arquivados = false }: {
     );
   }
   return (
-    <ul className="flex flex-col gap-2 md:gap-3">
+    <ul className="@container flex flex-col gap-2 md:gap-3">
       {pedidos.map((p) => {
         const s = rotuloSituacao(p.situacao, p.fechado_motivo);
         return (
@@ -86,7 +86,7 @@ export function ListaMinhasPropostas({ propostas }: { propostas: MinhaPropostaRa
     );
   }
   return (
-    <ul className="flex flex-col gap-2 md:gap-3">
+    <ul className="@container flex flex-col gap-2 md:gap-3">
       {propostas.map((p) => (
         <li key={p.id}>
           <Link prefetch={false} href={linkPedidoRadarLoja(p.pedido_id)} className={CARTAO}>

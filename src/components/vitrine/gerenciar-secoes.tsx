@@ -67,7 +67,7 @@ export function GerenciarSecoes({
     <div className="flex flex-col gap-4">
       {podeCriar && (
         <form
-          className="flex flex-col gap-2 rounded-card bg-cartao p-4 shadow-1"
+          className="flex flex-col gap-2 rounded-card bg-cartao p-4 shadow-1 @max-2xs/conta:p-2"
           onSubmit={(e) => {
             e.preventDefault();
             rodar("criar", () => criarSecao(nome, vitrineId), () => setNome(""));
@@ -101,7 +101,7 @@ export function GerenciarSecoes({
           {secoes.map((s, i) => {
             const aparece = visivel.get(s.id);
             return (
-              <li key={s.id} className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
+              <li key={s.id} className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1 @max-2xs/conta:p-2">
                 {editando === s.id ? (
                   <form
                     className="flex flex-col gap-2"
@@ -138,10 +138,10 @@ export function GerenciarSecoes({
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                <div className="grid gap-2 sm:flex sm:flex-wrap @2xs/conta:grid-cols-2">
                   <Link
                     href={`${LINK_LOJA_SECOES}/${s.id}`}
-                    className="col-span-2 inline-flex min-h-10 items-center justify-center gap-2 rounded-card border border-beringela bg-cartao px-4 text-base font-semibold hover:bg-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro"
+                    className="col-span-full inline-flex min-h-toque flex-wrap items-center justify-center gap-2 rounded-card border border-beringela bg-cartao px-4 text-center text-base font-semibold hover:bg-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro"
                   >
                     <ListChecks className="size-5" aria-hidden /> Escolher produtos
                   </Link>
@@ -192,7 +192,7 @@ export function GerenciarSecoes({
                   <Botao
                     variante="perigo"
                     icone={<Trash2 />}
-                    className="col-span-2 px-3"
+                    className="col-span-full px-3"
                     disabled={pendente}
                     onClick={() => {
                       setApagar(s);

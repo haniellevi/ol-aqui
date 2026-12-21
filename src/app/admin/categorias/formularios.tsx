@@ -70,7 +70,7 @@ export function FormNovaCategoria({ principais }: { principais: Pick<CategoriaAd
           <label htmlFor="nova-cat-nome" className={rotulo}>
             Nome
           </label>
-          <input id="nova-cat-nome" name="nome" required minLength={2} maxLength={60} placeholder="Ex.: Bicicletas" className={estiloCampo} />
+          <input id="nova-cat-nome" name="nome" required minLength={2} maxLength={60} placeholder="Ex.: TV" className={estiloCampo} />
         </div>
         <div>
           <label htmlFor="nova-cat-pai" className={rotulo}>

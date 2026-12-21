@@ -34,12 +34,12 @@ export function CartaoMensagem({ m, meuLado, autorNome, conversaId }: { m: Mensa
     const volta = conversaId && meuLado ? `?${new URLSearchParams({ voltar: linkConversa(conversaId) })}` : "";
     return <li className={`flex flex-col gap-0.5 [overflow-wrap:anywhere] ${alinhamento}`}>
       <span className="sr-only">{quem}:</span>
-      <Card size="sm" className="w-full max-w-md gap-1 px-3 text-base">
+      <Card size="sm" className="@container w-full max-w-md gap-1 px-3 text-base">
         <p className="text-sm font-semibold text-beringela">
           {proposta ? (meu ? "Sua proposta" : "Proposta da loja") : "Anúncio"}
           {proposta && m.pedido_titulo && ` para ${m.pedido_titulo}`}
         </p>
-        {(m.anuncio_id || !proposta) && <div className="flex items-center gap-2">
+        {(m.anuncio_id || !proposta) && <div className="flex flex-col items-start gap-2 @3xs:flex-row @3xs:items-center">
           {m.anuncio_foto
             // eslint-disable-next-line @next/next/no-img-element -- foto do Storage com tamanho fixo e pequeno
             ? <img src={m.anuncio_foto} alt="" width={64} height={64} className="size-16 shrink-0 rounded-campo object-cover" />

@@ -51,8 +51,8 @@ export function LeituraDocumento({ nome, porSecao, historico, children }: {
 
   return <>
     {(porSecao || historico) && (
-      <nav aria-label="Navegação do documento" className="grid items-start gap-2 min-[19rem]:grid-cols-2 print:hidden">
-        {porSecao && <Botao variante="secundario" tamanho="toque" className="relative col-start-1 row-start-1 max-w-full px-2 min-[19rem]:mr-1"
+      <nav aria-label="Navegação do documento" className="grid items-start gap-2 @3xs/documento:grid-cols-2 print:hidden">
+        {porSecao && <Botao variante="secundario" tamanho="toque" className="relative col-start-1 row-start-1 max-w-full px-2 @3xs/documento:mr-1"
           onClick={alternar} aria-expanded={abertas} aria-controls="texto-documento" icone={abertas ? <ChevronsUp /> : <BookOpen />}>
           {abertas ? "Recolher tudo" : "Ler tudo"}
         </Botao>}

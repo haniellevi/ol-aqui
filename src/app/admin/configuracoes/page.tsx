@@ -40,7 +40,7 @@ const AREAS = [
 
 function LinksDeAjustes({ nome, links, atual }: { nome: string; links: readonly (readonly [string, string])[]; atual?: string }) {
   return (
-    <nav aria-label={nome} className="grid gap-2 rounded-card border border-borda bg-cartao px-1 min-[19rem]:grid-cols-2 lg:grid-cols-3">
+    <nav aria-label={nome} className="grid gap-2 rounded-card border border-borda bg-cartao px-1 lg:grid-cols-3 @3xs/area:max-lg:grid-cols-2">
       {links.map(([rotulo, href]) => (
         <LinkArea key={href} href={href} aria-current={atual === href ? "page" : undefined}
           className="flex min-h-toque min-w-0 items-center justify-between gap-1 rounded-campo px-1 py-1 text-sm font-semibold [overflow-wrap:anywhere] text-beringela hover:bg-selecao aria-[current=page]:bg-selecao md:px-3">
@@ -175,7 +175,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
       <details id={c.chave} key={c.id} className="group/ajuste scroll-mt-3 py-1 target:bg-selecao">
         <summary className={abrir}>
           <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2">
-            <span className="min-w-0 flex-1 basis-36">
+            <span className="min-w-0 flex-1 basis-36 @max-3xs/painel:basis-full">
               {rotulo}
               {especiais.length > 0 && <span className="block text-legenda font-normal text-texto-suave">
                 {especiais.length === 1 ? "1 exceção regional" : `${especiais.length} exceções regionais`}
@@ -222,7 +222,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
       {grupo === "robo" && <Link href="/admin/robo" className="inline-flex min-h-toque items-center text-sm font-semibold text-laranja-escuro underline">Configurar Lia</Link>}
       {grupo === "radar" && <Link href="/admin/mensagens" className="inline-flex min-h-toque items-center text-sm font-semibold text-laranja-escuro underline">Editar mensagens gerais do Radar</Link>}
       {grupo === "ia" && <p className="text-sm text-texto-suave">Escolha o modelo de cada recurso. Se a IA falhar, a equipe revisa anúncios e lojas e o Radar segue sem IA.</p>}
-      {globais.length > 0 && <Cartao className="divide-y divide-borda py-0">
+      {globais.length > 0 && <Cartao className="divide-y divide-borda py-0 @max-3xs/area:px-2">
         {globais.map(c => linha(c))}
       </Cartao>}
       {grupo === "ia" && <Cartao className="py-1">

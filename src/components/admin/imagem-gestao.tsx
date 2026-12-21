@@ -17,7 +17,8 @@ export function ImagemGestao({ tipo, id, campo, rotulo, valor, onEnvio }: {
   const imagemDoPiloto = tipo === "loja" && url === valor && url.startsWith("/api/loja/imagem/");
   return <div className="space-y-2">
     <label className="block text-sm font-semibold">{rotulo}
-      <input name={campo} type={imagemDoPiloto ? "text" : "url"} maxLength={500} value={url} onChange={e => setUrl(e.target.value)} className={estiloCampo} placeholder="URL HTTPS ou envie uma foto" />
+      <span className="block text-legenda font-normal text-texto-suave">{id ? "Cole o link HTTPS ou envie uma foto." : "Cole o link HTTPS da foto."}</span>
+      <input name={campo} type={imagemDoPiloto ? "text" : "url"} maxLength={500} value={url} onChange={e => setUrl(e.target.value)} className={estiloCampo} />
     </label>
     {id ? <CampoArquivo
       rotulo="Enviar foto do computador" accept="image/jpeg,image/png,image/webp" disabled={enviando}

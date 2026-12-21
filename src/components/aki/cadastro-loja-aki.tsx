@@ -25,7 +25,7 @@ export function CadastroLojaAki({ nome, aplicar }: { nome: string; aplicar: (dad
   }
 
   return (
-    <details className="rounded-card border border-borda bg-fundo px-3">
+    <details className="rounded-card border border-borda bg-fundo px-3 @max-3xs/conta:px-1">
       <summary className="min-h-toque cursor-pointer rounded-campo py-3 text-sm font-semibold text-beringela focus-visible:outline-2 focus-visible:outline-offset-2">Pedir ajuda à Lia</summary>
       <div className="flex flex-col gap-3 pb-3">
         <Campo tamanho="toque" name="contexto_aki" rotulo="O que sua loja vende ou faz?" placeholder="Ex.: Vendo peças e acessórios para motos"

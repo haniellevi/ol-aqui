@@ -30,11 +30,17 @@ function Tabela({titulo, colunas, linhas, children}: {titulo:string;colunas:stri
   return <Cartao>
     <details className="group">
       <summary className={resumo}><h2 className={tituloSecao}>{titulo}</h2>{seta}</summary>
-      {linhas.length ? <Table rotulo={titulo} className="text-sm">
-        <TableHeader><TableRow>{colunas.map((c,i) => <TableHead key={c} scope="col" className={`px-1 text-legenda whitespace-normal ${typeof linhas[0][i] === "number" ? "text-right" : ""}`}>{c}</TableHead>)}</TableRow></TableHeader>
-        <TableBody>{linhas.map(([nome,...dados],i) => <TableRow key={i}>
-          <TableRowHead className="px-1">{nome}</TableRowHead>
-          {dados.map((c,j) => <TableCell key={j} className={typeof c === "number" ? "px-1 text-right" : "px-1 [overflow-wrap:anywhere]"}>{typeof c === "number" ? n(c) : c}</TableCell>)}
+      {linhas.length ? <Table rotulo={titulo} className="text-sm @max-2xs/painel:block">
+        <TableHeader className="@max-2xs/painel:sr-only"><TableRow>{colunas.map((c,i) => <TableHead key={c} scope="col" className={`px-1 text-legenda @3xs/painel:whitespace-normal ${typeof linhas[0][i] === "number" ? "text-right" : ""}`}>{c}</TableHead>)}</TableRow></TableHeader>
+        <TableBody className="@max-2xs/painel:block">{linhas.map(([nome,...dados],i) => <TableRow key={i} className="@max-2xs/painel:grid @max-2xs/painel:gap-1 @max-2xs/painel:py-2">
+          <TableRowHead className="px-1 @max-2xs/painel:p-0">
+            <span aria-hidden className="hidden text-legenda font-normal text-texto-suave @max-2xs/painel:block">{colunas[0]}</span>
+            {nome}
+          </TableRowHead>
+          {dados.map((c,j) => <TableCell key={j} className={`px-1 @max-2xs/painel:flex @max-2xs/painel:flex-wrap @max-2xs/painel:items-baseline @max-2xs/painel:justify-between @max-2xs/painel:gap-x-1 @max-2xs/painel:p-0 ${typeof c === "number" ? "text-right" : ""}`}>
+            <span aria-hidden className="hidden text-legenda text-texto-suave @max-2xs/painel:inline">{colunas[j+1]}</span>
+            {typeof c === "number" ? n(c) : c}
+          </TableCell>)}
         </TableRow>)}</TableBody>
       </Table> : <p className="text-sm">Sem dados para mostrar neste recorte. Confira os critérios abaixo.</p>}
       <p className="mt-2 text-sm text-texto-suave">{children}</p>
@@ -56,14 +62,14 @@ export function PainelLancamento({atual:r,anterior,periodo:p}: Props) {
   const trafego = comparaTrafego && anterior && !r?.medicao.sem_dados && !anterior.medicao.sem_dados ? anterior.medicao : null;
   const hoje = hojeFortaleza();
   return <div className="mt-2 space-y-3 [overflow-wrap:anywhere]">
-    <nav aria-label="Atalhos de período" className="grid grid-cols-2 gap-2 min-[19rem]:grid-cols-4 sm:flex sm:flex-wrap">
+    <nav aria-label="Atalhos de período" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap @3xs/area:grid-cols-4">
       <AtalhosPeriodo opcoes={DIAS_RESULTADOS} ativo={p.ate === hoje ? DIAS_RESULTADOS.find(d => p.de === somarDias(hoje, 1 - d)) : undefined} />
       <details key={`${p.de}/${p.ate}`} className="group contents [&::details-content]:col-span-full [&::details-content]:w-full">
         <summary className={`${resumo} justify-center`}>Datas{seta}</summary>
-        <form action="/admin" method="get" className="col-span-full grid w-full gap-2 min-[22rem]:grid-cols-2 sm:grid-cols-3">
+        <form action="/admin" method="get" className="col-span-full grid w-full gap-2 sm:grid-cols-3 @xs/area:max-sm:grid-cols-2">
           <label className="min-w-0 text-sm text-beringela">De<input type="date" name="de" defaultValue={p.de} required className={estiloCampo}/></label>
           <label className="min-w-0 text-sm text-beringela">Até<input type="date" name="ate" defaultValue={p.ate} required className={estiloCampo}/></label>
-          <Botao type="submit" tamanho="acao" className="self-end min-[22rem]:col-span-2 sm:col-auto">Ver resultados</Botao>
+          <Botao type="submit" tamanho="acao" className="self-end sm:col-auto @xs/area:max-sm:col-span-2">Ver resultados</Botao>
         </form>
       </details>
     </nav>
@@ -86,16 +92,16 @@ export function PainelLancamento({atual:r,anterior,periodo:p}: Props) {
         <Cartao aria-labelledby="acoes-lancamento">
           <h2 id="acoes-lancamento" className={tituloSecao}>Onde agir agora</h2>
           <div className="mt-2 grid gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 max-[19rem]:flex-col max-[19rem]:items-stretch">
+            <div className="flex flex-wrap items-center justify-between gap-2 @max-3xs/painel:flex-col @max-3xs/painel:items-stretch">
               <span className="flex-1 text-sm"><strong className="text-lg font-semibold text-beringela tabular-nums">{n(r.oferta.sem_anuncios)}</strong> {r.oferta.sem_anuncios === 1 ? "loja" : "lojas"} sem anúncio no ar</span>
               <Botao href="/admin/hoje" variante="secundario" tamanho="toque" className="px-2 text-sm">Ver tarefas</Botao>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 max-[19rem]:flex-col max-[19rem]:items-stretch">
+            <div className="flex flex-wrap items-center justify-between gap-2 @max-3xs/painel:flex-col @max-3xs/painel:items-stretch">
               <span className="flex-1 text-sm"><strong className="text-lg font-semibold text-beringela tabular-nums">{n(r.radar.sem_proposta)}</strong> {r.radar.sem_proposta === 1 ? "pedido" : "pedidos"} do período sem proposta ativa (24 h ou mais)</span>
               <Botao href="/admin/moderacao#radar" variante="secundario" tamanho="toque" className="px-2 text-sm">Ver Radar</Botao>
             </div>
           </div>
-          <dl className="mt-2 grid grid-cols-1 gap-2 border-t border-borda pt-2 min-[19rem]:grid-cols-2">
+          <dl className="mt-2 grid grid-cols-1 gap-2 border-t border-borda pt-2 @3xs/painel:grid-cols-2">
             <div><dt className="text-legenda text-texto-suave">Lojas ativas agora</dt><dd className="text-lg font-semibold text-beringela tabular-nums">{n(r.oferta.lojas)}</dd></div>
             <div><dt className="text-legenda text-texto-suave">Anúncios no ar agora</dt><dd className="text-lg font-semibold text-beringela tabular-nums">{n(r.oferta.anuncios)}</dd></div>
           </dl>
@@ -160,7 +166,7 @@ export function PainelLancamento({atual:r,anterior,periodo:p}: Props) {
         Consultas textuais consentidas na busca principal por categoria e região, sem exibir os termos. O servidor precisa reconhecer a origem pública do próprio site (Referer). Filtros sem texto, acessos diretos sem Referer ou vindos de outros sites ficam fora. Até 20 grupos com cinco ou mais buscas sem resultado e cinco ou mais com resultado (ou nenhuma). Ocultamos grupos pequenos. Uma lista vazia pode indicar ausência de dados ou grupos ocultos. Não há cálculo de taxa sobre essa seleção.
       </Tabela>
       <Tabela titulo="Oferta atual por categoria e cidade" colunas={["Categoria","Cidade","Anúncios no ar"]} linhas={r.catalogo.map(c=>[c.categoria,c.cidade,c.anuncios])}>
-        Até 20 combinações com menor oferta em vitrines ativas, independentemente do período. Categorias sem anúncio ficam fora. Consulte Produtos e Relatórios para ampliar a seleção.
+        Até 20 combinações com menor oferta em vitrines ativas. O período escolhido não altera esta lista. Categorias sem anúncio ficam fora. Consulte Produtos e Relatórios para ampliar a seleção.
       </Tabela>
       <Tabela titulo="Origem das páginas vistas" colunas={["Origem de catálogo","Páginas vistas"]} linhas={r.origens.map(o=>[o.origem,o.pageviews])}>
         A contagem usa a origem cadastrada para as visitas com consentimento.

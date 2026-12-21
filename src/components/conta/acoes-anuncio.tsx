@@ -125,7 +125,7 @@ export function AcoesAnuncio({ id, status, titulo, temPagamento = false, maisAco
           setConfirmacao(null);
         }}
         onCancel={(e) => { if (trava.current) e.preventDefault(); }}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%_-_2rem)] max-w-sm overflow-y-auto rounded-folha bg-cartao p-5 text-texto shadow-2 backdrop:bg-beringela/50">
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%_-_2rem)] max-w-sm overflow-y-auto rounded-folha bg-cartao p-5 text-texto shadow-2 backdrop:bg-beringela/50 @max-2xs/conta:p-2">
         <h2 id={`confirmar-${id}`} className="text-xl font-semibold">
           {confirmacao === "excluir" ? "Mover para a lixeira?" : confirmacao === "pausar" ? "Pausar este anúncio?" : "Vendeu pelo Mercado da Região?"}
         </h2>

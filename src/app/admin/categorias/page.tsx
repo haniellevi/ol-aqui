@@ -22,8 +22,8 @@ function ListaCategorias({ itens, maeEscondida = false }: { itens: CategoriaAdmi
         return (
           <li key={c.id}>
             <details>
-              <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 px-3 py-2 hover:bg-fundo [&::-webkit-details-marker]:hidden [details[open]>&]:bg-selecao [details[open]>&>svg:last-child]:rotate-180">
-                <IconeCategoria nome={c.icone} className="hidden size-5 shrink-0 text-beringela min-[19rem]:block" />
+              <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 px-2 py-2 hover:bg-fundo @3xs/area:px-3 [&::-webkit-details-marker]:hidden [details[open]>&]:bg-selecao [details[open]>&>svg:last-child]:rotate-180">
+                <IconeCategoria nome={c.icone} className="hidden size-5 shrink-0 text-beringela @3xs/area:block" />
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-beringela">
                     <span><span className="sr-only">{nomeDoNivel(c.nivel)} · </span>{c.nome}</span>
@@ -46,7 +46,7 @@ function ListaCategorias({ itens, maeEscondida = false }: { itens: CategoriaAdmi
                 {itens.length > 1 && <BotoesOrdem id={c.id} nome={c.nome} primeiro={i === 0} ultimo={i === itens.length - 1} />}
               </div>
               {filhas > 0 && (
-                <div className="border-l-2 border-borda min-[19rem]:ml-3 md:ml-6">
+                <div className="border-l-2 border-borda md:ml-6 @3xs/area:max-md:ml-3">
                   <ListaCategorias itens={c.subcategorias} maeEscondida={maeEscondida || !c.ativa} />
                 </div>
               )}
@@ -79,7 +79,7 @@ export default async function CategoriasPage() {
             Acertos da IA
           </Botao>
           {!falhou && (
-            <details open={!arvore.length} className="max-w-full open:w-full open:rounded-card open:border open:border-borda open:bg-cartao open:p-3">
+            <details open={!arvore.length} className="max-w-full open:w-full open:rounded-card open:border open:border-borda open:bg-cartao open:p-3 @max-3xs/area:open:px-2">
               <summary className={classesBotao("secundario", false, "max-w-full cursor-pointer list-none px-2 text-legenda min-[22rem]:text-sm [&::-webkit-details-marker]:hidden", "toque")}>
                 <Plus aria-hidden className="hidden min-[22rem]:inline" />
                 Nova categoria

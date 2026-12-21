@@ -85,7 +85,7 @@ function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="empty-content"
       className={cn(
-        "flex w-full max-w-sm min-w-0 flex-col items-center gap-2 text-sm text-balance",
+        "@container/saida flex w-full max-w-sm min-w-0 flex-col items-center gap-2 text-sm text-balance @max-2xs/saida:[&_.olaki-acao]:px-2",
         className
       )}
       {...props}

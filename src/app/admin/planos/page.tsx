@@ -18,8 +18,8 @@ const cuponsUrl = `${planosUrl}?aba=cupons`;
 function Editor({ resumo, children }: { resumo: React.ReactNode; children: React.ReactNode }) {
   return (
     <details className="group/editor @container/painel min-w-0 rounded-card border border-borda bg-cartao">
-      <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 rounded-card px-3 py-2 text-sm text-beringela hover:bg-selecao [&::-webkit-details-marker]:hidden">
-        <span className="grid min-w-0 flex-1 gap-1 [overflow-wrap:anywhere]">{resumo}</span>
+      <summary className="flex min-h-toque cursor-pointer list-none flex-wrap items-center justify-end gap-x-2 rounded-card px-3 py-2 text-sm text-beringela hover:bg-selecao @max-3xs/painel:px-1 [&::-webkit-details-marker]:hidden">
+        <span className="grid min-w-0 flex-1 gap-1 [overflow-wrap:anywhere] @max-3xs/painel:has-[[data-slot=badge]]:basis-full">{resumo}</span>
         <ChevronDown aria-hidden className="size-4 shrink-0 group-open/editor:rotate-180" />
       </summary>
       <div className="border-t border-borda p-3">{children}</div>

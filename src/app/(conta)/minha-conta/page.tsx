@@ -178,7 +178,7 @@ function Lista({ titulo, itens, children }: { titulo: string; itens: Item[]; chi
               href={i.href}
               className="flex h-full min-h-toque items-center gap-2 rounded-campo px-2 py-1 text-base font-semibold hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro md:gap-3"
             >
-              <span className="inline-flex shrink-0 text-laranja-escuro [&>svg]:size-5" aria-hidden>
+              <span className="inline-flex shrink-0 text-laranja-escuro @max-2xs/conta:hidden [&>svg]:size-5" aria-hidden>
                 {i.icone}
               </span>
               <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere]">

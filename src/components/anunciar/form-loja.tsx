@@ -109,7 +109,7 @@ export function FormLoja({
   return (
     <form ref={formulario} onSubmit={aoEnviar(acao)} className="flex flex-col gap-2 wrap-anywhere sm:gap-3" noValidate>
       {manterAnuncios && <p className="text-sm text-texto-suave">Seus anúncios continuam no ar.</p>}
-      <fieldset className="grid min-w-0 gap-2 rounded-card border border-borda bg-cartao p-3 sm:grid-cols-2 sm:gap-3 sm:p-4">
+      <fieldset className="grid min-w-0 gap-2 rounded-card border border-borda bg-cartao p-3 sm:grid-cols-2 sm:gap-3 sm:p-4 @max-3xs/conta:px-1">
         <legend className="sr-only">Dados da vitrine</legend>
         <Campo
           tamanho="toque"
@@ -200,7 +200,7 @@ export function FormLoja({
           <Campo tamanho="toque" rotulo="Cidade da loja" name="cidade" required value={cidade} onChange={(e) => setCidade(e.target.value)} maxLength={80} erro={erroDe("cidade")} />
         )}
       </fieldset>
-      <details className="rounded-card border border-borda bg-cartao px-3 sm:px-4">
+      <details className="rounded-card border border-borda bg-cartao px-3 sm:px-4 @max-3xs/conta:px-1">
         <summary className="min-h-toque cursor-pointer py-3 text-sm font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">
           Categoria e descrição <span className="font-normal text-texto-suave">(opcional)</span>
         </summary>

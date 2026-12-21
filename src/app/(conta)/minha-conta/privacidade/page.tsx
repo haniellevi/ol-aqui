@@ -60,7 +60,7 @@ export default async function PaginaPrivacidade() {
           <nav aria-label="Ajustes da conta" className="flex flex-col gap-2 rounded-card bg-cartao p-1 ring-1 ring-borda">
             {ajustes.map(({ href, nome, Icone }) => (
               <a key={href} href={href} className="flex min-h-toque items-center gap-2 rounded-campo px-2 text-base font-semibold text-beringela hover:bg-fundo focus-visible:outline-3 focus-visible:outline-laranja-escuro">
-                <Icone className="size-5 shrink-0 text-laranja-escuro" aria-hidden />
+                <Icone className="size-5 shrink-0 text-laranja-escuro @max-2xs/conta:hidden" aria-hidden />
                 <span className="min-w-0 flex-1">{nome}</span>
                 <ChevronRight className="size-4 shrink-0 text-texto-suave" aria-hidden />
               </a>

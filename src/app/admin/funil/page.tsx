@@ -136,7 +136,7 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
             const dias = diasDesde(l.etapa_desde);
             const atrasado = !!l.proximo_em && l.proximo_em < hoje;
             return (
-              <li key={l.id} className="grid grid-cols-1 gap-2 p-2 min-[19rem]:grid-cols-[1fr_auto] min-[19rem]:has-[details[open]]:grid-cols-1 md:has-[details[open]]:grid-cols-2">
+              <li key={l.id} className="grid grid-cols-1 gap-2 p-2 md:has-[details[open]]:grid-cols-2 @3xs/area:grid-cols-[1fr_auto] @3xs/area:max-md:has-[details[open]]:grid-cols-1">
                 <LinkArea href={`/admin/funil/${l.id}`} className="group flex min-h-toque min-w-0 flex-col items-start justify-center gap-1">
                   <h2 className="text-base font-semibold text-beringela group-hover:underline">{l.nome_loja}</h2>
                   <p className="text-legenda text-texto-suave">
@@ -165,7 +165,7 @@ export default async function FunilPage({ searchParams }: { searchParams: Params
       )}
       {linhas.length === 200 && <p className="text-legenda text-texto-suave">Mostrando os 200 primeiros. Use a busca para achar os outros.</p>}
 
-      <Cartao className="grid gap-2 px-2 py-1 min-[19rem]:grid-cols-2">
+      <Cartao className="grid gap-2 px-2 py-1 @3xs/area:grid-cols-2">
         <details className="min-w-0 open:col-span-full">
           <Resumo className="px-2">Configurar etapas</Resumo>
           <EditarEtapas etapas={etapas} />
