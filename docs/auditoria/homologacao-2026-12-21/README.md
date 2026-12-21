@@ -2,7 +2,7 @@
 
 **21 de dezembro de 2026 · Mercado da Região**
 
-Os quatro perfis concluíram os percursos de homologação. O teste ligou o site compilado ao Clerk de desenvolvimento, ao PostgreSQL, à API do Supabase e ao Storage locais. O site de produção, o banco remoto e o Asaas ficaram fora deste ensaio. A versão ainda precisa ser publicada.
+Os quatro perfis concluíram os percursos de homologação. O teste ligou o site compilado ao Clerk de desenvolvimento, ao PostgreSQL, à API do Supabase e ao Storage locais. O site de produção, o banco remoto e o Asaas ficaram fora deste ensaio. A [verificação em produção](producao.md) foi feita em seguida.
 
 ## O que foi comprovado
 
@@ -49,6 +49,6 @@ Medições pontuais no computador de teste, sem simulação de conexão móvel l
 - Passaram 1.351 testes da aplicação, sete testes específicos do envio de fotos em Chromium e 15 etapas de `npm run test:jornadas`. A compilação, o lint, o TypeScript e os dois conferidores visuais também passaram.
 - A suíte de banco registrou 114 verificações aprovadas. A checagem com pg_cron foi executada em separado na suíte de jornadas, com as 148 migrações e o agendador desativado para impedir disparos.
 - O verificador local do Supabase registrou 96 avisos de desempenho sobre políticas de acesso sobrepostas e um sobre a localização de pg_cron. Nenhum apontou a nova função. Conferir a configuração efetiva do ambiente de destino antes de decidir sobre essas políticas.
-- Na publicação, aplicar primeiro a [migração de leitura](../../../supabase/migrations/20261221162821_leitura_conversa_exibida.sql). Ela mantém a função anterior para clientes antigos. A nova confirmação só pode marcar uma mensagem do mesmo diálogo, respeitando o participante. Abertura do cartão e envio de mensagem preservam as regras anteriores de leitura do remetente.
+- Na publicação, aplicar primeiro a [migração de leitura](../../../supabase/migrations/20261221170322_leitura_conversa_exibida.sql). Ela mantém a função anterior para clientes antigos. A nova confirmação só pode marcar uma mensagem do mesmo diálogo, respeitando o participante. Abertura do cartão e envio de mensagem preservam as regras anteriores de leitura do remetente.
 - O [modo de teste do Clerk](https://clerk.com/docs/guides/development/testing/playwright/test-sign-up-flows) permitiu validar a recuperação sem enviar e-mail real. Os celulares fictícios foram confirmados no banco local. O convite foi aberto por link. Entrega real de e-mail, códigos e avisos pelo WhatsApp, processamento externo de imagens e pagamentos continuam fora da validação.
 - Os testes de navegador foram executados em versões sucessivas. Durante a troca de versão, uma aba antiga tentou chamar uma ação da compilação anterior. O recarregamento resolveu a ocorrência. Ao publicar, conferir também abas que ficaram abertas durante a troca.
