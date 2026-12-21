@@ -60,4 +60,27 @@ As duas imagens foram removidas pelo vendedor. Após confirmar a exclusão das c
 
 O único reenvio manual foi o evento `user.deleted` do vendedor fictício. Esse evento havia recebido HTTP 400 às 18h01. Às 18h10, o Clerk registrou HTTP 200 e corpo `ok` em `/api/webhooks/clerk`. Uma nova consulta confirmou que os dados do ensaio continuaram removidos e que os quatro identificadores continuaram revogados. Início e entrada responderam com HTTP 200. A página da vitrine temporária exibiu “Loja não encontrada”.
 
-O reenvio validou a assinatura e o tratamento de uma conta que já estava removida. A criação e a atualização automáticas após a correção foram testadas apenas localmente. Nenhum evento de cliente foi reenviado manualmente. Para conferir o histórico anterior, primeiro identifique quais falhas permanecem sem uma entrega bem-sucedida do mesmo evento.
+O reenvio validou a assinatura e o tratamento de uma conta já removida. Para validar a criação sem a intervenção do primeiro acesso, foi feito um novo ensaio com uma conta descartável.
+
+## Histórico de entregas e criação sem login
+
+O histórico disponível no Clerk antes do novo ensaio continha 44 mensagens de 23 de novembro a 21 de dezembro. O endpoint de perfis estava inscrito em criação, atualização e exclusão de usuário. Apenas oito mensagens correspondiam a esses tipos. O restante era de sessões e e-mails.
+
+As 24 tentativas recusadas eram três tentativas de cada um dos oito eventos. A conferência por identificador de mensagem e de usuário vinculou todas às quatro contas do lote `f0ae5531`. Nenhum evento de cliente apareceu entre essas falhas. O painel ainda contabilizava os erros anteriores mesmo quando a mensagem já havia sido entregue.
+
+Até 18h38, os oito eventos antigos já tinham pelo menos uma entrega bem-sucedida. O horário da última recusa foi 18h07, antes da correção. O Clerk fez as novas tentativas automaticamente. Não foi solicitado reenvio manual nesta rodada.
+
+| Conta fictícia | Criação entregue | Exclusão entregue |
+| --- | --- | --- |
+| Vendedor | 18h19 | 18h10 e 18h37 |
+| Comprador | 18h20 | 18h37 |
+| Gerente | 18h21 | 18h38 |
+| Administrador | 18h22 | 18h30 |
+
+A exclusão do vendedor teve dois sucessos no mesmo evento, um no reenvio manual da rodada anterior e outro na tentativa automática. A conferência final no banco confirmou que os quatro identificadores permaneceram revogados. Nenhum perfil antigo, loja, anúncio, arquivo, aviso, conversa, mensagem ou pasta na fila de limpeza do lote reapareceu.
+
+### Conta descartável criada depois da correção
+
+Antes do cadastro, duas consultas confirmaram a ausência do identificador do novo ensaio no banco. Às 18h20, o Clerk entregou `user.created` na primeira tentativa, com HTTP 200 e corpo `ok`. O painel indicava que a conta nunca tinha sido usada. O Supabase registrou um único perfil às 18h20min32s, com o identificador do Clerk, a região esperada, sem telefone e sem permissão administrativa. Não houve login, convite, recuperação de senha, gravação manual no banco ou operação financeira.
+
+Às 18h39, a exclusão permanente do lote `8c42cdf54e` ainda aguardava confirmação. Havia um perfil, sem loja, arquivos, avisos ou pastas na fila de limpeza. Para concluir a verificação, é preciso confirmar a entrega de `user.deleted`, a ausência do perfil e a revogação do identificador no banco.
