@@ -8,6 +8,7 @@ import type { EstadoForm } from "./passos";
 /** Mantém os campos na tela e permite repetir uma ação cuja resposta se perdeu. */
 export async function envioRecuperavel(acao: (antes: EstadoForm, dados: FormData) => Promise<EstadoForm>, antes: EstadoForm, dados: FormData): Promise<EstadoForm> {
   try {
+    dados.set("navegacao", "cliente");
     return await acao(antes, dados);
   } catch (erro) {
     unstable_rethrow(erro);

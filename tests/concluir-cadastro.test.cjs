@@ -10,6 +10,23 @@ const pendentes = [
 ];
 const destino = '/radar/pedir?q=Mesa';
 
+test('se a sessão termina no aceite, o cadastro oferece novo login sem repetir a gravação', async () => {
+  const { aceitarTermos } = carregar('src/app/(publico)/termos/actions.ts', {
+    '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
+    '@/lib/supabase/server': { createClient: () => assert.fail('Sem sessão não há aceite') },
+    'next/cache': { revalidatePath: () => assert.fail('Nenhuma mudança para publicar') },
+  });
+  const { aceitar, tela, navegacao } = formulario(aceitarTermos);
+  const ids = ['90000000-0000-4000-a000-000000000001'];
+  aceitar(ids);
+  await new Promise(setImmediate);
+  assert.deepEqual(navegacao, []);
+  const html = render(tela(ids));
+  assert.match(html, /Entrar novamente/);
+  assert.ok(html.includes('href="/entrar?redirect_url=' + encodeURIComponent(destino) + '"'));
+  assert.doesNotMatch(html, /Aceitar e continuar|Atualizar página/);
+});
+
 test('conclusão do cadastro abre exatamente as versões pendentes sem registrar aceite', async () => {
   for (const documentos of [pendentes, pendentes.slice(1)]) {
     const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', {
@@ -36,9 +53,9 @@ test('conclusão do cadastro abre exatamente as versões pendentes sem registrar
   }
 });
 
-test('aceite bloqueia a saída no envio, orienta sobre mudança e só avança após confirmação', async () => {
-  const estados = [], envios = [], navegacao = [], trava = {current: false};
-  let indice, resposta;
+function formulario(aceitarTermos) {
+  const estados = [], navegacao = [], trava = {current: false};
+  let indice;
   const { BotaoAceitarTermos } = carregar('src/app/completar-perfil/botao-aceitar.tsx', {
     react: { ...React, useRef: () => trava, useState(inicial) {
       const i = indice++;
@@ -46,7 +63,7 @@ test('aceite bloqueia a saída no envio, orienta sobre mudança e só avança ap
       return [estados[i], (valor) => { estados[i] = valor; }];
     } },
     'next/navigation': { useRouter: () => ({ refresh: () => navegacao.push('atualizar'), replace: url => navegacao.push(url) }) },
-    '@/app/(publico)/termos/actions': { aceitarTermos: async ids => { envios.push(ids); return resposta; } },
+    '@/app/(publico)/termos/actions': { aceitarTermos },
   });
   function tela(ids) {
     indice = 0;
@@ -55,7 +72,13 @@ test('aceite bloqueia a saída no envio, orienta sobre mudança e só avança ap
   function aceitar(ids) {
     React.Children.toArray(tela(ids).props.children).find((e) => e.props.children === 'Aceitar e continuar').props.onClick();
   }
-  resposta = { ok: false, erro: 'Falha de conexão.' };
+  return { aceitar, tela, navegacao };
+}
+
+test('aceite bloqueia a saída no envio, orienta sobre mudança e só avança após confirmação', async () => {
+  const envios = [];
+  let resposta = { ok: false, erro: 'Falha de conexão.' };
+  const { aceitar, tela, navegacao } = formulario(async ids => { envios.push(ids); return resposta; });
   const confirmar = React.Children.toArray(tela(['a']).props.children).find((e) => e.props.children === 'Aceitar e continuar');
   confirmar.props.onClick();
   confirmar.props.onClick();

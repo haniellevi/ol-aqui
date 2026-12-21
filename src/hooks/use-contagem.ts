@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 type Resumo = "/api/notificacoes/resumo" | "/api/notificacoes/resumo?previa=1" | "/api/conversas/resumo";
 type Sessao = { getToken: (opcoes: { skipCache: boolean }) => Promise<string | null> };
 const renovacoes = new WeakMap<Sessao, Promise<string | null>>();
+export const EVENTO_RESUMO_CONVERSAS = "olaki:resumo-conversas";
 
 // Os dois contadores podem receber 401 juntos. Compartilha só a renovação em andamento.
 export async function lerResumo(url: Resumo, signal: AbortSignal, clerk: { session?: Sessao | null }) {
@@ -36,32 +37,39 @@ export function useContagem(url: Resumo, evento: string, pagina: string) {
   const [falhou, setFalhou] = useState(false);
   useEffect(() => {
     let ativo = true;
-    let emCurso = false;
     let anterior: number | null = null;
     let controlador: AbortController | null = null;
-    async function atualizar() {
-      if (document.visibilityState !== "visible" || emCurso) return;
-      emCurso = true;
-      controlador = new AbortController();
-      const requisicao = controlador;
+    async function atualizar(e?: Event) {
+      if (document.visibilityState !== "visible") return;
+      // Uma leitura confirmada invalida a consulta iniciada antes dela.
+      if (controlador && e?.type !== evento && e?.type !== "online") return;
+      controlador?.abort();
+      const requisicao = new AbortController();
+      controlador = requisicao;
       const prazo = window.setTimeout(() => requisicao.abort(), 15000);
       try {
         const resposta = await lerResumo(url, requisicao.signal, clerk);
         if (!resposta.ok) throw new Error("Contagem indisponível");
         const dados = await resposta.json();
         if (!Number.isSafeInteger(dados.naoLidas) || dados.naoLidas < 0) throw new Error("Contagem inválida");
-        if (ativo) {
+        if (ativo && controlador === requisicao && !requisicao.signal.aborted) {
           setTotal(dados.naoLidas);
           setFalhou(false);
-          if (anterior !== null && anterior !== dados.naoLidas && naPagina) router.refresh();
+          if (url === "/api/conversas/resumo") {
+            window.dispatchEvent(new CustomEvent(EVENTO_RESUMO_CONVERSAS, { detail: dados.naoLidas }));
+          } else if (naPagina && (e?.type === "online" || (anterior !== null && anterior !== dados.naoLidas))) router.refresh();
           anterior = dados.naoLidas;
         }
-      } catch { if (ativo) setFalhou(true); }
-      finally { window.clearTimeout(prazo); emCurso = false; }
+      } catch { if (ativo && controlador === requisicao) setFalhou(true); }
+      finally {
+        window.clearTimeout(prazo);
+        if (controlador === requisicao) controlador = null;
+      }
     }
     void atualizar();
-    const intervalo = window.setInterval(atualizar, 60000);
+    const intervalo = window.setInterval(atualizar, naPagina && url === "/api/conversas/resumo" ? 15000 : 60000);
     window.addEventListener("focus", atualizar);
+    window.addEventListener("online", atualizar);
     window.addEventListener(evento, atualizar);
     document.addEventListener("visibilitychange", atualizar);
     return () => {
@@ -69,6 +77,7 @@ export function useContagem(url: Resumo, evento: string, pagina: string) {
       controlador?.abort();
       window.clearInterval(intervalo);
       window.removeEventListener("focus", atualizar);
+      window.removeEventListener("online", atualizar);
       window.removeEventListener(evento, atualizar);
       document.removeEventListener("visibilitychange", atualizar);
     };

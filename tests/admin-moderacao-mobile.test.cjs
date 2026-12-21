@@ -24,6 +24,7 @@ function ambiente(papel, tabelas, erros = [], consultas = {}) {
     } },
     './actions': {
       decidirAnuncio: acao, decidirPedido: acao, resolverDenuncia: acao,
+      decidirAnuncioNaFila: acao, decidirPedidoNaFila: acao, resolverDenunciaNaFila: acao,
       tirarFotoBanner: acao, moderarRadar: acao,
     },
     './radar-moderacao': { RadarModeracao: () => null },
@@ -81,6 +82,7 @@ test('a fila vincula a decisão à versão lida e só exige motivo para a recusa
   assert.ok(html.includes(`name="atualizado" value="${atualizado}"`));
   assert.match(html, /<textarea[^>]*required=""/);
   assert.match(html, /<button[^>]*formNoValidate=""[^>]*>Aprovar<\/button>/i);
+  for (const decisao of ['aprovar', 'recusar', 'congelar']) assert.ok(html.includes(`data-decisao="${decisao}"`));
   assert.doesNotMatch(html, /<button[^>]*formNoValidate=""[^>]*>Recusar<\/button>/i);
   const moderador = await fila('moderador', dados);
   assert.doesNotMatch(moderador, /name="atualizado"|<textarea[^>]*required=""/);

@@ -9,7 +9,7 @@ import { LINK_CONVERSAS } from "@/lib/rotas";
 export const EVENTO_CONVERSAS = "olaki:conversas";
 
 // Ícone "Conversas" do topo (ao lado do sino), com a bolinha de conversas não lidas.
-// Mesmo comportamento do SinoAvisos: consulta a cada 60 s, ao voltar para a aba e no evento acima.
+// Resumo a cada 15 s na lista e a cada 60 s no restante do site, só na aba visível.
 export function IconeConversas() {
   const { total, falhou } = useContagem("/api/conversas/resumo", EVENTO_CONVERSAS, LINK_CONVERSAS);
   const nome = falhou ? "Conversas. Não foi possível atualizar a contagem." : total === null || total === 0 ? "Conversas" : `Conversas: ${total} ${total === 1 ? "não lida" : "não lidas"}`;

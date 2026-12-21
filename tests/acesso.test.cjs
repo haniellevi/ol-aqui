@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { carregar } = require('./carregar.cjs');
 
-async function abrir(redirect_url, estado = 'pronto') {
+async function abrir(redirect_url, estado = 'pronto', etapas) {
   let parametros;
   const { default: entrar } = carregar('src/app/entrar/[[...entrar]]/page.tsx', {
     '@clerk/nextjs': {
@@ -12,7 +12,7 @@ async function abrir(redirect_url, estado = 'pronto') {
       ClerkFailed: ({ children }) => estado === 'falhou' ? children : null,
     },
   });
-  const html = renderToStaticMarkup(await entrar({ searchParams: Promise.resolve({ redirect_url }) }));
+  const html = renderToStaticMarkup(await entrar({ params: Promise.resolve({ entrar: etapas }), searchParams: Promise.resolve({ redirect_url }) }));
   return { html, parametros };
 }
 
@@ -53,6 +53,21 @@ test('se o acesso não carregar, a nova tentativa conserva o caminho interno', a
   assert.ok(falha.html.includes('href="/entrar?redirect_url=' + encodeURIComponent(destino) + '"'));
   assert.match(falha.html, /Tentar novamente/);
   assert.doesNotMatch(falha.html, /Abrindo acesso/);
+});
+
+test('uma falha no cadastro permite reabri-lo sem perder o destino nem repetir uma etapa temporária', async () => {
+  const destino = '/radar/pedir?q=Mesa&cidade=1#pedido';
+  for (const [etapas, caminho] of [
+    [['create'], '/entrar/create'],
+    [['create', 'verify-email-address'], '/entrar/create'],
+    [['sso-callback'], '/entrar'],
+  ]) {
+    const { html } = await abrir(destino, 'falhou', etapas);
+    const link = html.match(/<a [^>]*href="([^"]+)"[^>]*>Tentar novamente<\/a>/)[1];
+    const tentativa = new URL(link, 'https://teste.invalid');
+    assert.equal(tentativa.pathname, caminho);
+    assert.equal(tentativa.searchParams.get('redirect_url'), destino);
+  }
 });
 
 test('a entrada traduz o código temporário mesmo quando o Clerk monta o campo com foco', async t => {

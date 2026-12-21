@@ -85,8 +85,9 @@ async function acaoSimples(conversaId: string, nome: string, args: Record<string
   return { ok: true, dados: null };
 }
 
-export async function marcarLida(conversaId: string): Promise<Resultado<null>> {
-  return acaoSimples(conversaId, "marcar_conversa_lida", {}, false);
+export async function marcarLida(conversaId: string, mensagemId: string): Promise<Resultado<null>> {
+  if (typeof mensagemId !== "string" || !ehUuid(mensagemId)) return { ok: false, erro: { mensagem: "Mensagem não encontrada." } };
+  return acaoSimples(conversaId, "marcar_conversa_lida_ate", { p_mensagem: mensagemId }, false);
 }
 
 export async function mostrarMeuWhatsapp(conversaId: string): Promise<Resultado<null>> {

@@ -62,6 +62,12 @@ test('envio exige sessão, identidade, telefone válido, CAPTCHA e reserva de co
  const {a,calls}=acoes(op);assert.ok((await a.solicitarCodigo('89999990001','token')).erro);assert.equal(calls.filter(c=>c[0]==='envio').length,0);}
  const {a,calls}=acoes();assert.ok((await a.solicitarCodigo('123','token')).erro);assert.equal(calls.length,0);
 });
+test('sessão expirada interrompe o envio e a conferência antes de consultar o serviço', async () => {
+ const {a,calls}=acoes({semLogin:true});
+ assert.equal((await a.solicitarCodigo('89999990001','ficticio')).sessaoExpirada,true);
+ assert.equal((await a.confirmarCodigo(id,'012345')).sessaoExpirada,true);
+ assert.deepEqual(calls,[]);
+});
 test('envio reserva antes de sair, grava só resumo e nunca retorna código ao navegador',async()=>{
  const {a,calls}=acoes();const r=await a.solicitarCodigo('89999990001','token');assert.ok(r.desafio);assert.equal(r.aguardar,60);
  assert.equal(calls[0][0],'rpc');assert.equal(calls[0][2].p_usuario,'user_a');assert.match(calls[0][2].p_resumo,/^[a-f0-9]{64}$/);

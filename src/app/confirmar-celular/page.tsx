@@ -19,22 +19,22 @@ export default async function ConfirmarCelular({ searchParams }: { searchParams:
   const parametros = await searchParams;
   const solicitado = typeof parametros.destino === "string" ? caminhoInterno(parametros.destino) : null;
   const destino = solicitado && !solicitado.startsWith("/confirmar-celular") ? solicitado : "/minha-conta/dados";
+  const vinculado = parametros.aviso === "numero_vinculado";
+  const consulta = new URLSearchParams({ destino });
+  if (vinculado) consulta.set("aviso", "numero_vinculado");
+  const entrar = `/entrar?redirect_url=${encodeURIComponent(`/confirmar-celular?${consulta}`)}`;
   const { userId } = await auth();
-  if (!userId) {
-    const retorno = `/confirmar-celular?${new URLSearchParams({ destino })}`;
-    redirect(`/entrar?redirect_url=${encodeURIComponent(retorno)}`);
-  }
+  if (!userId) redirect(entrar);
   await garantirPerfil();
   const conta = await meuPerfilEVitrine(true);
   const depoisDeConfirmar = new URL(destino, "https://olaki.invalid").pathname === LINK_ENTRAR_PERFIL
     ? destino : `${LINK_ENTRAR_PERFIL}?redirect_url=${encodeURIComponent(destino)}`;
   let siteKey = "";
   try { siteKey = configuracaoWhatsapp().siteKey; } catch { /* Indisponível: nunca aceitar um telefone sem confirmação. */ }
-  const vinculado = parametros.aviso === "numero_vinculado";
   return <main className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-3 max-[19rem]:px-2 sm:gap-4 sm:py-8">
     <Image src={marca.horizontal} alt="Mercado da Região" width={199} height={40} priority className="h-8 w-auto self-center" />
     {siteKey ? (
-      <ConfirmarWhatsapp siteKey={siteKey} destino={depoisDeConfirmar} numero={conta?.perfil.whatsapp ?? ""} vinculado={vinculado} />
+      <ConfirmarWhatsapp siteKey={siteKey} destino={depoisDeConfirmar} entrar={entrar} numero={conta?.perfil.whatsapp ?? ""} vinculado={vinculado} />
     ) : (
       <>
         <h1 className="text-titulo font-semibold text-beringela">Confirme seu WhatsApp</h1>

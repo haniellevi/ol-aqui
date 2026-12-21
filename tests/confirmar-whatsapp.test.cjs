@@ -81,7 +81,7 @@ function formulario(numero = '', envio = {}, respostas = []) {
       confirmarCodigo: async (...args) => { conferencias.push(args); return respostas.shift(); },
     },
   });
-  const render = () => { indice = 0; arvore = ConfirmarWhatsapp({ siteKey: 'teste', destino: '/', numero }); };
+  const render = () => { indice = 0; arvore = ConfirmarWhatsapp({ siteKey: 'teste', destino: '/', entrar: '/entrar?redirect_url=%2Fconfirmar-celular', numero }); };
   const campo = (nome = 'whatsapp') => encontrar(arvore, no => no.props.name === nome)?.props;
   const botao = () => encontrar(arvore, no => no.type === 'botao' && no.props.type === 'submit').props;
   const acao = rotulo => encontrar(arvore, no => no.type === 'botao' && no.props.children === rotulo)?.props;
@@ -213,6 +213,57 @@ test('corrigir o número mantém o intervalo de reenvio e descarta o código dig
   await f.enviar();
   assert.equal(f.chamadas.length, 1);
   assert.deepEqual(f.conferencias, []);
+});
+
+test('colar o código com espaço ou hífen preserva os seis dígitos, inclusive o zero inicial', async () => {
+  const f = formulario('5589999990000', { desafio: 'pedido' });
+  f.captcha();
+  await f.enviar();
+  for (const texto of ['012 345', '012-345', ' 012345 ']) {
+    f.codigo(texto.slice(0, f.campo('codigo').maxLength));
+    assert.equal(f.campo('codigo').value, '012345');
+    assert.equal(f.botao().disabled, false);
+  }
+});
+
+test('sessão encerrada ao enviar ou conferir mostra novo login e não mantém o formulário ativo', async () => {
+  const expirou = { erro: 'Entre de novo.', sessaoExpirada: true };
+  for (const conferir of [false, true]) {
+    const f = formulario('5589999990000', conferir ? { desafio: 'pedido' } : expirou, [expirou]);
+    f.captcha();
+    await f.enviar();
+    if (conferir) {
+      f.codigo('012345');
+      await f.enviar();
+    }
+    assert.equal(f.acao('Entrar novamente')?.href, '/entrar?redirect_url=%2Fconfirmar-celular');
+    assert.equal(f.campo('codigo'), undefined);
+    assert.equal(f.campo(), undefined);
+    assert.equal(f.acao('Continuar'), undefined);
+    assert.equal(f.verificacao(), null);
+  }
+});
+
+test('novo login volta ao celular com o aviso de vínculo e o destino original, sem incluir o número', async () => {
+  const numero = '5589999990000';
+  const destino = '/radar/pedir?q=Mesa&cidade=Teste#detalhes';
+  const { default: pagina } = carregar('src/app/confirmar-celular/page.tsx', {
+    '@clerk/nextjs': { SignOutButton: 'sair' },
+    '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_ficticio' }) },
+    '@/lib/perfil': { garantirPerfil: async () => {} },
+    '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { whatsapp: numero } }) },
+    '@/lib/whatsapp/servico': { configuracaoWhatsapp: () => ({ siteKey: 'teste' }) },
+    '@/components/conta/confirmar-whatsapp': { ConfirmarWhatsapp: 'confirmar' },
+  });
+  const tela = await pagina({ searchParams: Promise.resolve({ destino, aviso: 'numero_vinculado' }) });
+  const { entrar } = encontrar(tela, no => no.type === 'confirmar').props;
+  const login = new URL(entrar, 'https://teste.invalid');
+  assert.equal(login.pathname, '/entrar');
+  assert.equal(entrar.includes(numero), false);
+  const retorno = new URL(login.searchParams.get('redirect_url'), login.origin);
+  assert.equal(retorno.pathname, '/confirmar-celular');
+  assert.equal(retorno.searchParams.get('destino'), destino);
+  assert.equal(retorno.searchParams.get('aviso'), 'numero_vinculado');
 });
 
 test('código encerrado devolve o número para revisão sem reutilizar a verificação anterior', async () => {

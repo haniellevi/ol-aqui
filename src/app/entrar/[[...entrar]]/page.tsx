@@ -96,7 +96,10 @@ function voltarPara(v: string | string[] | undefined): string {
   return caminho && !caminho.startsWith("/entrar") && !caminho.startsWith(LINK_ENTRAR_PERFIL) ? caminho : "/";
 }
 
-export default async function EntrarPage({ searchParams }: { searchParams: Promise<{ redirect_url?: string | string[] }> }) {
+export default async function EntrarPage({ params, searchParams }: {
+  params: Promise<{ entrar?: string[] }>;
+  searchParams: Promise<{ redirect_url?: string | string[] }>;
+}) {
   const destino = voltarPara((await searchParams).redirect_url);
   const retorno = new URL(destino, "https://olaki.invalid");
   // O assistente vincula a tentativa à conta antes de pedir as etapas pendentes do perfil.
@@ -106,6 +109,8 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
   const depoisDeCriar = (assistido || retorno.pathname === "/confirmar-celular") ? destino
     : destino === "/" ? LINK_ENTRAR_PERFIL : `${LINK_ENTRAR_PERFIL}?redirect_url=${encodeURIComponent(destino)}`;
   const consulta = destino === "/" ? "" : `?${new URLSearchParams({ redirect_url: destino })}`;
+  // Uma falha pode ocorrer no cadastro. Não repita callbacks nem etapas de código.
+  const cadastro = (await params)?.entrar?.[0] === "create";
   return (
     <AreaDeAcesso>
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -128,7 +133,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
       </ClerkLoading>
       <ClerkFailed>
         <Vazio titulo="Não foi possível abrir o acesso" texto="Confira a conexão e tente outra vez.">
-          <a href={`/entrar${consulta}`} className={classesBotao("secundario", false, "", "toque")}>Tentar novamente</a>
+          <a href={`${cadastro ? "/entrar/create" : "/entrar"}${consulta}`} className={classesBotao("secundario", false, "", "toque")}>Tentar novamente</a>
         </Vazio>
       </ClerkFailed>
       <SignIn

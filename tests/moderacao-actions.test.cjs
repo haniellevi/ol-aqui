@@ -4,10 +4,10 @@ const { carregar } = require('./carregar.cjs');
 
 const id = '7a0593da-15d2-47e6-bbe0-30c5fe4e1f16';
 function contexto({ erro = null, autorizado = true, papel = 'moderador', erroDenuncias = null } = {}) {
-  const calls = [];
+  const calls = [], revalidacoes = [];
   const update = { eq: () => update, then: (resolve) => resolve({ error: erroDenuncias }) };
   const actions = carregar('src/app/admin/moderacao/actions.ts', {
-    'next/cache': { revalidatePath() {} },
+    'next/cache': { revalidatePath: (...args) => revalidacoes.push(args) },
     'next/navigation': { redirect: (url) => { throw new Error(decodeURIComponent(url)); } },
     '@/lib/admin/equipe': { exigirTela: async () => {
       if (!autorizado) throw new Error('Sem permissão');
@@ -22,7 +22,7 @@ function contexto({ erro = null, autorizado = true, papel = 'moderador', erroDen
   form.set('id', id);
   form.set('tipo', 'pedido');
   form.set('motivo', '  Teste concluído, sem oferta comercial.  ');
-  return { actions, calls, form };
+  return { actions, calls, form, revalidacoes };
 }
 
 for (const nome of ['decidirAnuncio', 'decidirPedido', 'resolverDenuncia', 'moderarRadar']) {
@@ -65,6 +65,28 @@ for (const [nome, decisao, rpc, chave, valor, aviso] of [
 }
 
 const atualizado = '2026-12-20T11:30:07.123456+00:00';
+test('fila com JS devolve o mesmo destino do envio sem JS, sem redirecionar a ação', async () => {
+  for (const [nome, decisao] of [['decidirAnuncio', 'aprovar'], ['decidirPedido', 'recusar'], ['resolverDenuncia', 'nao']]) {
+    for (const erro of [null, { code: 'P0001', message: 'O item mudou.' }]) {
+      const { actions, calls, form, revalidacoes } = contexto({ papel: 'administrador', erro });
+      form.set('atualizado', atualizado);
+      form.set('destino', 'https://exemplo.invalid');
+      const destino = await actions[nome + 'NaFila'](decisao, form);
+      assert.ok(destino.startsWith('/admin/moderacao?' + (erro ? 'falha=' : 'aviso=')));
+      assert.equal(calls.length, 1);
+      assert.deepEqual(revalidacoes.at(-1), ['/admin', 'layout']);
+      if (nome === 'decidirPedido' && !erro) assert.deepEqual(revalidacoes[0], ['/radar', 'layout']);
+      const semJS = contexto({ papel: 'administrador', erro });
+      await assert.rejects(semJS.actions[nome](decisao, form), e => e.message === decodeURIComponent(destino));
+      assert.deepEqual(semJS.calls, calls);
+      assert.deepEqual(semJS.revalidacoes, revalidacoes);
+    }
+    const semAcesso = contexto({ autorizado: false });
+    await assert.rejects(semAcesso.actions[nome + 'NaFila'](decisao, semAcesso.form), /Sem permissão/);
+    assert.deepEqual(semAcesso.calls, []);
+  }
+});
+
 test('o administrador decide o anúncio da fila pelo mesmo contrato da ficha e preserva a versão exata', async () => {
   for (const decisao of ['aprovar', 'recusar']) {
     const { actions, form, calls } = contexto({ papel: 'administrador' });
@@ -157,5 +179,65 @@ test('Botão envia a ação vinculada e bloqueia todas as decisões enquanto sal
     assert.equal(el.props.formAction, action);
     assert.equal(el.props.disabled, true);
     assert.equal(el.props.children[1], acaoPendente === action ? 'Salvando...' : 'Recusar');
+  }
+});
+
+test('o formulário navega só após a resposta, evita toque duplo e não repete a ação se perder a conexão', async t => {
+  const React = require('react');
+  const navegacoes = [];
+  const originais = { FormData: globalThis.FormData, window: globalThis.window };
+  t.after(() => {
+    globalThis.FormData = originais.FormData;
+    if (originais.window) globalThis.window = originais.window;
+    else delete globalThis.window;
+  });
+  globalThis.window = { location: { replace: url => navegacoes.push(url) } };
+  globalThis.FormData = class { constructor(form) { return form.dados; } };
+  for (const falha of [true, false]) {
+    const envios = [], trava = { current: false }, estados = [];
+    let concluir, indice;
+    const { FormularioDecisao, BotaoDecisao } = carregar('src/app/admin/moderacao/botao-decisao.tsx', {
+      react: { ...React, useRef: () => trava, useState(inicial) {
+        const i = indice++;
+        if (!(i in estados)) estados[i] = inicial;
+        return [estados[i], valor => { estados[i] = valor; }];
+      } },
+      'react-dom': { useFormStatus: () => ({ pending: false }) },
+    });
+    const destino = '/admin/moderacao?aviso=Feito.';
+    const action = () => assert.fail('Não deve disparar também o envio sem JS');
+    const salvarAction = (decisao, dados) => {
+      envios.push([decisao, dados.get('motivo')]);
+      return new Promise((resolve, reject) => { concluir = () => falha ? reject(Error('offline')) : resolve(destino); });
+    };
+    function tela() {
+      indice = 0;
+      return FormularioDecisao({ action, salvarAction, children: null }).props;
+    }
+    const dados = new originais.FormData();
+    dados.set('motivo', 'Foto incompatível');
+    dados.set('decisao', 'aprovar');
+    const evento = { preventDefault() {}, currentTarget: { dados }, nativeEvent: { submitter: { dataset: { decisao: 'recusar' } } } };
+    const iniciar = tela().onSubmit;
+    const pendente = iniciar(evento);
+    await iniciar(evento);
+    assert.deepEqual(envios, [['recusar', 'Foto incompatível']]);
+    assert.deepEqual(navegacoes, []);
+    const salvando = tela().children[0].props.value.salvando;
+    for (const decisao of ['aprovar', 'recusar']) {
+      const botao = BotaoDecisao({ action, decisao, salvando, children: decisao });
+      assert.equal(botao.props.disabled, true);
+      assert.equal(botao.props.children[1], decisao === 'recusar' ? 'Salvando...' : 'aprovar');
+    }
+    concluir();
+    await pendente;
+    await iniciar(evento);
+    assert.equal(envios.length, 1);
+    assert.deepEqual(navegacoes, falha ? [] : [destino]);
+    if (falha) {
+      const aviso = tela().children[1];
+      assert.equal(aviso.props.role, 'alert');
+      assert.equal(aviso.props.children[1].props.href, '/admin/moderacao');
+    }
   }
 });

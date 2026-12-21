@@ -37,7 +37,7 @@ const MAX_PRECO_CENTAVOS = 100_000_000_000; // R$ 1 bilhão: acima disso é erro
 
 /** `ir`: etapa tocada no topo ("ir:preco"); salva o passo atual e vai direto para ela.
  *  `parcial`: rascunho pode ficar incompleto (Salvar e sair, ou pular para outra etapa). */
-type Comum = { id: string; editar: boolean; sair: boolean; salvar: boolean; salvarRevisao: boolean; ir: SlugPasso | null; parcial: boolean; assistente?: string };
+type Comum = { id: string; editar: boolean; sair: boolean; salvar: boolean; salvarRevisao: boolean; ir: SlugPasso | null; parcial: boolean; assistente?: string; navegacaoCliente: boolean };
 
 function lerComum(form: FormData): Comum {
   const acao = String(form.get("acao") ?? "");
@@ -47,6 +47,7 @@ function lerComum(form: FormData): Comum {
   return {
     id: String(form.get("id") ?? ""),
     editar: form.get("editar") === "1",
+    navegacaoCliente: form.get("navegacao") === "cliente",
     sair,
     salvar: acao === "salvar",
     salvarRevisao: acao === "salvar-revisao",
@@ -58,15 +59,24 @@ function lerComum(form: FormData): Comum {
 
 const publicado = (a: MeuAnuncio) => (STATUS_PUBLICADO as readonly string[]).includes(a.status);
 
+// Formulários já hidratados navegam só depois da resposta, sem depender do
+// redirecionamento da transição. Sem JavaScript permanece a resposta 303.
+function abrirDestino(irPara: string, noCliente: boolean): EstadoForm {
+  if (noCliente) return { irPara };
+  redirect(irPara);
+}
+
 /** Define o destino após gravar o passo. */
 function seguirDepoisDeSalvar(passo: SlugPasso, c: Comum): EstadoForm {
-  if (c.sair) redirect(`${DESTINO_SAIR}?salvo=${encodeURIComponent(c.id)}`);
-  if (c.salvar) return { irPara: `${DESTINO_SAIR}?salvo=${encodeURIComponent(c.id)}` };
+  if (c.sair || c.salvar) {
+    return abrirDestino(`${DESTINO_SAIR}?salvo=${encodeURIComponent(c.id)}`, c.salvar || c.navegacaoCliente);
+  }
   if (c.salvarRevisao) return { irPara: urlPasso("revisar", c.id, c.editar, false, c.assistente) };
   // Confirme a gravação antes de o navegador carregar a outra etapa.
   if (c.ir) return { irPara: urlPasso(c.ir, c.id, c.editar, false, c.assistente) };
   const prox = proximoPasso(passo);
-  redirect(prox ? urlPasso(prox, c.id, c.editar, false, c.assistente) : DESTINO_SAIR);
+  const irPara = prox ? urlPasso(prox, c.id, c.editar, false, c.assistente) : DESTINO_SAIR;
+  return abrirDestino(irPara, c.navegacaoCliente);
 }
 
 async function abrir(id: string): Promise<MeuAnuncio | null> {
@@ -102,6 +112,7 @@ async function gravar(id: string, colunas: Record<string, unknown>, antes?: MeuA
  * barrando o excesso de rascunhos e só põe no ar com vaga no plano ou avulso pago.
  */
 export async function novoRascunho(opcoes?: {
+  navegacaoCliente?: boolean;
   iniciarFotos?: string;
   avulso?: boolean;
   chave?: string;
@@ -153,11 +164,13 @@ export async function novoRascunho(opcoes?: {
       return existente?.status === "rascunho" && existente.vitrine_id === opcoes.iniciarFotos && !existente.fotos.length
         ? { ok: existente.id } : { erro: { mensagem: "Confira seus rascunhos antes de continuar." } };
     }
-    if (existente?.status === "rascunho" && (!sugestao || existente.vitrine_id === sugestao.vitrineId)) redirect(urlPasso("fotos", existente.id, false, false, tentativaAssistente(opcoes?.assistente)));
+    if (existente?.status === "rascunho" && (!sugestao || existente.vitrine_id === sugestao.vitrineId)) {
+      return abrirDestino(urlPasso("fotos", existente.id, false, false, tentativaAssistente(opcoes.assistente)), opcoes.navegacaoCliente === true);
+    }
   }
   if (error || !data) return { erro: traduzirErro(error) };
   if (opcoes?.iniciarFotos) return { ok: String(data.id) };
-  redirect(urlPasso("fotos", String(data.id), false, false, tentativaAssistente(opcoes?.assistente)));
+  return abrirDestino(urlPasso("fotos", String(data.id), false, false, tentativaAssistente(opcoes?.assistente)), opcoes?.navegacaoCliente === true);
 }
 
 /* ------------------------------- Fotos ------------------------------- */

@@ -6,8 +6,8 @@ import { Aviso, Cartao, Titulo } from "@/components/admin/ui";
 import { classesBotao } from "@/components/ui/botao";
 import { Textarea } from "@/components/ui/textarea";
 import { Vazio } from "@/components/ui/vazio";
-import { decidirAnuncio, decidirPedido, resolverDenuncia, tirarFotoBanner } from "./actions";
-import { BotaoDecisao } from "./botao-decisao";
+import { decidirAnuncio, decidirAnuncioNaFila, decidirPedido, decidirPedidoNaFila, resolverDenuncia, resolverDenunciaNaFila, tirarFotoBanner } from "./actions";
+import { FormularioDecisao, BotaoFila } from "./botao-decisao";
 import { FormTirarBanner } from "./botao-tirar-banner";
 import { ItemRevisao, listaRevisao } from "./item-revisao";
 import { RadarModeracao } from "./radar-moderacao";
@@ -139,7 +139,7 @@ export default async function ModeracaoPage({
               </p>}
               <Denuncias itens={relatos} />
               {a.descricao && <p className="whitespace-pre-line">{a.descricao}</p>}
-              <form action={decidirAnuncio.bind(null, "")} className="space-y-2">
+              <FormularioDecisao action={decidirAnuncio} salvarAction={decidirAnuncioNaFila} className="space-y-2">
                 <input type="hidden" name="id" value={a.id} />
                 {admin && <input type="hidden" name="atualizado" value={a.atualizado_em} />}
                 <label className="block text-sm">
@@ -148,14 +148,14 @@ export default async function ModeracaoPage({
                   {admin && <span className="text-legenda text-texto-suave">Para recusar, informe de 3 a 280 caracteres.</span>}
                 </label>
                 <div className={acoes}>
-                  <BotaoDecisao action={decidirAnuncio.bind(null, "aprovar")} className={secundario} formNoValidate>Aprovar</BotaoDecisao>
-                  <BotaoDecisao action={decidirAnuncio.bind(null, "recusar")} className={perigo}>Recusar</BotaoDecisao>
+                  <BotaoFila decisao="aprovar" className={secundario} formNoValidate>Aprovar</BotaoFila>
+                  <BotaoFila decisao="recusar" className={perigo}>Recusar</BotaoFila>
                 </div>
                 {admin && <details>
                   <summary className="min-h-toque cursor-pointer py-3 text-sm font-semibold text-beringela">Revisão jurídica</summary>
-                  <BotaoDecisao action={decidirAnuncio.bind(null, "congelar")} className={perigo} formNoValidate>Congelar anúncio</BotaoDecisao>
+                  <BotaoFila decisao="congelar" className={perigo} formNoValidate>Congelar anúncio</BotaoFila>
                 </details>}
-              </form>
+              </FormularioDecisao>
             </ItemRevisao>
           );
         })}
@@ -173,16 +173,16 @@ export default async function ModeracaoPage({
               {relatos.length > 0 && p.motivo_analise && <p className="text-sm text-aviso">{p.motivo_analise}</p>}
               <Denuncias itens={relatos} />
               {p.detalhes && <p className="whitespace-pre-line">{p.detalhes}</p>}
-              <form action={decidirPedido.bind(null, "")} className="space-y-2">
+              <FormularioDecisao action={decidirPedido} salvarAction={decidirPedidoNaFila} className="space-y-2">
                 <input type="hidden" name="id" value={p.id} />
                 <label className="block text-sm">Motivo para recusar
                   <Textarea name="motivo" maxLength={300} rows={2} className="mt-1 min-h-toque" />
                 </label>
                 <div className={acoes}>
-                  <BotaoDecisao action={decidirPedido.bind(null, "aprovar")} className={secundario}>Aprovar</BotaoDecisao>
-                  <BotaoDecisao action={decidirPedido.bind(null, "recusar")} className={perigo}>Recusar</BotaoDecisao>
+                  <BotaoFila decisao="aprovar" className={secundario}>Aprovar</BotaoFila>
+                  <BotaoFila decisao="recusar" className={perigo}>Recusar</BotaoFila>
                 </div>
-              </form>
+              </FormularioDecisao>
             </ItemRevisao>
           );
         })}
@@ -203,11 +203,11 @@ export default async function ModeracaoPage({
             </div>}
             {d.alvo_tipo === "anuncio" && admin &&
               <a href={linkAdminAnuncio(d.alvo_id)} className={link}>Ver anúncio</a>}
-            <form action={resolverDenuncia.bind(null, "")} className={`mt-2 ${acoes}`}>
+            <FormularioDecisao action={resolverDenuncia} salvarAction={resolverDenunciaNaFila} className={`mt-2 ${acoes}`}>
               <input type="hidden" name="id" value={d.id} />
-              <BotaoDecisao action={resolverDenuncia.bind(null, "sim")} className={perigo}>Procede</BotaoDecisao>
-              <BotaoDecisao action={resolverDenuncia.bind(null, "nao")} className={secundario}>Não procede</BotaoDecisao>
-            </form>
+              <BotaoFila decisao="sim" className={perigo}>Procede</BotaoFila>
+              <BotaoFila decisao="nao" className={secundario}>Não procede</BotaoFila>
+            </FormularioDecisao>
           </ItemRevisao>
         ))}
       </ul>

@@ -27,7 +27,7 @@ export function BotaoNovoRascunho({
   const chave = useRef<string | null>(null);
   const [estado, onSubmit, enviando, enviar] = useEnvioAnuncio(async (_antes, dados) => {
     chave.current ??= crypto.randomUUID();
-    return novoRascunho({ avulso, chave: chave.current, assistente: assistente ?? String(dados.get("assistente") ?? ""), sugestao, parecidoDe });
+    return novoRascunho({ navegacaoCliente: true, avulso, chave: chave.current, assistente: assistente ?? String(dados.get("assistente") ?? ""), sugestao, parecidoDe });
   });
   return (
     <form action={enviar} onSubmit={onSubmit} aria-busy={enviando} inert={enviando} className="flex flex-col has-[[role=alert]]:gap-2">

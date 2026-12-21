@@ -12,23 +12,31 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 // administrador (Compliance). Cada mudança fica em logs_atividade com quem fez.
 
 /** Volta para a tela com um aviso no topo (erro do banco em texto simples, sem detalhe técnico). */
-function voltar(falha: string | null, aviso?: string): never {
+function destinoFila(falha: string | null, aviso?: string) {
   revalidatePath("/admin", "layout");
   const q = falha ? `falha=${encodeURIComponent(falha.slice(0, 200))}` : `aviso=${encodeURIComponent(aviso ?? "Feito.")}`;
-  redirect(`/admin/moderacao?${q}`);
+  return `/admin/moderacao?${q}`;
+}
+
+function voltar(falha: string): never {
+  redirect(destinoFila(falha));
 }
 
 export async function decidirAnuncio(decisao: string, form: FormData): Promise<void> {
+  redirect(await decidirAnuncioNaFila(decisao, form));
+}
+
+export async function decidirAnuncioNaFila(decisao: string, form: FormData): Promise<string> {
   const { supabase, userId, papel } = await exigirTela("moderacao");
-  if (!["aprovar", "recusar", "congelar"].includes(decisao)) voltar("Escolha uma decisão válida para o anúncio.");
+  if (!["aprovar", "recusar", "congelar"].includes(decisao)) return destinoFila("Escolha uma decisão válida para o anúncio.");
   const id = String(form.get("id") ?? "");
   const motivo = String(form.get("motivo") ?? "").trim().slice(0, 300);
-  if (!ehUuid(id)) voltar("Anúncio não encontrado.");
+  if (!ehUuid(id)) return destinoFila("Anúncio não encontrado.");
 
   if (decisao === "congelar") {
-    if (papel !== "administrador") voltar("Só um administrador pode congelar anúncios.");
+    if (papel !== "administrador") return destinoFila("Só um administrador pode congelar anúncios.");
     const { error } = await supabase.rpc("congelar_anuncio", { p_anuncio_id: id, p_motivo: motivo || "Congelado pelo Compliance" });
-    if (error) voltar(traduzirErro(error).mensagem);
+    if (error) return destinoFila(traduzirErro(error).mensagem);
     // congelar (só administrador) não fecha as denúncias sozinho: ficam como procedentes
     const { error: erroDenuncias } = await supabase
       .from("denuncias")
@@ -36,45 +44,53 @@ export async function decidirAnuncio(decisao: string, form: FormData): Promise<v
       .eq("alvo_tipo", "anuncio")
       .eq("alvo_id", id)
       .eq("status", "aberta");
-    if (erroDenuncias) voltar("Anúncio congelado. Não foi possível concluir as denúncias. Confira as que continuam abertas.");
+    if (erroDenuncias) return destinoFila("Anúncio congelado. Não foi possível concluir as denúncias. Confira as que continuam abertas.");
   } else if (papel === "administrador") {
     // A mesma decisão da ficha confere a versão, valida a loja e avisa o anunciante.
     const atualizado = String(form.get("atualizado") ?? "");
-    if (!Number.isFinite(Date.parse(atualizado))) voltar("Atualize a fila e confira o anúncio antes de decidir.");
-    if (decisao === "recusar" && (motivo.length < 3 || motivo.length > 280)) voltar("Informe um motivo entre 3 e 280 caracteres.");
+    if (!Number.isFinite(Date.parse(atualizado))) return destinoFila("Atualize a fila e confira o anúncio antes de decidir.");
+    if (decisao === "recusar" && (motivo.length < 3 || motivo.length > 280)) return destinoFila("Informe um motivo entre 3 e 280 caracteres.");
     const { error } = await supabase.rpc("admin_gerenciar_anuncio", {
       p_id: id, p_acao: decisao, p_esperado: "em_analise", p_atualizado: atualizado, p_motivo: motivo || null,
     });
-    if (error) voltar(traduzirErro(error).mensagem);
+    if (error) return destinoFila(traduzirErro(error).mensagem);
   } else {
     const { error } = await supabase.rpc("moderar_anuncio", { p_id: id, p_decisao: decisao, p_motivo: motivo || null });
-    if (error) voltar(traduzirErro(error).mensagem);
+    if (error) return destinoFila(traduzirErro(error).mensagem);
   }
-  voltar(null, decisao === "aprovar" ? "Anúncio aprovado." : decisao === "recusar" ? "Anúncio recusado." : "Anúncio congelado.");
+  return destinoFila(null, decisao === "aprovar" ? "Anúncio aprovado." : decisao === "recusar" ? "Anúncio recusado." : "Anúncio congelado.");
 }
 
 export async function decidirPedido(decisao: string, form: FormData): Promise<void> {
+  redirect(await decidirPedidoNaFila(decisao, form));
+}
+
+export async function decidirPedidoNaFila(decisao: string, form: FormData): Promise<string> {
   const { supabase } = await exigirTela("moderacao");
-  if (decisao !== "aprovar" && decisao !== "recusar") voltar("Escolha uma decisão válida para o pedido.");
+  if (decisao !== "aprovar" && decisao !== "recusar") return destinoFila("Escolha uma decisão válida para o pedido.");
   const id = String(form.get("id") ?? "");
   const aprovar = decisao === "aprovar";
   const motivo = String(form.get("motivo") ?? "").trim().slice(0, 300);
-  if (!ehUuid(id)) voltar("Pedido não encontrado.");
+  if (!ehUuid(id)) return destinoFila("Pedido não encontrado.");
   const { error } = await supabase.rpc("moderar_pedido", { p_id: id, p_decisao: aprovar ? "aprovar" : "recusar", p_motivo: motivo || null });
-  if (error) voltar(traduzirErro(error).mensagem);
+  if (error) return destinoFila(traduzirErro(error).mensagem);
   revalidatePath("/radar", "layout");
-  voltar(null, aprovar ? "Pedido aprovado." : "Pedido recusado.");
+  return destinoFila(null, aprovar ? "Pedido aprovado." : "Pedido recusado.");
 }
 
 export async function resolverDenuncia(decisao: string, form: FormData): Promise<void> {
+  redirect(await resolverDenunciaNaFila(decisao, form));
+}
+
+export async function resolverDenunciaNaFila(decisao: string, form: FormData): Promise<string> {
   const { supabase } = await exigirTela("moderacao");
-  if (decisao !== "sim" && decisao !== "nao") voltar("Escolha uma decisão válida para a denúncia.");
+  if (decisao !== "sim" && decisao !== "nao") return destinoFila("Escolha uma decisão válida para a denúncia.");
   const id = String(form.get("id") ?? "");
-  if (!ehUuid(id)) voltar("Denúncia não encontrada.");
+  if (!ehUuid(id)) return destinoFila("Denúncia não encontrada.");
   const procede = decisao === "sim";
   const { error } = await supabase.rpc("resolver_denuncia", { p_id: id, p_procedente: procede });
-  if (error) voltar(traduzirErro(error).mensagem);
-  voltar(null, procede ? "Denúncia marcada como procedente." : "Denúncia marcada como não procedente.");
+  if (error) return destinoFila(traduzirErro(error).mensagem);
+  return destinoFila(null, procede ? "Denúncia marcada como procedente." : "Denúncia marcada como não procedente.");
 }
 
 /**

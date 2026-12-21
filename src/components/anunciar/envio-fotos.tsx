@@ -5,7 +5,7 @@ import { tentativaAssistente } from "@/lib/assistente";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Camera, ImagePlus, Loader2, RotateCw, Sparkles, X } from "lucide-react";
 import { FotoProdutoAki } from "@/components/aki/foto-produto-aki";
-import { reduzirFoto, enviarFoto, MAX_FOTO_ORIGINAL } from "@/lib/fotos";
+import { reduzirFoto, enviarFoto, MAX_FOTO_ORIGINAL, type FotoReduzida } from "@/lib/fotos";
 import { apagarFoto, criarUrlEnvioFoto } from "@/lib/dados/fotos";
 import { novoRascunho, salvarFotos } from "@/app/(conta)/anunciar/actions";
 import { BotaoNovoRascunho } from "./botao-novo-rascunho";
@@ -25,7 +25,8 @@ type Item = {
   estado: EstadoFoto;
   url?: string; // endereço público (depois de enviada)
   previa?: string; // objectURL local para mostrar enquanto envia
-  arquivo?: Blob; // original (para tentar de novo)
+  arquivo?: Blob; // original até concluir a redução
+  reduzida?: FotoReduzida; // reutilizada se o envio falhar
   erro?: string;
 };
 
@@ -99,7 +100,10 @@ export function EnvioFotos({
           const atuais = resultado.fotosAtuais;
           confirmadas.current = atuais;
           mudar((l) => [
-            ...atuais.map<Item>((url) => ({ ...l.find((i) => i.url === url), chave: l.find((i) => i.url === url)?.chave ?? novaChave(), url, estado: "pronta" })),
+            ...atuais.map<Item>((url) => {
+              const local = l.find((i) => i.url === url);
+              return { chave: local?.chave ?? novaChave(), previa: local?.previa, url, estado: "pronta" };
+            }),
             ...l.filter((i) => i.estado !== "pronta" && (!i.url || !atuais.includes(i.url))),
           ]);
         }
@@ -121,32 +125,41 @@ export function EnvioFotos({
     setSalvando(true);
     mudar((l) => l.map((i) => i.chave === proxima.chave ? { ...i, estado: "enviando", erro: undefined } : i));
     setAviso("Enviando e salvando a foto...");
+    const falhar = (mensagem: string) => {
+      mudar((l) => l.map((i) => i.chave === proxima.chave ? { ...i, estado: "erro", erro: mensagem } : i));
+      setAviso(mensagem);
+    };
     (async () => {
       try {
         let url = proxima.url;
         if (!url) {
-          if (!proxima.arquivo) throw new Error("Escolha esta foto novamente.");
-          const reduzida = await reduzirFoto(proxima.arquivo);
-          if (proxima.previa) URL.revokeObjectURL(proxima.previa);
-          const previa = URL.createObjectURL(reduzida.blob);
-          mudar((l) => l.map((i) => i.chave === proxima.chave ? { ...i, previa } : i));
+          let reduzida = proxima.reduzida;
+          if (!reduzida) {
+            if (!proxima.arquivo) return falhar("Escolha esta foto novamente.");
+            reduzida = await reduzirFoto(proxima.arquivo).catch(() => undefined);
+            if (!reduzida) return falhar("Não foi possível preparar a foto. Tente outra em JPG, PNG ou WebP.");
+            const previa = URL.createObjectURL(reduzida.blob);
+            mudar((l) => l.map((i) => i.chave === proxima.chave ? { ...i, previa, reduzida, arquivo: undefined } : i));
+          }
           const envio = await criarUrlEnvioFoto(id, reduzida.formato);
-          if (!envio.ok) throw new Error(envio.erro.mensagem);
+          if (!envio.ok) return falhar(envio.erro.mensagem);
           if (!await enviarFoto(reduzida.blob, envio.dados.urlEnvio)) {
-            throw new Error("A foto não foi enviada. Confira a internet e tente de novo.");
+            return falhar("A foto não foi enviada. Confira a internet e tente de novo.");
           }
           url = envio.dados.urlPublica;
-          mudar((l) => l.map((i) => i.chave === proxima.chave ? { ...i, url } : i));
+          mudar((l) => l.map((i) => i.chave === proxima.chave ? { ...i, url, reduzida: undefined } : i));
         }
         const pronta: Item = { ...itensRef.current.find((i) => i.chave === proxima.chave)!, estado: "pronta", url, arquivo: undefined };
         const lista = itensRef.current.map((i) => i.chave === proxima.chave ? pronta : i);
-        if (!await salvar(lista)) throw new Error("A foto foi enviada, mas falta salvá-la no anúncio. Toque em Tentar de novo.");
+        if (!await salvar(lista)) {
+          // Após uma resposta perdida, outra aba pode ter atualizado a lista com esta foto já salva.
+          if (confirmadas.current.includes(url)) return setAviso("Foto confirmada no anúncio.");
+          return falhar("A foto foi enviada, mas falta salvá-la no anúncio. Toque em Tentar de novo.");
+        }
         mudar(() => lista);
         setAviso("Foto salva no rascunho.");
-      } catch (e) {
-        const mensagem = e instanceof Error ? e.message : "Não foi possível salvar esta foto. Tente de novo.";
-        mudar((l) => l.map((i) => i.chave === proxima.chave ? { ...i, estado: "erro", erro: mensagem } : i));
-        setAviso(mensagem);
+      } catch {
+        falhar("Não foi possível enviar a foto. Confira a conexão e tente de novo.");
       } finally {
         operacao.current = false;
         setSalvando(false);
@@ -210,9 +223,6 @@ export function EnvioFotos({
           return;
         }
         setCriado(resultado.ok);
-        if (window.location.pathname === "/anunciar") {
-          window.history.replaceState(null, "", urlPasso("fotos", resultado.ok, false, false, inicio.assistente));
-        }
       } catch {
         setErro("Não conseguimos abrir o rascunho. Confira sua conexão e escolha as fotos de novo.");
         return;
@@ -248,8 +258,14 @@ export function EnvioFotos({
 
   async function tirar(chave: string) {
     const item = itensRef.current.find((i) => i.chave === chave);
-    if (!item) return;
-    if (!await alterar(itensRef.current.filter((i) => i.chave !== chave), "Foto removida do anúncio.")) return;
+    if (!item || operacao.current || ocupado) return;
+    const lista = itensRef.current.filter((i) => i.chave !== chave);
+    if (!item.url) {
+      // A foto ainda é local. Removê-la independe da conexão.
+      mudar(() => lista);
+      setErro(null);
+      setAviso("Foto removida.");
+    } else if (!await alterar(lista, "Foto removida do anúncio.")) return;
     if (item.previa) URL.revokeObjectURL(item.previa);
     if (item.url) void apagarFoto(item.url).catch(() => undefined);
   }
@@ -277,6 +293,11 @@ export function EnvioFotos({
     }
     // Cada foto pronta já está confirmada no rascunho.
     const assistente = tentativaAssistente(new URLSearchParams(window.location.search).get("assistente"));
+    // Mantenha /anunciar nas ações de envio. Mudar a rota antes remonta a tela e perde a fila.
+    // Só ao avançar, registre o rascunho para o botão Voltar abrir as fotos salvas.
+    if (inicio && window.location.pathname === "/anunciar") {
+      window.history.replaceState(null, "", urlPasso("fotos", id, false, false, inicio.assistente));
+    }
     if (acao === "salvar-revisao") window.location.assign(urlPasso("revisar", id, editar, false, assistente));
     else if (acao === "salvar") window.location.assign(`${DESTINO_SAIR}?salvo=${encodeURIComponent(id)}`);
     else window.location.assign(sair ? DESTINO_SAIR : urlPasso("categoria", id, editar, false, assistente));

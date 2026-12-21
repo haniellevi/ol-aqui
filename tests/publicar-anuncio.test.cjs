@@ -27,6 +27,20 @@ function fronteiras(op = {}) {
 }
 function form(valores = {}) { const f = new FormData(); for (const [k, v] of Object.entries({ id, acao: 'seguir', ...valores })) f.set(k, v); return f; }
 
+test('Continuar com JavaScript espera a gravação e abre o próximo passo sem aguardar o redirecionamento da transição', async () => {
+  const { a, gravacoes, mocks } = fronteiras();
+  const { envioRecuperavel } = carregar('src/components/anunciar/enviar.ts', mocks);
+  const invalido = await envioRecuperavel(a.salvarPreco, null, form({ preco: '' }));
+  assert.ok(invalido.erro);
+  assert.equal(invalido.irPara, undefined);
+  assert.equal(gravacoes.length, 0);
+  const r = await envioRecuperavel(a.salvarPreco, null, form({ preco: '899,00' }));
+  assert.deepEqual(r, { irPara: `/anunciar/local?rascunho=${id}` });
+  assert.equal(gravacoes.length, 1);
+  const revisao = await envioRecuperavel(a.salvarLocal, null, form({ cidade: 'Corrente' }));
+  assert.deepEqual(revisao, { irPara: `/anunciar/revisar?rascunho=${id}` });
+});
+
 test('busca sem categoria oferece Diversos ativo sem selecionar automaticamente', () => {
   let indice = 0;
   const { EscolhaCategoria } = carregar('src/components/anunciar/escolha-categoria.tsx', {
@@ -122,6 +136,7 @@ test('local válido normaliza bairro e leva à revisão', async () => {
 test('rascunho repetido retoma a mesma chave somente se pertencer ao usuário', async () => {
   const { a, gravacoes } = fronteiras({ insertResposta: { error: { code: '23505' } } });
   await assert.rejects(a.novoRascunho({ chave: id }), /redirect:\/anunciar\/fotos/);
+  assert.deepEqual(await a.novoRascunho({ chave: id, navegacaoCliente: true }), { irPara: `/anunciar/fotos?rascunho=${id}` });
   assert.equal(gravacoes[0].id, id);
   const outro = fronteiras({ semAnuncio: true, insertResposta: { error: { code: '23505' } } });
   assert.ok((await outro.a.novoRascunho({ chave: id })).erro);

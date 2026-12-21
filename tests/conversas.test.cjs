@@ -25,19 +25,25 @@ function ambiente(resposta,{login=true}={}){
 
 test('sem login nenhuma ação chama o banco',async()=>{
  const {a,chamadas}=ambiente({data:null,error:null},{login:false});
- for(const r of [await a.abrirConversaAnuncio(id),await a.enviarMensagem(id,'oi'),await a.mensagensDepois(id,null),await a.marcarLida(id),
+ for(const r of [await a.abrirConversaAnuncio(id),await a.enviarMensagem(id,'oi'),await a.mensagensDepois(id,null),await a.marcarLida(id,id),
   await a.mostrarMeuWhatsapp(id),await a.bloquear(id,true),await a.denunciar(id,'golpe',null)]) assert.equal(r.ok,false);
  assert.equal(chamadas.length,0);
 });
 test('id inválido, texto vazio, motivo fora da lista e data ruim recusam sem chamar o banco',async()=>{
  const {a,chamadas}=ambiente({data:null,error:null});
- for(const r of [await a.abrirConversaAnuncio('x'),await a.enviarMensagem('x','oi'),await a.marcarLida('x'),await a.bloquear('x',true),
+ for(const r of [await a.abrirConversaAnuncio('x'),await a.enviarMensagem('x','oi'),await a.marcarLida('x',id),await a.marcarLida(id,null),await a.bloquear('x',true),
   await a.mostrarMeuWhatsapp('x'),await a.denunciar('x','golpe',null),await a.mensagensDepois('x',null),await a.mensagensDepois(id,'ontem')]) assert.equal(r.ok,false);
  const vazio=await a.enviarMensagem(id,'   ');assert.equal(vazio.ok,false);assert.equal(vazio.erro.campo,'texto');
  assert.equal((await a.enviarMensagem(id,'a'.repeat(1001))).erro.campo,'texto');
  assert.equal((await a.denunciar(id,'spam',null)).ok,false);
  assert.equal((await a.denunciar(id,'golpe','a'.repeat(1001))).erro.campo,'detalhes');
  assert.equal(chamadas.length,0);
+});
+test('leitura confirma apenas a mensagem exibida e não revalida a página toda',async()=>{
+ const {a,chamadas}=ambiente({data:null,error:null});
+ const mensagemId='79000000-0000-4000-a000-000000000002';
+ assert.equal((await a.marcarLida(id,mensagemId)).ok,true);
+ assert.deepEqual(chamadas,[['marcar_conversa_lida_ate',{p_conversa:id,p_mensagem:mensagemId}]]);
 });
 test('enviar manda o texto sem espaços nas pontas e devolve o id',async()=>{
  const novo='79000000-0000-4000-a000-000000000009';
@@ -160,6 +166,7 @@ test('lista de conversas oferece saída e distingue conversas não lidas de mens
  const conversas=[];
  const pagina=carregar('src/app/(conta)/conversas/page.tsx',{
   '@clerk/nextjs/server': {auth:async()=>({userId:'cliente'})}, 'next/link':link,
+  'next/navigation': {useRouter:()=>({refresh(){}})},
   '@/lib/dados/conversas': {conversasLigadas:async()=>true,minhasConversas:async()=>conversas},
  }).default;
  const vazio=renderToStaticMarkup(await pagina());

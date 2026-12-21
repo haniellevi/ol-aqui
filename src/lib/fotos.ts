@@ -33,9 +33,9 @@ export async function reduzirFoto(arquivo: Blob, opcoes: OpcoesReducao = {}): Pr
   } finally { imagem.liberar(); }
 
   const webp = await paraBlob(canvas, "image/webp", qualidade);
-  if (webp && webp.type === "image/webp") return { blob: webp, formato: "webp", largura, altura };
+  if (webp?.size && webp.type === "image/webp") return { blob: webp, formato: "webp", largura, altura };
   const jpeg = await paraBlob(canvas, "image/jpeg", qualidade);
-  if (!jpeg) throw new Error("Não deu para preparar a foto.");
+  if (!jpeg?.size || jpeg.type !== "image/jpeg") throw new Error("Não deu para preparar a foto.");
   return { blob: jpeg, formato: "jpg", largura, altura };
 }
 

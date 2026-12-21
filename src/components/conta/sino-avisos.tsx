@@ -60,6 +60,7 @@ function ListaPrevia({ fechar }: { fechar: () => void }) {
   useEffect(() => {
     let atual: AbortController | undefined;
     async function carregar() {
+      if (document.visibilityState !== "visible") return;
       atual?.abort();
       const pedido = new AbortController();
       atual = pedido;
@@ -80,10 +81,16 @@ function ListaPrevia({ fechar }: { fechar: () => void }) {
       }
     }
     void carregar();
+    const intervalo = window.setInterval(carregar, 60000);
+    document.addEventListener("visibilitychange", carregar);
+    window.addEventListener("online", carregar);
     window.addEventListener("olaki:avisos", carregar);
     return () => {
       atual?.abort();
       atual = undefined;
+      window.clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", carregar);
+      window.removeEventListener("online", carregar);
       window.removeEventListener("olaki:avisos", carregar);
     };
   }, [clerk]);

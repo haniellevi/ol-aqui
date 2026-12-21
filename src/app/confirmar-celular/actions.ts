@@ -8,11 +8,12 @@ import { dddDoPerfil, numeroComRegiao } from "@/lib/telefone-regiao";
 import { WHATSAPP_JA_VINCULADO, whatsappJaVinculado } from "@/lib/erros";
 import { configuracaoWhatsapp, enviarCodigo, novoCodigo, numeroWhatsapp, resumoCodigo, validarTurnstile } from "@/lib/whatsapp/servico";
 
-export type EstadoCodigo = { erro?: string; aviso?: string; desafio?: string; confirmado?: boolean; encerrado?: boolean; aguardar?: number };
+export type EstadoCodigo = { erro?: string; aviso?: string; desafio?: string; confirmado?: boolean; encerrado?: boolean; aguardar?: number; sessaoExpirada?: boolean };
+const SEM_SESSAO = { erro: "Sua sessão terminou. Entre de novo para confirmar o celular.", sessaoExpirada: true };
 export async function solicitarCodigo(numero: unknown, token: unknown): Promise<EstadoCodigo> {
   try {
     const { userId } = await auth();
-    if (!userId) return { erro: "Entre na sua conta para confirmar o celular." };
+    if (!userId) return SEM_SESSAO;
     const fone = await numeroComRegiao(numero, () => dddDoPerfil(userId), numeroWhatsapp);
     if (!fone) return { erro: "Informe um celular brasileiro com DDD." };
     const config = configuracaoWhatsapp();
@@ -35,7 +36,7 @@ export async function solicitarCodigo(numero: unknown, token: unknown): Promise<
 export async function confirmarCodigo(desafio: unknown, codigo: unknown): Promise<EstadoCodigo> {
   try {
     const { userId } = await auth();
-    if (!userId) return { erro: "Entre na sua conta para confirmar o celular." };
+    if (!userId) return SEM_SESSAO;
     if (typeof desafio !== "string" || !ehUuid(desafio) || typeof codigo !== "string" || !/^\d{6}$/.test(codigo)) return { erro: "Digite os seis números do código recebido." };
     const segredo = process.env.WHATSAPP_OTP_SECRET;
     if (!segredo || segredo.length < 32) return { erro: "A confirmação está indisponível. Tente mais tarde." };

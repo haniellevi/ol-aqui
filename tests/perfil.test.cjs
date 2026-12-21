@@ -215,3 +215,62 @@ test('foto administrativa prevalece sobre sincronização passiva e titular pode
  const a=syncAmbiente({existente:{avatar_personalizado:true}});await a.run();assert.deepEqual(a.updates,[]);
  await a.run(true);assert.deepEqual(a.updates,[{avatar_url:'https://img/nova',avatar_personalizado:false}]);
 });
+
+test('primeiro acesso simultâneo relê o perfil criado após 409 mesmo com GETs repetidos na renderização', async () => {
+  const { createClient } = require('@supabase/supabase-js');
+  const usuario = { id, firstName: 'Teste', lastName: null, imageUrl: 'foto', phoneNumbers: [], primaryPhoneNumberId: null };
+  for (const visivel of [true, false]) {
+    let linha;
+    const respostas = new Map(), eventos = [];
+    const db = createClient('https://banco.invalid', 'ficticio', {
+      auth: { persistSession: false, autoRefreshToken: false },
+      db: { retry: false },
+      global: { fetch: async (url, op) => {
+        if (new URL(url).pathname.endsWith('/microrregioes')) return Response.json({ id: 'regiao' });
+        if (op.method === 'POST') {
+          if (!linha) {
+            linha = JSON.parse(op.body);
+            eventos.push(201);
+            return new Response(null, { status: 201 });
+          }
+          eventos.push(409);
+          return Response.json({ code: '23505', message: 'duplicate key value violates unique constraint "perfis_pkey"' }, { status: 409 });
+        }
+        // Na mesma renderização, GETs iguais sem sinal próprio compartilham a resposta inicial.
+        if (op.signal || !respostas.has(url)) {
+          respostas.set(url, linha && visivel ? [linha] : []);
+          eventos.push('GET');
+        }
+        return Response.json(respostas.get(url));
+      } },
+    });
+    const { sincronizarPerfil } = carregar('src/lib/perfil.ts', {
+      '@clerk/nextjs/server': {}, '@/lib/supabase/admin': { supabaseAdmin: () => db },
+    });
+    const criacoes = Promise.all([sincronizarPerfil(usuario), sincronizarPerfil(usuario)]);
+    if (visivel) await criacoes;
+    else await assert.rejects(criacoes, /confirmar a criação do perfil/);
+    assert.deepEqual(eventos, ['GET', 201, 409, 'GET']);
+  }
+});
+
+test('layout e página compartilham a verificação do perfil só na mesma renderização', async () => {
+  let escopo = new Map(), consultas = 0, userId = id;
+  const { garantirPerfil } = carregar('src/lib/perfil.ts', {
+    react: { cache: fn => () => {
+      if (!escopo.has(fn)) escopo.set(fn, fn());
+      return escopo.get(fn);
+    } },
+    '@clerk/nextjs/server': { auth: async () => ({ userId }) },
+    '@/lib/supabase/admin': { supabaseAdmin: () => ({
+      from() { consultas++; return this; }, select() { return this; }, eq() { return this; },
+      async maybeSingle() { return { data: { id: userId }, error: null }; },
+    }) },
+  });
+  assert.deepEqual(await Promise.all([garantirPerfil(), garantirPerfil()]), [id, id]);
+  assert.equal(consultas, 1);
+  escopo = new Map();
+  userId = 'user_outro';
+  assert.equal(await garantirPerfil(), userId);
+  assert.equal(consultas, 2);
+});

@@ -46,27 +46,56 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
   const [mostrando, iniciarMostrar] = useTransition();
   const fim = useRef<HTMLDivElement>(null);
   const ultimaRef = useRef<string | null>(mensagensIniciais.at(-1)?.criado_em ?? null);
+  const aberta = useRef(false);
+  const recebida = mensagens.findLast((m) => m.lado !== papel && (m.tipo === "texto" || m.tipo === "proposta"))?.id;
 
   useEffect(() => { ultimaRef.current = mensagens.at(-1)?.criado_em ?? null; }, [mensagens]);
   // página recarregada: a lista do servidor atualiza os cartões que já estavam na tela
   useEffect(() => { setMensagens((atuais) => reconciliar(mensagensIniciais, atuais)); }, [mensagensIniciais]);
 
-  const marcar = useCallback(() => {
-    void marcarLida(conversaId).then((r) => { if (r.ok) window.dispatchEvent(new Event(EVENTO_CONVERSAS)); }).catch(() => undefined);
-  }, [conversaId]);
+  // Só confirme uma mensagem já exibida na aba visível. Repetir o mesmo limite é seguro.
+  useEffect(() => {
+    if (!recebida) return;
+    let ativa = true;
+    let emCurso = false;
+    let lida = false;
+    let tentativa: number | undefined;
+    async function marcar() {
+      if (!recebida || !ativa || lida || emCurso || document.visibilityState !== "visible") return;
+      emCurso = true;
+      window.clearTimeout(tentativa);
+      const r = await marcarLida(conversaId, recebida).catch(() => null);
+      emCurso = false;
+      if (!ativa) return;
+      if (r?.ok) {
+        lida = true;
+        window.dispatchEvent(new Event(EVENTO_CONVERSAS));
+      } else tentativa = window.setTimeout(marcar, INTERVALO_MS);
+    }
+    void marcar();
+    document.addEventListener("visibilitychange", marcar);
+    window.addEventListener("online", marcar);
+    return () => {
+      ativa = false;
+      window.clearTimeout(tentativa);
+      document.removeEventListener("visibilitychange", marcar);
+      window.removeEventListener("online", marcar);
+    };
+  }, [conversaId, recebida]);
 
   const buscarNovas = useCallback(async () => {
+    if (!aberta.current) return;
     const r = await mensagensDepois(conversaId, ultimaRef.current).catch(() => null);
+    if (!aberta.current) return;
     setDesatualizada(!r?.ok);
     if (!r?.ok || r.dados.length === 0) return;
     setMensagens((atuais) => juntar(atuais, r.dados));
-    if (r.dados.some((m) => m.lado !== papel)) marcar();
     router.refresh();
-  }, [conversaId, papel, marcar, router]);
+  }, [conversaId, router]);
 
-  useEffect(() => { marcar(); }, [marcar]);
   useEffect(() => { fim.current?.scrollIntoView({ block: "nearest" }); }, [mensagens.length]);
   useEffect(() => {
+    aberta.current = true;
     let emCurso = false;
     let buscas = 0;
     const tick = async () => {
@@ -75,12 +104,18 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
       try {
         await buscarNovas();
         buscas += 1;
-        if (buscas % BUSCAS_POR_RECARGA === 0) router.refresh();
+        if (aberta.current && buscas % BUSCAS_POR_RECARGA === 0) router.refresh();
       } catch { /* tenta de novo no próximo intervalo */ } finally { emCurso = false; }
     };
     const id = window.setInterval(tick, INTERVALO_MS);
     document.addEventListener("visibilitychange", tick);
-    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", tick); };
+    window.addEventListener("online", tick);
+    return () => {
+      aberta.current = false;
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("online", tick);
+    };
   }, [buscarNovas, router]);
 
   function enviar() {
@@ -92,7 +127,7 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
       try {
         const r = await enviarMensagem(conversaId, texto);
         if (!r.ok) { setErro(r.erro.mensagem); return; }
-        if (papel === "cliente" && temPalavraDeCompra(texto)) window.setTimeout(() => router.refresh(), ESPERA_JA_COMPREI_MS);
+        if (papel === "cliente" && temPalavraDeCompra(texto)) window.setTimeout(() => { if (aberta.current) router.refresh(); }, ESPERA_JA_COMPREI_MS);
         setTexto((atual) => atual === texto ? "" : atual);
         await buscarNovas();
       } catch { setErro("Não foi possível enviar. Tente novamente."); }
@@ -107,7 +142,7 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
         const r = await mostrarMeuWhatsapp(conversaId);
         if (!r.ok) { setErro(r.erro.mensagem); return; }
         await buscarNovas();
-        router.refresh();
+        if (aberta.current) router.refresh();
       } catch { setErro("Não foi possível mostrar seu WhatsApp. Tente novamente."); }
     });
   }

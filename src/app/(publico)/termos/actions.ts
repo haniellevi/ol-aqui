@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { traduzirErro } from "@/lib/erros";
 
-export type RespostaAceite = { ok: true } | { ok: false; erro: string; mudou?: boolean };
+export type RespostaAceite = { ok: true } | { ok: false; erro: string; mudou?: boolean; sessaoExpirada?: boolean };
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -16,7 +16,7 @@ export async function aceitarTermos(ids: string[]): Promise<RespostaAceite> {
   if (lista.length === 0) return { ok: false, erro: "Não há nada para aceitar." };
   try {
     const { userId } = await auth();
-    if (!userId) return { ok: false, erro: "Entre na sua conta para aceitar." };
+    if (!userId) return { ok: false, erro: "Sua sessão terminou. Entre de novo para aceitar os documentos.", sessaoExpirada: true };
     const db = await createClient();
     // O banco ignora aceites repetidos do mesmo usuário e da mesma versão.
     // Repete só falhas transitórias e nunca troca os documentos que a pessoa viu.
@@ -26,7 +26,7 @@ export async function aceitarTermos(ids: string[]): Promise<RespostaAceite> {
         if (!error) break;
         if (!tentativa && (!error.code || ["PGRST003", "57014", "53300"].includes(error.code))) continue;
         console.warn("aceite-documentos", error.code || "transporte");
-        return { ok: false, erro: traduzirErro(error).mensagem, mudou: /mudaram agora/i.test(error.message ?? "") };
+        return { ok: false, erro: traduzirErro(error).mensagem, mudou: /mudaram agora/i.test(error.message ?? ""), sessaoExpirada: error.code === "28000" };
       } catch (erro) {
         if (tentativa || !(erro instanceof TypeError)) throw erro;
       }

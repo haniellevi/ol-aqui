@@ -32,7 +32,7 @@ function DesafioSeguranca({ siteKey, onToken }: { siteKey: string; onToken: (tok
   </div>;
 }
 
-export function ConfirmarWhatsapp({ siteKey, destino, numero = "", vinculado = false }: { siteKey: string; destino: string; numero?: string; vinculado?: boolean }) {
+export function ConfirmarWhatsapp({ siteKey, destino, entrar, numero = "", vinculado = false }: { siteKey: string; destino: string; entrar: string; numero?: string; vinculado?: boolean }) {
   const trava = useRef(false), estavaNoCodigo = useRef(false);
   const campo = useRef<HTMLInputElement>(null), continuar = useRef<HTMLAnchorElement>(null);
   const fone = useCampoTelefone(numero, { obrigatorio: true });
@@ -71,12 +71,17 @@ export function ConfirmarWhatsapp({ siteKey, destino, numero = "", vinculado = f
     iniciarConferencia(async () => {
       try {
         const resposta = await confirmarCodigo(desafio, codigo);
-        if (resposta.encerrado) { setDesafio(""); setCodigo(""); }
+        if (resposta.encerrado || resposta.sessaoExpirada) { setDesafio(""); setCodigo(""); }
         setEstado(resposta);
       } catch { setEstado({ erro: "A conexão falhou. Confira o código e tente novamente." }); }
       finally { trava.current = false; }
     });
   }
+  if (estado.sessaoExpirada) return <>
+    <h1 className="text-titulo font-semibold text-beringela">Confirme seu WhatsApp</h1>
+    <Alert variant="warning">{estado.erro}</Alert>
+    <Botao href={entrar} prefetch={false} tamanho="acao" larguraTotal className="self-center">Entrar novamente</Botao>
+  </>;
   if (estado.confirmado) return <section className="flex flex-col gap-3" role="status">
     <h1 className="flex items-center gap-2 text-titulo font-semibold text-beringela">
       <CheckCircle2 className="size-5 shrink-0 text-verde-escuro" aria-hidden /> WhatsApp confirmado
@@ -98,7 +103,7 @@ export function ConfirmarWhatsapp({ siteKey, destino, numero = "", vinculado = f
         {estado.aviso && <p role="status" className="text-sm text-texto-suave">{estado.aviso}</p>}
         <form onSubmit={e => { e.preventDefault(); confirmar(); }} className="flex flex-col gap-2">
           <Campo ref={campo} rotulo="Código de 6 dígitos" tamanho="toque" name="codigo" autoComplete="one-time-code"
-            inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={codigo} disabled={pendente}
+            inputMode="numeric" pattern="[0-9]{6}" required value={codigo} disabled={pendente}
             onChange={e => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))}
             dica="Use o código mais recente em até 5 minutos. Após três erros, peça outro." />
           <Botao type="submit" tamanho="acao" larguraTotal className="self-center" carregando={conferindo}

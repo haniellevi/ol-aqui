@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { whatsappJaVinculado } from "@/lib/erros";
@@ -34,8 +35,11 @@ export async function sincronizarPerfil(u: UsuarioClerk, atualizarFoto = false) 
   const avatar = u.hasImage === false ? null : u.imageUrl;
   const nome = [u.firstName, u.lastName].filter(Boolean).join(" ").trim() || "Usuário Mercado da Região";
 
-  async function lerPerfil() {
-    const { data, error } = await db.from("perfis").select("id, whatsapp, whatsapp_verificado_em, whatsapp_origem, avatar_url, avatar_personalizado").eq("id", u.id).maybeSingle();
+  async function lerPerfil(reler = false) {
+    const consulta = db.from("perfis").select("id, whatsapp, whatsapp_verificado_em, whatsapp_origem, avatar_url, avatar_personalizado").eq("id", u.id);
+    // Um sinal próprio evita que o Next reutilize o GET vazio anterior à inserção concorrente.
+    if (reler) consulta.abortSignal(new AbortController().signal);
+    const { data, error } = await consulta.maybeSingle();
     if (error) throw new Error("Não foi possível consultar o perfil.");
     return data;
   }
@@ -61,7 +65,7 @@ export async function sincronizarPerfil(u: UsuarioClerk, atualizarFoto = false) 
     }
     if (!error) return vinculado ? { whatsappVinculado: true } : undefined;
     if (error.code !== "23505" || !error.message?.includes('"perfis_pkey"')) throw new Error("Não foi possível criar o perfil.");
-    existente = await lerPerfil(); // Só a colisão do ID admite criação simultânea.
+    existente = await lerPerfil(true); // Só a colisão do ID admite criação simultânea.
     if (!existente) throw new Error("Não foi possível confirmar a criação do perfil.");
   }
 
@@ -108,7 +112,7 @@ export async function sincronizarPerfil(u: UsuarioClerk, atualizarFoto = false) 
  * Garante que o usuário logado tem perfil no banco (primeiro acesso).
  * O webhook do Clerk faz o mesmo; isto cobre o caso de o webhook atrasar.
  */
-export async function garantirPerfil() {
+export const garantirPerfil = cache(async () => {
   const { userId } = await auth();
   if (!userId) return null;
   const db = supabaseAdmin();
@@ -119,4 +123,4 @@ export async function garantirPerfil() {
     if (u) await sincronizarPerfil(u);
   }
   return userId;
-}
+});
