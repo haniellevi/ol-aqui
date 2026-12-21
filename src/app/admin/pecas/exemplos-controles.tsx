@@ -38,8 +38,8 @@ export function ExemplosControles() {
       </section>
       <section className="flex min-w-0 flex-col gap-3" aria-labelledby="pecas-abas">
         <h2 id="pecas-abas" className="text-base font-semibold md:text-xl">Abas e folha</h2>
-        <Tabs defaultValue="anuncios">
-          <TabsList aria-label="Seções do exemplo">
+        <Tabs defaultValue="anuncios" className="@container/abas">
+          <TabsList aria-label="Seções do exemplo" className="*:aria-[selected=false]:text-texto-suave @max-3xs/abas:w-full @max-3xs/abas:*:basis-full">
             <TabsTrigger value="anuncios">Meus anúncios</TabsTrigger>
             <TabsTrigger value="propostas">Propostas recebidas</TabsTrigger>
             <TabsTrigger value="relatorios">Relatórios da loja na região</TabsTrigger>

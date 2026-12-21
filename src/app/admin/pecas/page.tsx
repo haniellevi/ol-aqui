@@ -72,26 +72,30 @@ export default function PaginaPecas() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-base font-semibold md:text-xl">Tabela e campo</h2>
-        <Cartao className="p-0">
-          <Table rotulo="Exemplo de tabela">
-            <TableHeader>
+        <Cartao className="p-0!">
+          <Table rotulo="Exemplo de tabela" className="@max-3xs/painel:block">
+            <TableHeader className="@max-3xs/painel:sr-only">
               <TableRow className="hover:bg-transparent">
                 <TableHead scope="col">Mês</TableHead>
                 <TableHead scope="col" className="text-right">Lojas</TableHead>
                 <TableHead scope="col" className="text-right">Recebido</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
-              <TableRow>
-                <TableRowHead>Outubro em Corrente e cidades vizinhas</TableRowHead>
-                <TableCell className="text-right">12</TableCell>
-                <TableCell className="text-right">R$ 588,00</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableRowHead>Novembro</TableRowHead>
-                <TableCell className="text-right">19</TableCell>
-                <TableCell className="text-right">R$ 931,00</TableCell>
-              </TableRow>
+            <TableBody className="@max-3xs/painel:block">
+              {[
+                ["Outubro em Corrente e cidades vizinhas", "12", "R$ 588,00"],
+                ["Novembro", "19", "R$ 931,00"],
+              ].map(([mes, lojas, recebido]) => (
+                <TableRow key={mes} className="@max-3xs/painel:grid @max-3xs/painel:gap-1 @max-3xs/painel:px-1.5 @max-3xs/painel:py-2">
+                  <TableRowHead className="[overflow-wrap:normal] @max-3xs/painel:p-0">{mes}</TableRowHead>
+                  {[["Lojas", lojas], ["Recebido", recebido]].map(([rotulo, valor]) => (
+                    <TableCell key={rotulo} className="text-right whitespace-nowrap @max-3xs/painel:flex @max-3xs/painel:flex-wrap @max-3xs/painel:items-baseline @max-3xs/painel:justify-between @max-3xs/painel:gap-x-1 @max-3xs/painel:p-0">
+                      <span aria-hidden className="hidden text-legenda text-texto-suave @max-3xs/painel:inline">{rotulo}</span>
+                      {valor}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </Cartao>
