@@ -1,8 +1,8 @@
 # Verificação em produção
 
-**Mercado da Região · 21 de dezembro de 2026, 14h09 de Brasília**
+**Mercado da Região · 21 de dezembro de 2026 · Horário de Brasília**
 
-As correções de `5dd4cde` foram publicadas a partir de `5fa8acd` em [mercadodaregiao.com.br](https://mercadodaregiao.com.br/). Os fluxos dos quatro perfis passaram no banco de produção em uma transação revertida. A navegação autenticada com os quatro perfis em produção ainda depende de acesso à instância de produção do Clerk.
+As correções de `5dd4cde` foram publicadas às 14h09 a partir de `5fa8acd` em [mercadodaregiao.com.br](https://mercadodaregiao.com.br/). Os quatro perfis passaram pelo ensaio no banco e pelos testes com login no site. Após a correção da assinatura, o mesmo evento de exclusão que falhava com HTTP 400 recebeu HTTP 200. A limpeza do lote foi confirmada no banco.
 
 ## Publicação e compatibilidade
 
@@ -33,8 +33,31 @@ Foram criados quatro perfis fictícios apenas dentro de uma transação. Cada op
 
 A reversão foi conferida ao fim do ensaio. Não sobraram perfis, lojas, anúncios, conversas, mensagens ou avisos do teste. Nenhum fluxo financeiro foi acionado.
 
-## O que falta verificar
+## Segundo ensaio com login no site
 
-A sessão da ferramenta do Clerk só listou uma aplicação de desenvolvimento. O navegador interno solicitou autenticação no painel. O ensaio acima não criou usuários no Clerk de produção. O [procedimento do Clerk para produção](https://clerk.com/docs/guides/development/testing/test-against-production) permite testar com contas temporárias e sessões de curta duração, mantendo o modo de teste global desativado.
+Na tarde do mesmo dia, foram criadas quatro contas descartáveis no Clerk de produção com endereços reservados de exemplo. O modo de teste global permaneceu desligado. O painel do Clerk registrou o uso das cinco sessões de representação gratuitas do mês. As quatro contas também entraram pelo formulário normal de e-mail e senha. O administrador usou a permissão temporária apenas durante a conferência do painel. Seu login comum ocorreu depois da retirada da permissão.
 
-Faltam o login dos quatro perfis pelo site, a redefinição de senha com caixa de teste controlada, o envio e a retomada de fotos no armazenamento, a troca de mensagens entre sessões e os contadores e avisos na interface autenticada. A [homologação anterior](README.md) cobriu esses percursos em ambiente isolado, sem entrega externa de e-mail ou WhatsApp.
+| Perfil | Resultado observado |
+| --- | --- |
+| Comprador | Recebeu um aviso, abriu a conversa, perguntou a largura do produto e recebeu a resposta. Ao voltar para a lista, a indicação de mensagem nova desapareceu. A moderação ficou inacessível. |
+| Vendedor | Abriu a venda particular e enviou dois JPEGs sintéticos. As duas fotos foram gravadas no Storage e voltaram ao reabrir o rascunho em outra sessão. A troca de capa persistiu após recarregar. O contador de avisos passou de dois para um e depois para zero. |
+| Gerente | Antes do vínculo, não viu a loja nem a conversa. Com o vínculo, viu o proprietário, abriu a edição da vitrine, o rascunho com as duas fotos e a lista de conversas. Depois da revogação, a loja desapareceu de Minhas lojas. |
+| Administrador | Abriu Moderação com acesso temporário, sem atuar em conteúdo de terceiros. A conversa privada de teste ficou inacessível. Ao retirar o acesso, a mesma sessão perdeu a moderação. |
+
+Os telefones fictícios foram preparados no banco. A conversa inicial, os três avisos internos e o vínculo de gerência foram preparados para o teste. A troca das três mensagens e as leituras foram feitas pela interface e conferidas no banco. A loja temporária ficou ativa enquanto a gerência foi testada, com autorização do proprietário do sistema. Nenhum anúncio saiu do rascunho nessa etapa. Não houve envio de recuperação de senha, WhatsApp nem ação financeira. A [homologação isolada](README.md) cobre a recuperação no ambiente de desenvolvimento.
+
+## Sincronização de contas e limpeza
+
+O painel do Clerk indicou 100% de erro nas tentativas exibidas antes da correção. Eventos de criação e exclusão retornaram HTTP 400 com “Assinatura inválida”. Os três cabeçalhos de assinatura constavam no envio e a variável estava cadastrada como segredo no Worker. O primeiro acesso criou o perfil do vendedor por outra via. Os outros três perfis foram preparados no banco para o ensaio. A exclusão pelo Clerk deixou os quatro perfis no banco.
+
+O verificador do Clerk aceitou eventos sintéticos de criação, atualização e exclusão em Node e no ambiente local da Cloudflare. Recusou alterações no corpo, ausência de cabeçalhos, segredo diferente e segredo ausente. O [teste de regressão](../../../tests/webhook-clerk-assinatura.test.cjs) reproduz os sete casos sem credenciais reais. Na rodada final, passaram os 1.357 testes de aplicação, sem falhas ou testes ignorados.
+
+As duas imagens foram removidas pelo vendedor. Após confirmar a exclusão das contas do lote `f0ae5531` no Clerk, a limpeza manual revogou os quatro identificadores de teste e removeu somente os perfis correspondentes. Duas consultas confirmaram zero perfis, lojas, anúncios, objetos de armazenamento, avisos, conversas, mensagens e pastas na fila de limpeza do lote. Os quatro registros de revogação foram preservados.
+
+### Correção e reteste em produção
+
+Às 18h06, a versão `046cd2a1-d4ec-4630-9ca0-a4dbfa6b3aa8`, publicada às 18h03, ainda recusava a assinatura do evento de exclusão do gerente. Às 18h10, foi atualizado somente o segredo `CLERK_WEBHOOK_SIGNING_SECRET` do Worker de produção, com o valor vigente do endpoint do Clerk. A chave no Clerk permaneceu a mesma. A Cloudflare direcionou 100% do tráfego para `1996cc0d-6853-4ae3-a92a-1421857362af`. Os nomes e tipos das 29 configurações e a compatibilidade do Worker foram preservados.
+
+O único reenvio manual foi o evento `user.deleted` do vendedor fictício. Esse evento havia recebido HTTP 400 às 18h01. Às 18h10, o Clerk registrou HTTP 200 e corpo `ok` em `/api/webhooks/clerk`. Uma nova consulta confirmou que os dados do ensaio continuaram removidos e que os quatro identificadores continuaram revogados. Início e entrada responderam com HTTP 200. A página da vitrine temporária exibiu “Loja não encontrada”.
+
+O reenvio validou a assinatura e o tratamento de uma conta que já estava removida. A criação e a atualização automáticas após a correção foram testadas apenas localmente. Nenhum evento de cliente foi reenviado manualmente. Para conferir o histórico anterior, primeiro identifique quais falhas permanecem sem uma entrega bem-sucedida do mesmo evento.
