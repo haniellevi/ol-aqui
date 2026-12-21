@@ -97,5 +97,7 @@ test('controles do perfil externo têm área de toque e não oferecem a exclusã
     for (const eixo of ['w', 'h']) assert.ok(elementos.cardBox.includes(`[&_${alvo}]:min-${eixo}-toque!`));
   }
   assert.match(elementos.cardBox, /max-md:h-auto!/);
+  assert.match(elementos.navbarMobileMenuButton, /max-md:text-base!/);
+  assert.match(elementos.headerTitle, /max-md:text-titulo!/);
   assert.match(elementos.profileSection__danger, /hidden/);
 });

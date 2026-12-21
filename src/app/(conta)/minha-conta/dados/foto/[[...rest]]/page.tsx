@@ -24,6 +24,8 @@ export default async function PaginaFotoCelular({ searchParams }: { searchParams
             scrollBox: "max-md:flex-auto!",
             pageScrollBox: "max-md:overflow-visible!",
             navbarMobileMenuRow: "max-md:m-0! max-md:px-3! max-md:py-1!",
+            navbarMobileMenuButton: "max-md:text-base! max-md:font-semibold!",
+            headerTitle: "max-md:text-titulo! max-md:font-semibold!",
             profilePageContent: "max-md:p-3!",
             profileSection: "max-md:py-2!",
             profileSectionItemList: "max-md:gap-2!",

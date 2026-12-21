@@ -45,6 +45,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         identityPreviewEditButton__emailAddress: "Alterar e-mail",
         identityPreviewEditButton__phoneNumber: "Alterar telefone",
         formFieldAction__forgotPassword: "Esqueceu a senha?",
+        userProfile: {
+          ...ptBR.userProfile,
+          start: { ...ptBR.userProfile?.start, headerTitle__account: "Perfil e e-mail" },
+        },
         signIn: {
           ...ptBR.signIn,
           start: {

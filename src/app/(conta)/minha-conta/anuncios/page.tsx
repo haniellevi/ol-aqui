@@ -57,7 +57,7 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
   if (!conta.vitrine) {
     return (
       <PaginaConta>
-        <TopoConta titulo="Meus anúncios" />
+        <TopoConta comLia titulo="Meus anúncios" />
         <Vazio titulo="Você ainda não vende no Mercado da Região" texto="Comece agora: leva poucos minutos.">
           <Botao href="/quero-vender" larguraTotal>Quero vender</Botao>
         </Vazio>
@@ -110,7 +110,7 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
 
   return (
     <PaginaConta larga>
-      <TopoConta titulo="Meus anúncios" texto={plano && !ajudante ? plano.uso : undefined}
+      <TopoConta comLia titulo="Meus anúncios" texto={plano && !ajudante ? plano.uso : undefined}
         acao={!primeiroAnuncio ? <Botao href="/anunciar" icone={<Plus />} tamanho="acao">Novo anúncio</Botao> : undefined} />
 
       <SeletorLoja lojas={lojas} atual={lojaAtual} voltar="/minha-conta/anuncios" />

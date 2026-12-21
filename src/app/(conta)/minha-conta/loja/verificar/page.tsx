@@ -30,9 +30,10 @@ export default async function VerificarLojaPage() {
   }
   if (v.ajudante) {
     return (
-      <Moldura>
-        <Aviso tipo="atencao"><span className="text-facil">Só quem criou a loja pode pedir a verificação.</span></Aviso>
-      </Moldura>
+      <PaginaConta>
+        <TopoConta titulo="Verificar minha loja" voltar={LINK_MINHA_LOJA} textoVoltar="Minha loja" />
+        <Aviso tipo="atencao"><span className="text-lg [overflow-wrap:anywhere] md:text-facil">Só o titular pode pedir o selo.</span></Aviso>
+      </PaginaConta>
     );
   }
   if (v.tipo !== "loja") redirect(LINK_VERIFICACAO_VENDEDOR);

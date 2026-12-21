@@ -645,7 +645,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
                     maxLength={estado.maxCaracteres}
                     rows={1}
                     disabled={!podeEscrever}
-                    placeholder={podeEscrever ? "Escreva para a Lia" : DESCANSANDO}
+                    placeholder={podeEscrever ? "Mensagem" : DESCANSANDO}
                     className={`${classesCampo} max-h-32 min-h-toque flex-1 resize-none py-2 leading-6`}
                   />
                   <Botao

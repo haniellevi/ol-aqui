@@ -286,6 +286,8 @@ const figtree = Figtree({ subsets: ["latin"], weight: ["400", "600", "700"], var
 
 ### Densidade no celular
 
+Em Minha conta e Meus anúncios, reservar espaço para a Lia no topo, inclusive na lixeira. Em Dados de acesso, usar 14 px no menu Conta e 16 px no título da seção (Perfil e e-mail ou Segurança). O aviso de verificação para quem gerencia a loja usa 16 px e dispensa a moldura do formulário. Na galeria do painel, usar subtítulos de 14 px e permitir que o texto dos botões ocupe mais de uma linha.
+
 Na gestão da loja e na comparação de planos, a Lia ocupa espaço próprio na página, sem balão nem convite sobre o conteúdo. Manter o acesso à conversa quando estiver habilitada. No desempenho da loja, mostrar os indicadores em 16 px, com a explicação completa em “Como ler os números”. Em Produtos, manter uma introdução curta e a explicação disponível por expansão.
 
 No painel móvel, usar subtítulos de 14 px em 600 nas seções repetidas, inclusive em Visitas. O resumo das avaliações da Lia usa 16 px. Filtros, abas e controles precisam de 44 px de toque, com a rolagem horizontal restrita à faixa de opções.

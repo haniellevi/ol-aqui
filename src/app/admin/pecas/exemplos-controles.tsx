@@ -14,10 +14,10 @@ export function ExemplosControles() {
   return (
     <>
       <section className="flex min-w-0 flex-col gap-3" aria-labelledby="pecas-acoes">
-        <h2 id="pecas-acoes" className="text-xl font-semibold">Botões e filtros</h2>
+        <h2 id="pecas-acoes" className="text-base font-semibold md:text-xl">Botões e filtros</h2>
         <div className="flex flex-wrap items-center gap-2">
           <Botao tamanho="toque">Salvar</Botao>
-          <Botao tamanho="toque" variante="secundario">Ver anúncio e disponibilidade na minha região</Botao>
+          <Botao tamanho="toque" variante="secundario" className="max-w-full whitespace-normal">Ver anúncio e disponibilidade na minha região</Botao>
           <Botao tamanho="toque" variante="secundario" carregando textoCarregando="Salvando…">Salvar</Botao>
           <Botao tamanho="toque" variante="secundario" disabled>Indisponível</Botao>
         </div>
@@ -26,7 +26,7 @@ export function ExemplosControles() {
         </Chip>
       </section>
       <section className="flex min-w-0 flex-col gap-3" aria-labelledby="pecas-campos">
-        <h2 id="pecas-campos" className="text-xl font-semibold">Campos</h2>
+        <h2 id="pecas-campos" className="text-base font-semibold md:text-xl">Campos</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo name="pecas-preco" rotulo="Preço" tamanho="toque" prefixo="R$" inputMode="decimal" defaultValue="1.250,00" dica="Informe o valor total." />
           <Seletor name="pecas-cidade" rotulo="Cidade da retirada" tamanho="toque" erro="Selecione a cidade onde o comprador pode retirar.">
@@ -37,7 +37,7 @@ export function ExemplosControles() {
         </div>
       </section>
       <section className="flex min-w-0 flex-col gap-3" aria-labelledby="pecas-abas">
-        <h2 id="pecas-abas" className="text-xl font-semibold">Abas e folha</h2>
+        <h2 id="pecas-abas" className="text-base font-semibold md:text-xl">Abas e folha</h2>
         <Tabs defaultValue="anuncios">
           <TabsList aria-label="Seções do exemplo">
             <TabsTrigger value="anuncios">Meus anúncios</TabsTrigger>

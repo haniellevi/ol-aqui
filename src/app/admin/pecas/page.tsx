@@ -33,7 +33,7 @@ export default function PaginaPecas() {
       <Separator />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Selos</h2>
+        <h2 className="text-base font-semibold md:text-xl">Selos</h2>
         <div className="flex flex-wrap gap-2">
           {TONS.map(([tom, texto]) => (
             <Badge key={tom} variant={tom}>{texto}</Badge>
@@ -43,7 +43,7 @@ export default function PaginaPecas() {
       <Separator />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Avisos</h2>
+        <h2 className="text-base font-semibold md:text-xl">Avisos</h2>
         <Alert>
           <Info />
           <AlertTitle>Aviso neutro</AlertTitle>
@@ -57,21 +57,21 @@ export default function PaginaPecas() {
       <Separator />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Tela vazia</h2>
+        <h2 className="text-base font-semibold md:text-xl">Tela vazia</h2>
         <Vazio titulo="Nenhum anúncio ainda" texto="Quando você publicar, ele aparece aqui." icone={<PackageSearch />}>
-          <Botao tamanho="pequeno">Anunciar</Botao>
+          <Botao tamanho="toque">Anunciar</Botao>
         </Vazio>
       </section>
       <Separator />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Confirmação</h2>
+        <h2 className="text-base font-semibold md:text-xl">Confirmação</h2>
         <ExemploConfirmar />
       </section>
       <Separator />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Tabela e campo</h2>
+        <h2 className="text-base font-semibold md:text-xl">Tabela e campo</h2>
         <Cartao className="p-0">
           <Table rotulo="Exemplo de tabela">
             <TableHeader>
@@ -105,7 +105,7 @@ export default function PaginaPecas() {
       <Separator />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Tela de espera</h2>
+        <h2 className="text-base font-semibold md:text-xl">Tela de espera</h2>
         <div className="flex items-center gap-3 rounded-card bg-card p-3 shadow-1">
           <Skeleton className="size-12 shrink-0" />
           <div className="flex flex-1 flex-col gap-2">

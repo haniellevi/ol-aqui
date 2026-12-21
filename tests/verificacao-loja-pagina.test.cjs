@@ -40,7 +40,7 @@ test('dono pessoa física vai para a verificação de vendedor; ajudante vê o a
   await assert.rejects(pagina({ v: { tipo: 'pf', ajudante: false } }).abrir(), /redirect:\/minha-conta\/verificacao$/);
   const ajudante = pagina({ v: { tipo: 'loja', ajudante: true } });
   const html = await ajudante.abrir();
-  assert.match(html, /Só quem criou a loja pode pedir a verificação\./);
+  assert.match(html, /Só o titular pode pedir o selo\./);
   assert.doesNotMatch(html, /Qual é o CNPJ da loja\?/);
   assert.deepEqual(ajudante.chamadas, [], 'ajudante não consulta a verificação');
   assert.match(await pagina({ v: null }).abrir(), /Abrir minha loja/);

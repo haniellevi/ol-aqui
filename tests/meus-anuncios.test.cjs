@@ -126,6 +126,7 @@ test('dono vê o aviso das categorias sugeridas (loja ou pessoa física), com ou
   assert.doesNotMatch(vazia, /Situação dos anúncios|Novo anúncio/);
   assert.match(vazia, /Criar anúncio/);
   const excluidos = render(await pagina(true, 0, 'loja', [], 1));
+  assert.match(excluidos, /<header[^>]*>.*data-lia-integrada.*<\/header>/s);
   assert.match(excluidos, /Situação dos anúncios/);
   assert.match(excluidos, /Ver lixeira/);
   assert.doesNotMatch(excluidos, /Seus anúncios começam aqui/);

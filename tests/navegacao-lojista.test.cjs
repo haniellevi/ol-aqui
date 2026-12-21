@@ -113,6 +113,7 @@ async function contaRenderizada({ vitrine = null, promocional, conversasLigadas 
 
 test('Conta na barra e atalhos do perfil abrem mesmo com uma transição de rota pendente', async () => {
   const menu = await contaRenderizada();
+  assert.match(menu, /<header[^>]*>.*data-lia-integrada.*<\/header>/s);
   const inferior = barra(null, '/minha-conta/atendimento');
   assert.match(inferior, /href="\/busca" data-roteador/);
   for (const [html, destino] of [

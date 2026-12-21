@@ -1,5 +1,6 @@
 import { formatarNome } from "@/lib/formatar-nome";
 import { Voltar } from "@/components/ui/voltar";
+import { AtalhoLiaMovel } from "@/components/aki/botao-abrir-aki";
 import type { Metadata } from "next";
 import { SignOutButton } from "@clerk/nextjs";
 import {
@@ -101,9 +102,10 @@ export default async function PaginaMinhaConta() {
   return (
     <PaginaConta larga>
       <header className="flex min-w-0 flex-col gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Voltar compacto />
-          <h1 className="text-titulo font-semibold text-beringela">Minha conta</h1>
+          <h1 className="mr-auto text-titulo font-semibold text-beringela">Minha conta</h1>
+          <AtalhoLiaMovel />
         </div>
         <a
           href="/minha-conta/dados"
