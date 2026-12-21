@@ -64,11 +64,11 @@ export default async function ModeracaoPage({
   const { erro, ok, falha, aviso } = await searchParams;
   // Administrador e moderador. Congelar é só do administrador (o banco também recusa).
   const { supabase, papel } = await exigirTela("moderacao");
-  const podeCongelar = papel === "administrador";
+  const admin = papel === "administrador";
   const [anunciosR, pedidosR, denunciasR, bannersR, iaR, iaAtivaR] = await Promise.all([
     supabase
       .from("anuncios")
-      .select("id, titulo, descricao, preco_centavos, cidade, fotos, motivo_analise, criado_em, vitrines_lojas(nome)")
+      .select("id, titulo, descricao, preco_centavos, cidade, fotos, motivo_analise, criado_em, atualizado_em, vitrines_lojas(nome)")
       .eq("status", "em_analise")
       .order("criado_em"),
     supabase.from("radar_pedidos").select("id, titulo, detalhes, cidade, motivo_analise, criado_em").eq("status", "em_analise").order("criado_em"),
@@ -103,7 +103,7 @@ export default async function ModeracaoPage({
     <div className="space-y-2 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <Titulo sub={outras && `${denuncias.length} ${denuncias.length === 1 ? "denúncia aberta" : "denúncias abertas"}`}>Moderação</Titulo>
-        {papel === "administrador" && !vazio && <a href={LINK_ADMIN_ANUNCIOS} className={link}>Ver anúncios</a>}
+        {admin && !vazio && <a href={LINK_ADMIN_ANUNCIOS} className={link}>Ver anúncios</a>}
       </div>
 
       {(falha || aviso) && <Aviso tipo={falha ? "erro" : "ok"}>{falha ?? aviso}</Aviso>}
@@ -117,7 +117,7 @@ export default async function ModeracaoPage({
       </nav>}
 
       {vazio && <Vazio icone={<CheckCheck />} titulo="Sem denúncias ou itens em análise" className="gap-2 p-3">
-        {papel === "administrador" ? <a href={LINK_ADMIN_ANUNCIOS} className={secundario}>Ver anúncios</a> : <a href="/admin/moderacao" className={secundario}>Atualizar fila</a>}
+        {admin ? <a href={LINK_ADMIN_ANUNCIOS} className={secundario}>Ver anúncios</a> : <a href="/admin/moderacao" className={secundario}>Atualizar fila</a>}
       </Vazio>}
 
       {anuncios.length > 0 && <h2 id="anuncios" className={titulo}>Anúncios em análise</h2>}
@@ -141,17 +141,19 @@ export default async function ModeracaoPage({
               {a.descricao && <p className="whitespace-pre-line">{a.descricao}</p>}
               <form action={decidirAnuncio.bind(null, "")} className="space-y-2">
                 <input type="hidden" name="id" value={a.id} />
+                {admin && <input type="hidden" name="atualizado" value={a.atualizado_em} />}
                 <label className="block text-sm">
-                  {podeCongelar ? "Motivo para recusar ou congelar" : "Motivo para recusar"}
-                  <Textarea name="motivo" maxLength={300} rows={2} className="mt-1 min-h-toque" />
+                  {admin ? "Motivo da recusa ou do congelamento" : "Motivo para recusar"}
+                  <Textarea name="motivo" required={admin} minLength={admin ? 3 : undefined} maxLength={admin ? 280 : 300} rows={2} className="mt-1 min-h-toque" />
+                  {admin && <span className="text-legenda text-texto-suave">Para recusar, informe de 3 a 280 caracteres.</span>}
                 </label>
                 <div className={acoes}>
-                  <BotaoDecisao action={decidirAnuncio.bind(null, "aprovar")} className={secundario}>Aprovar</BotaoDecisao>
+                  <BotaoDecisao action={decidirAnuncio.bind(null, "aprovar")} className={secundario} formNoValidate>Aprovar</BotaoDecisao>
                   <BotaoDecisao action={decidirAnuncio.bind(null, "recusar")} className={perigo}>Recusar</BotaoDecisao>
                 </div>
-                {podeCongelar && <details>
+                {admin && <details>
                   <summary className="min-h-toque cursor-pointer py-3 text-sm font-semibold text-beringela">Revisão jurídica</summary>
-                  <BotaoDecisao action={decidirAnuncio.bind(null, "congelar")} className={perigo}>Congelar anúncio</BotaoDecisao>
+                  <BotaoDecisao action={decidirAnuncio.bind(null, "congelar")} className={perigo} formNoValidate>Congelar anúncio</BotaoDecisao>
                 </details>}
               </form>
             </ItemRevisao>
@@ -199,7 +201,7 @@ export default async function ModeracaoPage({
               <span className="text-legenda text-texto-suave">A leitura fica registrada.</span>
               <a href={linkAdminConversa(d.alvo_id)} className={link}>Ler conversa</a>
             </div>}
-            {d.alvo_tipo === "anuncio" && papel === "administrador" &&
+            {d.alvo_tipo === "anuncio" && admin &&
               <a href={linkAdminAnuncio(d.alvo_id)} className={link}>Ver anúncio</a>}
             <form action={resolverDenuncia.bind(null, "")} className={`mt-2 ${acoes}`}>
               <input type="hidden" name="id" value={d.id} />

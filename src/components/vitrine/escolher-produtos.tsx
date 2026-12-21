@@ -14,11 +14,13 @@ import type { MeuAnuncioVitrine } from "@/lib/tipos-vitrine";
 // Produto da seção que está fora do ar agora (em análise, vendido...) não aparece na lista, mas
 // continua guardado na seção ao salvar: volta sozinho quando estiver no ar de novo.
 export function EscolherProdutos({
+  vitrineId,
   secaoId,
   anuncios,
   escolhidos: inicial,
   maximo,
 }: {
+  vitrineId: string;
   secaoId: string;
   anuncios: MeuAnuncioVitrine[];
   escolhidos: string[];
@@ -44,7 +46,7 @@ export function EscolherProdutos({
     setErro(null);
     setOk(false);
     iniciar(async () => {
-      const r = await definirProdutosSecao(secaoId, [...escolhidos, ...guardados]);
+      const r = await definirProdutosSecao(secaoId, [...escolhidos, ...guardados], vitrineId);
       if (!r.ok) setErro(r.erro.mensagem);
       else {
         setOk(true);

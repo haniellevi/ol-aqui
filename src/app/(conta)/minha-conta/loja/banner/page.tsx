@@ -46,7 +46,8 @@ export default async function PaginaBannerLoja() {
       {!v.ajudante && <EditorBannerAki lojaId={v.id} nome={v.nome} logo={v.logo_url} corInicial={v.banner_cor}
         atual={v.banner_aki_posicao != null && v.banner_url ? { url: v.banner_url, posicao: v.banner_aki_posicao } : null} />}
       <FormBanner
-        key={v.banner_url ?? "modelo"}
+        key={`${v.id}:${v.banner_url ?? "modelo"}`}
+        vitrineId={v.id}
         inicial={{ tipo: v.banner_aki_posicao != null ? "modelo" : v.banner_tipo,
           url: v.banner_aki_posicao != null ? null : v.banner_url, modelo: v.banner_modelo, cor: v.banner_cor }}
         nome={v.nome}

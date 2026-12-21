@@ -40,7 +40,7 @@ export default async function GerenciarLoja({ params }: { params: Promise<{ id: 
     return (
       <PaginaConta>
         <TopoConta titulo={formatarNome(loja.nome)} texto={`Você é gerente · Proprietário: ${nomes.get(id) ?? "nome indisponível"}`} voltar={voltar} textoVoltar="Minhas lojas" />
-        <FormInformacoes dados={{ ...dados, instagram: null, formas_pagamento: [] }}
+        <FormInformacoes key={id} vitrineId={id} dados={{ ...dados, instagram: null, formas_pagamento: [] }}
           formasDoPainel={[]} salvarComoGerente={salvarVitrineGerenciada.bind(null, id)} />
         <PropostasRetiraveisLoja loja={id} />
       </PaginaConta>

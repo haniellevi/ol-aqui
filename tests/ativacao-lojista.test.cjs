@@ -85,6 +85,10 @@ for (const rota of ["receber-loja", "convite-loja"]) test(`${rota}: login e conf
   html=render(await pagina(token));
   assert.match(html,/Loja Exemplo/);
   assert.match(html,/Aceitar convite/);
+  if (rota === "convite-loja") {
+    assert.match(html,/mover anúncios para a lixeira/);
+    assert.match(html,/Só o dono altera o nome, o WhatsApp e o plano da loja/);
+  }
 });
 
 test("Slim vigente/vencido, Full e promoção mantêm cobrança pendente e escolha explícita", async () => {

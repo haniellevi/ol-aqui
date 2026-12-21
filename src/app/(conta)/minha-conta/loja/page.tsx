@@ -236,6 +236,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
           <FormMinhaLoja
             key={v.id}
             loja={{
+              id: v.id,
               nome: v.nome,
               whatsapp: v.whatsapp,
               cidade: v.cidade,

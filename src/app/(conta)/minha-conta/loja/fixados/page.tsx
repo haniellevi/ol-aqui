@@ -79,7 +79,7 @@ export default async function PaginaFixadosLoja() {
               <li key={a.id}>
                 <Linha anuncio={a} aviso={avisos.get(a.id)}>
                   <MoverFixado anuncioId={a.id} titulo={formatarNome(a.titulo)} primeiro={i === 0} ultimo={i === fixados.length - 1} />
-                  <BotaoFixar anuncioId={a.id} fixado />
+                  <BotaoFixar vitrineId={v.id} anuncioId={a.id} fixado />
                 </Linha>
               </li>
             ))}
@@ -103,7 +103,7 @@ export default async function PaginaFixadosLoja() {
             <ul className="flex flex-col gap-3">
               {outros.map((a) => (
                 <li key={a.id}>
-                  <Linha anuncio={a}>{!cheio && <BotaoFixar anuncioId={a.id} fixado={false} />}</Linha>
+                  <Linha anuncio={a}>{!cheio && <BotaoFixar vitrineId={v.id} anuncioId={a.id} fixado={false} />}</Linha>
                 </li>
               ))}
             </ul>

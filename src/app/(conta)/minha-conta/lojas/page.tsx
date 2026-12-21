@@ -15,7 +15,8 @@ import type { RascunhoLoja } from "@/lib/loja-ia/tipos";
 export const metadata: Metadata = { title: "Minhas lojas" };
 export type LojaDaConta = { id: string; nome: string; dono: boolean };
 
-export default async function MinhasLojas() {
+export default async function MinhasLojas({ searchParams }: { searchParams: Promise<{ indisponivel?: string }> }) {
+  const indisponivel = (await searchParams).indisponivel === "1";
   const db = await createClient();
   const conta = await meuPerfilEVitrine(true);
   const pf = conta?.vitrine?.tipo === "pf";
@@ -27,6 +28,7 @@ export default async function MinhasLojas() {
   return (
     <PaginaConta>
       <TopoConta titulo="Minhas lojas" texto="Encontre sua loja e as vitrines que você ajuda a gerenciar." />
+      {indisponivel && <Aviso tipo="atencao">Não foi possível abrir a loja escolhida. Confira se você ainda tem acesso.</Aviso>}
       {pf && <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Minha vitrine de vendedor</h2>
         {erroExclusao ? <Aviso tipo="erro">Não foi possível carregar sua vitrine. Atualize a página.</Aviso>

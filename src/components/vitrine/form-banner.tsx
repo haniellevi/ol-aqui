@@ -24,6 +24,7 @@ import { BANNER_MODELOS, type BannerModelo, type BannerTipo } from "@/lib/tipos-
 const NOME_MODELO: Record<BannerModelo, string> = { liso: "Liso", listras: "Listras", pontos: "Pontinhos" };
 
 export function FormBanner({
+  vitrineId,
   inicial,
   nome,
   logo,
@@ -31,6 +32,7 @@ export function FormBanner({
   podeFoto,
   disponivelFoto,
 }: {
+  vitrineId: string;
   inicial: { tipo: BannerTipo; url: string | null; modelo: BannerModelo; cor: string };
   nome: string;
   logo: string | null;
@@ -93,7 +95,7 @@ export function FormBanner({
     setEnviando(true);
     try {
       const cortada = await cortarBanner(foto, posicao);
-      const envio = await prepararEnvioBanner(cortada.formato);
+      const envio = await prepararEnvioBanner(cortada.formato, vitrineId);
       if (!envio.ok) throw new Error(envio.erro.mensagem);
       const foi = await enviarFoto(cortada.blob, envio.dados.urlEnvio);
       if (!foi) throw new Error("Não deu para enviar a foto. Confira a internet e tente de novo.");
@@ -122,6 +124,7 @@ export function FormBanner({
       onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button[type="button"]')) setMostrarSucesso(false); }}
       className="flex flex-col gap-5" noValidate
     >
+      <input type="hidden" name="vitrine_id" value={vitrineId} />
       <input type="hidden" name="banner_tipo" value={tipo} />
       {/* a foto fica guardada mesmo com o modelo escolhido (plano menor não apaga nada) */}
       <input type="hidden" name="banner_url" value={url} />

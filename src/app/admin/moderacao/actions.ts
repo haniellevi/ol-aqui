@@ -19,25 +19,36 @@ function voltar(falha: string | null, aviso?: string): never {
 }
 
 export async function decidirAnuncio(decisao: string, form: FormData): Promise<void> {
-  const { supabase, userId } = await exigirTela("moderacao");
+  const { supabase, userId, papel } = await exigirTela("moderacao");
   if (!["aprovar", "recusar", "congelar"].includes(decisao)) voltar("Escolha uma decisão válida para o anúncio.");
   const id = String(form.get("id") ?? "");
   const motivo = String(form.get("motivo") ?? "").trim().slice(0, 300);
   if (!ehUuid(id)) voltar("Anúncio não encontrado.");
 
-  const { error } =
-    decisao === "congelar"
-      ? await supabase.rpc("congelar_anuncio", { p_anuncio_id: id, p_motivo: motivo || "Congelado pelo Compliance" })
-      : await supabase.rpc("moderar_anuncio", { p_id: id, p_decisao: decisao, p_motivo: motivo || null });
-  if (error) voltar(traduzirErro(error).mensagem);
   if (decisao === "congelar") {
+    if (papel !== "administrador") voltar("Só um administrador pode congelar anúncios.");
+    const { error } = await supabase.rpc("congelar_anuncio", { p_anuncio_id: id, p_motivo: motivo || "Congelado pelo Compliance" });
+    if (error) voltar(traduzirErro(error).mensagem);
     // congelar (só administrador) não fecha as denúncias sozinho: ficam como procedentes
-    await supabase
+    const { error: erroDenuncias } = await supabase
       .from("denuncias")
       .update({ status: "procedente", resolvido_por: userId, resolvido_em: new Date().toISOString() })
       .eq("alvo_tipo", "anuncio")
       .eq("alvo_id", id)
       .eq("status", "aberta");
+    if (erroDenuncias) voltar("Anúncio congelado. Não foi possível concluir as denúncias. Confira as que continuam abertas.");
+  } else if (papel === "administrador") {
+    // A mesma decisão da ficha confere a versão, valida a loja e avisa o anunciante.
+    const atualizado = String(form.get("atualizado") ?? "");
+    if (!Number.isFinite(Date.parse(atualizado))) voltar("Atualize a fila e confira o anúncio antes de decidir.");
+    if (decisao === "recusar" && (motivo.length < 3 || motivo.length > 280)) voltar("Informe um motivo entre 3 e 280 caracteres.");
+    const { error } = await supabase.rpc("admin_gerenciar_anuncio", {
+      p_id: id, p_acao: decisao, p_esperado: "em_analise", p_atualizado: atualizado, p_motivo: motivo || null,
+    });
+    if (error) voltar(traduzirErro(error).mensagem);
+  } else {
+    const { error } = await supabase.rpc("moderar_anuncio", { p_id: id, p_decisao: decisao, p_motivo: motivo || null });
+    if (error) voltar(traduzirErro(error).mensagem);
   }
   voltar(null, decisao === "aprovar" ? "Anúncio aprovado." : decisao === "recusar" ? "Anúncio recusado." : "Anúncio congelado.");
 }

@@ -23,6 +23,8 @@ Referência de 14/12/2026. O piloto acompanha o tempo até uma proposta útil e 
 
 ## Publicação repetível
 
+Para validar a interação entre comprador, vendedor, gerente e administrador, rode também `npm run test:jornadas` com Docker local. O comando cria um banco temporário, aplica as migrações, testa as ações com quatro contas fictícias e verifica se o ensaio terminou sem pagamentos. Veja a [cobertura e as limitações](auditoria/pre-lancamento-2026-12-21/README.md).
+
 Conferir a revisão Git, instalar pelo arquivo de bloqueio e usar a configuração de produção separada da prévia. Rodar npm run lint, npm run typecheck, npm run design:conferir, npm test e npm run test:db em banco isolado. Usar node scripts/conferir-migracoes.mjs com o arquivo JSON de list_migrations para comparar as versões e registrar a impressão local do SQL. A comparação de versões não detecta alteração manual do conteúdo remoto. Cinco versões antigas têm identificadores equivalentes documentados no script. Não reaplicar essas migrações.
 
 Gerar o build com npm run build:cloudflare -- --config wrangler.producao.jsonc em cópia limpa, com a configuração pública do ambiente. Registrar revisão, hash do SQL, Worker anterior e candidato. Conferir os vínculos, origem das rotinas, domínio e fluxos antes e depois da ativação. Em falha, restaurar o Worker anterior e conferir as mesmas rotas. A migração auditoria_busca_loja adiciona funções e configuração compatíveis com a versão anterior. A reversão do aplicativo pode manter esses objetos.

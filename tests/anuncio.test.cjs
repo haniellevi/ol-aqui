@@ -53,7 +53,7 @@ test('ações do comprador ficam acessíveis sem repetir o contato ou expor o no
   assert.match(html, /Denunciar este anúncio/);
 });
 
-test('anúncio volta à busca, categoria, vitrine ou favoritos preservando filtros e página', async () => {
+test('anúncio volta à busca, categoria, vitrine, conversa ou favoritos preservando filtros e página', async () => {
   const { default: Pagina } = carregar(caminho + 'page.tsx', { ...mocks, '@clerk/nextjs/server': { auth: async () => ({ userId: null }) }, '@/lib/supabase/server': {}, '@/lib/dados/paginas': {}, '@/lib/dados/anuncios': { anuncioPublico: async () => anuncio, buscarAnuncios: async () => ({ anuncios: [] }) } });
   const idslug = linkAnuncio(anuncio.id, anuncio.titulo).split('/').pop();
   const voltar = '/busca?q=bike&cidade=Corrente&c_estado=Novo&c_estado=Usado&ordem=menor_preco&pagina=2';
@@ -62,16 +62,22 @@ test('anúncio volta à busca, categoria, vitrine ou favoritos preservando filtr
     voltar, categoria, '/', '/?pagina=2', '/loja/loja-teste', '/lojas#produtos', '/lojas?nicho=moveis&lojas=2&produtos=3#produtos',
     '/loja/loja-teste?q=sof%C3%A1+azul&nova=1&ordem=menor_preco&pagina=2',
     '/minha-conta/favoritos', '/minha-conta/favoritos?pagina=2',
+    '/conversas/' + anuncio.id,
   ];
   const recusados = [
     '/c//fora.example', '//fora.example/busca', '/busca\\fora', '/loja/../admin', '/loja/teste/imagem',
     '/lojas#fora', '/lojas?q=x#outra#produtos', '//lojas#produtos', '/lojas/../admin#produtos',
     '/minha-conta/dados', '/minha-conta/favoritos?pagina=0', '/minha-conta/favoritos?pagina=100001',
+    '/conversas/invalida', '/conversas/' + anuncio.id + '/..', '/conversas/' + anuncio.id + '?q=1',
     '/loja/teste#rodape', '/loja/teste?q=x\n', ['/loja/teste', '/'], '/?q=' + 'x'.repeat(8192),
   ];
   for (const entrada of [...aceitos, ...recusados]) {
     const esperado = aceitos.includes(entrada) ? entrada : '/busca';
     const html = render(await Pagina({ params: Promise.resolve({ idslug }), searchParams: Promise.resolve({ voltar: entrada }) }));
+    if (esperado.startsWith('/conversas/')) {
+      const contato = new URL(html.match(/href="(https:\/\/wa.me\/[^"]+)"/)[1].replaceAll('&amp;', '&'));
+      assert.doesNotMatch(contato.searchParams.get('text'), /voltar|conversas/);
+    }
     assert.equal(html.match(/<a [^>]*href="([^"]+)"[^>]*>(?:(?!<\/a>).)*Voltar<\/a>/s)?.[1].replaceAll('&amp;', '&'), esperado);
   }
 });

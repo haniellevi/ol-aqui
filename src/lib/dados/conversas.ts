@@ -36,9 +36,22 @@ export const detalheConversa = cache(async (id: string): Promise<DetalheConversa
   return linhas[0] ?? null;
 });
 
+/** O último horário vira o cursor da próxima busca. Não avance se o lote veio incompleto. */
+export function mensagensValidas(dados: unknown): dados is MensagemConversa[] {
+  return Array.isArray(dados) && dados.every((m) =>
+    typeof m?.id === "string" && ehUuid(m.id) &&
+    typeof m.criado_em === "string" && Number.isFinite(Date.parse(m.criado_em)) &&
+    ["cliente", "loja", "sistema"].includes(m.lado) &&
+    ["texto", "anuncio", "proposta", "sistema"].includes(m.tipo) &&
+    (typeof m.texto === "string" || (m.texto === null && m.tipo !== "texto"))
+  );
+}
+
 export const mensagensDaConversa = cache(async (id: string): Promise<MensagemConversa[]> => {
   if (!ehUuid(id) || !(await auth()).userId) return [];
-  return lerLista("conversa_mensagens_de", { p_conversa: id, p_depois: null });
+  const linhas = await lerLista("conversa_mensagens_de", { p_conversa: id, p_depois: null });
+  if (!mensagensValidas(linhas)) throw new Error("Não foi possível carregar as mensagens.");
+  return linhas;
 });
 
 /** Bolinha do ícone Conversas. Lança erro para a rota responder 503 (o ícone esconde a bolinha). */

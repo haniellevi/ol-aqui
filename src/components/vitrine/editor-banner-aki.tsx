@@ -76,7 +76,7 @@ export function EditorBannerAki({
     try {
       let url = logoEnviada;
       if (arquivo && !url) {
-        const envio = await prepararEnvioImagemLoja("logo", arquivo.formato);
+        const envio = await prepararEnvioImagemLoja("logo", arquivo.formato, lojaId);
         if (!envio.ok) throw new Error(envio.erro.mensagem);
         if (!await enviarFoto(arquivo.blob, envio.dados.urlEnvio)) throw new Error("Não deu para enviar o logo. Tente de novo.");
         url = envio.dados.urlPublica;

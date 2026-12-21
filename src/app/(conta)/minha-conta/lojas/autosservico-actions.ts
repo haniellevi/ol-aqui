@@ -3,6 +3,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { COOKIE_LOJA } from "@/lib/dados/loja-ativa";
 import { createClient } from "@/lib/supabase/server";
 import { ehUuid } from "@/lib/formato";
 
@@ -18,7 +19,10 @@ async function executar(id: string, rpc: string, args: Record<string, unknown>):
       ? "O rascunho mudou. Atualize a página para tentar novamente."
       : "Não foi possível concluir. Atualize a página para tentar novamente." };
     // Uma seleção antiga nunca deve continuar apontando para o acesso revogado.
-    if (rpc === "sair_da_loja") (await cookies()).delete("loja_ativa");
+    if (rpc === "sair_da_loja") {
+      const selecoes = await cookies();
+      if (selecoes.get(COOKIE_LOJA)?.value === id) selecoes.delete(COOKIE_LOJA);
+    }
     revalidatePath("/", "layout");
     return { ok: true };
   } catch {

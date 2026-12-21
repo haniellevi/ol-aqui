@@ -42,7 +42,6 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
   const ativo = a.status === "ativo";
   const vendido = a.status === "vendido";
   const caminhoComVolta = voltarHref === "/busca" ? caminho : `${caminho}?${new URLSearchParams({ voltar: voltarHref })}`;
-  const entrarHref = `/entrar?redirect_url=${encodeURIComponent(caminhoComVolta)}`;
 
   const detalhes = a.campos
     .map((c) => ({ c, texto: valorDoCampo(c, a.atributos[c.chave]) }))
@@ -191,7 +190,7 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
               podeFavoritar={ativo}
               favoritoInicial={favorito}
               logado={logado}
-              entrarHref={entrarHref}
+              caminhoComVolta={caminhoComVolta}
               conversar={conversas}
               vendedor={vendedor}
             />

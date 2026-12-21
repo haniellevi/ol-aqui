@@ -16,10 +16,12 @@ import { Alert } from "@/components/ui/alert";
 // O limite do plano é conferido no banco; aqui só avisamos antes.
 
 export function GerenciarSecoes({
+  vitrineId,
   secoes,
   maximo,
   podeCriar,
 }: {
+  vitrineId: string;
   secoes: MinhaSecao[];
   /** Quantas seções o plano mostra (null = sem limite). */
   maximo: number | null;
@@ -68,7 +70,7 @@ export function GerenciarSecoes({
           className="flex flex-col gap-2 rounded-card bg-cartao p-4 shadow-1"
           onSubmit={(e) => {
             e.preventDefault();
-            rodar("criar", () => criarSecao(nome), () => setNome(""));
+            rodar("criar", () => criarSecao(nome, vitrineId), () => setNome(""));
           }}
         >
           <Campo

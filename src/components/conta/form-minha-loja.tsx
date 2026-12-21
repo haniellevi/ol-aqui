@@ -15,6 +15,7 @@ import { Aviso } from "./aviso";
 // Banner, "Sobre nós", horários e as outras informações têm telas próprias (vitrine completa).
 
 export type DadosLoja = {
+  id: string;
   nome: string;
   whatsapp: string | null;
   cidade: string;
@@ -57,6 +58,7 @@ export function FormMinhaLoja({ loja, cidades, ajudante = false }: { loja: Dados
       onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button[type="button"]')) setMostrarSucesso(false); }}
       className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4" noValidate
     >
+      <input type="hidden" name="vitrine_id" value={loja.id} />
       <fieldset disabled={enviando || subindo !== null} className="flex min-w-0 flex-col gap-4">
         {ajudante ? (
           <p className="text-base [overflow-wrap:anywhere]">
@@ -95,6 +97,7 @@ export function FormMinhaLoja({ loja, cidades, ajudante = false }: { loja: Dados
         <div className="border-t border-borda pt-3">
           <EnvioImagem
             qual="logo"
+            vitrineId={loja.id}
             rotulo="Logo"
             dica="Imagem quadrada de até 20 MB. Salve para aplicar as alterações na vitrine."
             url={logo}
@@ -116,6 +119,7 @@ export function FormMinhaLoja({ loja, cidades, ajudante = false }: { loja: Dados
 }
 
 function EnvioImagem({
+  vitrineId,
   qual,
   rotulo,
   dica,
@@ -126,6 +130,7 @@ function EnvioImagem({
   erro: erroServidor,
 }: {
   qual: "logo";
+  vitrineId: string;
   rotulo: string;
   dica: string;
   url: string;
@@ -149,7 +154,7 @@ function EnvioImagem({
     aoSubir(qual);
     try {
       const foto = await reduzirFoto(arquivo, { ladoMaximo: 600 });
-      const envio = await prepararEnvioImagemLoja(qual, foto.formato);
+      const envio = await prepararEnvioImagemLoja(qual, foto.formato, vitrineId);
       if (!envio.ok) throw new Error(envio.erro.mensagem);
       const foi = await enviarFoto(foto.blob, envio.dados.urlEnvio);
       if (!foi) throw new Error("Não deu para enviar a imagem. Confira a internet e tente de novo.");

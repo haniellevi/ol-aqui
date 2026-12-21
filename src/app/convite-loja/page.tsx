@@ -53,7 +53,7 @@ export default async function ConviteLoja({ searchParams }: { searchParams: Prom
       {error ? <Aviso tipo="erro">Não foi possível consultar o convite. Atualize a página para tentar novamente.</Aviso>
         : data ? (
           <>
-            <p>Ao aceitar, você poderá editar endereço, horários, descrição e informações de entrega da vitrine.</p>
+            <p>Você poderá editar a vitrine, publicar, pausar e mover anúncios para a lixeira. Só o dono altera o nome, o WhatsApp e o plano da loja.</p>
             <FormAceitarConvite codigo={codigo} />
           </>
         ) : (

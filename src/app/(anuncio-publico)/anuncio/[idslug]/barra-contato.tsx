@@ -23,7 +23,7 @@ export function BarraContato({
   podeFavoritar,
   favoritoInicial,
   logado,
-  entrarHref,
+  caminhoComVolta,
   conversar = false,
   vendedor,
 }: {
@@ -33,13 +33,14 @@ export function BarraContato({
   podeFavoritar: boolean;
   favoritoInicial: boolean | null;
   logado: boolean;
-  /** /entrar com a volta para este anúncio. */
-  entrarHref: string;
+  /** Anúncio com a origem, para voltar após o login ou a confirmação do celular. */
+  caminhoComVolta: string;
   /** Botão "Conversar" (conversas ligadas e a barra só aparece para quem não é o dono). */
   conversar?: boolean;
   vendedor: ReactNode;
 }) {
   const router = useRouter();
+  const entrarHref = `/entrar?redirect_url=${encodeURIComponent(caminhoComVolta)}`;
   const [favorito, setFavorito] = useState(favoritoInicial);
   const [aviso, setAviso] = useState<{ texto: string; erro: boolean } | null>(null);
   const [pendente, iniciar] = useTransition();
@@ -117,7 +118,7 @@ export function BarraContato({
       ) : (
         !conversar && <p className="flex min-h-controle min-w-0 flex-1 items-center text-sm text-texto-suave">Contato por WhatsApp indisponível neste anúncio.</p>
       )}
-      {conversar && <BotaoConversar anuncioId={anuncioId} logado={logado} entrarHref={entrarHref} onErro={(m) => mostrar(m, true)} />}
+      {conversar && <BotaoConversar anuncioId={anuncioId} logado={logado} entrarHref={entrarHref} caminhoComVolta={caminhoComVolta} onErro={(m) => mostrar(m, true)} />}
       {podeFavoritar && logado && <div className={`mx-auto max-w-6xl flex-wrap items-center gap-x-3 text-sm ${favorito === null ? "flex" : "hidden md:flex"}`}>
         {favorito === null && <><span role="alert" className="text-perigo">Não conseguimos consultar seu favorito.</span><button type="button" onClick={() => router.refresh()} className="min-h-controle rounded-campo font-semibold text-laranja-escuro underline focus-visible:outline-3 focus-visible:outline-laranja-escuro">Tentar novamente</button></>}
         <Link href="/minha-conta/favoritos" className="hidden min-h-toque items-center rounded-campo font-semibold text-laranja-escuro underline focus-visible:outline-3 focus-visible:outline-laranja-escuro md:inline-flex">Ver meus favoritos</Link>

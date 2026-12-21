@@ -114,7 +114,7 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
 
   return <div className="@container flex min-w-0 flex-col gap-2">
     <ol className="flex flex-col gap-2 empty:hidden" aria-label="Mensagens" aria-live="polite">
-      {mensagens.map((m) => <CartaoMensagem key={m.id} m={m} meuLado={papel} />)}
+      {mensagens.map((m) => <CartaoMensagem key={m.id} m={m} meuLado={papel} conversaId={conversaId} />)}
     </ol>
     {desatualizada && <p role="status" className="text-sm text-texto-suave">Sem atualização das mensagens. Vamos tentar de novo.</p>}
     {depoisDasMensagens}

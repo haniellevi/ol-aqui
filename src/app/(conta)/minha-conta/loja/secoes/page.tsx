@@ -63,7 +63,7 @@ export default async function PaginaSecoesLoja() {
       {secoes.length === 0 && noPlano && (
         <Vazio icone={<LayoutList />} titulo="Nenhuma seção ainda" texto="Crie uma seção abaixo para organizar seus produtos." />
       )}
-      {(secoes.length > 0 || noPlano) && <GerenciarSecoes secoes={secoes} maximo={maximo} podeCriar={noPlano && podeCriar} />}
+      {(secoes.length > 0 || noPlano) && <GerenciarSecoes key={v.id} vitrineId={v.id} secoes={secoes} maximo={maximo} podeCriar={noPlano && podeCriar} />}
     </PaginaConta>
   );
 }

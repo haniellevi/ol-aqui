@@ -72,6 +72,20 @@ test('Denúncias repetidas mostram a quantidade e cada motivo, sem esconder os r
   assert.doesNotMatch(html, /Outras denúncias|<details[^>]* open[=> ]/);
 });
 
+test('a fila vincula a decisão à versão lida e só exige motivo para a recusa administrativa', async () => {
+  const consultas = {};
+  const atualizado = '2026-12-20T11:30:07.123456+00:00';
+  const dados = { anuncios: [{ id, titulo: 'Mercadoria', atualizado_em: atualizado }] };
+  const html = await fila('administrador', dados, [], consultas);
+  assert.match(consultas.anuncios, /atualizado_em/);
+  assert.ok(html.includes(`name="atualizado" value="${atualizado}"`));
+  assert.match(html, /<textarea[^>]*required=""/);
+  assert.match(html, /<button[^>]*formNoValidate=""[^>]*>Aprovar<\/button>/i);
+  assert.doesNotMatch(html, /<button[^>]*formNoValidate=""[^>]*>Recusar<\/button>/i);
+  const moderador = await fila('moderador', dados);
+  assert.doesNotMatch(moderador, /name="atualizado"|<textarea[^>]*required=""/);
+});
+
 test('A decisão sobre uma denúncia avulsa fica dentro da revisão e o link da ficha respeita o papel', async () => {
   const dados = { denuncias: [{ id: 'a', alvo_tipo: 'anuncio', alvo_id: id, motivo: 'golpe', criado_em: data }] };
   const html = await fila('administrador', dados);

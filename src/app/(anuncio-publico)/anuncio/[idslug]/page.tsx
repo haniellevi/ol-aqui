@@ -6,7 +6,7 @@ import { anuncioIdPorSlug, anuncioPublico, buscarAnuncios } from "@/lib/dados/an
 import { completarCards } from "@/lib/dados/cards-extra";
 import { ehFavorito } from "@/lib/dados/favoritos";
 import { seguro } from "@/lib/dados/seguro";
-import { ehSlugAnuncio, idDoLinkAnuncio, linkAnuncio, preco, slugDoTitulo } from "@/lib/formato";
+import { ehSlugAnuncio, ehUuid, idDoLinkAnuncio, linkAnuncio, preco, slugDoTitulo } from "@/lib/formato";
 import type { AnuncioPublico } from "@/lib/tipos";
 import { anuncioForaDoAr } from "@/lib/dados/paginas";
 import { AnuncioForaDoAr } from "@/components/paginas/anuncio-fora-do-ar";
@@ -73,6 +73,7 @@ function destinoDeVolta(voltar: string | string[] | undefined) {
   if (typeof voltar !== "string" || voltar.length > 8192 || /[\\\u0000-\u001f]/.test(voltar)) return "/busca";
   if (/^\/lojas(?:\?[^#]*)?#produtos$/.test(voltar)) return voltar;
   if (voltar.includes("#")) return "/busca";
+  if (voltar.startsWith("/conversas/") && ehUuid(voltar.slice("/conversas/".length))) return voltar;
   if (/^\/minha-conta\/favoritos(?:\?pagina=(?:[1-9]\d{0,4}|100000))?$/.test(voltar)) return voltar;
   const caminho = voltar.split("?", 1)[0];
   return /^\/(?:busca|c\/[a-z0-9-]+(?:\/[a-z0-9-]+)?|loja\/[a-z0-9-]{3,60})?$/.test(caminho) ? voltar : "/busca";

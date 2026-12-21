@@ -7,6 +7,7 @@ import { ehUuid } from "@/lib/formato";
 
 /** Etapa P5b: em qual loja a pessoa está trabalhando (a própria ou uma que ela ajuda). */
 export const COOKIE_LOJA = "loja_ativa";
+export const LOJA_MUDOU = "A loja selecionada mudou. Atualize a página para continuar.";
 
 export type LojaOpcao = { id: string; nome: string; dono: boolean; responsavel?: string };
 
@@ -55,6 +56,11 @@ export const lojaEscolhida = cache(async (): Promise<LojaOpcao | null> => {
  */
 export async function guardarLojaEscolhida(id: string): Promise<boolean> {
   if (!(await lojasQueCuido()).some((l) => l.id === id)) return false;
-  (await cookies()).set(COOKIE_LOJA, id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 365 });
+  await selecionarLojaConfirmada(id);
   return true;
+}
+
+/** Para IDs já confirmados pelo banco. A leitura sempre confere o vínculo de novo. */
+export async function selecionarLojaConfirmada(id: string): Promise<void> {
+  (await cookies()).set(COOKIE_LOJA, id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 365 });
 }

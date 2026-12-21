@@ -52,7 +52,8 @@ export type DadosInformacoes = {
   entrega_obs: string | null;
 };
 
-export function FormInformacoes({ dados, formasDoPainel, salvarComoGerente }: {
+export function FormInformacoes({ vitrineId, dados, formasDoPainel, salvarComoGerente }: {
+  vitrineId: string;
   dados: DadosInformacoes;
   formasDoPainel: string[];
   salvarComoGerente?: (anterior: EstadoVitrine, form: FormData) => Promise<EstadoVitrine>;
@@ -126,6 +127,7 @@ export function FormInformacoes({ dados, formasDoPainel, salvarComoGerente }: {
       onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button[type="button"]')) setMostrarSucesso(false); }}
       className="flex flex-col gap-5" noValidate
     >
+      <input type="hidden" name="vitrine_id" value={vitrineId} />
       <div aria-live="polite" className="empty:absolute">
         {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
         {mostrarSucesso && !salvando && estado?.ok && <Aviso tipo="ok">Informações da loja salvas.</Aviso>}

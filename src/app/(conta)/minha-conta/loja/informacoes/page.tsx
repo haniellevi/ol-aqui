@@ -33,6 +33,8 @@ export default async function PaginaInformacoesLoja() {
         textoVoltar="Minha loja"
       />
       <FormInformacoes
+        key={v.id}
+        vitrineId={v.id}
         dados={{
           endereco: v.endereco,
           lat: v.lat,

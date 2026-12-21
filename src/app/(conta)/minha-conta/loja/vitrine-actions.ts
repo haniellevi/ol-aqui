@@ -1,6 +1,6 @@
 "use server";
 // Vitrine completa (Minha loja): banner, informações, seções próprias e produtos fixados no topo.
-// Tudo com o cliente do usuário: a RLS só deixa o dono mexer, e os gatilhos do banco conferem
+// Tudo com o cliente do usuário: a RLS confere o vínculo e os gatilhos do banco conferem
 // o plano (foto da fachada, quantas seções, quantos fixados), a pasta da foto, os horários,
 // o Instagram, as formas de pagamento e as palavras proibidas. Aqui é só conforto: mensagens
 // amigáveis antes de ir ao banco.
@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
 import { apagarFoto } from "@/lib/dados/fotos";
+import { LOJA_MUDOU } from "@/lib/dados/loja-ativa";
 import { minhaVitrineCompleta, meusRecursosVitrine, minhasSecoes, opcoesVitrine } from "@/lib/dados/vitrine-completa";
 import { traduzirErro } from "@/lib/erros";
 import { ehUuid, linkLoja, telefoneComercialDigitado } from "@/lib/formato";
@@ -58,11 +59,12 @@ function arquivoMeu(url: string | null, userId: string): url is string {
 export type EnvioBanner = { urlEnvio: string; urlPublica: string };
 
 /** Prepara o envio da foto da fachada (já cortada no aparelho) direto do navegador para o Storage. */
-export async function prepararEnvioBanner(formato: "webp" | "jpg"): Promise<Resultado<EnvioBanner>> {
+export async function prepararEnvioBanner(formato: "webp" | "jpg", vitrineId: string): Promise<Resultado<EnvioBanner>> {
   try {
     const { userId, v } = await minhaLoja(true);
     if (!userId) return SEM_LOGIN;
     if (!v) return SO_LOJA;
+    if (vitrineId !== v.id) return { ok: false, erro: { mensagem: LOJA_MUDOU } };
     const recursos = await meusRecursosVitrine(true);
     if (!recursos.foto_fachada) return { ok: false, erro: { mensagem: "A foto da fachada não faz parte do seu plano.", campo: "banner" } };
     if (!["webp", "jpg"].includes(formato) || v.status === "suspensa") return { ok: false, erro: { mensagem: "Não é possível enviar esta foto." } };
@@ -83,6 +85,7 @@ export async function salvarBanner(_antes: EstadoVitrine, form: FormData): Promi
     const { userId, v } = await minhaLoja(true);
     if (!userId) return { erro: SEM_LOGIN.erro.mensagem };
     if (!v) return { erro: SO_LOJA.erro.mensagem };
+    if (form.get("vitrine_id") !== v.id) return { erro: LOJA_MUDOU };
 
     if (["banner_tipo", "banner_url", "banner_cor", "banner_modelo"].some((k) => typeof form.get(k) !== "string") || !["foto", "modelo"].includes(String(form.get("banner_tipo"))) || !(BANNER_MODELOS as readonly string[]).includes(String(form.get("banner_modelo")))) return { erro: "Escolha o tipo e o modelo da capa." };
     let tipo = form.get("banner_tipo") === "foto" ? "foto" : "modelo";
@@ -216,6 +219,7 @@ export async function salvarInformacoes(_antes: EstadoVitrine, form: FormData): 
     const { userId, v } = await minhaLoja(true);
     if (!userId) return { erro: SEM_LOGIN.erro.mensagem };
     if (!v) return { erro: SO_LOJA.erro.mensagem };
+    if (form.get("vitrine_id") !== v.id) return { erro: LOJA_MUDOU };
 
     if (["endereco", "lat", "lng", "instagram", "sobre", "faz_entrega", "entrega_obs", "horarios"].some((k) => typeof form.get(k) !== "string") || form.getAll("formas_pagamento").some((f) => typeof f !== "string")) return { erro: "Recarregue a página e preencha as informações da loja." };
     const endereco = String(form.get("endereco") ?? "").replace(/\s+/g, " ").trim();
@@ -295,11 +299,13 @@ function nomeSecao(t: string): string | null {
 
 const NOME_INVALIDO = { ok: false as const, erro: { mensagem: "Escreva o nome da seção (de 2 a 40 letras).", campo: "nome" } };
 const SECAO_NAO_ACHOU = { ok: false as const, erro: { mensagem: "Seção não encontrada." } };
+const ESCOLHA_INVALIDA = { ok: false as const, erro: { mensagem: "Atualize a página e confira sua escolha antes de salvar." } };
 
-export async function criarSecao(nome: string): Promise<Resultado<string>> {
+export async function criarSecao(nome: string, vitrineId: string): Promise<Resultado<string>> {
   const { userId, v } = await minhaLoja();
   if (!userId) return SEM_LOGIN;
   if (!v) return SO_LOJA;
+  if (vitrineId !== v.id) return { ok: false, erro: { mensagem: LOJA_MUDOU } };
   const n = nomeSecao(String(nome ?? ""));
   if (!n) return NOME_INVALIDO;
   const db = await createClient();
@@ -326,12 +332,13 @@ export async function renomearSecao(id: string, nome: string): Promise<Resultado
 
 /** Mostrar ou esconder a seção na vitrine (nada é apagado). */
 export async function mostrarSecao(id: string, ativa: boolean): Promise<Resultado> {
+  if (typeof ativa !== "boolean") return ESCOLHA_INVALIDA;
   const { userId, v } = await minhaLoja();
   if (!userId) return SEM_LOGIN;
   if (!v) return SO_LOJA;
   if (!ehUuid(id)) return SECAO_NAO_ACHOU;
   const db = await createClient();
-  const { data, error } = await db.from("loja_secoes").update({ ativa: !!ativa }).eq("id", id).eq("vitrine_id", v.id).select("id");
+  const { data, error } = await db.from("loja_secoes").update({ ativa }).eq("id", id).eq("vitrine_id", v.id).select("id");
   if (error) return { ok: false, erro: traduzirErro(error) };
   if (!data?.length) return SECAO_NAO_ACHOU;
   atualizar(v.slug);
@@ -353,6 +360,7 @@ export async function apagarSecao(id: string): Promise<Resultado> {
 
 /** Sobe ou desce uma seção uma posição. */
 export async function moverSecao(id: string, direcao: "subir" | "descer"): Promise<Resultado> {
+  if (direcao !== "subir" && direcao !== "descer") return ESCOLHA_INVALIDA;
   const { userId, v } = await minhaLoja();
   if (!userId) return SEM_LOGIN;
   if (!v) return SO_LOJA;
@@ -370,12 +378,15 @@ export async function moverSecao(id: string, direcao: "subir" | "descer"): Promi
 }
 
 /** Troca a lista de produtos da seção (na ordem da lista). */
-export async function definirProdutosSecao(id: string, anuncios: string[]): Promise<Resultado<number>> {
+export async function definirProdutosSecao(id: string, anuncios: string[], vitrineId: string): Promise<Resultado<number>> {
   const { userId, v } = await minhaLoja();
   if (!userId) return SEM_LOGIN;
   if (!v) return SO_LOJA;
   if (!ehUuid(id)) return SECAO_NAO_ACHOU;
-  const ids = [...new Set((Array.isArray(anuncios) ? anuncios : []).filter((a) => ehUuid(a)))];
+  if (vitrineId !== v.id) return { ok: false, erro: { mensagem: LOJA_MUDOU } };
+  // A função do banco substitui a lista inteira. Apenas [] explícito limpa a seção.
+  if (!Array.isArray(anuncios) || anuncios.some((a) => typeof a !== "string" || !ehUuid(a))) return ESCOLHA_INVALIDA;
+  const ids = [...new Set(anuncios)];
   if (ids.length > 500) return { ok: false, erro: { mensagem: "Escolha menos produtos." } };
   const db = await createClient();
   const { data, error } = await db.rpc("definir_anuncios_secao", { p_secao: id, p_anuncios: ids });
@@ -389,13 +400,15 @@ export async function definirProdutosSecao(id: string, anuncios: string[]): Prom
 const ANUNCIO_NAO_ACHOU = { ok: false as const, erro: { mensagem: "Anúncio não encontrado." } };
 
 /** Fixa no topo da loja (vai para o fim da fila dos fixados) ou tira do topo. */
-export async function fixarNaLoja(anuncioId: string, fixar: boolean): Promise<Resultado> {
+export async function fixarNaLoja(anuncioId: string, fixar: boolean, vitrineId: string): Promise<Resultado> {
+  if (typeof fixar !== "boolean") return ESCOLHA_INVALIDA;
   const { userId, v } = await minhaLoja();
   if (!userId) return SEM_LOGIN;
   if (!v) return SO_LOJA;
   if (!ehUuid(anuncioId)) return ANUNCIO_NAO_ACHOU;
+  if (vitrineId !== v.id) return { ok: false, erro: { mensagem: LOJA_MUDOU } };
   const db = await createClient();
-  const { error } = await db.rpc("fixar_anuncio", { p_anuncio: anuncioId, p_fixar: !!fixar });
+  const { error } = await db.rpc("fixar_anuncio", { p_anuncio: anuncioId, p_fixar: fixar });
   if (error) return { ok: false, erro: traduzirErro(error) };
   atualizar(v.slug);
   return { ok: true, dados: undefined };
@@ -403,6 +416,7 @@ export async function fixarNaLoja(anuncioId: string, fixar: boolean): Promise<Re
 
 /** Sobe ou desce um produto fixado uma posição. */
 export async function moverFixado(anuncioId: string, direcao: "subir" | "descer"): Promise<Resultado> {
+  if (direcao !== "subir" && direcao !== "descer") return ESCOLHA_INVALIDA;
   const { userId, v } = await minhaLoja();
   if (!userId) return SEM_LOGIN;
   if (!v) return SO_LOJA;

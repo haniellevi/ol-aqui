@@ -1,8 +1,7 @@
 "use server";
 // T38 · Minha loja: editar nome, WhatsApp, cidade, bairro e logo da vitrine.
-// A RLS só deixa o dono editar; o gatilho do banco protege plano, status, selo e tipo.
-// A logo vai para o bucket público "anuncios", na pasta <usuario>/loja/ (a RLS do Storage
-// só deixa cada um gravar na própria pasta). Banner, "Sobre nós" e as outras informações da
+// O banco confere o vínculo e os campos permitidos. A logo fica na pasta <dono>/loja/
+// mesmo quando o gerente envia o arquivo. Banner, "Sobre nós" e as outras informações da
 // vitrine completa ficam em vitrine-actions.ts.
 import { revalidatePath } from "next/cache";
 import { auth } from "@clerk/nextjs/server";
@@ -10,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { minhaVitrineCompleta } from "@/lib/dados/vitrine-completa";
 import { listarCidades } from "@/lib/dados/regiao";
 import { apagarFoto } from "@/lib/dados/fotos";
+import { LOJA_MUDOU } from "@/lib/dados/loja-ativa";
 import { traduzirErro } from "@/lib/erros";
 import { linkLoja, telefoneComercialDigitado } from "@/lib/formato";
 import { dddDaLoja, numeroComRegiao } from "@/lib/telefone-regiao";
@@ -31,7 +31,7 @@ function imagemValida(url: string, userId: string): boolean {
 }
 
 /** Prepara o envio da logo direto do navegador para o Storage (endereço assinado). */
-export async function prepararEnvioImagemLoja(qual: "logo", formato: "webp" | "jpg" | "png"): Promise<Resultado<EnvioImagemLoja>> {
+export async function prepararEnvioImagemLoja(qual: "logo", formato: "webp" | "jpg" | "png", vitrineId: string): Promise<Resultado<EnvioImagemLoja>> {
   try {
     const { userId } = await auth();
     if (!userId) return { ok: false, erro: { mensagem: "Entre na sua conta para continuar.", codigo: "28000" } };
@@ -40,6 +40,7 @@ export async function prepararEnvioImagemLoja(qual: "logo", formato: "webp" | "j
     const fmt = formato;
     const v = await minhaVitrineCompleta(true);
     if (v?.tipo !== "loja" || v.status === "suspensa") return { ok: false, erro: { mensagem: "Só lojas podem mudar a logo." } };
+    if (vitrineId !== v.id) return { ok: false, erro: { mensagem: LOJA_MUDOU } };
 
     const db = await createClient();
     // P5b-2b: a logo fica na pasta do dono, mesmo quando quem envia é o ajudante.
@@ -59,6 +60,7 @@ export async function salvarLoja(_antes: EstadoLojaConta, form: FormData): Promi
     if (!userId) return { erro: "Entre na sua conta para continuar." };
     const v = await minhaVitrineCompleta(true);
     if (!v || v.tipo !== "loja") return { erro: "Só lojas têm vitrine para editar." };
+    if (form.get("vitrine_id") !== v.id) return { erro: LOJA_MUDOU };
 
     if ((v.ajudante ? ["cidade", "bairro", "logo_url"] : ["nome", "whatsapp", "cidade", "bairro", "logo_url"]).some((k) => typeof form.get(k) !== "string")) return { erro: "Recarregue a página e preencha os dados da loja." };
     // P5b-2b: nome e WhatsApp são só do dono; para o ajudante valem os de agora.

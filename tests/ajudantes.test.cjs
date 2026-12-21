@@ -29,7 +29,11 @@ test('trocar de loja só aceita loja que a pessoa cuida e volta para a tela cert
     'next/headers': { cookies: async () => ({ set: (...a) => gravados.push(a) }) },
     'next/navigation': { redirect: (u) => { throw Error('redirect:' + u); } },
     'next/cache': { revalidatePath() {} },
-    '@/lib/dados/loja-ativa': { COOKIE_LOJA: 'loja_ativa', lojasQueCuido: async () => [propria, ajudada] },
+    '@clerk/nextjs/server': { auth: async () => ({ userId: 'gerente_teste' }) },
+    '@/lib/supabase/server': { createClient: async () => ({
+      from: () => ({ select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: propria }) }),
+      rpc: async nome => ({ data: nome === 'minhas_lojas' ? [propria, ajudada] : [] }),
+    }) },
   });
   const form = (loja, voltar) => { const f = new FormData(); f.set('loja', loja); f.set('voltar', voltar); return f; };
   await assert.rejects(escolherLoja(form(ajudada.id, '/anunciar')), /redirect:\/anunciar$/);
@@ -37,8 +41,9 @@ test('trocar de loja só aceita loja que a pessoa cuida e volta para a tela cert
   assert.equal(gravados[0][0], 'loja_ativa');
   assert.equal(gravados[0][1], ajudada.id);
   assert.equal(gravados[0][2].httpOnly, true);
-  await assert.rejects(escolherLoja(form('57000000-0000-4000-a000-000000000099', 'https://fora.test')), /redirect:\/minha-conta\/anuncios$/);
+  await assert.rejects(escolherLoja(form('57000000-0000-4000-a000-000000000099', '/anunciar')), { message: 'redirect:/minha-conta/lojas?indisponivel=1' });
   assert.equal(gravados.length, 1, 'Loja estranha não vira cookie');
+  await assert.rejects(escolherLoja(form(propria.id, 'https://fora.test')), /redirect:\/minha-conta\/anuncios$/);
 });
 
 test('Meus anúncios do ajudante: sem plano, sem Destacar e com aviso para falar com o dono', async () => {
@@ -97,8 +102,10 @@ test('Minhas lojas: ajudante ganha o botão "Cuidar dos anúncios"', async () =>
     '@/lib/supabase/server': { createClient: async () => ({ rpc: async nome => ({ data: nome === 'minhas_lojas' ? [propria, ajudada] : null, error: null }) }) },
     '@/app/(conta)/_loja/actions': { escolherLoja() {} },
   });
-  const html = render(await Pagina());
+  const html = render(await Pagina({ searchParams: Promise.resolve({}) }));
   assert.equal((html.match(/Cuidar dos anúncios/g) || []).length, 1);
+  assert.doesNotMatch(html, /Não foi possível abrir a loja escolhida/);
+  assert.match(render(await Pagina({ searchParams: Promise.resolve({ indisponivel: '1' }) })), /Não foi possível abrir a loja escolhida/);
   assert.match(html, new RegExp(`name="loja" value="${ajudada.id}"`));
 });
 
@@ -309,4 +316,45 @@ test('Minha loja do ajudante: sem verificação, Destacar, exclusão nem IA; nom
   assert.match(recebida, /Loja recebida\. Ela é sua e já está no ar\. 3 produtos foram ao ar, 1 está em análise\./);
   assert.doesNotMatch(render(await pagina(false, {}, { recebida: 'x' })), /Loja recebida/);
   assert.doesNotMatch(render(await pagina(true, {}, { recebida: '1-0-0' })), /Loja recebida/, 'Ajudante não vê o aviso do dono');
+});
+
+test('convite de gerente: só o aceite confirmado troca a loja, e revogação volta à própria', async () => {
+  const cookies = new Map([['loja_ativa', propria.id]]);
+  let vinculo = false;
+  const db = {
+    from() {
+      return { select() { return this; }, eq() { return this; }, maybeSingle: async () => ({ data: propria }) };
+    },
+    rpc(nome, args) {
+      if (nome === 'convite_gerente_loja') {
+        assert.deepEqual(args, { p_token: id, p_aceitar: true });
+        return { maybeSingle: async () => ({ data: vinculo ? { loja_id: ajudada.id } : null }) };
+      }
+      if (nome === 'minhas_lojas') return { data: vinculo ? [propria, ajudada] : [propria] };
+      if (nome === 'responsaveis_das_minhas_lojas') return { data: [{ loja_id: ajudada.id, responsavel: ajudada.responsavel }] };
+      assert.fail(nome);
+    },
+  };
+  const mocks = {
+    '@clerk/nextjs/server': { auth: async () => ({ userId: 'gerente_teste' }) },
+    '@/lib/supabase/server': { createClient: async () => db },
+    'next/cache': { revalidatePath() {} },
+    'next/navigation': { redirect: (u) => { throw Error('redirect:' + u); } },
+    'next/headers': { cookies: async () => ({
+      get: (nome) => ({ value: cookies.get(nome) }),
+      set: (nome, valor, opcoes) => {
+        assert.equal(opcoes.httpOnly, true);
+        cookies.set(nome, valor);
+      },
+    }) },
+  };
+  const { aceitarConviteGerente } = carregar('src/app/convite-loja/actions.ts', mocks);
+  const { lojaEscolhida } = carregar('src/lib/dados/loja-ativa.ts', mocks);
+  assert.match(await aceitarConviteGerente(id), /outro WhatsApp/);
+  assert.equal(cookies.get('loja_ativa'), propria.id);
+  vinculo = true;
+  await assert.rejects(aceitarConviteGerente(id), { message: 'redirect:/minha-conta/lojas/' + ajudada.id });
+  assert.deepEqual(await lojaEscolhida(), ajudada);
+  vinculo = false;
+  assert.deepEqual(await lojaEscolhida(), propria);
 });

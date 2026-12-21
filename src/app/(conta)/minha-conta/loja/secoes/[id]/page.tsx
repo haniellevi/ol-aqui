@@ -31,7 +31,7 @@ export default async function PaginaProdutosSecao({ params }: { params: Promise<
           </Botao>
         </Vazio>
       ) : (
-        <EscolherProdutos secaoId={secao.id} anuncios={anuncios} escolhidos={secao.anuncios} maximo={opcoes.anunciosPorSecao} />
+        <EscolherProdutos key={secao.id} vitrineId={v.id} secaoId={secao.id} anuncios={anuncios} escolhidos={secao.anuncios} maximo={opcoes.anunciosPorSecao} />
       )}
     </PaginaConta>
   );

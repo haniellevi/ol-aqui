@@ -20,7 +20,7 @@ test('gerente existente percorre Minhas lojas até edição e retirada sem novo 
     '@/lib/supabase/server': { createClient: async () => ({ rpc: async nome => ({ data: nome === 'minhas_lojas' ? [{ id, nome: 'Loja Sintética', dono: false }] : nome === "responsaveis_das_minhas_lojas" ? [{loja_id:id,responsavel:"Maria Teste"}] : null, error: null }) }) },
   };
   const lista = carregar('src/app/(conta)/minha-conta/lojas/page.tsx', mocks).default;
-  const html = render(await lista());
+  const html = render(await lista({ searchParams: Promise.resolve({}) }));
   assert.match(html, /Cuidar dos anúncios/);
   assert.match(html, /Proprietário: Maria Teste/);
   assert.match(html, /Sair desta loja/);

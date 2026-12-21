@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { mensagensValidas } from "@/lib/dados/conversas";
 import { traduzirErro } from "@/lib/erros";
 import { ehUuid } from "@/lib/formato";
 import { linkConversa } from "@/lib/rotas";
@@ -42,6 +43,10 @@ export async function abrirConversaAnuncio(anuncioId: string): Promise<Resultado
   if (!(await logado())) return { ok: false, erro: SEM_LOGIN };
   if (!ehUuid(anuncioId)) return { ok: false, erro: { mensagem: "Anúncio não encontrado." } };
   const { data, error } = await chamar("abrir_conversa_anuncio", { p_anuncio: anuncioId });
+  // A função também devolve 42501 para bloqueios, sem um campo que diferencie os casos.
+  if (error?.code === "42501" && error.message === "Confirme seu celular para conversar.") {
+    return { ok: false, erro: { ...erroDe(error), campo: "whatsapp" } };
+  }
   if (error) return { ok: false, erro: erroDe(error) };
   if (typeof data !== "string" || !ehUuid(data)) return { ok: false, erro: traduzirErro(null) };
   return { ok: true, dados: { id: data } };
@@ -67,8 +72,8 @@ export async function mensagensDepois(conversaId: string, depois: string | null)
   if (!ehUuid(conversaId)) return { ok: false, erro: INVALIDO };
   if (depois !== null && (typeof depois !== "string" || Number.isNaN(Date.parse(depois)))) return { ok: false, erro: INVALIDO };
   const { data, error } = await chamar("conversa_mensagens_de", { p_conversa: conversaId, p_depois: depois });
-  if (error) return { ok: false, erro: erroDe(error) };
-  return { ok: true, dados: Array.isArray(data) ? (data as MensagemConversa[]) : [] };
+  if (error || !mensagensValidas(data)) return { ok: false, erro: erroDe(error) };
+  return { ok: true, dados: data };
 }
 
 async function acaoSimples(conversaId: string, nome: string, args: Record<string, unknown>, revalidar = true): Promise<Resultado<null>> {
@@ -89,7 +94,8 @@ export async function mostrarMeuWhatsapp(conversaId: string): Promise<Resultado<
 }
 
 export async function bloquear(conversaId: string, bloquear: boolean): Promise<Resultado<null>> {
-  return acaoSimples(conversaId, "bloquear_conversa", { p_bloquear: bloquear === true });
+  if (typeof bloquear !== "boolean") return { ok: false, erro: { mensagem: "Escolha se quer bloquear ou desbloquear a conversa." } };
+  return acaoSimples(conversaId, "bloquear_conversa", { p_bloquear: bloquear });
 }
 
 export async function denunciar(conversaId: string, motivo: string, detalhes: string | null): Promise<Resultado<null>> {

@@ -10,7 +10,9 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 // Fixar/tirar do topo da loja (Meus anúncios e Produtos no topo). O limite do plano é do banco:
 // se passar, a mensagem dele aparece aqui embaixo.
-export function BotaoFixar({ anuncioId, fixado, className = "", comoItemDeMenu = false }: { anuncioId: string; fixado: boolean; className?: string; comoItemDeMenu?: boolean }) {
+export function BotaoFixar({ vitrineId, anuncioId, fixado, className = "", comoItemDeMenu = false }: {
+  vitrineId: string; anuncioId: string; fixado: boolean; className?: string; comoItemDeMenu?: boolean;
+}) {
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
@@ -18,7 +20,7 @@ export function BotaoFixar({ anuncioId, fixado, className = "", comoItemDeMenu =
   function alternar() {
     setErro(null);
     iniciar(async () => {
-      const r = await fixarNaLoja(anuncioId, !fixado);
+      const r = await fixarNaLoja(anuncioId, !fixado, vitrineId);
       if (!r.ok) setErro(r.erro.mensagem);
       else router.refresh();
     });

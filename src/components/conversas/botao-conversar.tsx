@@ -9,10 +9,11 @@ import { abrirConversaAnuncio } from "@/app/(conta)/conversas/actions";
 import { linkConversa } from "@/lib/rotas";
 
 // Botão "Conversar" da barra do anúncio: abre (ou reabre) a conversa com quem anunciou.
-export function BotaoConversar({ anuncioId, logado, entrarHref, onErro }: {
+export function BotaoConversar({ anuncioId, logado, entrarHref, caminhoComVolta, onErro }: {
   anuncioId: string;
   logado: boolean;
   entrarHref: string;
+  caminhoComVolta: string;
   /** Mostra o erro no aviso que a barra já tem. */
   onErro: (mensagem: string) => void;
 }) {
@@ -27,6 +28,7 @@ export function BotaoConversar({ anuncioId, logado, entrarHref, onErro }: {
         const r = await abrirConversaAnuncio(anuncioId);
         if (r.ok) { setAbrindo(true); router.push(linkConversa(r.dados.id)); return; }
         if (r.erro.codigo === "28000") router.push(entrarHref);
+        else if (r.erro.campo === "whatsapp") router.push(`/confirmar-celular?destino=${encodeURIComponent(caminhoComVolta)}`);
         else onErro(r.erro.mensagem);
       } catch { onErro("Não foi possível abrir a conversa. Tente novamente."); }
     })}>

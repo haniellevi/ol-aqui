@@ -313,7 +313,7 @@ function LinhaAnuncio({
           temPagamento={pago || destaque || !!p}
           podeDestacar={podeDestacar}
           historico={mudanca ? linkHistoricoAnuncio(a.id) : undefined}
-          maisAcoes={a.status !== "excluido" && mostrarFixar && (a.status === "ativo" || fixado) ? <BotaoFixar anuncioId={a.id} fixado={fixado} comoItemDeMenu /> : undefined}
+          maisAcoes={a.status !== "excluido" && mostrarFixar && (a.status === "ativo" || fixado) ? <BotaoFixar vitrineId={a.vitrine_id} anuncioId={a.id} fixado={fixado} comoItemDeMenu /> : undefined}
         />
       </div>
     </article>

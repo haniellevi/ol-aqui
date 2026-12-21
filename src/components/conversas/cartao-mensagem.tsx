@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { preco } from "@/lib/formato";
+import { ehSlugAnuncio, preco } from "@/lib/formato";
+import { linkConversa } from "@/lib/rotas";
 import { dataHoraCurta } from "@/components/radar/util";
 import type { MensagemConversa, PapelConversa } from "@/lib/tipos-conversas";
 
@@ -16,7 +17,7 @@ function Hora({ iso }: { iso: string }) {
 
 // Uma mensagem da conversa: balão de texto, cartão de anúncio ou de proposta, ou aviso do sistema.
 // `meuLado` decide o alinhamento (minhas à direita). O link do pedido só aparece para o cliente.
-export function CartaoMensagem({ m, meuLado, autorNome }: { m: MensagemConversa; meuLado: PapelConversa | null; autorNome?: string | null }) {
+export function CartaoMensagem({ m, meuLado, autorNome, conversaId }: { m: MensagemConversa; meuLado: PapelConversa | null; autorNome?: string | null; conversaId?: string }) {
   if (m.tipo === "sistema" || m.lado === "sistema") {
     return <li className="flex flex-col items-center gap-0.5 py-1 text-center text-sm [overflow-wrap:anywhere] text-texto-suave">
       <span>{m.texto}</span><Hora iso={m.criado_em} />
@@ -28,6 +29,9 @@ export function CartaoMensagem({ m, meuLado, autorNome }: { m: MensagemConversa;
 
   if (m.tipo === "anuncio" || m.tipo === "proposta") {
     const proposta = m.tipo === "proposta";
+    const anuncio = typeof m.anuncio_link === "string" && m.anuncio_link.startsWith("/anuncio/") &&
+      ehSlugAnuncio(m.anuncio_link.slice("/anuncio/".length)) ? m.anuncio_link : null;
+    const volta = conversaId && meuLado ? `?${new URLSearchParams({ voltar: linkConversa(conversaId) })}` : "";
     return <li className={`flex flex-col gap-0.5 [overflow-wrap:anywhere] ${alinhamento}`}>
       <span className="sr-only">{quem}:</span>
       <Card size="sm" className="w-full max-w-md gap-1 px-3 text-base">
@@ -49,7 +53,7 @@ export function CartaoMensagem({ m, meuLado, autorNome }: { m: MensagemConversa;
         {proposta && !m.proposta_retirada && m.proposta_preco_centavos != null && <p>Preço da proposta: <strong className="text-lg font-bold text-beringela tabular-nums">{preco(m.proposta_preco_centavos)}</strong></p>}
         {proposta && !m.proposta_retirada && m.texto && <p className="whitespace-pre-line">{m.texto}</p>}
         <div className="flex flex-wrap gap-x-4 gap-y-2 empty:hidden">
-          {m.anuncio_link && <Link href={m.anuncio_link} className={LINK}>Ver anúncio</Link>}
+          {anuncio && <Link href={anuncio + volta} className={LINK}>Ver anúncio</Link>}
           {proposta && m.pedido_id && meuLado === "cliente" && <Link href={`/radar/pedido/${m.pedido_id}`} className={LINK}>Ver meu pedido</Link>}
         </div>
       </Card>

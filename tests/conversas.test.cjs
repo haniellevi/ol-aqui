@@ -68,12 +68,36 @@ test('bloquear, denunciar e mostrar WhatsApp chamam a função certa e atualizam
   ['denunciar_conversa',{p_conversa:id,p_motivo:'golpe',p_detalhes:'pediu pix'}],['mostrar_meu_whatsapp',{p_conversa:id}]]);
  assert.ok(chamadas.some(c=>c[0]==='cache'&&c[1]===`/conversas/${id}`));
 });
+test('só um valor booleano explícito pode alterar o bloqueio',async()=>{
+ const {a,chamadas}=ambiente({data:null,error:null});
+ for(const valor of [undefined,null,'true','false',1,0,{}]) assert.equal((await a.bloquear(id,valor)).ok,false);
+ assert.deepEqual(chamadas,[]);
+ assert.equal((await a.bloquear(id,true)).ok,true);
+ assert.deepEqual(chamadas[0],['bloquear_conversa',{p_conversa:id,p_bloquear:true}]);
+});
+const mensagem={id,lado:'loja',tipo:'texto',texto:'oi',alerta_golpe:false,criado_em:'2026-11-13T10:00:00Z'};
 test('mensagens novas: lista do banco ou vazio',async()=>{
- const linhas=[{id,lado:'loja',tipo:'texto',texto:'oi',alerta_golpe:false,criado_em:'2026-11-13T10:00:00Z'}];
+ const linhas=[mensagem];
  const {a,chamadas}=ambiente({data:linhas,error:null});
  assert.deepEqual(await a.mensagensDepois(id,'2026-11-13T09:00:00.000Z'),{ok:true,dados:linhas});
  assert.deepEqual(chamadas[0],['conversa_mensagens_de',{p_conversa:id,p_depois:'2026-11-13T09:00:00.000Z'}]);
- assert.deepEqual(await ambiente({data:null,error:null}).a.mensagensDepois(id,null),{ok:true,dados:[]});
+ assert.deepEqual(await ambiente({data:[],error:null}).a.mensagensDepois(id,null),{ok:true,dados:[]});
+});
+test('abertura e atualização da conversa não confundem retorno inválido com lista vazia',async()=>{
+ const resposta={data:null,error:null};
+ const {a}=ambiente(resposta);
+ const leituras=carregar('src/lib/dados/conversas.ts',{
+  '@clerk/nextjs/server':{auth:async()=>({userId:'user_cli'})},
+  '@/lib/supabase/server':{createClient:async()=>({rpc:async()=>resposta})},
+ });
+ for(const data of [null,{},[null],[{}],[mensagem,{...mensagem,id:'x'}],[{...mensagem,criado_em:'ontem'}],
+   [{...mensagem,texto:{}}],[{...mensagem,lado:'x'}],[{...mensagem,tipo:'x'}]]){
+  resposta.data=data;
+  assert.equal((await a.mensagensDepois(id,null)).ok,false);
+  await assert.rejects(leituras.mensagensDaConversa(id));
+ }
+ resposta.data=[mensagem];
+ assert.deepEqual(await leituras.mensagensDaConversa(id),[mensagem]);
 });
 
 test('conversa aberta: lista do servidor substitui os cartões e mantém só as mensagens mais novas que ela',()=>{
@@ -92,6 +116,45 @@ test('conversa aberta: lista do servidor substitui os cartões e mantém só as 
 const React = require('react');
 const {renderToStaticMarkup} = require('react-dom/server');
 const link = {default: ({prefetch, ...props}) => React.createElement('a', props)};
+
+test('Conversar preserva o anúncio e os filtros ao confirmar o celular ou renovar a sessão, sem desviar bloqueios',async()=>{
+ const caminho='/anuncio/bicicleta?voltar=%2Fbusca%3Fq%3Dbike%26pagina%3D2';
+ const entrarHref='/entrar?redirect_url='+encodeURIComponent(caminho);
+ const resposta={data:null,error:null};
+ const {a}=ambiente(resposta);
+ const destinos=[],avisos=[];
+ const {BotaoConversar}=carregar('src/components/conversas/botao-conversar.tsx',{
+  react:{...React,useTransition:()=>[false,f=>f()],useState:v=>[v,()=>{}]},
+  'next/navigation':{useRouter:()=>({push:url=>destinos.push(url)})},
+  '@/app/(conta)/conversas/actions':a,
+ });
+ const clicar=()=>BotaoConversar({anuncioId:id,logado:true,entrarHref,caminhoComVolta:caminho,onErro:m=>avisos.push(m)}).props.onClick();
+ resposta.error={code:'42501',message:'Confirme seu celular para conversar.'};
+ await clicar();
+ assert.deepEqual(destinos,['/confirmar-celular?destino='+encodeURIComponent(caminho)]);
+ resposta.error={code:'42501',message:'Não é possível conversar com esta loja.'};
+ await clicar();
+ assert.deepEqual(avisos,[resposta.error.message]);
+ assert.equal(destinos.length,1);
+ resposta.error={code:'28000'};
+ await clicar();
+ assert.equal(destinos[1],entrarHref);
+ resposta.error=null;
+ resposta.data=id;
+ await clicar();
+ assert.equal(destinos[2],'/conversas/'+id);
+});
+
+test('Ver anúncio permite voltar à conversa original e o cartão da moderação mantém o link público',()=>{
+ const {CartaoMensagem}=carregar('src/components/conversas/cartao-mensagem.tsx',{'next/link':link});
+ const m={...mensagem,tipo:'anuncio',anuncio_link:'/anuncio/bicicleta',anuncio_titulo:'Bicicleta'};
+ const tela=(meuLado,conversaId)=>renderToStaticMarkup(React.createElement(CartaoMensagem,{m,meuLado,conversaId}));
+ for(const papel of ['cliente','loja']) assert.ok(tela(papel,id).includes('href="/anuncio/bicicleta?voltar=%2Fconversas%2F'+id+'"'));
+ assert.ok(tela(null,id).includes('href="/anuncio/bicicleta"'));
+ m.anuncio_link='/anuncio/'+id;
+ assert.match(tela('cliente',id),/Ver anúncio/);
+ for(m.anuncio_link of [null,'https://fora.example','/anuncio/../admin']) assert.doesNotMatch(tela('cliente',id),/Ver anúncio/);
+});
 
 test('lista de conversas oferece saída e distingue conversas não lidas de mensagens novas', async () => {
  const conversas=[];

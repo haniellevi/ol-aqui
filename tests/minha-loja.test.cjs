@@ -5,12 +5,12 @@ const uid='user_loja', id='95000000-0000-4000-a000-000000000001';
 const base='https://store.test';
 process.env.NEXT_PUBLIC_SUPABASE_URL=base;
 const img=(p='loja',user=uid,n='foto.webp')=>`${base}/storage/v1/object/public/anuncios/${user}/${p}/${n}`;
-const defaults={nome:'Loja de teste',whatsapp:'(89) 99999-0001',cidade:'Corrente',bairro:'Centro',logo_url:'',banner_tipo:'modelo',banner_url:'',banner_cor:'#4B1248',banner_modelo:'liso',endereco:'Rua de teste',lat:'',lng:'',instagram:'',sobre:'',faz_entrega:'',entrega_obs:'',horarios:''};
+const defaults={vitrine_id:id,nome:'Loja de teste',whatsapp:'(89) 99999-0001',cidade:'Corrente',bairro:'Centro',logo_url:'',banner_tipo:'modelo',banner_url:'',banner_cor:'#4B1248',banner_modelo:'liso',endereco:'Rua de teste',lat:'',lng:'',instagram:'',sobre:'',faz_entrega:'',entrega_obs:'',horarios:''};
 function form(values={}){const f=new FormData();for(const [k,v] of Object.entries({...defaults,...values})) {if(Array.isArray(v))v.forEach(x=>f.append(k,x));else f.set(k,v);}return f;}
 function ambiente(o={}) {
  const chamadas=[];
  const v={id,dono_id:uid,tipo:'loja',slug:'loja-teste',status:'ativa',cidade:'Corrente',logo_url:img(),banner_url:img('vitrine'),banner_tipo:'modelo',banner_cor:'#4B1248',formas_pagamento:['Crediário antigo'],...o.v};
- const q={update(x){chamadas.push(['update',x]);return this;},eq(...x){chamadas.push(['eq',...x]);return this;},select(){return this;},async maybeSingle(){if(o.rede)throw Error('segredo');return {data:o.zero?null:{id:o.idRetorno??id},error:o.erro??null};}};
+ const q={insert(x){chamadas.push(['insert',x]);return this;},single(){return this.maybeSingle();},update(x){chamadas.push(['update',x]);return this;},eq(...x){chamadas.push(['eq',...x]);return this;},select(){return this;},async maybeSingle(){if(o.rede)throw Error('segredo');return {data:o.zero?null:{id:o.idRetorno??id},error:o.erro??null};}};
  const db={from(){return q;},storage:{from(){return {async createSignedUploadUrl(p){chamadas.push(['upload',p]);return {data:{signedUrl:'https://signed.test'},error:null};},getPublicUrl(p){return {data:{publicUrl:`${base}/storage/v1/object/public/anuncios/${p}`}};}};}}};
  const mocks={
   '@clerk/nextjs/server':{auth:async()=>({userId:o.semLogin?null:uid})},
@@ -63,11 +63,11 @@ test('Minha loja: valida nome, telefone, região, uploads alheios e entradas nã
 });
 test('Minha loja: envio de logo/capa limita formato, dono, suspensão e plano',async()=>{
  for(const o of [{semLogin:true},{semLoja:true},{v:{status:'suspensa'}},{falhaLeitura:true}]){
-  const {a,b,chamadas}=ambiente(o);assert.equal((await a.prepararEnvioImagemLoja('logo','webp')).ok,false);assert.equal((await b.prepararEnvioBanner('jpg')).ok,false);assert.equal(chamadas.some(x=>x[0]==='upload'),false);
+  const {a,b,chamadas}=ambiente(o);assert.equal((await a.prepararEnvioImagemLoja('logo','webp',id)).ok,false);assert.equal((await b.prepararEnvioBanner('jpg',id)).ok,false);assert.equal(chamadas.some(x=>x[0]==='upload'),false);
  }
- for(const o of [{semFoto:true},{falhaPlano:true}])assert.equal((await ambiente(o).b.prepararEnvioBanner('jpg')).ok,false);
- const {a,b,chamadas}=ambiente();assert.equal((await a.prepararEnvioImagemLoja('capa','webp')).ok,false);assert.equal((await a.prepararEnvioImagemLoja('logo','html')).ok,false);assert.equal((await b.prepararEnvioBanner('html')).ok,false);
- assert.ok((await a.prepararEnvioImagemLoja('logo','webp')).ok);assert.ok((await b.prepararEnvioBanner('jpg')).ok);
+ for(const o of [{semFoto:true},{falhaPlano:true}])assert.equal((await ambiente(o).b.prepararEnvioBanner('jpg',id)).ok,false);
+ const {a,b,chamadas}=ambiente();assert.equal((await a.prepararEnvioImagemLoja('capa','webp',id)).ok,false);assert.equal((await a.prepararEnvioImagemLoja('logo','html',id)).ok,false);assert.equal((await b.prepararEnvioBanner('html',id)).ok,false);
+ assert.ok((await a.prepararEnvioImagemLoja('logo','webp',id)).ok);assert.ok((await b.prepararEnvioBanner('jpg',id)).ok);
  assert.match(chamadas.find(x=>x[0]==='upload')[1],/^user_loja\/loja\/logo-[\w-]+\.webp$/);
 });
 test('Capa: bloqueia enum, cor, URL e foto ausente; conserva foto no plano menor',async()=>{
@@ -119,12 +119,54 @@ test('Minha loja do ajudante: salva sem nome e WhatsApp, fotos na pasta do dono 
  assert.deepEqual(chamadas.find(x=>x[0]==='update')[1],{cidade:'Corrente',bairro:'Centro',logo_url:null});
  assert.ok(chamadas.some(x=>x[0]==='eq'&&x[1]==='dono_id'&&x[2]===dono));
  assert.equal(chamadas.filter(x=>x[0]==='delete').length,1,'Logo antiga do dono apagada');
- assert.ok((await a.prepararEnvioImagemLoja('logo','webp')).ok);
- assert.ok((await b.prepararEnvioBanner('jpg')).ok);
+ assert.ok((await a.prepararEnvioImagemLoja('logo','webp',id)).ok);
+ assert.ok((await b.prepararEnvioBanner('jpg',id)).ok);
  const envios=chamadas.filter(x=>x[0]==='upload').map(x=>x[1]);
  assert.match(envios[0],/^user_dono\/loja\/logo-[\w-]+\.webp$/);
  assert.match(envios[1],/^user_dono\/vitrine\/banner-[\w-]+\.jpg$/);
  const aki=await b.aplicarBannerAki('95000000-0000-4000-a000-000000000009',50,null);
  assert.equal(aki.ok,false);
  assert.match(aki.erro.mensagem,/Só o dono/);
+});
+
+test('Minha loja: troca de loja em outra aba ou perda do vínculo não redireciona edições e fotos', async () => {
+  const outra = '95000000-0000-4000-a000-000000000002';
+  for (const v of [{ id: outra }, { id: outra, ajudante: true, dono_id: 'user_outro' }, { id }]) {
+    const { a, b, chamadas } = ambiente({ v, idRetorno: v.id });
+    const original = v.id === id ? undefined : id;
+    const f = form();
+    if (!original) f.delete('vitrine_id');
+    for (const salvar of [a.salvarLoja, b.salvarBanner, b.salvarInformacoes]) {
+      assert.match((await salvar(null, f)).erro, /loja selecionada mudou/);
+    }
+    for (const resposta of [
+      await a.prepararEnvioImagemLoja('logo', 'webp', original),
+      await b.prepararEnvioBanner('jpg', original),
+      await b.criarSecao('Novidades', original),
+      await b.definirProdutosSecao(id, [], original),
+      await b.fixarNaLoja(id, true, original),
+    ]) {
+      assert.equal(resposta.ok, false);
+      assert.match(resposta.erro.mensagem, /loja selecionada mudou/);
+    }
+    assert.deepEqual(chamadas, []);
+  }
+});
+
+test('Minha loja: gerente cria seção na loja aberta', async () => {
+  const { b, chamadas } = ambiente({ v: { ajudante: true, dono_id: 'user_dono' } });
+  assert.ok((await b.criarSecao('Novidades', id)).ok);
+  assert.deepEqual(chamadas.find(x => x[0] === 'insert')[1], { vitrine_id: id, nome: 'Novidades' });
+});
+
+test('Minha loja: seleção incompleta não limpa a seção nem muda a ordem ou visibilidade', async () => {
+  const { b, chamadas } = ambiente();
+  for (const lista of [null, undefined, '', [id, 'incompleto'], [null]]) {
+    assert.equal((await b.definirProdutosSecao(id, lista, id)).ok, false);
+  }
+  assert.equal((await b.mostrarSecao(id, 'false')).ok, false);
+  assert.equal((await b.fixarNaLoja(id, null, id)).ok, false);
+  assert.equal((await b.moverSecao(id, 'outra')).ok, false);
+  assert.equal((await b.moverFixado(id, null)).ok, false);
+  assert.deepEqual(chamadas, []);
 });
