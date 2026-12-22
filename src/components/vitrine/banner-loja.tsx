@@ -77,7 +77,8 @@ export function BannerLoja({
   return (
     <div
       aria-hidden={modeloCompacto || undefined}
-      className={`relative w-full overflow-hidden ${apenasCor ? "h-5 md:h-8" : compacto ? "grid h-16 place-items-center" : modeloCompacto ? "grid h-14 place-items-center md:h-20" : "flex aspect-[3/1] items-center justify-center gap-3 px-6"} ${className}`}
+      // A prévia pode crescer além de 3:1. Recortar aqui limita a altura do nome no WebKit.
+      className={`relative w-full ${apenasCor ? "h-5 overflow-hidden md:h-8" : compacto ? "grid h-16 place-items-center overflow-hidden" : modeloCompacto ? "grid h-14 place-items-center overflow-hidden md:h-20" : "flex aspect-[3/1] flex-wrap items-center justify-center gap-3 px-6 py-2 @max-3xs/conta:px-3"} ${className}`}
       style={{
         backgroundColor: fundo,
         backgroundImage: desenho,
@@ -90,7 +91,7 @@ export function BannerLoja({
           <AvatarVitrine nome={nome} logo={logo} tamanho="lg" />
         </span>
       )}
-      {!modeloCompacto && <span className="line-clamp-2 text-center text-xl leading-6 font-bold sm:text-2xl sm:leading-8">{formatarNome(nome)}</span>}
+      {!modeloCompacto && <span className={`min-w-0 text-center text-xl leading-6 font-bold [overflow-wrap:anywhere] sm:text-2xl sm:leading-8 ${compacto ? "line-clamp-2" : ""}`}>{formatarNome(nome)}</span>}
     </div>
   );
 }

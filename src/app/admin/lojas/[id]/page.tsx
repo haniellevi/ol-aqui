@@ -121,7 +121,7 @@ export default async function FichaLojaPage({ params, searchParams }: {
             {loja.status === "ativa" && <Botao variante="texto" tamanho="toque" className="px-1 text-sm" href={linkLoja(encodeURIComponent(loja.slug))}>Ver vitrine</Botao>}
           </div>
           <Cartao>
-            <dl className="grid gap-2 text-sm tabular-nums min-[19rem]:grid-cols-2">
+            <dl className="grid gap-2 text-sm tabular-nums @3xs/painel:grid-cols-2">
               <Dado rotulo="Responsável">{montagem ? "Equipe até o aceite" : loja.dono_nome ?? "Indisponível"}</Dado>
               {podeOperar && loja.whatsapp && <Dado rotulo="WhatsApp">{telefone(loja.whatsapp)}</Dado>}
               <Dado rotulo="Plano">{montagem ? "Teste após o aceite" : loja.plano_efetivo_nome ?? loja.plano_nome ?? "Sem plano"}</Dado>
@@ -139,7 +139,7 @@ export default async function FichaLojaPage({ params, searchParams }: {
             </dl>
           </Cartao>
           {admin && (
-            <nav aria-label="Atalhos da loja" className="flex flex-col gap-2 min-[19rem]:flex-row">
+            <nav aria-label="Atalhos da loja" className="flex flex-col gap-2 @2xs/ficha:flex-row">
               {!montagem && <a href={`/admin/usuarios/${loja.dono_id}`} className={atalho}>Titular</a>}
               <a href={`${LINK_ADMIN_ANUNCIOS}?loja=${loja.id}`} className={atalho}>Anúncios</a>
               <a href={`${LINK_ADMIN_PAGAMENTOS}?loja=${loja.id}&ambiente=todos`} className={atalho}>Pagamentos</a>

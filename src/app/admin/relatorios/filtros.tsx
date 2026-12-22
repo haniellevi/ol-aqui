@@ -31,11 +31,11 @@ export function FiltrosRelatorio({
     <form method="get" action={LINK_ADMIN_RELATORIOS} onSubmit={() => setCarregando(true)} className="grid grid-cols-1 items-end gap-2 @2xs/painel:grid-cols-2 @3xl/painel:grid-cols-5">
       <label className="min-w-0 text-sm font-semibold text-beringela">
         De
-        <input type="date" name="de" defaultValue={de} required className={`${estiloCampo} max-[22rem]:px-1`} />
+        <input type="date" name="de" defaultValue={de} required className={`${estiloCampo} @max-xs/painel:px-1`} />
       </label>
       <label className="min-w-0 text-sm font-semibold text-beringela">
         Até
-        <input type="date" name="ate" defaultValue={ate} required className={`${estiloCampo} max-[22rem]:px-1`} />
+        <input type="date" name="ate" defaultValue={ate} required className={`${estiloCampo} @max-xs/painel:px-1`} />
       </label>
       <label className="col-span-full min-w-0 text-sm font-semibold text-beringela @3xl/painel:col-span-2">
         Região

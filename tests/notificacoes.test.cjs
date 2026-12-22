@@ -137,6 +137,20 @@ async function tela(busca, { total = 0, avisos = [], falhas = [] } = {}) {
   return { consultas, html };
 }
 
+test('na lista e no sino, o resumo só fica em uma linha se houver largura para isso', () => {
+  const { LinhaAviso } = carregar('src/components/conta/botoes-aviso.tsx', {
+    'next/navigation': { useRouter: () => ({}) },
+    '@/app/(conta)/minha-conta/notificacoes/actions': {},
+  });
+  const aviso = { id, titulo: 'Proposta recebida', texto: 'A loja enviou uma proposta para você.', criado_em: '2026-12-15T10:30:00Z', link: destino };
+  for (const compacto of [true, false]) {
+    const html = require('react-dom/server').renderToStaticMarkup(require('react').createElement(LinhaAviso, { aviso, compacto }));
+    assert.match(html, /<button [^>]*@container/);
+    assert.match(html, /<span [^>]*@3xs:line-clamp-1[^>]*>A loja enviou uma proposta para você\.<\/span>/);
+    assert.doesNotMatch(html, /(?:\s|")line-clamp-/);
+  }
+});
+
 test('caixa vazia dispensa preferências e controles sem uso, com saída para o Radar', async () => {
   const { consultas, html } = await tela({});
   assert.deepEqual(consultas, [['lista', 1, false], ['contagem']]);

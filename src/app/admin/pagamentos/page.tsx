@@ -113,7 +113,7 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
         </a>
       </div>
 
-      <Cartao className="py-1">
+      <Cartao className="py-1 @max-3xs/area:px-1">
         <details key={endereco} className="group">
           <summary className={`${abrir} font-semibold @max-3xs/painel:flex-wrap @max-3xs/painel:gap-0`}>
             <span className="min-w-0 py-1">
@@ -164,13 +164,13 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
                 ))}
               </NativeSelect>
             </label>
-            <label className="min-w-0 text-sm font-semibold text-beringela">
+            <label className="min-w-0 text-sm font-semibold text-beringela @max-2xs/painel:col-span-full">
               De
-              <input type="date" name="de" defaultValue={filtros.de ?? ""} className={`${estiloCampo} max-[22rem]:px-1`} />
+              <input type="date" name="de" defaultValue={filtros.de ?? ""} className={`${estiloCampo} @max-xs/painel:px-1`} />
             </label>
-            <label className="min-w-0 text-sm font-semibold text-beringela">
+            <label className="min-w-0 text-sm font-semibold text-beringela @max-2xs/painel:col-span-full">
               Até
-              <input type="date" name="ate" defaultValue={filtros.ate ?? ""} className={`${estiloCampo} max-[22rem]:px-1`} />
+              <input type="date" name="ate" defaultValue={filtros.ate ?? ""} className={`${estiloCampo} @max-xs/painel:px-1`} />
             </label>
             <p className="col-span-full text-legenda text-texto-suave">
               Usamos a data do pagamento ou, se ainda não foi pago, a do pedido. Horário de Fortaleza.
@@ -195,24 +195,28 @@ export default async function PagamentosPage({ searchParams }: { searchParams: P
           </dl>
           {resumo.length > 0 && <details className="group border-t border-borda">
             <summary className={`${abrir} font-semibold`}>Totais por tipo{seta}</summary>
-            <Table rotulo="Resumo de pagamentos por tipo" className="text-sm">
+            <Table rotulo="Resumo de pagamentos por tipo" className="text-sm @max-2xs/painel:block">
               <TableCaption className="sr-only">Totais de pagamentos por tipo e situação</TableCaption>
-              <TableHeader>
+              <TableHeader className="@max-2xs/painel:sr-only">
                 <TableRow>
-                  <TableHead scope="col" className="px-1 whitespace-normal">Tipo e situação</TableHead>
-                  <TableHead scope="col" className="px-1 text-right whitespace-normal">Qtd.</TableHead>
-                  <TableHead scope="col" className="px-1 text-right whitespace-normal">Total</TableHead>
+                  <TableHead scope="col" className="px-1 [overflow-wrap:normal] whitespace-normal">Tipo e situação</TableHead>
+                  <TableHead scope="col" className="px-1 text-right">Qtd.</TableHead>
+                  <TableHead scope="col" className="px-1 text-right">Total</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="@max-2xs/painel:block">
                 {resumo.map((r) => (
-                  <TableRow key={`${r.tipo}:${r.status}`}>
-                    <TableRowHead className="px-1">
+                  <TableRow key={`${r.tipo}:${r.status}`} className="@max-2xs/painel:grid @max-2xs/painel:gap-1 @max-2xs/painel:py-2">
+                    <TableRowHead className="px-1 [overflow-wrap:normal] @max-2xs/painel:p-0">
                       {NOME_TIPO[r.tipo] ?? r.tipo}
                       <span className="block text-legenda text-texto-suave">{NOME_STATUS[r.status] ?? r.status}</span>
                     </TableRowHead>
-                    <TableCell className="px-1 text-right">{inteiro(r.quantidade)}</TableCell>
-                    <TableCell className="px-1 text-right">{reais(r.total_centavos)}</TableCell>
+                    {[["Quantidade", inteiro(r.quantidade)], ["Total", reais(r.total_centavos)]].map(([rotulo, valor]) => (
+                      <TableCell key={rotulo} className="px-1 text-right whitespace-nowrap @max-2xs/painel:flex @max-2xs/painel:flex-wrap @max-2xs/painel:items-baseline @max-2xs/painel:justify-between @max-2xs/painel:gap-x-1 @max-2xs/painel:p-0">
+                        <span aria-hidden className="hidden text-legenda text-texto-suave @max-2xs/painel:inline">{rotulo}</span>
+                        {valor}
+                      </TableCell>
+                    ))}
                   </TableRow>
                 ))}
               </TableBody>

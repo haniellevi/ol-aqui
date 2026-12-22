@@ -60,12 +60,12 @@ export function LinhaAviso({ aviso: a, compacto = false, aoNavegar }: {
   const Icone = a.tipo === "proposta_nova" ? MessageCircle : a.tipo === "proposta_escolhida" ? Star : a.tipo === "categoria_sugerida" ? Tags : Bell;
   return <>
     <Button type="button" variant="ghost" size="toque" disabled={pendente} aria-busy={pendente} onClick={() => executar(() => abrirAviso(a.id))}
-      className={`@container flex w-full gap-2 rounded-none border-0 px-3 py-1 md:py-2 text-left font-normal focus-visible:-outline-offset-3 disabled:cursor-wait ${lido ? "" : "bg-selecao/40"}`}>
-      <Icone className="size-4 text-beringela" aria-hidden />
-      <span className="grid min-w-0 flex-1 gap-x-2 [overflow-wrap:anywhere] @3xs:grid-cols-[minmax(0,1fr)_auto]">
-        <span className={`min-w-0 text-rotulo ${compacto ? "line-clamp-1" : ""} ${lido ? "text-texto" : "font-semibold text-beringela"}`}>{a.titulo}</span>
-        <time className="text-legenda text-texto-suave" dateTime={a.criado_em} title={dataHoraCurta(a.criado_em)} suppressHydrationWarning>{tempoRelativo(a.criado_em)}</time>
-        <span className={`min-w-0 text-legenda text-texto-suave @3xs:col-span-2 ${compacto || a.link ? "line-clamp-1" : ""}`}>{a.texto}</span>
+      className={`@container flex w-full gap-x-2 rounded-none border-0 px-3 py-1 md:py-2 text-left font-normal focus-visible:-outline-offset-3 disabled:cursor-wait ${lido ? "" : "bg-selecao/40"}`}>
+      <Icone className="size-4 text-beringela @max-3xs:hidden" aria-hidden />
+      <span className="grid min-w-0 flex-1 gap-x-2 [overflow-wrap:anywhere] @max-3xs:contents @3xs:grid-cols-[minmax(0,1fr)_auto]">
+        <span className={`min-w-0 text-rotulo @max-3xs:flex-1 ${compacto ? "@3xs:line-clamp-1" : ""} ${lido ? "text-texto" : "font-semibold text-beringela"}`}>{a.titulo}</span>
+        <time className="text-legenda text-texto-suave @max-3xs:order-1 @max-3xs:basis-full" dateTime={a.criado_em} title={dataHoraCurta(a.criado_em)} suppressHydrationWarning>{tempoRelativo(a.criado_em)}</time>
+        <span className={`min-w-0 text-legenda text-texto-suave @max-3xs:order-1 @max-3xs:basis-full @3xs:col-span-2 ${compacto || a.link ? "@3xs:line-clamp-1" : ""}`}>{a.texto}</span>
         <span className="sr-only">{lido ? "Lido." : "Não lido."} {pendente ? "Abrindo..." : a.link ? "Abrir aviso." : lido ? "" : "Marcar como lido."}</span>
       </span>
       <span className="flex w-4 shrink-0 flex-col items-center gap-2" aria-hidden>

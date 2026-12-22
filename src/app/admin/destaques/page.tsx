@@ -191,7 +191,10 @@ export default async function DestaquesAdminPage() {
       <div className="grid items-start gap-3 lg:grid-cols-2">
         {(!ativosRes.error || !pendentesRes.error || devolver.length > 0 || tipos.length > 0) && (
           <Cartao className="py-2 @max-3xs/area:px-2">
-            <h2 className="text-lg font-semibold text-beringela">Acompanhamento</h2>
+            <h2 className="text-lg font-semibold text-beringela">
+              <span className="@max-3xs/painel:hidden">Acompanhamento</span>
+              <span className="hidden @max-3xs/painel:inline">Resumo</span>
+            </h2>
             {!ativosRes.error && (
               <dl aria-label="Resultados dos destaques ativos" className="grid grid-cols-1 gap-2 border-b border-borda py-2 @3xs/painel:grid-cols-3">
                 {([

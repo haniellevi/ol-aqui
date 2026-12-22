@@ -47,3 +47,17 @@ test('as cores de arte acompanham o tema e mantêm o contraste do banner', () =>
   assert.equal(corDoTextoSobre(cores.beringela), cores.branco);
   assert.equal(corDoTextoSobre(cores.branco), cores.beringela);
 });
+
+test('a prévia do modelo cresce com o nome e a foto mantém a proporção original', () => {
+  const { createElement: h } = require('react');
+  const { renderToStaticMarkup: render } = require('react-dom/server');
+  const { BannerLoja } = carregar('src/components/vitrine/banner-loja.tsx');
+  const dados = { nome: 'Casa das Flores de Corrente', modelo: 'liso', logo: null, cor: '' };
+  const modelo = render(h(BannerLoja, { ...dados, tipo: 'modelo', url: null }));
+  assert.doesNotMatch(modelo.match(/^<div[^>]*>/)[0], /overflow-(hidden|clip)/);
+  assert.match(modelo, /Casa das Flores de Corrente/);
+  assert.doesNotMatch(modelo, /line-clamp|truncate/);
+  const foto = render(h(BannerLoja, { ...dados, tipo: 'foto', url: '/fachada.jpg' }));
+  assert.match(foto, /aspect-\[3\/1\]/);
+  assert.match(foto, /alt="Fachada da loja Casa das Flores de Corrente"/);
+});

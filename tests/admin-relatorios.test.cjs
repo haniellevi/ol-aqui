@@ -27,6 +27,13 @@ async function consultar(dados, params = filtros, falhaRegioes = false) {
   return { html, chamadas, resumos };
 }
 
+test('o resumo do período permite quebrar a linha entre as datas e conserva cada ano inteiro', async () => {
+  const { html } = await consultar({});
+  const resumo = html.match(/<summary[^>]*>(.*?)<\/summary>/s)[1];
+  const datas = [...resumo.matchAll(/<time dateTime="([^"]+)" class="whitespace-nowrap">([^<]+)<\/time>/gi)];
+  assert.deepEqual(datas.map(([, dia, texto]) => [dia, texto]), [[filtros.de, '01/02/2026'], [filtros.ate, '31/03/2026']]);
+});
+
 test('os cinco resumos somam os meses, sem duplicar anúncios por cidade ou categoria', async () => {
   const { html, chamadas, resumos } = await consultar({
     relatorio_funil: [{ visualizacoes: 300, cliques_whatsapp: 11, vendidos: 3 }],

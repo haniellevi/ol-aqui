@@ -53,6 +53,8 @@ test('Ficha traz o resumo antes das ações recolhidas e volta à lista filtrada
   assert.match(html, /Casa das Flores[^]*4 de 10 no ar[^]*1 em aberto[^]*<summary[^]*Editar cadastro da loja/);
   assert.doesNotMatch(html, /Corrente · Corrente|<details[^>]* open=""/);
   assert.match(html, /1 gerente · 1 convite/);
+  assert.match(html, /<dl class="[^"]*@3xs\/painel:grid-cols-2"/);
+  assert.match(html, /<nav aria-label="Atalhos da loja" class="[^"]*flex-col[^"]*@2xs\/ficha:flex-row"/);
   assert.match(html, /href="\/admin\/usuarios\/user_Teste"/);
   assert.match(html, /Cadastro alterado[^]*Teste de acesso/);
   assert.match(html, /name="versao" value="2026-12-16T14:20:00Z"/);

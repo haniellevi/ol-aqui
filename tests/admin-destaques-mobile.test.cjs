@@ -88,6 +88,7 @@ test('o resumo soma os resultados ativos e separa o histórico', async () => {
     { id: '2', status: 'encerrado', vitrine_nome: 'Outra loja', visualizacoes: '45', cliques_whatsapp: '3' },
   ] } });
   const resumo = html.slice(html.indexOf('<dl'), html.indexOf('</dl>'));
+  assert.match(html, /<h2[^>]*>\s*<span class="@max-3xs\/painel:hidden">Acompanhamento<\/span>\s*<span class="hidden @max-3xs\/painel:inline">Resumo<\/span>/);
   assert.match(resumo, />32</);
   assert.match(resumo, />11</);
   assert.doesNotMatch(resumo, />77<|>14</);

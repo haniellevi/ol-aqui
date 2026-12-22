@@ -112,12 +112,14 @@ test('A lista de banners recentes é independente da fila de denúncias', async 
 
 test('Radar mantém retorno, motivo e confirmação de remoção separados da ação reversível', async () => {
   const mocks = ambiente('moderador', {
-    radar_pedidos: [{ id, titulo: 'Teste de pedido', total_propostas: 1, status: 'aberto' }],
+    radar_pedidos: [{ id, titulo: 'Teste de pedido', cidade: 'Corrente', criado_em: data, total_propostas: 1, status: 'aberto' }],
     radar_propostas: [{ id, status: 'oculta', moderado_motivo: 'Fora do tema' }],
   });
   const { RadarModeracao } = carregar('src/app/admin/moderacao/radar-moderacao.tsx', mocks);
   const html = renderToStaticMarkup(await RadarModeracao({ erro: 'Mensagem do Radar' }));
   assert.match(html, /id="radar".*role="alert".*Mensagem do Radar.*<details/s);
+  assert.match(html, /@container\/revisao[^>]*>\s*<summary[^>]*@max-2xs\/revisao:flex-col/);
+  assert.match(html, /Corrente · <time[^>]*>16\/12\/2026, 15:00<\/time>.*Revisar/s);
   assert.match(html, /1 proposta · aberto.*Ocultar.*<details>.*apaga também as propostas/s);
   assert.match(html, /Fora do tema.*Devolver ao ar.*<details>.*Não dá para desfazer/s);
   assert.equal((html.match(/name="confirmar_remover"/g) ?? []).length, 2);

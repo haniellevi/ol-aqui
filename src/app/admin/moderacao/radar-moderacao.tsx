@@ -75,7 +75,7 @@ export async function RadarModeracao({ erro, ok }: { erro?: string; ok?: string 
             const tirado = p.fechado_motivo === "moderacao";
             return (
               <ItemRevisao key={p.id} tipo="pedido" titulo={p.titulo} resumo={<>
-                <span>{p.cidade} · {quando(p.criado_em)}</span>
+                <span>{p.cidade} · <time dateTime={p.criado_em} className="inline-block [overflow-wrap:normal]">{quando(p.criado_em)}</time></span>
                 <span>{p.total_propostas} {p.total_propostas === 1 ? "proposta" : "propostas"} · {tirado ? "retirado pela equipe" : p.status}</span>
                 {p.moderado_motivo && <span className="text-aviso">Motivo · {p.moderado_motivo}</span>}
               </>}>

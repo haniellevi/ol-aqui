@@ -51,6 +51,16 @@ test('Pagamentos mantém filtros, ambiente e escopo da loja visíveis e exporta 
   assert.ok((await tela({params, papel:'administrador'})).includes('/admin/lojas/'+loja));
 });
 
+test('Totais por tipo empilha as células com rótulos e preserva a moeda junto dos centavos', async () => {
+  const html = await tela();
+  const tabela = html.match(/<table\b.*?<\/table>/s)[0];
+  assert.match(tabela, /<thead[^>]*@max-2xs\/painel:sr-only/);
+  assert.match(tabela, /<tr[^>]*@max-2xs\/painel:grid/);
+  assert.match(tabela, /<th scope="row"[^>]*>Plano<span[^>]*>Aguardando<\/span>/);
+  const celulas = [...tabela.matchAll(/<td[^>]*whitespace-nowrap[^>]*><span[^>]*aria-hidden="true"[^>]*@max-2xs\/painel:inline[^>]*>(.*?)<\/span>(.*?)<\/td>/gs)];
+  assert.deepEqual(celulas.map(([, rotulo, valor]) => [rotulo, valor]), [['Quantidade', '1'], ['Total', 'R$\u00a099,00']]);
+});
+
 test('Pagamentos mantém motivos de devolução visíveis e só permite reenvio de fatura pendente por HTTPS', async () => {
   const p = {...pagamento, status:'pago', devolver_motivo:'Pedido cancelado', pago_em:'2026-12-14T12:30:00Z'};
   const html = await tela({devolver:[p],lista:[p]});

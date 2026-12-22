@@ -130,13 +130,16 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: P
   return (
     <div className="space-y-2 [overflow-wrap:anywhere]">
       <Titulo>Relatórios</Titulo>
-      <Cartao className="py-1 max-[19rem]:px-1">
+      <Cartao className="py-1 @max-3xs/area:px-1">
         <details className="group">
           <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 rounded-campo py-1 text-beringela hover:bg-selecao [&::-webkit-details-marker]:hidden">
-            <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
+            <SlidersHorizontal className="size-4 shrink-0 @max-3xs/painel:hidden" aria-hidden />
             <span className="min-w-0 flex-1 text-sm">
               <span className="block font-semibold">Período e região</span>
-              <span className="text-texto-suave">{dataBr(filtros.de)} a {dataBr(filtros.ate)} · {nomeRegiao}</span>
+              <span className="text-texto-suave">
+                <time dateTime={filtros.de} className="whitespace-nowrap">{dataBr(filtros.de)}</time> a{" "}
+                <time dateTime={filtros.ate} className="whitespace-nowrap">{dataBr(filtros.ate)}</time> · {nomeRegiao}
+              </span>
             </span>
             <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
           </summary>
