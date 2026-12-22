@@ -18,4 +18,4 @@ No fim do período ou ao pausar, a loja volta aos direitos da conta sem cobranç
 
 ## Publicação técnica
 
-Aplique a migração `20261222142000_gratuidade_regional.sql` antes de publicar o código que consulta a campanha. A migração começa sem ofertas configuradas. Em caso de problema após uma ativação, retire a divulgação, confira os limites e pause a campanha pelo painel antes de reverter a aplicação. Preserve os registros de auditoria e os pagamentos.
+Aplique a migração `20261222144554_gratuidade_regional.sql` antes de publicar o código que consulta a campanha. A migração começa sem ofertas configuradas. Em caso de problema após uma ativação, retire a divulgação, confira os limites e pause a campanha pelo painel antes de reverter a aplicação. Preserve os registros de auditoria e os pagamentos.
