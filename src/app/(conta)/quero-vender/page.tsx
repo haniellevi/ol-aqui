@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Vazio } from "@/components/ui/vazio";
 import { BotaoVenderCoisas } from "@/components/anunciar/botao-vender-coisas";
 import { planoInicialPf, testeGratis } from "./_dados";
+import { dataPorExtenso } from "@/components/conta/resumo-plano";
 
 export const metadata: Metadata = { title: "Quero vender" };
 
@@ -32,8 +33,8 @@ export default async function PaginaQueroVender() {
       ? `Até ${pf.limite_anuncios} anúncios grátis no ar.`
       : "Comece a anunciar com sua conta atual.";
   const partesTeste = [
-    teste.dias ? `${teste.dias} dias grátis para testar` : "Teste grátis",
-    teste.limite != null ? `até ${teste.limite} anúncios` : null,
+    teste.dias ? `${teste.dias} ${teste.dias === 1 ? "dia grátis" : "dias grátis"} para testar` : "Teste grátis",
+    teste.limite != null ? `até ${teste.limite} ${teste.limite === 1 ? "anúncio" : "anúncios"}` : null,
   ].filter(Boolean);
 
   return (
@@ -57,7 +58,9 @@ export default async function PaginaQueroVender() {
             <Store className="mt-0.5 size-5 shrink-0 text-beringela" aria-hidden />
             <div className="min-w-0">
               <h2 id="titulo-loja" className="text-lg font-semibold text-beringela">Loja ou negócio</h2>
-              <p className="mt-0.5 text-sm text-texto-suave">Vitrine própria. {partesTeste.join(", ")}.</p>
+              <p className="mt-0.5 text-sm text-texto-suave">
+                Vitrine própria. {teste.fimCampanha ? `Plano com Radar grátis até ${dataPorExtenso(teste.fimCampanha)}` : partesTeste.join(", ")}.
+              </p>
             </div>
           </div>
           <Botao href="/quero-vender/loja" variante="secundario" tamanho="toque" className="w-full sm:w-48 sm:shrink-0">

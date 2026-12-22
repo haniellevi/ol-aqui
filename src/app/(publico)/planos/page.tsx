@@ -5,10 +5,14 @@ import { auth } from "@clerk/nextjs/server";
 import { Check, ChevronDown, Minus } from "lucide-react";
 import { lojaEscolhida } from "@/lib/dados/loja-ativa";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
+import { gratuidadeRegional, minhaGratuidade } from "@/lib/dados/gratuidade";
+import { regiaoAtual } from "@/lib/dados/regiao";
+import { seguro } from "@/lib/dados/seguro";
 import { perguntasDosPlanos, planosPublicos } from "@/lib/dados/vitrine-completa";
 import { preco } from "@/lib/formato";
 import type { PlanoPublico } from "@/lib/tipos-vitrine";
 import { AtalhoLiaMovel } from "@/components/aki/botao-abrir-aki";
+import { GratuidadePlano } from "@/components/cobranca/gratuidade-plano";
 import { Badge } from "@/components/ui/badge";
 import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
@@ -33,8 +37,9 @@ function lerOrigem(v: string | string[] | undefined): string | null {
 }
 
 function textoPreco(p: PlanoPublico): { valor: string; periodo: string | null } {
-  if (p.preco_centavos === 0) return { valor: "Grátis", periodo: p.e_teste ? `por ${p.periodo_dias} dias` : null };
-  return { valor: preco(p.preco_centavos), periodo: `por ${p.periodo_dias} ${p.periodo_dias === 1 ? "dia" : "dias"}` };
+  const periodo = `por ${p.periodo_dias} ${p.periodo_dias === 1 ? "dia" : "dias"}`;
+  if (p.preco_centavos === 0) return { valor: "Grátis", periodo: p.e_teste ? periodo : null };
+  return { valor: preco(p.preco_centavos), periodo };
 }
 
 /** Opções à venda. Cortesia e benefício promocional são da conta. */
@@ -49,8 +54,9 @@ function quantos(n: number | null, um: string, varios: string): string {
 export default async function PaginaPlanos({ searchParams }: Props) {
   const [sp, { userId }] = await Promise.all([searchParams, auth()]);
   const origem = lerOrigem(sp.origem);
-  const [planos, perguntas, conta, escolhida] = await Promise.all([
+  const [planos, perguntas, conta, escolhida, regiao] = await Promise.all([
     planosPublicos(), perguntasDosPlanos(), userId ? meuPerfilEVitrine() : null, userId ? lojaEscolhida() : null,
+    !userId ? seguro(regiaoAtual, null) : null,
   ]);
   const ajudada = escolhida && !escolhida.dono ? escolhida : null;
   const voltar = `/planos${origem ? `?origem=${origem}` : ""}`;
@@ -59,6 +65,14 @@ export default async function PaginaPlanos({ searchParams }: Props) {
   const vendedor = !!conta?.vitrine;
   const loja = conta?.vitrine?.tipo === "loja";
   const atual = conta?.plano?.codigo ?? null;
+  // A cidade selecionada na busca não muda a região da loja nem da conta.
+  const campanha = await seguro(async () => {
+    if (conta?.vitrine) return loja ? minhaGratuidade() : null;
+    const id = conta?.perfil?.microrregiao_id ?? regiao?.id;
+    return id ? gratuidadeRegional(id) : undefined;
+  }, undefined);
+  const beneficio = planos.find((p) => p.codigo === campanha?.plano_codigo);
+  const indisponivel = campanha === undefined || (!!campanha && !beneficio);
 
   const paraRadar = (p: PlanoPublico) => origem === "radar" && temRadar(p) &&
     (!vendedor || p.publico === "todos" || p.publico === (loja ? "pj" : "pf"));
@@ -67,14 +81,16 @@ export default async function PaginaPlanos({ searchParams }: Props) {
   const elegivel = (p: PlanoPublico) => !vendedor || p.publico === "todos" || p.publico === (loja ? "pj" : "pf");
   const principais = planos.filter((p) => elegivel(p) && (!vendedor || !p.e_teste || p.codigo === atual));
   const grupos = [
-    { titulo: vendedor ? "Compare com seu plano" : "Para lojas", planos: vendedor ? principais : planos.filter((p) => p.publico !== "pf") },
+    { titulo: vendedor && !campanha ? "Compare com seu plano" : "Para lojas", planos: vendedor ? principais : planos.filter((p) => p.publico !== "pf") },
     { titulo: vendedor ? "Outros perfis e períodos de teste" : "Para pessoas físicas", planos: vendedor ? planos.filter((p) => !principais.includes(p)) : planos.filter((p) => p.publico === "pf") },
   ].filter((g) => g.planos.length);
-  const recomendado = principais.find((p) => p.recomendado && p.codigo !== atual);
+  const recomendado = campanha === null ? principais.find((p) => p.recomendado && p.codigo !== atual) : null;
   const prioridade = (p: PlanoPublico) => paraRadar(p) ? 0 : p.codigo === atual ? 1 : p === recomendado ? 2 : p.preco_centavos > 0 ? 3 : 4;
   for (const grupo of grupos) grupo.planos.sort((a, b) => prioridade(a) - prioridade(b));
 
   function acao(p: PlanoPublico): { href: string; texto: string } | null {
+    if (campanha && p.publico !== "pf") return null;
+    if (indisponivel && p.preco_centavos > 0) return null;
     if (atual === p.codigo) return null;
     if (vendedor && p.publico !== "todos" && p.publico !== (loja ? "pj" : "pf")) return null;
     if (!userId) return { href: entrar, texto: p.preco_centavos > 0 ? "Entrar para assinar" : "Entrar e começar" };
@@ -91,28 +107,38 @@ export default async function PaginaPlanos({ searchParams }: Props) {
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] sm:py-4 md:gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-1 md:gap-x-3">
         {ajudada ? <Botao href="/minha-conta/loja" variante="texto" tamanho="toque">Voltar à loja</Botao> : <Voltar />}
-        <Botao href={userId ? linkCupom : `/entrar?redirect_url=${encodeURIComponent(linkCupom)}`} variante="texto" tamanho="toque">
+        {!beneficio && <Botao href={userId ? linkCupom : `/entrar?redirect_url=${encodeURIComponent(linkCupom)}`} variante="texto" tamanho="toque">
           Usar cupom
-        </Botao>
+        </Botao>}
         <AtalhoLiaMovel />
       </div>
       <header className="flex flex-col gap-1">
-        <h1 className="text-titulo font-semibold text-beringela">Compare os planos</h1>
+        <h1 className="text-titulo font-semibold text-beringela">{beneficio ? "Planos" : "Compare os planos"}</h1>
         {ajudada && <p className="text-sm">
           Planos para sua conta. Só o proprietário pode mudar o plano de <strong>{ajudada.nome}</strong>.
         </p>}
-        <p className="text-sm text-texto-suave">Sem renovação automática.</p>
-        {origem === "vitrine" && (
+        {!beneficio && <p className="text-sm text-texto-suave">Sem renovação automática.</p>}
+        {indisponivel && <p role="alert" className="text-sm text-aviso">Não foi possível confirmar a oferta da sua região. Atualize a página antes de assinar.</p>}
+        {!beneficio && origem === "vitrine" && (
           <p className="mt-2 rounded-card bg-selecao p-3 text-sm text-beringela">
             Foto da fachada, seções próprias e produtos no topo da vitrine estão nos planos marcados abaixo.
           </p>
         )}
-        {origem === "radar" && (
+        {!beneficio && origem === "radar" && (
           <p className="mt-2 rounded-card bg-selecao p-3 text-sm text-beringela">
             {opcoesRadar.length ? "Para enviar propostas, confira o plano e a verificação da loja ou do vendedor. Se tiver cortesia, consulte o prazo em Meu plano." : "Não há plano com Radar à venda para este perfil. Confira se há algum benefício em Meu plano."}
           </p>
         )}
       </header>
+
+      {campanha && beneficio && (
+        <GratuidadePlano campanha={campanha} plano={beneficio} regiao={regiao?.nome}>
+          <p>Depois, voltam a valer as condições da sua conta.</p>
+          <Botao href={!userId ? entrar : loja ? "/minha-conta/plano" : "/quero-vender/loja"} tamanho="acao" larguraTotal>
+            {!userId ? "Entrar para começar" : loja ? "Abrir Meu plano" : ajudada ? "Abrir minha própria loja" : "Criar minha loja"}
+          </Botao>
+        </GratuidadePlano>
+      )}
 
       {planos.length === 0 ? (
         <Vazio titulo="Os planos estão sendo atualizados" texto="Volte daqui a pouco ou fale com o suporte do Mercado da Região.">
@@ -121,7 +147,7 @@ export default async function PaginaPlanos({ searchParams }: Props) {
           </Botao>
         </Vazio>
       ) : (
-        <div className="flex flex-col gap-6">
+        <Comparacao recolhida={!!beneficio}>
           {grupos.map((grupo) => (
           <section key={grupo.titulo} className="flex flex-col gap-2 md:gap-3" aria-label={grupo.titulo}>
             <h2 className="text-base font-semibold text-beringela md:text-lg md:font-bold">{grupo.titulo}</h2>
@@ -130,7 +156,7 @@ export default async function PaginaPlanos({ searchParams }: Props) {
             const valor = textoPreco(p);
             const cta = acao(p);
             const destaque = p === recomendado;
-            const eAtual = atual === p.codigo;
+            const eAtual = !beneficio && atual === p.codigo;
             return (
               <li
                 key={p.codigo}
@@ -200,10 +226,10 @@ export default async function PaginaPlanos({ searchParams }: Props) {
             </ul>
           </section>
           ))}
-        </div>
+        </Comparacao>
       )}
 
-      {loja && (
+      {loja && !beneficio && (
         <p className="text-base text-texto-suave">
           Quer ver o seu uso e os pagamentos?{" "}
           <Link href="/minha-conta/plano" className="inline-flex min-h-11 items-center font-semibold text-laranja-escuro underline underline-offset-4">
@@ -233,6 +259,20 @@ export default async function PaginaPlanos({ searchParams }: Props) {
         </section>
       )}
     </main>
+  );
+}
+
+function Comparacao({ recolhida, children }: { recolhida: boolean; children: ReactNode }) {
+  const lista = <div className="flex flex-col gap-3 md:gap-4">{children}</div>;
+  if (!recolhida) return lista;
+  return (
+    <details className="group/comparacao">
+      <summary className="flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 rounded-campo text-base font-semibold text-beringela focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
+        Ver planos e preços fora da campanha
+        <ChevronDown className="size-4 shrink-0 group-open/comparacao:rotate-180" aria-hidden />
+      </summary>
+      {lista}
+    </details>
   );
 }
 

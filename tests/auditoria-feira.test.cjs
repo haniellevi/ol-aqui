@@ -64,7 +64,8 @@ test('loja filtra antes de paginar, com desempate e totais independentes',async(
 
 test('ajudante vê contexto da loja e plano com Radar antes dos demais',async()=>{
   const pagina=carregar('src/app/(publico)/planos/page.tsx',{
-    ...banco({}),'@/lib/dados/conta':{meuPerfilEVitrine:async()=>({vitrine:null})},
+    ...banco({}),'@/lib/dados/conta':{meuPerfilEVitrine:async()=>({vitrine:null,perfil:{microrregiao_id:id}})},
+    '@/lib/dados/gratuidade':{gratuidadeRegional:async()=>null},
     '@/lib/dados/loja-ativa':{lojaEscolhida:async()=>({nome:'Loja teste',dono:false})},
     '@/lib/dados/vitrine-completa':{perguntasDosPlanos:async()=>[],planosPublicos:async()=>[
       {nome:'Plano gratuito',codigo:'a',publico:'pf',preco_centavos:0},

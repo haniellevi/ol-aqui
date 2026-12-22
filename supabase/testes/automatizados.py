@@ -116,6 +116,8 @@ try:
     checked(sql((root/'supabase/testes/897_cupom_matriz_paga.sql').read_text()))
     checked(sql((root/'supabase/testes/895_cupons_promocionais.sql').read_text()))
     checked(sql((root/'supabase/testes/890_voucher_lancamento.sql').read_text()))
+    checked(sql((root/'supabase/testes/914_gratuidade_regional.sql').read_text()))
+    print("PASS: gratuidade regional, Radar, emissão, encerramento e limites", flush=True)
 
     checked(sql((root/"supabase/testes/899_item22_retirar_proposta.sql").read_text()))
     print("PASS: retirada de proposta Item 22", flush=True)

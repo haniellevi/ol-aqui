@@ -37,6 +37,26 @@ test('cadastro com plano pago dispensa a consulta do teste grátis', async () =>
   assert.doesNotMatch(html, /teste grátis/);
 });
 
+test('a data da campanha e o prazo individual aparecem sem confundir o limite do teste com o efetivo', async () => {
+  const consultas = [];
+  const { testeGratis } = carregar(`${rota}/_dados.ts`, {
+    '@/lib/dados/config': { lerConfigNumero: async () => 7, lerConfig: async () => 'teste' },
+    '@/lib/dados/gratuidade': { gratuidadeRegional: async regiao => {
+      consultas.push(regiao);
+      return { fim: '2027-01-01' };
+    } },
+    '@/lib/supabase/server': { createClient: async () => { consultas.push('plano'); return {}; } },
+  });
+  const html = await abrirManual({ perfil }, testeGratis);
+  assert.match(html, /Plano com Radar grátis até 1 de janeiro de 2027/);
+  assert.match(html, /Verifique a loja para enviar propostas/);
+  assert.match(html, /teste grátis de 7 dias/);
+  assert.match(html, /Os prazos não se somam/);
+  assert.deepEqual(consultas, ['regiao']);
+  assert.equal((await testeGratis(null)).fimCampanha, null);
+  assert.deepEqual(consultas, ['regiao', 'plano']);
+});
+
 test('falha de carregamento mantém a escolha manual e a tentativa do assistente', async () => {
   const html = await abrirManual(null);
   assert.match(html, new RegExp(`href="/quero-vender/loja\\?manual=1&amp;assistente=${assistente}"`));

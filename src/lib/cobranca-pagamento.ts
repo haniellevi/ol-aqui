@@ -121,6 +121,9 @@ export async function garantirCobranca(opcoes: {
       let cliente = clienteDoAmbiente(vitrine.gateway_cliente_id, amb);
       if (!cliente && (!documento || !documentoValido(documento))) return "precisa_documento";
       const reserva = await db.rpc("reservar_criacao_asaas", { p_pagamento_id: pg.id, p_ambiente: amb });
+      if (reserva.error?.details === "gratuidade_regional") {
+        throw new ErroCobranca("Sua região está com assinatura gratuita. Confira o período em Meu plano.");
+      }
       if (reserva.error) throw new ErroCobranca("Não foi possível preparar o pagamento com segurança. Tente novamente.");
       reservou = reserva.data === true;
       if (!reservou) {

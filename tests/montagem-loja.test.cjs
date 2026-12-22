@@ -192,6 +192,8 @@ test('página receber loja: convite válido, quem já vende, sem login e convite
   assert.match(html, /Receber Loja Montada/);
   assert.match(html, /3 produtos prontos vão ao ar/);
   assert.match(html, /teste grátis começa hoje/);
+  assert.match(html, /benefícios da região da loja em Meu plano/);
+  assert.doesNotMatch(html, /Plano com Radar grátis até/);
   assert.match(html, new RegExp(`FORM:${token}`));
   html = render(await paginaReceber({ convite: { ...base, ja_vende: true } }));
   assert.match(html, /Você já vende/);

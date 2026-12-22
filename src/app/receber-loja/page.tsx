@@ -72,6 +72,7 @@ export default async function ReceberLoja({ searchParams }: { searchParams: Prom
           <>
             <div className="flex flex-col gap-1 text-base">
               <p>Ao aceitar, a loja passa para sua conta e vai ao ar com seu WhatsApp. O teste grátis começa hoje.</p>
+              <p className="text-sm text-texto-suave">Depois de aceitar, confira os prazos e benefícios da região da loja em Meu plano.</p>
               {data.prontos > 0 && (
                 <p>{data.prontos === 1 ? "1 produto pronto vai ao ar" : `${data.prontos} produtos prontos vão ao ar`} após a conferência.</p>
               )}

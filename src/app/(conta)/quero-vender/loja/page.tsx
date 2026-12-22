@@ -13,6 +13,7 @@ import { Aviso } from "@/components/conta/aviso";
 import { Vazio } from "@/components/ui/vazio";
 import { FormLoja } from "@/components/anunciar/form-loja";
 import { testeGratis } from "../_dados";
+import { avisoTesteLoja } from "../aviso-teste";
 import { createClient } from "@/lib/supabase/server";
 import { abrirRascunho } from "./criar-com-ia/actions";
 
@@ -78,11 +79,6 @@ export default async function PaginaDadosLoja({ searchParams }: { searchParams: 
   const [cidades, teste] = await Promise.all([listarCidades(regiao), planoPago ? null : testeGratis(regiao)]);
   const sugerida = conta.vitrine?.cidade ?? conta.perfil.cidade ?? "";
   const cidadeInicial = !cidades.length || cidades.some((c) => c.nome === sugerida) ? sugerida : "";
-  const avisoTeste = !teste
-    ? null
-    : teste.dias
-      ? `Seu teste grátis de ${teste.dias} dias começa ao criar a loja.${teste.limite != null ? ` Até ${teste.limite} anúncios no ar.` : ""}`
-      : "O teste grátis começa assim que você criar a loja.";
 
   return (
     <PaginaConta compacta>
@@ -94,7 +90,7 @@ export default async function PaginaDadosLoja({ searchParams }: { searchParams: 
         whatsappInicial={conta.perfil.whatsapp ? telefone(conta.perfil.whatsapp) : ""}
         nomeInicial=""
         manterAnuncios={Boolean(conta.vitrine)}
-        avisoTeste={avisoTeste}
+        avisoTeste={avisoTesteLoja(teste)}
         assistente={assistente}
       />
     </PaginaConta>

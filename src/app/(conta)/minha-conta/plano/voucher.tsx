@@ -10,7 +10,7 @@ import { resgatarVoucher } from "./voucher-actions";
 
 type Cupom = { codigo: string; valido_ate: string | null; reservado_em: string | null; duracao_dias: number };
 
-export function Voucher({ codigos, codigoInicial }: { codigos: Cupom[]; codigoInicial?: string | null }) {
+export function Voucher({ codigos, codigoInicial, campanha }: { codigos: Cupom[]; codigoInicial?: string | null; campanha?: boolean }) {
   const [estado, acao, pendente] = useActionState(resgatarVoucher, null);
   const sugestao = codigoInicial ?? (codigos.length === 1 ? codigos[0].codigo : "");
   return (
@@ -25,7 +25,7 @@ export function Voucher({ codigos, codigoInicial }: { codigos: Cupom[]; codigoIn
           Seu cupom <strong>{v.codigo}</strong> dá {v.duracao_dias} {v.duracao_dias === 1 ? "dia" : "dias"} de acesso.
           {v.valido_ate && !v.reservado_em && ` Ative até ${diaDoCupom.format(new Date(Date.parse(v.valido_ate) - 1)).split("-").reverse().join("/")}.`}
         </p>)}
-        <p className="text-sm text-texto-suave">Já paga um plano? Ative depois do vencimento. Cobranças pendentes continuam abertas.</p>
+        <p className="text-sm text-texto-suave">{campanha ? "O prazo do cupom começa quando você o ativa e não prolonga a campanha." : "Já paga um plano? Ative depois do vencimento. Cobranças pendentes continuam abertas."}</p>
         <form action={acao} className="flex flex-col gap-3">
           <Campo id="codigo-cupom" rotulo="Código do cupom" name="codigo" key={sugestao} defaultValue={sugestao} autoComplete="off" autoCapitalize="characters" spellCheck={false} minLength={4} maxLength={32} tamanho="toque" required erro={estado?.erro} />
           <Botao type="submit" variante="secundario" tamanho="toque" className="self-start" carregando={pendente}>Ativar cupom</Botao>

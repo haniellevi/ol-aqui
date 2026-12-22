@@ -100,6 +100,7 @@ test("Slim vigente/vencido, Full e promoção mantêm cobrança pendente e escol
     const db={from:tabela=>{const q={select:()=>q,eq:()=>q,order:()=>q,range:()=>q,data:tabela==="pagamentos"?[cobranca]:[plano],count:tabela==="pagamentos"?1:0,error:null};return q;},rpc:async()=>({data:[],error:null})};
     let escolhas=0;
     const {default:Pagina}=carregar("src/app/(conta)/minha-conta/plano/page.tsx",{
+      "@/lib/dados/gratuidade":{minhaGratuidade:async()=>null},
       "next/navigation": { useRouter: () => ({}) },
       "@/lib/dados/loja-ativa": { lojaEscolhida: async () => null },
       ...mocks,"@clerk/nextjs/server":{auth:async()=>({userId:"dono"})},

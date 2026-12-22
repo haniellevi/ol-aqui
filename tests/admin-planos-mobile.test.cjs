@@ -19,10 +19,13 @@ async function renderizar({ aba, master = true, falha, vazio } = {}) {
     from(tabela) {
       consultas.push(tabela);
       return {
-        select() { return this; },
+        select() {
+          if (tabela === 'campanhas_gratuidade') return Promise.resolve({ data: [], error: falha === tabela ? { message: 'Erro interno' } : null });
+          return this;
+        },
         async order() {
           if (falha === tabela) return { data: null, error: { message: 'Erro interno' } };
-          return { data: vazio ? [] : tabela === 'planos' ? planos : campanhas, error: null };
+          return { data: vazio ? [] : tabela === 'planos' ? planos : tabela === 'microrregioes' ? [{ id: 'r', nome: 'Corrente', ativa: true }] : campanhas, error: null };
         },
       };
     },
@@ -83,4 +86,17 @@ test('lista vazia mantém a entrada de cadastro e não indica indisponibilidade'
     assert.match(html, aba === 'planos' ? /Novo plano.*Nenhum plano cadastrado/ : /Novo cupom.*Nenhum cupom cadastrado/);
     assert.doesNotMatch(html, /role="alert"/);
   }
+});
+
+test('gratuidade é restrita ao administrador principal e só consulta a praça ao abrir a aba', async () => {
+  const comum = await renderizar({ aba: 'gratuidade', master: false });
+  assert.deepEqual(comum.consultas, ['planos']);
+  assert.doesNotMatch(comum.html, /Gratuidade/);
+  const master = await renderizar({ aba: 'gratuidade', vazio: true });
+  assert.deepEqual(master.consultas, ['planos', 'microrregioes', 'campanhas_gratuidade']);
+  assert.match(master.html, /Gratuidade por região.*Escolha a região/);
+  assert.doesNotMatch(master.html, /Aplicar gratuidade/);
+  const falha = await renderizar({ aba: 'gratuidade', falha: 'campanhas_gratuidade' });
+  assert.match(falha.html, /Não foi possível consultar a gratuidade/);
+  assert.doesNotMatch(falha.html, /Erro interno/);
 });

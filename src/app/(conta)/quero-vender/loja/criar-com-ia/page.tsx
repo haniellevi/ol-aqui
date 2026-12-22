@@ -14,6 +14,7 @@ import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
 import { Aviso } from "@/components/conta/aviso";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { testeGratis } from "../../_dados";
+import { avisoTesteLoja } from "../../aviso-teste";
 import { salvarColeta, prepararEnvio, finalizarEnvio, iniciarRascunho, salvarRevisao, retentarFonte, confirmarLojaIa, gerarCapa, revogarWhatsapp } from "./actions";
 
 export const metadata: Metadata = { title: "Criar loja com IA" };
@@ -101,12 +102,9 @@ export default async function CriarLojaIa({ searchParams }: { searchParams: Prom
         finalizarEnvio={finalizarEnvio} iniciar={iniciarRascunho} />
     </PaginaConta>;
   }
-  const avisoTeste = (conta.plano?.preco_centavos ?? 0) > 0 ? null : teste?.dias
-    ? `Seu teste grátis de ${teste.dias} dias começa ao criar a loja.${teste.limite != null ? ` Até ${teste.limite} anúncios no ar.` : ""}`
-    : "O teste grátis começa assim que você criar a loja.";
   return <PaginaConta compacta>
     <RevisaoLojaIa assistente={assistente} rascunho={rascunho} cidades={cidades}
-      whatsappInicial={conta.perfil.whatsapp ? telefone(conta.perfil.whatsapp) : ""} avisoTeste={avisoTeste}
+      whatsappInicial={conta.perfil.whatsapp ? telefone(conta.perfil.whatsapp) : ""} avisoTeste={avisoTesteLoja(teste)}
       salvar={salvarRevisao} retentar={retentarFonte} confirmar={confirmarLojaIa} imagens={imagens}
       linkMaps={montarLinkMaps({ nome: rascunho.campos.nome.valor ?? rascunho.entrada.nome, cidade: rascunho.campos.cidade.valor ?? rascunho.entrada.cidade, endereco: rascunho.campos.endereco.valor ?? undefined })}
       gerarCapa={gerarCapa} revogarWhatsapp={revogarWhatsapp} />

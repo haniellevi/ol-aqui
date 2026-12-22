@@ -5,6 +5,8 @@ import { auth } from "@clerk/nextjs/server";
 import { ExternalLink, Radar } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { lerAcessoPromocional, meuPerfilEVitrine } from "@/lib/dados/conta";
+import { gratuidadeRegional, minhaGratuidade } from "@/lib/dados/gratuidade";
+import { seguro } from "@/lib/dados/seguro";
 import { ehUuid, preco } from "@/lib/formato";
 import { ambienteAsaas, asaasConfigurado } from "@/lib/asaas";
 import { precisaDocumento } from "@/lib/cobranca-destaque";
@@ -112,10 +114,11 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
   const pagamentoPedido = typeof busca.p === "string" && ehUuid(busca.p) ? busca.p : null;
   const numeroPagina = Number(busca.pagina);
   const pagina = Number.isInteger(numeroPagina) && numeroPagina > 0 && numeroPagina <= 1000 ? numeroPagina : 1;
-  const [conta, escolhida, { data: vouchers, error: erroVouchers }] = await Promise.all([
+  const [conta, escolhida, { data: vouchers, error: erroVouchers }, oferta] = await Promise.all([
     meuPerfilEVitrine(true),
     lojaEscolhida(),
     createClient().then((db) => db.rpc("meus_vouchers")),
+    seguro(minhaGratuidade, undefined),
   ]);
   const base = Date.now();
   const ajuda = escolhida && !escolhida.dono ? (
@@ -132,6 +135,9 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
 
   if (!vitrine) {
     const db = await createClient();
+    const regional = conta.perfil?.microrregiao_id
+      ? await seguro(() => gratuidadeRegional(conta.perfil.microrregiao_id), null)
+      : null;
     const promocional = conta.promocional ?? await lerAcessoPromocional(db);
     const acesso = promocional && !conta.plano
       ? await db.from("planos").select(COLUNAS_PLANO).eq("codigo", "promocional").maybeSingle<Plano>()
@@ -142,9 +148,13 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
       ? resumoPlano({ ...conta, plano, promocional, limite: plano.limite_anuncios })
       : null;
     return (
-      <PaginaConta>
-        <TopoConta titulo="Meu plano" acao={<Botao href={LINK_PLANOS} tamanho="toque" variante="secundario">Comparar planos</Botao>} />
+      <PaginaConta compacta>
+        <TopoConta compacto titulo="Meu plano" acao={<Botao href={LINK_PLANOS} tamanho="toque" variante="secundario">Comparar planos</Botao>} />
         {ajuda}
+        {regional && <Aviso>
+          <p>Plano grátis para lojas ativas da sua região até {dataPorExtenso(regional.fim)}.</p>
+          <p className="text-sm font-normal">A data é a mesma para todas as lojas. Confira os benefícios em Comparar planos.</p>
+        </Aviso>}
         {plano && <BeneficiosPromocionais plano={plano} />}
         {resumo && promocional && <PrazoPromocional acesso={promocional} titulo={`Plano ${resumo.nome}`} uso={resumo.uso} />}
         <Voucher codigos={vouchers ?? []} codigoInicial={cupomDoLink(busca.cupom)} />
@@ -157,7 +167,10 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
   }
   const asaasLigado = asaasConfigurado();
   const planoPromocional = conta.plano?.codigo === "promocional";
-  const mostrarOpcoes = !planoPromocional || !!pagamentoPedido || !!planoPedido;
+  // Quando o banco está indisponível, não confundir ausência de confirmação com ausência da campanha.
+  const campanha = vitrine.tipo !== "loja" || vitrine.status !== "ativa" ? null
+    : oferta && (oferta.plano_codigo !== conta.plano?.codigo || oferta.microrregiao_id !== vitrine.microrregiao_id) ? undefined : oferta;
+  const mostrarOpcoes = campanha === null && (!planoPromocional || !!pagamentoPedido || !!planoPedido);
   const [planos, historico, assinatura, opcoes, doc, retomado, ambiente, promocional, cortesiaAte] = await Promise.all([
     lerPlanos(),
     lerPagamentos(vitrine.id, pagina),
@@ -192,31 +205,44 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
     : null;
   const pct = conta.limite ? Math.min(100, Math.round((conta.ativos / conta.limite) * 100)) : null;
   const suspensa = assinatura?.situacao === "suspensa";
+  const pedido = retomado?.tipo === "assinatura" ? retomado : null;
+  const mostrarPedido = !suspensa && (mostrarOpcoes || !!pedido);
+  const semCobranca = campanha !== null && pedido?.status === "pendente" && !pedido.tem_cobranca;
 
   return (
-    <PaginaConta larga>
+    <PaginaConta larga compacta>
       <JanelaConfirmar />
       <TopoConta
+        compacto
         titulo="Meu plano"
         acao={<Botao href="#pagamentos" variante="secundario" tamanho="toque">Ver pagamentos</Botao>}
       />
 
       {ajuda}
+      {campanha === undefined && <Aviso tipo="atencao">Não foi possível confirmar a gratuidade da sua loja. Atualize a página antes de assinar.</Aviso>}
       {pagamentoLigado && ambiente === "sandbox" && <Aviso tipo="atencao">Pagamentos em ambiente de teste. Cobranças geradas aqui não têm valor real.</Aviso>}
       {busca.p && (!pagamentoPedido || !retomado || retomado.tipo !== "assinatura") && <Aviso tipo="atencao">Esse pagamento não está disponível nesta conta. Confira seu histórico abaixo.</Aviso>}
-      <div className={mostrarOpcoes && !suspensa ? "grid items-start gap-4 lg:grid-cols-2 lg:gap-6" : "grid gap-4"}>
-      <div className="flex min-w-0 flex-col gap-3">
-      <section aria-labelledby="plano-atual" className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4">
+      <div className={mostrarPedido ? "grid items-start gap-3 lg:grid-cols-2 lg:gap-6" : "grid gap-3"}>
+      <div className="flex min-w-0 flex-col gap-2 md:gap-3">
+      <section aria-labelledby="plano-atual" className="flex flex-col gap-2 rounded-card border border-borda bg-cartao p-3 wrap-anywhere sm:p-4 md:gap-3">
         <div className="space-y-1">
           <h2 id="plano-atual" className="text-sm font-semibold text-texto-suave">Plano atual</h2>
           <p className="text-lg leading-tight font-semibold [overflow-wrap:anywhere] text-beringela">{resumo.nome ?? planoRpc?.nome ?? "Sem plano ativo"}</p>
-          {conta.plano?.descricao && <details className="text-sm text-texto-suave">
+          {campanha && (
+            <div className="space-y-1 rounded-campo bg-selecao p-3 text-sm">
+              <p className="font-semibold text-beringela">Grátis até {dataPorExtenso(campanha.fim)}</p>
+              <p>Campanha da sua região. Sem cupom ou renovação automática. Destaques são cobrados à parte.</p>
+              <p>Depois, voltam a valer as condições da sua conta. Cobranças anteriores continuam válidas.</p>
+              {assinatura.situacao === "ativa" && assinatura.vence_em && <p>Sua assinatura de {assinatura.plano_nome} mantém o prazo até {dataPorExtenso(assinatura.vence_em)}.</p>}
+            </div>
+          )}
+          {campanha === null && conta.plano?.descricao && <details className="text-sm text-texto-suave">
             <summary className="min-h-toque cursor-pointer py-3 font-semibold text-beringela">Detalhes do plano</summary>
             <p>{conta.plano.descricao}</p>
           </details>}
         </div>
 
-        {resumo.venceu && (
+        {campanha === null && resumo.venceu && (
           <Aviso tipo="atencao">
             <span>
               Seu {contratado} terminou.
@@ -225,7 +251,7 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
           </Aviso>
         )}
 
-        {!planoPromocional && planoRpc && !planoRpc.ativo && (
+        {campanha === null && !planoPromocional && planoRpc && !planoRpc.ativo && (
           <Aviso tipo="info">
             <span>
               O {planoRpc.nome} saiu de venda. Na renovação, você passa para o {planoRecomendado ? `plano recomendado, o ${planoRecomendado.nome}` : "plano recomendado"}.
@@ -238,7 +264,7 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
             <span>Sua conta de vendedor está suspensa. Fale com o suporte do Mercado da Região para saber o que aconteceu.</span>
           </Aviso>
         )}
-        {!suspensa && !planoPromocional && assinatura?.renovar_agora && assinatura.situacao !== "vencida" && assinatura.situacao !== "teste_vencido" && assinatura.vence_em && (
+        {campanha === null && !suspensa && !planoPromocional && assinatura?.renovar_agora && assinatura.situacao !== "vencida" && assinatura.situacao !== "teste_vencido" && assinatura.vence_em && (
           <Aviso tipo="atencao">
             <span>
               Seu {assinatura.e_teste ? "teste grátis" : `plano ${assinatura.plano_nome ?? ""}`} termina em {dataPorExtenso(assinatura.vence_em)}.
@@ -278,7 +304,7 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
         </div>
 
         {planoPromocional && promocional && <p className="text-sm">Ativado em {dataPorExtenso(promocional.ativado_em)}</p>}
-        {resumo.venceEm && (
+        {campanha === null && resumo.venceEm && (
           <p className="text-sm">
             {conta.plano?.e_teste ? "Teste grátis até " : "Vale até "}
             <strong>{dataPorExtenso(resumo.venceEm)}</strong>
@@ -302,38 +328,43 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
             Radar liberado por cortesia até {diaMesCurto(cortesiaAte)}
           </p>
         )}
+        {campanha && <Botao href={!radarVerificado && !cortesiaAte ? "/minha-conta/loja/verificar" : LINK_PLANOS} variante="secundario" tamanho="toque" className="self-start">
+          {!radarVerificado && !cortesiaAte ? "Verificar minha loja" : "Comparar planos"}
+        </Botao>}
       </section>
 
       {planoPromocional && conta.plano && <BeneficiosPromocionais plano={conta.plano} />}
       {planoPromocional && vitrine.tipo === "loja" && <Botao href="/minha-conta/loja" variante="secundario">Preparar minha vitrine</Botao>}
       {planoPromocional && vitrine.tipo === "loja" && !vitrine.selo_loja_verificada && <Botao href="/minha-conta/loja/verificar" variante="texto">Conferir verificação da loja</Botao>}
-      {!planoPromocional && promocional && <PrazoPromocional acesso={promocional} titulo="Cupom promocional" bloqueado={suspensa} pago={!suspensa && (conta.plano?.preco_centavos ?? 0) > 0} />}
-      <Voucher codigos={vouchers ?? []} codigoInicial={cupomDoLink(busca.cupom)} />
+      {!planoPromocional && promocional && <PrazoPromocional acesso={promocional} titulo="Cupom promocional" bloqueado={suspensa} pago={campanha ? assinatura.situacao === "ativa" : !suspensa && (conta.plano?.preco_centavos ?? 0) > 0} />}
+      <Voucher codigos={vouchers ?? []} codigoInicial={cupomDoLink(busca.cupom)} campanha={!!campanha} />
 
       </div>
       {/* Planos à venda, com período e como o pagamento entra (antes de pagar) */}
-      {assinatura && !suspensa && mostrarOpcoes && (
+      {mostrarPedido && (
         <section aria-labelledby="planos" className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="planos" tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">
-              {retomado?.tipo === "assinatura" ? "Seu pedido" : assinatura.situacao === "ativa" ? "Renovar ou trocar de plano" : "Assinar um plano"}
+              {pedido ? "Seu pedido" : assinatura.situacao === "ativa" ? "Renovar ou trocar de plano" : "Assinar um plano"}
             </h2>
             <Link href={LINK_PLANOS} className="inline-flex min-h-toque items-center text-sm font-semibold text-laranja-escuro underline underline-offset-4">
               Comparar todos os planos
             </Link>
           </div>
-          <EscolherPlano
+          {semCobranca ? <Aviso>
+            <p>{pedido.plano_nome ?? "Pedido de plano"} · {preco(pedido.valor_centavos)}</p>
+            <p className="text-sm font-normal">A emissão está pausada. Se já tentou pagar, confirme a situação com o atendimento antes de descartar o pedido.</p>
+          </Aviso> : <EscolherPlano
             key={pagamentoPedido ?? "novo"}
             opcoes={opcoes}
             assinatura={assinatura}
             pagamentoLigado={pagamentoLigado}
             precisaDocumento={doc}
             planoInicial={planoPedido === "promocional" ? null : planoPedido}
-            pagamentoInicial={retomado?.tipo === "assinatura" ? retomado : null}
-          />
-          {retomado?.tipo === "assinatura" && retomado.status === "pendente" &&
-            <DescartarPagamento id={retomado.id} valor={retomado.valor_centavos} aberto />}
-          <p className="text-sm text-texto-suave">Sem renovação automática.</p>
+            pagamentoInicial={pedido}
+          />}
+          {pedido?.status === "pendente" && <DescartarPagamento id={pedido.id} valor={pedido.valor_centavos} aberto />}
+          {mostrarOpcoes && <p className="text-sm text-texto-suave">Sem renovação automática.</p>}
         </section>
       )}
 
@@ -379,7 +410,7 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
                       rel={externo ? "noopener noreferrer" : undefined}
                       icone={externo ? <ExternalLink /> : undefined}
                     >
-                      Retomar pagamento
+                      {p.tipo === "assinatura" && campanha !== null ? "Ver pedido" : "Retomar pagamento"}
                     </Botao>
                   )}
                   {p.id === retomado?.id && p.tipo === "assinatura" && !suspensa

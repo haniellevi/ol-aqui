@@ -10,10 +10,13 @@ import { Vazio } from "@/components/ui/vazio";
 import { FormPlano, type Plano } from "./form-plano";
 import { FormVoucher, type CampanhaVoucher } from "./vouchers";
 import { FormPromocional } from "./promocional";
+import { GratuidadeLojas } from "./gratuidade";
+import { hojeFortaleza } from "@/lib/admin/relatorios";
 
 export const metadata = { title: "Planos e preços" };
 const planosUrl = "/admin/planos";
 const cuponsUrl = `${planosUrl}?aba=cupons`;
+const gratuidadeUrl = `${planosUrl}?aba=gratuidade`;
 
 function Editor({ resumo, children }: { resumo: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -107,31 +110,50 @@ function Cupons({ campanhas, promocional, falha }: { campanhas: CampanhaVoucher[
 export default async function PlanosPage({ searchParams }: { searchParams: Promise<{ aba?: string | string[] }> }) {
   const [{ supabase }, filtros] = await Promise.all([exigirAdmin(), searchParams]);
   const querCupons = filtros?.aba === "cupons";
+  const querGratuidade = filtros?.aba === "gratuidade";
   const permissao = eSuperAdmin(supabase);
   // Inicie as campanhas assim que a permissão chegar, sem esperar a consulta dos planos.
-  const [master, { data, error }, consulta] = await Promise.all([
+  const [master, { data, error }, consulta, regional] = await Promise.all([
     permissao,
     supabase.from("planos").select("*").order("ordem"),
     querCupons ? permissao.then(autorizado => autorizado
       ? supabase.from("voucher_campanhas").select("id,codigo,valido_ate,duracao_dias,ativo").order("criado_em", { ascending: false })
       : null) : null,
+    querGratuidade ? permissao.then(autorizado => autorizado ? Promise.all([
+      supabase.from("microrregioes").select("id,nome,ativa").order("nome"),
+      supabase.from("campanhas_gratuidade").select("microrregiao_id,inicio,fim,ativa,plano_codigo"),
+    ]) : null) : null,
   ]);
   const linhas = (data ?? []) as Plano[];
   const cupons = master && querCupons;
+  const planos = !cupons && !regional;
 
   return (
     <>
-      <Titulo>{cupons ? "Cupons promocionais" : "Planos e preços"}</Titulo>
+      <Titulo>{regional ? "Gratuidade por região" : cupons ? "Cupons promocionais" : "Planos e preços"}</Titulo>
       {master && <nav aria-label="Planos e cupons" className="mb-2 flex flex-wrap gap-2">
-        <a href={planosUrl} className={classesChip(!cupons, "", "toque")} aria-current={!cupons ? "page" : undefined}>
-          {!cupons && <Check aria-hidden className="size-4" />}Planos
+        <a href={planosUrl} className={classesChip(planos, "", "toque")} aria-current={planos ? "page" : undefined}>
+          {planos && <Check aria-hidden className="size-4" />}Planos
         </a>
         <a href={cuponsUrl} className={classesChip(cupons, "", "toque")} aria-current={cupons ? "page" : undefined}>
           {cupons && <Check aria-hidden className="size-4" />}Cupons
         </a>
+        <a href={gratuidadeUrl} className={classesChip(!!regional, "", "toque")} aria-current={regional ? "page" : undefined}>
+          {regional && <Check aria-hidden className="size-4" />}Gratuidade
+        </a>
       </nav>}
       <div className="grid gap-2">
-        {cupons ? (
+        {regional ? (
+          error || regional.some(r => r.error) ? (
+            <Aviso tipo="erro">Não foi possível consultar a gratuidade. <a href={gratuidadeUrl} className={classesBotao("texto", false, "", "toque")}>Tentar novamente</a></Aviso>
+          ) : <GratuidadeLojas
+            hoje={hojeFortaleza()}
+            regioes={regional[0].data ?? []}
+            campanhas={regional[1].data ?? []}
+            planos={linhas.filter(p => p.ativo && p.publico !== "pf" && !p.e_teste && p.preco_centavos > 0 &&
+              p.acesso_radar && p.propostas_radar_mes !== 0 && p.limite_anuncios !== 0).map(({ codigo, nome }) => ({ codigo, nome }))}
+          />
+        ) : cupons ? (
           <>
             <p className="text-sm text-texto-suave">Alterar a duração ou desativar o cupom mantém os prazos de quem já ativou.</p>
             {error && <Falha recurso="recursos dos cupons" />}

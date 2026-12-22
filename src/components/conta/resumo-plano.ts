@@ -27,7 +27,10 @@ export function resumoPlano(conta: MinhaConta, agora: number = Date.now()): Resu
   let venceEm = promocional && !conta.ajudante ? conta.promocional?.vence_em ?? null : null;
   if (v && plano && contratadoVale) {
     if (plano.e_teste) venceEm = v.teste_expira_em;
-    else if (plano.preco_centavos > 0) venceEm = v.plano_expira_em;
+    // O mesmo plano pode continuar ativo pela campanha após o fim do contrato.
+    else if (plano.preco_centavos > 0 && v.plano_expira_em && Date.parse(v.plano_expira_em) > agora) {
+      venceEm = v.plano_expira_em;
+    }
   }
   const diasRestantes = venceEm ? Math.max(0, Math.ceil((new Date(venceEm).getTime() - agora) / DIA)) : null;
   const uso =
