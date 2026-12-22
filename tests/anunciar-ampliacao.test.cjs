@@ -74,3 +74,12 @@ test('conversa permite levar o valor da proposta inteiro para a próxima linha',
     proposta_preco_centavos: 110000, criado_em: anuncio.atualizado_em } }));
   assert.match(html, /<strong class="[^"]*inline-block[^"]*max-w-full[^"]*">R\$ 1\.100<\/strong>/);
 });
+
+test('a dica da descrição permanece inteira e associada ao campo mesmo depois de preencher', () => {
+  const { FormDetalhes } = carregar('src/components/anunciar/form-detalhes.tsx', mocks);
+  const html = render(h(FormDetalhes, { id, categoriaId: id, editar: false, formId: 'detalhes',
+    tituloInicial: titulo, descricaoInicial: 'Em bom estado', campos: [], atributos: {} }));
+  const dica = html.match(/<textarea[^>]*aria-describedby="([^"]+)"/)?.[1];
+  assert.ok(dica && html.includes('id="' + dica + '"'));
+  assert.match(html, /<\/textarea>.*Conte o estado, o tempo de uso, se tem nota ou garantia\./);
+});

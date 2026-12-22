@@ -185,7 +185,7 @@ export function FormDetalhes({
         maxLength={4000}
         rows={3}
         opcional
-        placeholder="Conte o estado, o tempo de uso, se tem nota ou garantia..."
+        dica="Conte o estado, o tempo de uso, se tem nota ou garantia."
         erro={erroDe("descricao")}
       />
 
