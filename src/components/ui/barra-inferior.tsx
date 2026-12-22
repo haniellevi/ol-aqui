@@ -38,7 +38,7 @@ export function BarraInferior({ loja = null, destacarAtalho = false }: { loja?: 
       aria-label="Navegação principal"
       className="navegacao-inferior olaki-material fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="mx-auto grid min-h-barra-nav max-w-lg grid-cols-5 gap-2 px-1">
+      <ul className="mx-auto grid min-h-barra-nav max-w-lg grid-cols-5 gap-2 px-1 @max-sm/comprador:gap-1">
         {itens.map(({ href, rotulo, Icone, ativo }, index) => {
           const atual = ativo(caminho);
           const atalho = index === 2;
@@ -50,7 +50,7 @@ export function BarraInferior({ loja = null, destacarAtalho = false }: { loja?: 
                 <Icone className="size-5" strokeWidth={2.5} aria-hidden />
               </span>
             ) : <Icone className="size-5" strokeWidth={atual ? 2.5 : 2} aria-hidden />}
-            <span className={atual ? "rounded-full bg-selecao px-2 text-center" : "text-center"}>{rotulo}</span>
+            <span className={atual ? "rounded-full bg-selecao px-2 text-center @max-sm/comprador:px-0.5" : "text-center"}>{rotulo}</span>
           </>;
           return (
             <li key={href} className="flex min-w-0 [overflow-wrap:anywhere]">

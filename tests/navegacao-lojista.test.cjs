@@ -63,6 +63,12 @@ test('barra móvel: várias lojas abrem lista e visitante tem Anunciar', () => {
   assert.match(barra(null, '/'), /href="\/anunciar"/);
 });
 
+test('a barra reserva espaço para Anunciar ativo sem diminuir a letra em telas estreitas', () => {
+  const html = barra(null, '/quero-vender');
+  assert.match(html, /<ul class="[^"]*@max-sm\/comprador:gap-1/);
+  assert.match(html, /<span class="[^"]*bg-selecao[^"]*@max-sm\/comprador:px-0\.5">Anunciar<\/span>/);
+});
+
 test('Minha conta mantém Sair na coluna de Perfil e suporte em todos os tipos de conta', async () => {
   function localizar(elemento, predicado) {
     if (!elemento || typeof elemento !== 'object') return null;
