@@ -141,6 +141,9 @@ async function Formulario({
     estadoRadarIA(), dddDaRegiao(microrregiaoId),
   ]);
   const opcoes = percorrer(categorias).map(({ no }) => no);
+  // Rótulos repetidos precisam do grupo para a pessoa distinguir as sugestões.
+  const ocorrencias = new Map<string, number>();
+  for (const { nome } of opcoes) ocorrencias.set(nome, (ocorrencias.get(nome) ?? 0) + 1);
   const geral = opcoes.find((c) => c.slug === "diversos");
   const categoriaInicial = opcoes.find((c) => c.id === categoriaId) ?? opcoes.find((c) => c.slug === categoriaSlug);
   const cidadesIniciais = [...new Set(cidadesIds.filter((id) => cidades.some((c) => c.id === id)))];
@@ -158,7 +161,13 @@ async function Formulario({
         confirmar={confirmar}
         ddd={ddd}
         textoInicial={texto.slice(0, 120)}
-        categorias={categorias.map((c) => ({ id: c.id, nome: c.nome, filhas: percorrer(c.filhas).map(({ no, caminho }) => ({ id: no.id, nome: nomeCaminho(caminho) })) }))}
+        categorias={categorias.map((c) => ({
+          id: c.id, nome: c.nome, slug: c.slug,
+          filhas: percorrer(c.filhas).map(({ no, caminho }) => ({
+            id: no.id, slug: no.slug, agrupa: !!no.filhas?.length,
+            nome: nomeCaminho(ocorrencias.get(no.nome) === 1 ? caminho : [c, ...caminho]),
+          })),
+        }))}
         geral={geral && { id: geral.id, nome: geral.nome }}
         categoriaInicial={categoriaInicial?.id ?? null}
         precoMinInicial={precoMin}

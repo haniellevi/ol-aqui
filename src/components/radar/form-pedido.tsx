@@ -1,15 +1,14 @@
 "use client";
 
-import { categoriasPedido } from "@/lib/categoria-pedido";
+import { categoriasPedido, type GrupoPedido } from "@/lib/categoria-pedido";
 import { comAssistente } from "@/lib/assistente";
 import { progressoAtual, salvarProgresso } from "@/components/assistente/progresso";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, LogIn, Megaphone } from "lucide-react";
 import { Campo } from "@/components/ui/campo";
-import { Seletor } from "@/components/conta/seletor";
 import { Chip } from "@/components/ui/chip";
 import { Botao } from "@/components/ui/botao";
 import { Alert } from "@/components/ui/alert";
@@ -40,6 +39,7 @@ import {
   type NumeroPasso,
 } from "./passos-pedido";
 import { BotaoFalar } from "./botao-falar";
+import { CategoriaPedido } from "./categoria-pedido";
 import { EscolherArea } from "./escolher-area";
 import { EscolherVisibilidade } from "./escolher-visibilidade";
 import { PerguntasIA } from "./ia/perguntas-ia";
@@ -55,7 +55,7 @@ type Props = {
   /** "Pedir de novo": detalhes e quem vê do pedido antigo. */
   detalhesInicial?: string;
   visibilidadeInicial?: Visibilidade;
-  categorias: { id: string; nome: string; filhas: { id: string; nome: string }[] }[];
+  categorias: GrupoPedido[];
   /** Cidades ativas da região do cadastro. */
   cidades: { id: string; nome: string }[];
   /** Cidades já marcadas (ex.: a cidade da busca). Vazio = toda a região. */
@@ -104,10 +104,11 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
   const [passo, setPasso] = useState<NumeroPasso>(1);
   const [titulo, setTitulo] = useState(textoInicial);
   const [detalhes, setDetalhes] = useState(detalhesInicial.slice(0, 1000));
-  const [escolha, setCategoriaId] = useState<string | null | undefined>(categoriaInicial ?? undefined);
-  const [filtro, setFiltro] = useState("");
-  const { opcoes, sugestao } = categoriasPedido(categorias, titulo, filtro);
-  const categoriaId = escolha === undefined ? sugestao?.id ?? null : escolha;
+  const [escolha, setCategoriaId] = useState(categoriaInicial);
+  const { opcoes, indicadas, sugestao } = useMemo(() => categoriasPedido(categorias, titulo, ""), [categorias, titulo]);
+  const escolhida = opcoes.find((c) => c.id === escolha);
+  const categoria = escolha ? escolhida ?? null : sugestao;
+  const categoriaId = categoria?.id ?? null;
   const [precoMin, setPrecoMin] = useState(precoMinInicial);
   const [precosAbertos, setPrecosAbertos] = useState(Boolean(precoMinInicial || precoMaxInicial));
   const [precoMax, setPrecoMax] = useState(precoMaxInicial);
@@ -344,7 +345,10 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
               rotulo="Em poucas palavras"
               name="titulo"
               value={titulo}
-              onChange={(e) => setTitulo(e.target.value)}
+              onChange={(e) => {
+                setTitulo(e.target.value);
+                if (erroDe("titulo", "categoria")) setErro(null);
+              }}
               maxLength={120}
               placeholder="Ex.: Geladeira frost free usada"
               erro={erroDe("titulo")}
@@ -355,40 +359,17 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
                 const r = juntarFala(titulo, detalhes, fala);
                 setTitulo(r.titulo);
                 setDetalhes(r.detalhes);
+                if (erroDe("titulo", "categoria")) setErro(null);
               }}
             />
-            <Seletor
-              tamanho="grande"
-              rotulo={escolha === undefined && sugestao ? "Categoria sugerida" : "Categoria"}
-              name="categoria"
-              value={categoriaId ?? ""}
-              onChange={(e) => setCategoriaId(e.target.value || null)}
-              erro={erroDe("categoria")}
-              dica={opcoes.length ? undefined : "Nenhuma categoria encontrada. Troque ou limpe o filtro."}
-            >
-              <option value="">Escolha uma categoria</option>
-              {opcoes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-            </Seletor>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <details className="min-w-0 open:w-full">
-                <summary className="min-h-acao cursor-pointer content-center rounded-campo text-base font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">
-                  Filtrar categorias{filtro && ` · ${filtro}`}
-                </summary>
-                <Campo tamanho="grande" rotulo="Nome da categoria" name="filtro-categoria" value={filtro}
-                  onChange={(e) => { setFiltro(e.target.value); setCategoriaId(null); }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      formulario.current?.querySelector<HTMLSelectElement>('select[name="categoria"]')?.focus();
-                    }
-                  }} autoComplete="off" />
-              </details>
-              {geral && !categoriaId && (
-                <Botao type="button" variante="texto" tamanho="toque" className="min-h-acao max-w-full px-2" onClick={() => { setFiltro(""); setCategoriaId(geral.id); }}>
-                  Usar {geral.nome}
-                </Botao>
-              )}
-            </div>
+            <CategoriaPedido
+              grupos={categorias} geral={geral} indicadas={indicadas} atual={categoria}
+              automatica={!escolha && !!sugestao} erro={erroDe("categoria")}
+              onEscolher={(id) => {
+                setCategoriaId(id);
+                if (erroDe("categoria")) setErro(null);
+              }}
+            />
             <Campo
               tamanho="grande"
               rotulo="Detalhes"
@@ -463,6 +444,7 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
             <section aria-label="Seu pedido" className="rounded-card border border-borda bg-cartao px-3">
               <dl className="divide-y divide-borda">
                 <LinhaResumo rotulo="Pedido" valor={titulo.trim()} passo={1} irPara={irPara} />
+                <LinhaResumo rotulo="Categoria" valor={categoria?.nome ?? "Escolha uma categoria"} passo={1} irPara={irPara} />
                 <LinhaResumo rotulo="Preço" valor={precoTexto} passo={1} irPara={() => { setPrecosAbertos(true); irPara(1); }} />
                 <LinhaResumo rotulo="Onde" valor={textoArea(area, cidades)} passo={2} irPara={irPara} />
                 <LinhaResumo rotulo="Quem vê" valor={TEXTO_VISIBILIDADE[visibilidade].titulo} passo={3} irPara={irPara} />
