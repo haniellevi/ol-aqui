@@ -76,7 +76,7 @@ export default async function GerenciarAnuncioPage({ params, searchParams }: {
       {(a.status === "ativo" || a.status === "vendido") && <Botao href={linkAnuncio(id, a.titulo, a.slug)} variante="texto" tamanho="toque" className="px-1 text-sm">Ver no site</Botao>}
     </div>
     {(erro || ok) && <div className="col-span-full"><Aviso tipo={erro ? "erro" : "ok"}>{erro || ok}</Aviso></div>}
-    <Cartao className="lg:row-span-2">
+    <Cartao className="lg:row-span-2 @max-3xs/area:px-1">
       <div className="grid gap-x-2 @3xs/painel:grid-cols-[minmax(0,1fr)_auto]">
         <Titulo sub={[vendedor?.nome, a.cidade].filter(Boolean).join(" · ")}>{titulo}</Titulo>
         <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 @3xs/painel:max-w-40 @3xs/painel:flex-col @3xs/painel:items-end">

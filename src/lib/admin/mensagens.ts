@@ -33,5 +33,5 @@ export function erroVariaveis(campo: "título" | "texto", ruins: string[], permi
 export function previa(texto: string | null | undefined, permitidas: readonly string[]): string {
   let t = texto ?? "";
   for (const v of permitidas) t = t.split(`{${v}}`).join(EXEMPLOS_VARIAVEIS[v]?.exemplo ?? `[${v}]`);
-  return t.replace(/\s+/g, " ").trim();
+  return t.replace(/\s+/g, " ").trim().replace(/R\$ (?=\d)/g, "R$\u00a0");
 }

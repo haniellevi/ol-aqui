@@ -28,7 +28,7 @@ const titulo = "pt-1 text-lg text-beringela";
 const grade = "grid items-start gap-2 empty:hidden lg:grid-cols-2";
 const resumo = "flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-beringela [&::-webkit-details-marker]:hidden";
 const seta = <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />;
-const acoes = "grid gap-2 min-[19rem]:grid-cols-2";
+const acoes = "grid gap-2 @3xs/revisao:grid-cols-2";
 const link = classesBotao("texto", false, "max-w-full px-1 text-sm", "toque");
 const secundario = classesBotao("secundario", false, "max-w-full px-2 text-sm", "toque");
 const perigo = classesBotao("perigo", false, "max-w-full px-2 text-sm", "toque");
@@ -110,7 +110,7 @@ export default async function ModeracaoPage({
       {erroFila && <Aviso tipo="erro">Não foi possível carregar toda a fila. <a href="/admin/moderacao" className={link}>Tentar de novo</a></Aviso>}
       {(iaR.error || iaAtivaR.error) && <Aviso tipo="erro">Não foi possível consultar a análise automática. {!erroFila && <a href="/admin/moderacao" className={link}>Tentar de novo</a>}</Aviso>}
 
-      {pendencias.length > 1 && <nav aria-label="Ir para a fila" className="grid grid-cols-1 gap-2 min-[19rem]:auto-cols-fr min-[19rem]:grid-flow-col min-[19rem]:grid-cols-none">
+      {pendencias.length > 1 && <nav aria-label="Ir para a fila" className="grid grid-cols-1 gap-2 @3xs/area:auto-cols-fr @3xs/area:grid-flow-col @3xs/area:grid-cols-none">
         {pendencias.map(p => <a key={p.id} href={`#${p.id}`} className={`${secundario} text-center tabular-nums`}>
           <span>{p.titulo} ({p.total})</span>
         </a>)}

@@ -216,10 +216,10 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
       )}
       <header className="overflow-hidden bg-cartao md:rounded-card">
         <BannerLoja tipo={v.banner_tipo} url={v.banner_url} modelo={v.banner_modelo} cor={v.banner_cor} nome={formatarNome(v.nome)} logo={v.logo_url} posicaoAki={v.banner_aki_posicao ?? null} modeloCompacto compacto mostrarLogoModelo={capaComLogo} prioridade />
-        <div className="flex min-w-0 items-center gap-2 px-3 py-1 md:px-4">
+        <div className="flex min-w-0 items-center gap-2 px-3 py-1 md:px-4 @max-2xs/comprador:flex-wrap">
           {lojaVazia && <Voltar compacto />}
           {!capaComLogo && <AvatarVitrine nome={v.nome} logo={v.logo_url} tamanho="md" />}
-          <div className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere]">
+          <div className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere] @max-2xs/comprador:basis-full">
             <h1 className="line-clamp-2 text-titulo leading-tight font-semibold text-beringela">{formatarNome(v.nome)}</h1>
             <p className="flex flex-wrap items-center gap-x-2 text-legenda text-texto-suave md:text-sm">
               <span>{v.cidade}</span>
@@ -232,7 +232,7 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
       </header>
 
       {!lojaVazia && (
-        <nav aria-label={nova ? "Categorias desta loja" : "Nesta loja"} className={`olaki-material sticky top-0 z-20 min-w-0 max-md:@2xs/comprador:top-13 md:top-14 md:rounded-card ${temBusca ? "" : "md:max-lg:static"}`}>
+        <nav aria-label={nova ? "Categorias desta loja" : "Nesta loja"} className={`olaki-material sticky top-0 z-20 min-w-0 @max-2xs/comprador:static max-md:@2xs/comprador:top-13 md:top-14 md:rounded-card ${temBusca ? "" : "md:max-lg:static"}`}>
           <ul className="flex gap-2 overflow-x-auto px-3 py-1 md:px-0">
             <li className="flex shrink-0"><Voltar compacto /></li>
             <li className="flex shrink-0"><StoreInfoLink /></li>

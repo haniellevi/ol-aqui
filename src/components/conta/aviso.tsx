@@ -13,7 +13,7 @@ export function Aviso({ tipo = "info", children }: { tipo?: "erro" | "ok" | "inf
   return (
     <div
       role={tipo === "erro" ? "alert" : tipo === "ok" ? "status" : undefined}
-      className={`flex gap-3 rounded-card border p-3 text-base ${estilos}`}
+      className={`flex gap-3 rounded-card border p-3 text-base @max-3xs/conta:flex-col @max-3xs/conta:gap-1 @max-3xs/conta:p-2 ${estilos}`}
     >
       <Icone className="mt-0.5 size-5 shrink-0" aria-hidden />
       <div className="flex flex-col gap-1 font-semibold">{children}</div>

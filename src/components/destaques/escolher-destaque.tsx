@@ -202,7 +202,7 @@ export function EscolherDestaque({ opcoes, anuncioId, pagamentoLigado, precisaDo
     // home/loja comprado com outro ainda valendo: o novo começa quando o atual acaba
     const comecaDepois = !!pedido?.inicio && new Date(pedido.inicio).getTime() > Date.now() + 60_000;
     return (
-      <section className="flex flex-col items-center gap-4 rounded-card bg-cartao p-6 text-center shadow-1" aria-live="polite">
+      <section className="flex flex-col items-center gap-4 rounded-card bg-cartao p-6 text-center shadow-1 @max-3xs/conta:p-2" aria-live="polite">
         <span className="grid size-20 place-items-center rounded-full bg-sucesso-fundo text-verde-escuro" aria-hidden>
           <CheckCircle2 className="size-10" />
         </span>
@@ -233,7 +233,7 @@ export function EscolherDestaque({ opcoes, anuncioId, pagamentoLigado, precisaDo
     // dinheiro chegou mas o destaque não pôde ser ligado: a equipe devolve (não oferece comprar de novo)
     const pagoSemDestaque = pedido?.pagamento_status === "pago";
     return (
-      <section className="flex flex-col items-center gap-4 rounded-card bg-cartao p-6 text-center shadow-1" aria-live="polite">
+      <section className="flex flex-col items-center gap-4 rounded-card bg-cartao p-6 text-center shadow-1 @max-3xs/conta:p-2" aria-live="polite">
         <span className="grid size-20 place-items-center rounded-full bg-perigo-fundo text-perigo" aria-hidden>
           <XCircle className="size-10" />
         </span>
@@ -269,7 +269,7 @@ export function EscolherDestaque({ opcoes, anuncioId, pagamentoLigado, precisaDo
         <Alert variant="warning" role="status" aria-live="polite" className="flex items-center gap-2">
           <Loader2 className="size-5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
           <p className="text-base font-semibold">
-            Aguardando pagamento{pedido ? ` de ${preco(pedido.preco_centavos)}` : ""}...
+            Aguardando pagamento{pedido ? ` de ${preco(pedido.preco_centavos).replace(" ", "\u00a0")}` : ""}...
           </p>
         </Alert>
 
@@ -395,13 +395,14 @@ export function EscolherDestaque({ opcoes, anuncioId, pagamentoLigado, precisaDo
               )}
               <Botao
                 larguraTotal
+                className="@max-3xs/conta:px-1"
                 icone={forma === "pix" ? <QrCode /> : <CreditCard />}
                 carregando={emCurso === "pagar"}
                 textoCarregando={forma === "pix" ? "Gerando o Pix..." : "Abrindo o pagamento..."}
                 disabled={pendente}
                 onClick={() => pagar()}
               >
-                {`Pagar ${preco(opcao.preco_centavos)} ${forma === "pix" ? "com Pix" : "no cartão"}`}
+                {`Pagar ${preco(opcao.preco_centavos).replace(" ", "\u00a0")} ${forma === "pix" ? "com Pix" : "no cartão"}`}
               </Botao>
               {opcao.vagas_por_regiao !== null && (
                 <p className="text-sm text-texto-suave">Guardamos sua vaga por alguns minutos enquanto você paga.</p>
@@ -440,7 +441,7 @@ function CartaoOpcao({
   const motivo = !o.disponivel ? o.motivo : semPagamento ? "Pagamento em breve." : null;
   return (
     <label
-      className={`relative flex min-h-10 cursor-pointer gap-3 rounded-card border p-4 transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-laranja-escuro ${
+      className={`relative flex min-h-toque cursor-pointer gap-3 rounded-card border p-4 transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-laranja-escuro @max-3xs/conta:flex-col @max-3xs/conta:p-2 ${
         ativo ? "border-laranja-escuro bg-selecao" : "border-borda bg-cartao"
       } ${bloqueado ? "cursor-not-allowed opacity-70" : ""}`}
     >
@@ -454,7 +455,7 @@ function CartaoOpcao({
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex flex-wrap items-baseline justify-between gap-x-3">
           <span className="text-lg leading-6 font-semibold">{o.nome}</span>
-          <span className="text-lg leading-6 font-bold">{o.creditos_restantes > 0 ? "Grátis" : o.preco_centavos === 0 ? "Grátis" : preco(o.preco_centavos)}</span>
+          <span className="text-lg leading-6 font-bold text-beringela tabular-nums">{o.creditos_restantes > 0 ? "Grátis" : o.preco_centavos === 0 ? "Grátis" : preco(o.preco_centavos)}</span>
         </span>
         {prazo && <span className="text-sm font-semibold text-texto-suave">{prazo}</span>}
         {o.descricao && <span className="text-base">{o.descricao}</span>}

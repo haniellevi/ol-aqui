@@ -36,17 +36,17 @@ export default async function MinhasLojas({ searchParams }: { searchParams: Prom
           : <ExcluirLoja temPagamentos={exclusao?.tem_pagamentos === true} pf />}
       </section>}
       {erroRascunho && <Aviso tipo="erro">Não foi possível verificar seu rascunho. Atualize a página para tentar novamente.</Aviso>}
-      {rascunho && <section className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-4">
+      {rascunho && <section className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-4 @max-3xs/conta:p-2">
         <div><h2 className="text-lg font-semibold">{rascunho.entrada.nome ? `Rascunho de ${formatarNome(rascunho.entrada.nome)}` : "Rascunho da loja"}</h2>
           <p className="text-sm text-texto-suave">{rascunho.estado === "coleta" ? "Continue preenchendo as informações." : rascunho.estado === "processando" ? "Estamos preparando seu rascunho." : "Seu rascunho está pronto para revisão."}</p></div>
-        <Botao href="/quero-vender/loja/criar-com-ia" tamanho="acao">{rascunho.estado === "coleta" ? "Continuar cadastro" : "Abrir rascunho"}</Botao>
+        <Botao href="/quero-vender/loja/criar-com-ia" tamanho="acao" className="@max-3xs/conta:px-2">{rascunho.estado === "coleta" ? "Continuar cadastro" : "Abrir rascunho"}</Botao>
         <EncerrarAcesso id={rascunho.id} revisao={rascunho.revisao} />
       </section>}
       {error ? <Aviso tipo="erro">Não foi possível carregar suas lojas. Atualize a página para tentar novamente.</Aviso>
         : lojas.length ? (
           <ul className="grid gap-3">
             {lojas.map((loja) => (
-              <li key={loja.id} className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-4">
+              <li key={loja.id} className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-4 @max-3xs/conta:p-2">
                 <div>
                   <h2 className="text-lg font-semibold break-words">{formatarNome(loja.nome)}</h2>
                   <p className="text-sm text-texto-suave">{loja.dono ? "Sua loja" : "Você é gerente"}</p>

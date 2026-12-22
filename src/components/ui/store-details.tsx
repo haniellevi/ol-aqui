@@ -28,7 +28,7 @@ export function StoreDetails({ children }: { children: ReactNode }) {
     window.addEventListener("hashchange", abrir);
     return () => window.removeEventListener("hashchange", abrir);
   }, []);
-  return <details ref={ref} id="informacoes-loja" className="scroll-mt-32 rounded-card bg-cartao px-3 md:px-4">
+  return <details ref={ref} id="informacoes-loja" className="scroll-mt-32 rounded-card bg-cartao px-3 md:px-4 @max-2xs/comprador:-mx-1 @max-2xs/comprador:px-1">
     <summary className="min-h-toque cursor-pointer py-3 text-base font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">Informações da loja</summary>
     {children}
   </details>;

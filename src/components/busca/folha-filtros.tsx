@@ -158,7 +158,7 @@ export function FolhaFiltros({
         </a>}
       </div>
 
-      <div className={`flex min-h-0 flex-1 flex-col gap-3 p-3 md:gap-4 md:p-4 ${lateral ? "" : "overflow-y-auto overscroll-contain"}`}>
+      <div className={`flex min-h-0 flex-1 flex-col gap-3 p-3 md:gap-4 md:p-4 ${lateral ? "" : "relative overflow-y-auto overscroll-contain"}`}>
         {estado.q && <input type="hidden" name="q" value={estado.q} />}
         {ia && <input type="hidden" name="ia" value={ia} />}
         {semIa && <input type="hidden" name="sem_ia" value="1" />}

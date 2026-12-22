@@ -41,7 +41,7 @@ export function ListaAtendimentos({ dados, caminho, link, pagina, total, equipe 
         </>;
         return <li key={c.id} className={equipe ? "py-1" : undefined}>
           <a href={link(c)}
-            className={`olaki-toque flex min-h-toque items-center justify-between gap-2 px-3 py-1 ${equipe ? "" : "md:py-2"} hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro`}>
+            className={`olaki-toque flex min-h-toque items-center justify-between gap-2 px-3 py-1 ${equipe ? "@max-3xs/area:px-2" : "md:py-2"} hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro`}>
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{resumo}</span>
             {equipe && <span className="sr-only">Gerenciar conversa</span>}
             <ChevronRight className="size-5 shrink-0 text-texto-suave" aria-hidden />

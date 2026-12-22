@@ -53,7 +53,7 @@ export default async function PaginaDestacar({ params, searchParams }: Props) {
   return (
     <PaginaConta>
       {topo}
-      <div className="flex items-center gap-3 rounded-card bg-cartao p-3 shadow-1">
+      <div className="flex items-center gap-3 rounded-card bg-cartao p-3 shadow-1 @max-3xs/conta:flex-col @max-3xs/conta:items-start @max-3xs/conta:px-1">
         <div className="relative aspect-square w-16 shrink-0 overflow-hidden rounded-campo bg-borda">
           {anuncio.fotos[0] ? (
             // eslint-disable-next-line @next/next/no-img-element -- img simples: leve no 3G
@@ -65,8 +65,8 @@ export default async function PaginaDestacar({ params, searchParams }: Props) {
           )}
         </div>
         <div className="min-w-0">
-          <p className="line-clamp-2 text-base leading-5 font-semibold">{titulo}</p>
-          <p className="text-base font-bold">{preco(anuncio.preco_centavos)}</p>
+          <p className="text-base leading-5 font-semibold wrap-anywhere">{titulo}</p>
+          <p className="text-base font-bold wrap-anywhere text-beringela tabular-nums">{preco(anuncio.preco_centavos).replace(" ", "\u00a0")}</p>
         </div>
       </div>
 

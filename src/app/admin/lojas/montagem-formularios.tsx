@@ -46,7 +46,7 @@ export function FormConvidarDono({ loja, nome }: { loja: string; nome: string })
 
   return <div className="space-y-3">
     <form action={acao} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-      <CampoGestao rotulo="WhatsApp do dono" name="whatsapp" type="tel" inputMode="tel" autoComplete="off" required maxLength={30} placeholder="(89) 99999-0000" />
+      <CampoGestao rotulo="WhatsApp do dono" name="whatsapp" type="tel" inputMode="tel" autoComplete="off" required maxLength={30} dica="Inclua o DDD, como em (89) 99999-0000." />
       <Botao type="submit" variante="secundario" carregando={pendente} textoCarregando="Gerando...">Gerar convite</Botao>
     </form>
     {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}

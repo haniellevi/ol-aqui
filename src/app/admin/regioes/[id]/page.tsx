@@ -84,7 +84,7 @@ export default async function RegiaoPage({ params }: { params: Promise<{ id: str
               return (
                 <li
                   key={c.id}
-                  className={`grid grid-cols-1 items-center gap-2 py-2 last:pb-0 ${uso && !c.e_sede ? "min-[19rem]:grid-cols-[minmax(0,1fr)_auto]" : "sm:grid-cols-[minmax(0,1fr)_auto]"}`}
+                  className={`grid grid-cols-1 items-center gap-2 py-2 last:pb-0 ${uso && !c.e_sede ? "@3xs/painel:grid-cols-[minmax(0,1fr)_auto]" : "@lg/painel:grid-cols-[minmax(0,1fr)_auto]"}`}
                 >
                   <div className="min-w-0">
                     <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold text-beringela">

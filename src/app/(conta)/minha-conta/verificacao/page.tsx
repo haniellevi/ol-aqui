@@ -23,7 +23,7 @@ export default async function VerificacaoVendedorPage() {
   return (
     <PaginaConta>
       <TopoConta comLia titulo="Verificação de vendedor" texto="Envie seus comprovantes de identidade e endereço para a equipe do Mercado da Região." />
-      <section className="space-y-3 rounded-card bg-cartao p-5 shadow-1">
+      <section className="space-y-3 rounded-card bg-cartao p-5 shadow-1 @max-3xs/conta:px-1">
         {!pf ? <p>O envio está disponível para vendedores individuais cadastrados.</p>
           : estado?.error || !estado?.data ? <p role="alert">Não foi possível consultar sua verificação. Recarregue a página.</p>
             : verificada ? <p className="font-semibold text-verde-escuro">Identidade verificada.</p>

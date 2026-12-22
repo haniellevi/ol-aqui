@@ -10,7 +10,7 @@ export function CabecalhoVitrine({ nome, cidade, criadoEm }: {
 }) {
   const desdeTexto = desde(criadoEm);
   return (
-    <header className="flex min-w-0 items-center gap-3 rounded-card border border-borda bg-cartao p-4">
+    <header className="flex min-w-0 items-center gap-3 rounded-card border border-borda bg-cartao p-4 @max-2xs/comprador:flex-col @max-2xs/comprador:items-start @max-2xs/comprador:p-2">
       <AvatarVitrine nome={nome} tamanho="lg" />
       <div className="flex min-w-0 flex-col gap-1 [overflow-wrap:anywhere]">
         <h1 className="text-titulo font-semibold text-beringela">{nome}</h1>

@@ -175,7 +175,7 @@ function CartaoPlano({
   const porPeriodo = `por ${o.dias} dias`;
   return (
     <label
-      className={`relative flex min-h-toque cursor-pointer gap-2.5 rounded-card border p-3 sm:p-4 transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-laranja-escuro ${
+      className={`relative flex min-h-toque cursor-pointer gap-2.5 rounded-card border p-3 sm:p-4 transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-laranja-escuro @max-3xs/conta:flex-col @max-3xs/conta:p-2 ${
         ativo ? "border-laranja-escuro bg-selecao" : "border-borda bg-cartao"
       } ${bloqueado ? "cursor-not-allowed opacity-70" : ""}`}
     >
@@ -191,7 +191,7 @@ function CartaoPlano({
           <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-base leading-tight font-semibold [overflow-wrap:anywhere]">
             {o.nome}
             {o.recomendado && (
-              <Badge variant="solid">
+              <Badge variant="solid" className="@max-3xs/conta:px-1">
                 <Star className="size-3.5" aria-hidden />
                 Recomendado
               </Badge>

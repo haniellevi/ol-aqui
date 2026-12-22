@@ -76,6 +76,19 @@ test('filtros ativos podem ser removidos individualmente sem apagar os outros', 
   assert.equal(parametrosDoLink(links.find(l => l.includes('rel="prev"'))).get('pagina'), null);
   assert.match(html, /Página 2 de 3/);
 });
+test('busca ampliada empilha a foto, mantém a moeda com o valor e isola a rolagem dos filtros', () => {
+  const { ResultadosBusca } = carregar('src/components/busca/resultados-busca.tsx');
+  const sp = { preco_min: '12000', preco_max: '75000' };
+  const html = render(React.createElement(ResultadosBusca, {
+    caminho: '/busca', sp, estado: lerEstadoBusca(sp), campos: [], cidades: [], categorias: [pai],
+    lugar: 'Corrente e região', total: 1, vazio: null,
+    anuncios: [{ id: '60000000-0000-4000-a000-000000000001', titulo: 'Carro de passeio', preco_centavos: 2997000, cidade: 'Corrente' }],
+  }));
+  assert.ok(html.includes('>R$\u00a012 mil a R$\u00a075 mil</span>'));
+  assert.match(html, /<article [^>]*><a [^>]*@max-2xs\/comprador:flex-col[^>]*><div [^>]*@max-2xs\/comprador:w-full/);
+  assert.match(html, /<dialog [^>]*id="filtros"[^>]*>.*relative overflow-y-auto overscroll-contain[^"]*">.*id="filtro-ordem".*<\/fieldset><\/div><div [^>]*>.*Ver anúncios/s);
+});
+
 test('lista e grade da categoria mantêm filtros, ordem e página ao alternar', () => {
   const { ResultadosBusca } = carregar('src/components/busca/resultados-busca.tsx', { '@/components/anuncio/card-anuncio': cards });
   const caminho = '/c/veiculos/carros';

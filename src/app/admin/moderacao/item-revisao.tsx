@@ -15,7 +15,7 @@ export function ItemRevisao({ tipo, titulo, foto, valor, resumo, children }: {
   return (
     <li className="min-w-0 border-b border-borda py-1 last:border-b-0 lg:odd:border-r lg:odd:last:col-span-2 lg:odd:last:border-r-0 lg:odd:[&:nth-last-child(2)]:border-b-0">
       <details className="group/item @container/revisao">
-        <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 rounded-campo px-3 py-1 hover:bg-fundo @max-2xs/revisao:flex-col @max-2xs/revisao:items-stretch [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 rounded-campo px-3 py-1 hover:bg-fundo @max-2xs/revisao:flex-col @max-2xs/revisao:items-stretch @max-3xs/revisao:px-1 [&::-webkit-details-marker]:hidden">
           {foto && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={foto} alt={`Foto de ${titulo}`} loading="lazy" className="aspect-4/3 w-16 shrink-0 rounded-campo object-cover" />

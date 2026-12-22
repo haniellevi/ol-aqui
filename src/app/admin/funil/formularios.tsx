@@ -128,7 +128,7 @@ export function FormLojista({ lojista, opcoes, regiaoPadrao }: { lojista?: Lojis
         </div>
       </details>
       <details className="col-span-full min-w-0 border-t border-borda">
-        <Resumo className="px-2">
+        <Resumo className="@3xs/painel:px-2">
           {lojista ? "Próximo passo" : "Próximo passo e anotação"}
           {proximo && <span className="tabular-nums"> · {proximo.split("-").reverse().join("/")}</span>}
           {lojista?.proximo_passo && <span className="block font-normal">{lojista.proximo_passo}</span>}
@@ -210,7 +210,8 @@ export function NovaNota({ id }: { id: string }) {
       <input type="hidden" name="id" value={id} />
       <label className={rotulo}>
         <span className="sr-only">Texto da anotação</span>
-        <textarea name="texto" required readOnly={pendente} maxLength={1000} rows={2} placeholder="ex.: dono só fica à tarde; pediu para mandar o vídeo" className={`${estiloCampo} h-auto py-2`} />
+        <span className="block text-legenda font-normal text-texto-suave">Por exemplo, o dono só fica à tarde e pediu o vídeo.</span>
+        <textarea name="texto" required readOnly={pendente} maxLength={1000} rows={2} className={`${estiloCampo} h-auto py-2`} />
       </label>
       <Botao type="submit" variante="secundario" tamanho="toque" className="max-w-full px-3 text-sm" carregando={pendente}>Anotar</Botao>
       {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}

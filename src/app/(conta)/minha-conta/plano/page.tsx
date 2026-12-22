@@ -224,7 +224,7 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
       {busca.p && (!pagamentoPedido || !retomado || retomado.tipo !== "assinatura") && <Aviso tipo="atencao">Esse pagamento não está disponível nesta conta. Confira seu histórico abaixo.</Aviso>}
       <div className={mostrarPedido ? "grid items-start gap-3 lg:grid-cols-2 lg:gap-6" : "grid gap-3"}>
       <div className="flex min-w-0 flex-col gap-2 md:gap-3">
-      <section aria-labelledby="plano-atual" className="flex flex-col gap-2 rounded-card border border-borda bg-cartao p-3 wrap-anywhere sm:p-4 md:gap-3">
+      <section aria-labelledby="plano-atual" className="flex flex-col gap-2 rounded-card border border-borda bg-cartao p-3 wrap-anywhere sm:p-4 md:gap-3 @max-3xs/conta:px-1">
         <div className="space-y-1">
           <h2 id="plano-atual" className="text-sm font-semibold text-texto-suave">Plano atual</h2>
           <p className="text-lg leading-tight font-semibold [overflow-wrap:anywhere] text-beringela">{resumo.nome ?? planoRpc?.nome ?? "Sem plano ativo"}</p>
@@ -390,16 +390,16 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
                 : null;
               const externo = Boolean(destino && destino === linkSeguro);
               return (
-                <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 p-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:gap-x-4 md:px-4">
+                <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 p-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center md:gap-x-4 md:px-4 @max-3xs/conta:grid-cols-1">
                   <span className="pt-0.5 text-sm font-semibold [overflow-wrap:anywhere]">
                     {(p.tipo === "assinatura" && p.plano_codigo && nomes.get(p.plano_codigo)) || TIPO_PAGAMENTO[p.tipo]}
                   </span>
-                  <span className="text-right text-lg leading-tight font-bold whitespace-nowrap text-beringela tabular-nums md:col-start-3 md:row-span-2">{preco(p.valor_centavos)}</span>
-                  <div className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave md:col-span-1 md:col-start-1 md:row-start-2">
+                  <span className="text-right text-lg leading-tight font-bold whitespace-nowrap text-beringela tabular-nums md:col-start-3 md:row-span-2 @max-3xs/conta:text-left">{preco(p.valor_centavos)}</span>
+                  <div className="col-span-full flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave md:col-span-1 md:col-start-1 md:row-start-2">
                     <Badge variant={st.cor}>{st.texto}</Badge>
                     <span>{rotuloData} {dataPorExtenso(quando)}{p.forma && ` · ${FORMA[p.forma]}`}</span>
                   </div>
-                  {p.status === "pendente" && <div className="col-span-2 flex flex-wrap items-center gap-x-4 md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1">
+                  {p.status === "pendente" && <div className="col-span-full flex flex-wrap items-center gap-x-4 md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1">
                   {destino && p.id !== retomado?.id && (
                     <Botao
                       href={destino}

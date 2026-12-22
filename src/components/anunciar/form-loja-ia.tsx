@@ -132,7 +132,7 @@ export function FormLojaIa({ opcoes = "/quero-vender/loja", andamento = "/quero-
     <section className="flex flex-col gap-2 wrap-anywhere sm:gap-3" aria-busy={ocupado}>
       <TopoConta compacto titulo={["Dados da loja", "Site e redes sociais", "Sobre a loja"][etapa]} voltar={opcoes}
         textoVoltar="Opções de cadastro" acao={<p className="text-sm text-texto-suave" aria-live="polite">Passo {etapa + 1} de 3</p>} />
-      <fieldset disabled={ocupado} className="min-w-0 rounded-card border border-borda bg-cartao p-3 sm:p-4">
+      <fieldset disabled={ocupado} className="min-w-0 rounded-card border border-borda bg-cartao p-3 sm:p-4 @max-3xs/conta:px-1">
       {etapa === 0 && <div className="flex flex-col gap-2 sm:gap-3">
         <Campo tamanho="toque" rotulo="Nome da loja" name="nome" autoComplete="organization" value={entrada.nome} onChange={(e) => atualizar({ nome: e.target.value })} required />
         <Seletor tamanho="toque" rotulo="Cidade" id="coleta-cidade" name="cidade" value={entrada.cidade} onChange={(e) => atualizar({ cidade: e.target.value })} required>
@@ -154,7 +154,7 @@ export function FormLojaIa({ opcoes = "/quero-vender/loja", andamento = "/quero-
         )}
         <Campo tamanho="toque" rotulo="Descrição da loja" name="descricao" rows={3} value={entrada.descricao ?? ""} onChange={(e) => atualizar({ descricao: e.target.value })}
           multilinha opcional={temOutraFonte} dica={!temOutraFonte ? "Descreva a loja em pelo menos 10 caracteres ou envie uma imagem." : undefined} />
-        <div className="grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1">
+        <div className="grid grid-cols-2 gap-2 @max-3xs/conta:grid-cols-1">
           {([['logo', 'Logo'], ['foto', 'Foto']] as const).map(([tipo, rotulo]) => (
             <div key={tipo} className="flex min-w-0 flex-col items-stretch gap-1">
               <span className="text-sm font-semibold">{rotulo} <span className="font-normal text-texto-suave">(opcional)</span></span>
@@ -175,12 +175,12 @@ export function FormLojaIa({ opcoes = "/quero-vender/loja", andamento = "/quero-
         </div>}
         {!whatsappConsultaDisponivel && <p className="text-sm text-texto-suave">A importação do perfil do WhatsApp Business ainda não está habilitada.</p>}
         {!whatsappConfirmado && <p className="text-sm text-texto-suave">{whatsappConsultaDisponivel ? "Confirme seu WhatsApp para autorizar a consulta do perfil ou receber o aviso." : "Confirme seu WhatsApp para receber o aviso."}</p>}
-        {whatsappConsultaDisponivel && <label className="flex min-h-toque items-start gap-2 rounded-campo bg-fundo px-3 py-2 text-sm"><input className="mt-0.5 size-4 shrink-0 accent-beringela" type="checkbox" disabled={!whatsappConfirmado} checked={whatsappConfirmado && entrada.consultarWhatsapp} onChange={(e) => atualizar({ consultarWhatsapp: e.target.checked })} />Autorizo importar os dados comerciais e a foto do perfil do meu WhatsApp Business confirmado para sugerir o logo da loja.</label>}
-        <label className="flex min-h-toque items-start gap-2 rounded-campo bg-fundo px-3 py-2 text-sm"><input className="mt-0.5 size-4 shrink-0 accent-beringela" type="checkbox" disabled={!whatsappConfirmado} checked={whatsappConfirmado && entrada.avisarWhatsapp} onChange={(e) => atualizar({ avisarWhatsapp: e.target.checked })} />Me avise quando ficar pronto pelo meu WhatsApp confirmado.</label>
+        {whatsappConsultaDisponivel && <label className="flex min-h-toque items-start gap-2 rounded-campo bg-fundo px-3 py-2 text-sm @max-3xs/conta:px-1"><input className="mt-0.5 size-4 shrink-0 accent-beringela" type="checkbox" disabled={!whatsappConfirmado} checked={whatsappConfirmado && entrada.consultarWhatsapp} onChange={(e) => atualizar({ consultarWhatsapp: e.target.checked })} />Autorizo importar os dados comerciais e a foto do perfil do meu WhatsApp Business confirmado para sugerir o logo da loja.</label>}
+        <label className="flex min-h-toque items-start gap-2 rounded-campo bg-fundo px-3 py-2 text-sm @max-3xs/conta:px-1"><input className="mt-0.5 size-4 shrink-0 accent-beringela" type="checkbox" disabled={!whatsappConfirmado} checked={whatsappConfirmado && entrada.avisarWhatsapp} onChange={(e) => atualizar({ avisarWhatsapp: e.target.checked })} />Me avise quando ficar pronto pelo meu WhatsApp confirmado.</label>
       </div>}
       </fieldset>
       {erro && <AvisoErro mensagem={erro} />}
-      <div className="flex flex-wrap items-center gap-2 max-[19rem]:flex-col max-[19rem]:items-stretch [&>*]:grow">
+      <div className="flex flex-wrap items-center gap-2 @max-3xs/conta:flex-col @max-3xs/conta:items-stretch [&>*]:grow">
         {etapa > 0 && <Botao type="button" tamanho="toque" className="px-2" variante="secundario" disabled={ocupado} onClick={() => void avancar(etapa - 1)}>Voltar</Botao>}
         {etapa === 1 && !entrada.site && !entrada.instagram && !entrada.facebook && <Botao type="button" tamanho="toque" className="px-2" variante="texto" disabled={ocupado} onClick={() => void avancar(2)}>Agora não</Botao>}
         {etapa < 2 ? <Botao type="button" tamanho="acao" className="px-2" disabled={ocupado || (etapa === 0 && !cidades.length)} onClick={() => void avancar(etapa + 1)}>Continuar</Botao> : <Botao type="button" tamanho="acao" disabled={ocupado} onClick={() => void avancar(2, true)}>Gerar rascunho</Botao>}

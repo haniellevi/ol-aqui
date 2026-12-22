@@ -51,7 +51,7 @@ export default async function ContatoPage({ params }: { params: Promise<{ id: st
             : <Falha href={href}>Não foi possível carregar as opções do contato.</Falha>}
         </Cartao>
         <Cartao className="space-y-2 px-2 py-1">
-          <div className="grid items-center gap-2 min-[19rem]:grid-cols-[auto_1fr]">
+          <div className="grid items-center gap-2 @3xs/painel:grid-cols-[auto_1fr]">
             <h2 className="text-base font-semibold text-beringela md:text-lg">Anotações</h2>
             <details className="min-w-0 open:col-span-full">
               <Resumo className="px-2">Nova anotação</Resumo>

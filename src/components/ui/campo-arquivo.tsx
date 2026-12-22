@@ -73,7 +73,7 @@ export function CampoArquivo({
   const idErro = erro ? `${id}-erro` : undefined;
 
   return (
-    <div className={`flex min-w-0 flex-col gap-2 ${className}`}>
+    <div className={`@container/arquivo flex min-w-0 flex-col gap-2 ${className}`}>
       <span id={`${id}-rotulo`} className={`${grande ? "text-facil" : "text-rotulo"} font-semibold text-texto`}>
         {rotulo}
         {opcional && <span className="ml-1 font-normal text-texto-suave">(opcional)</span>}
@@ -93,24 +93,24 @@ export function CampoArquivo({
         onChange={(e) => aoEscolher(e.target.files?.[0])}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Botao variante="secundario" tamanho={grande ? "grande" : "normal"} icone={<Paperclip />} disabled={disabled} onClick={() => entrada.current?.click()}>
+        <Botao variante="secundario" tamanho={grande ? "grande" : "normal"} className="@max-3xs/arquivo:px-1" icone={<Paperclip />} disabled={disabled} onClick={() => entrada.current?.click()}>
           {nomeAtual ? textoTrocar : textoBotao}
         </Botao>
         {nomeAtual && onRemover && (
-          <Botao variante="texto" tamanho={grande ? "grande" : "normal"} icone={<Trash2 />} disabled={disabled} onClick={tirar}>
+          <Botao variante="texto" tamanho={grande ? "grande" : "normal"} className="@max-3xs/arquivo:px-1" icone={<Trash2 />} disabled={disabled} onClick={tirar}>
             {textoRemover}
           </Botao>
         )}
       </div>
       <div aria-live="polite">
         {nomeAtual ? (
-          <p role="status" className={`flex min-w-0 items-center gap-2 rounded-campo bg-sucesso-fundo px-3 py-2 ${letra} font-semibold text-verde-escuro`}>
+          <p role="status" className={`flex min-w-0 flex-wrap items-center gap-2 rounded-campo bg-sucesso-fundo px-3 py-2 ${letra} font-semibold text-verde-escuro @max-3xs/arquivo:px-1`}>
             <CheckCircle2 className={grande ? "size-5 shrink-0" : "size-4 shrink-0"} aria-hidden />
             {previa && (
               // eslint-disable-next-line @next/next/no-img-element -- prévia local de arquivo escolhido
               <img src={previa} alt="" width={32} height={32} className="size-8 shrink-0 rounded-campo bg-cartao object-contain" />
             )}
-            <span className="min-w-0 truncate">Escolhido: {nomeAtual}{tamanho ? ` (${tamanho})` : ""}</span>
+            <span className="min-w-0 grow basis-40 wrap-anywhere">Escolhido: {nomeAtual}{tamanho ? ` (${tamanho})` : ""}</span>
           </p>
         ) : (
           <p className={`${letra} text-texto-suave`}>{required ? "Nenhum arquivo escolhido ainda." : "Nenhum arquivo escolhido."}</p>

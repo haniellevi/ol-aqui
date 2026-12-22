@@ -155,7 +155,7 @@ export function RevisaoLojaIa({ assistente, rascunho: inicial, cidades, whatsapp
   return <section ref={formulario} className="flex flex-col gap-2 wrap-anywhere sm:gap-3" aria-busy={ocupado}>
     <TopoConta compacto titulo="Revise sua loja" voltar={comAssistente("/quero-vender/loja", assistente)} textoVoltar="Opções de cadastro" />
     {revogarWhatsapp && (rascunho.entrada.consultarWhatsapp || rascunho.entrada.avisarWhatsapp) && <Botao type="button" tamanho="toque" variante="secundario" disabled={ocupado} onClick={() => void executar("revogarWhatsapp")}>Retirar autorização do WhatsApp</Botao>}
-    <fieldset disabled={ocupado} className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:gap-3 sm:p-4">
+    <fieldset disabled={ocupado} className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:gap-3 sm:p-4 @max-3xs/conta:px-1">
       <div className="grid min-w-0 gap-2 wrap-anywhere sm:grid-cols-2 sm:gap-3">
         {principais.map(campoTexto)}
       </div>
@@ -195,13 +195,13 @@ export function RevisaoLojaIa({ assistente, rascunho: inicial, cidades, whatsapp
         if (!resultado || typeof resultado !== "object" || !("estado" in resultado) || !["indisponivel", "pendente"].includes(String(resultado.estado))) return null;
         const pendente = resultado.estado === "pendente";
         const motivo = "motivo" in resultado && typeof resultado.motivo === "string" ? resultado.motivo : "Fonte indisponível.";
-        return <div key={fonte} className="rounded-card bg-fundo p-3"><p>{fonte}: {pendente ? "Consulta em andamento." : motivo}</p><Botao type="button" tamanho="toque" variante="secundario" disabled={pendente} onClick={() => void executar(fonte)}>Tentar novamente</Botao></div>;
+        return <div key={fonte} className="rounded-card bg-fundo p-3 @max-3xs/conta:p-2"><p>{fonte}: {pendente ? "Consulta em andamento." : motivo}</p><Botao type="button" tamanho="toque" className="@max-3xs/conta:px-1" variante="secundario" disabled={pendente} onClick={() => void executar(fonte)}>Tentar novamente</Botao></div>;
       })}
       {(rascunho.estado === "processando" || fontes.some(([, resultado]) => resultado && typeof resultado === "object" && "estado" in resultado && resultado.estado === "pendente")) && <Botao type="button" tamanho="toque" variante="secundario" onClick={() => void executar("atualizar")}>Atualizar andamento</Botao>}
       {avisoTeste && <p className="rounded-campo bg-selecao px-3 py-2 text-sm text-beringela">{avisoTeste}</p>}
       {erro && <AvisoErro mensagem={erro} />}
       {estado?.ok && <p role="status" className="text-sm text-verde-escuro">{estado.ok}</p>}
-      <div className="grid grid-cols-2 items-center gap-2 max-[19rem]:grid-cols-1">
+      <div className="grid grid-cols-2 items-center gap-2 @max-3xs/conta:grid-cols-1">
         <Botao type="button" tamanho="toque" className="px-2" variante="secundario" onClick={() => void executar("salvar")}>Salvar alterações</Botao>
         <Botao type="button" tamanho="acao" className="px-2" onClick={() => void executar("confirmar")}>Criar minha loja</Botao>
       </div>

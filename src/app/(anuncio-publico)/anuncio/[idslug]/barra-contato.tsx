@@ -109,7 +109,7 @@ export function BarraContato({
             rel="noopener noreferrer"
             onClick={() => void registrarEvento(anuncioId, "clique_whatsapp").catch(() => undefined)}
             aria-label="Chamar o vendedor no WhatsApp (abre em nova aba)"
-            className={classesBotao("whatsapp", false, "w-full", "acao")}
+            className={classesBotao("whatsapp", false, "w-full text-center @max-2xs/comprador:flex-nowrap @max-2xs/comprador:px-2", "acao")}
           >
             <MessageCircle className="size-5" aria-hidden />
             Chamar no WhatsApp

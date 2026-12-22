@@ -39,14 +39,14 @@ export function CardAnuncio({ anuncio: a, prioridade = false, acao, compacto = f
   const foto = horizontal ? fotoHorizontal : compacto ? `${fotoVertical} max-md:aspect-auto max-md:w-24 max-md:shrink-0 @max-3xs/anunciar:aspect-anuncio @max-3xs/anunciar:w-full` : fotoVertical;
   const conteudo = (
     <>
-      <div className={`relative ${foto} ${a.capa ? "bg-cartao" : "bg-selecao"}`}>
+      <div className={`relative ${foto} @max-2xs/comprador:aspect-anuncio @max-2xs/comprador:w-full ${a.capa ? "bg-cartao" : "bg-selecao"}`}>
         {a.capa ? (
           // A foto preenche o card com recorte central, mantendo a proporção.
           <Image
             src={a.capa}
             alt={compacto ? "" : `Foto de ${formatarNome(a.titulo)}`}
             fill
-            sizes={horizontal ? "(max-width: 767px) 80px, 192px" : compacto ? "(max-width: 767px) 96px, (min-width: 1152px) 272px, 33vw" : "(min-width: 1152px) 272px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"}
+            sizes={horizontal ? "(width < 18rem) calc(100vw - 1.5rem), (max-width: 767px) 80px, 192px" : compacto ? "(width < 18rem) calc(100vw - 2rem), (max-width: 767px) 96px, (min-width: 1152px) 272px, 33vw" : "(min-width: 1152px) 272px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"}
             priority={prioridade}
             unoptimized={!podeOtimizar(a.capa)}
             className="object-cover"
@@ -106,7 +106,7 @@ export function CardAnuncio({ anuncio: a, prioridade = false, acao, compacto = f
       </div>
     </>
   );
-  const layout = `flex flex-1 ${horizontal ? "min-h-20 flex-row md:min-h-36" : compacto ? "flex-col max-md:min-h-24 max-md:flex-row @max-3xs/anunciar:flex-col" : "flex-col"}`;
+  const layout = `flex flex-1 @max-2xs/comprador:flex-col ${horizontal ? "min-h-20 flex-row md:min-h-36" : compacto ? "flex-col max-md:min-h-24 max-md:flex-row @max-3xs/anunciar:flex-col" : "flex-col"}`;
 
   return (
     <article className="olaki-toque relative flex flex-col overflow-hidden rounded-campo border border-borda bg-cartao transition-colors hover:border-borda-campo md:rounded-card md:shadow-1">

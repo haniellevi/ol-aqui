@@ -3,6 +3,7 @@
 import { NativeSelect } from "@/components/ui/native-select";
 import { useActionState, useState } from "react";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
+import { CampoGestao } from "@/components/admin/form-gestao";
 import { Botao } from "@/components/ui/botao";
 import { acaoLoja, analisarVerificacao, revisarLoja, decidirVerificacaoPf, decidirVerificacaoLoja, resolverAvisoVerificacaoLoja, revogarVendedorPf } from "./actions";
 import { MOTIVOS_VERIFICACAO_LOJA } from "@/lib/verificacao-loja/constantes";
@@ -60,7 +61,7 @@ export function FormAcaoLoja({
         </NativeSelect>
       </label>
       {escolha === "trocar_plano" && (
-        <label className="text-sm font-semibold">
+        <label className="text-sm font-semibold @max-3xs/painel:col-span-full">
           Plano
           <NativeSelect name="plano" required className="mt-1" defaultValue="">
             <option value="" disabled>
@@ -75,15 +76,14 @@ export function FormAcaoLoja({
         </label>
       )}
       {(escolha === "cortesia" || escolha === "trocar_plano") && (
-        <label className="text-sm font-semibold">
+        <label className="text-sm font-semibold @max-3xs/painel:col-span-full">
           {escolha === "cortesia" ? "Quantos dias" : "Vale por (dias)"}
-          <input name="dias" type="number" min={1} max={365} required={escolha === "cortesia"} placeholder={escolha === "trocar_plano" ? "grátis: vazio" : ""} className={estiloCampo} />
+          <input name="dias" type="number" min={1} max={365} required={escolha === "cortesia"} className={estiloCampo} />
         </label>
       )}
-      <label className="col-span-2 text-sm font-semibold @3xl/painel:col-span-4">
-        Motivo (fica no histórico)
-        <input name="motivo" required minLength={3} maxLength={300} placeholder="Ex.: compensação pela queda do site" className={estiloCampo} />
-      </label>
+      <div className="col-span-full">
+        <CampoGestao rotulo="Motivo (fica no histórico)" name="motivo" required minLength={3} maxLength={300} dica="Por exemplo, compensação pela queda do site." />
+      </div>
       {escolha === "trocar_plano" && loja.plano_proximo && (
         <p className="col-span-2 text-legenda text-aviso @3xl/painel:col-span-4">
           Esta loja tem uma troca já paga para {loja.plano_proximo_nome ?? loja.plano_proximo}. Trocar o plano aqui desfaz essa troca marcada.

@@ -49,7 +49,7 @@ export function ResultadosBusca({
 }) {
   const temAnuncios = anuncios.length > 0;
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
-  const faixa = textoPreco(estado.precoMin, estado.precoMax);
+  const faixa = textoPreco(estado.precoMin, estado.precoMax)?.replaceAll("R$ ", "R$\u00a0");
   const ordem = ORDENS.find((o) => o.valor === estado.ordem);
   const ondeTexto = estado.cidade || lugar;
   const erros = Object.values(estado.erros);

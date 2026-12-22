@@ -24,6 +24,12 @@ async function tela(dados, error = null) {
   return renderToStaticMarkup(await pagina.default());
 }
 
+test('a prévia mantém cada valor junto do símbolo da moeda ao ampliar o texto', () => {
+  const { previa } = carregar('src/lib/admin/mensagens.ts');
+  assert.equal(previa('A menor é {menor}.', ['menor']), 'A menor é R$\u00a01.850.');
+  assert.equal(previa('  De R$  10 a R$ 15  ', []), 'De R$\u00a010 a R$\u00a015');
+});
+
 test('cada mensagem identifica o evento e a situação, sem montar editores ou listar canais indisponíveis', async()=>{
   const html = await tela([modelo, {...modelo,id:'outra',ativo:false,nome:'Destaque acabou'}, {...modelo,canal:'email',nome:'Canal futuro'}]);
   assert.match(html,/2 mensagens · 1 ligada/);
