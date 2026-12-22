@@ -10,6 +10,66 @@ const pendentes = [
 ];
 const destino = '/radar/pedir?q=Mesa';
 
+test('uma aba aberta na conta anterior não registra o aceite para quem entrou depois', async () => {
+  const { aceitarTermos } = carregar('src/app/(publico)/termos/actions.ts', {
+    '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_atual' }) },
+    '@/lib/supabase/server': { createClient: () => assert.fail('Não gravar em nome de outra conta') },
+    'next/cache': { revalidatePath: () => assert.fail('Sem alteração') },
+  });
+  for (const conta of ['user_anterior', undefined]) {
+    const resposta = await aceitarTermos(['90000000-0000-4000-a000-000000000001'], conta);
+    assert.equal(resposta.ok, false);
+    assert.match(resposta.erro, /conta mudou/i);
+  }
+});
+
+test('adiar o aviso dos termos não esconde o lembrete de outra conta na mesma aba', async t => {
+  const dados = new Map();
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    configurable: true, value: { getItem: k => dados.get(k), setItem: (k, v) => dados.set(k, v) },
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
+    else delete globalThis.sessionStorage;
+  });
+  let usuario = 'primeiro', escondida;
+  const { AvisoTermos } = carregar('src/components/paginas/aviso-termos.tsx', {
+    '@clerk/nextjs/server': { auth: async () => ({ userId: usuario }) },
+    '@/lib/dados/paginas': { avisoTermos: async () => ({ pendentes }) },
+    'next/navigation': { useRouter: () => ({}) },
+    'react': { ...React, useEffect: fn => fn(), useState: valor => [valor === true ? escondida : valor, v => { escondida = v; }] },
+  });
+  async function abrir() {
+    const faixa = await AvisoTermos();
+    escondida = true;
+    faixa.type(faixa.props);
+    return faixa.type(faixa.props);
+  }
+  const aviso = await abrir();
+  aviso.props.children.props.children[0].props.onClick();
+  assert.equal(await abrir(), null);
+  usuario = 'segundo';
+  assert.ok(await abrir());
+});
+
+test('adiar o aceite sai dos convites sem voltar aos termos e preserva o destino de quem aceita', async () => {
+  const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', {
+    '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_teste' }) },
+    '@/lib/perfil': { garantirPerfil: async () => {} },
+    '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { whatsapp: 'teste', whatsapp_verificado_em: 'hoje' } }) },
+    '@/lib/dados/paginas': { termosPendentes: async () => pendentes },
+  });
+  for (const paginaConvite of ['/convite-loja', '/receber-loja']) {
+    const convite = paginaConvite + '?codigo=90000000-0000-4000-a000-000000000001';
+    const tela = await pagina({ searchParams: Promise.resolve({ redirect_url: convite }) });
+    const { props } = React.Children.toArray(tela.props.children).find(e => e.props.ids);
+    assert.equal(props.destino, convite);
+    assert.equal(props.adiarHref, '/');
+    assert.equal(props.conta, 'user_teste');
+  }
+});
+
 test('se a sessão termina no aceite, o cadastro oferece novo login sem repetir a gravação', async () => {
   const { aceitarTermos } = carregar('src/app/(publico)/termos/actions.ts', {
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
@@ -67,7 +127,7 @@ function formulario(aceitarTermos) {
   });
   function tela(ids) {
     indice = 0;
-    return BotaoAceitarTermos({ ids, destino, adiarHref: destino });
+    return BotaoAceitarTermos({ ids, destino, adiarHref: destino, conta: 'user_teste' });
   }
   function aceitar(ids) {
     React.Children.toArray(tela(ids).props.children).find((e) => e.props.children === 'Aceitar e continuar').props.onClick();
@@ -78,7 +138,11 @@ function formulario(aceitarTermos) {
 test('aceite bloqueia a saída no envio, orienta sobre mudança e só avança após confirmação', async () => {
   const envios = [];
   let resposta = { ok: false, erro: 'Falha de conexão.' };
-  const { aceitar, tela, navegacao } = formulario(async ids => { envios.push(ids); return resposta; });
+  const { aceitar, tela, navegacao } = formulario(async (ids, conta) => {
+    assert.equal(conta, 'user_teste');
+    envios.push(ids);
+    return resposta;
+  });
   const confirmar = React.Children.toArray(tela(['a']).props.children).find((e) => e.props.children === 'Aceitar e continuar');
   confirmar.props.onClick();
   confirmar.props.onClick();

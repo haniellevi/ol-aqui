@@ -59,23 +59,34 @@ test('retorno HTTP sozinho não confirma envio, API deve devolver mensagem de sa
 });
 test('envio exige sessão, identidade, telefone válido, CAPTCHA e reserva de cota',async()=>{
  for(const op of [{semLogin:true},{perfilErrado:true},{captchaRuim:true},{erroBanco:true},{reserva:'aguarde'},{reserva:'limite'},{reserva:'conta'}]){
- const {a,calls}=acoes(op);assert.ok((await a.solicitarCodigo('89999990001','token')).erro);assert.equal(calls.filter(c=>c[0]==='envio').length,0);}
- const {a,calls}=acoes();assert.ok((await a.solicitarCodigo('123','token')).erro);assert.equal(calls.length,0);
+ const {a,calls}=acoes(op);assert.ok((await a.solicitarCodigo('89999990001','token','user_a')).erro);assert.equal(calls.filter(c=>c[0]==='envio').length,0);}
+ const {a,calls}=acoes();assert.ok((await a.solicitarCodigo('123','token','user_a')).erro);assert.equal(calls.length,0);
 });
 test('sessão expirada interrompe o envio e a conferência antes de consultar o serviço', async () => {
  const {a,calls}=acoes({semLogin:true});
- assert.equal((await a.solicitarCodigo('89999990001','ficticio')).sessaoExpirada,true);
+ assert.equal((await a.solicitarCodigo('89999990001','ficticio','user_a')).sessaoExpirada,true);
  assert.equal((await a.confirmarCodigo(id,'012345')).sessaoExpirada,true);
  assert.deepEqual(calls,[]);
 });
+test('uma aba de outra conta não reserva código nem envia WhatsApp para o telefone antigo', async () => {
+ const {a,calls}=acoes();
+ for(const anterior of ['user_b',undefined]){
+   const resposta=await a.solicitarCodigo('89999990001','token',anterior);
+   assert.equal(resposta.sessaoExpirada,true);
+   assert.deepEqual(calls,[]);
+ }
+});
 test('envio reserva antes de sair, grava só resumo e nunca retorna código ao navegador',async()=>{
- const {a,calls}=acoes();const r=await a.solicitarCodigo('89999990001','token');assert.ok(r.desafio);assert.equal(r.aguardar,60);
+ const {a,calls}=acoes();const r=await a.solicitarCodigo('89999990001','token','user_a');assert.ok(r.desafio);assert.equal(r.aguardar,60);
  assert.equal(calls[0][0],'rpc');assert.equal(calls[0][2].p_usuario,'user_a');assert.match(calls[0][2].p_resumo,/^[a-f0-9]{64}$/);
  assert.equal(JSON.stringify(r).includes(calls[1][2]),false);assert.deepEqual(calls[2][1],{envio:'enviado'});
 });
 test('envio incerto mantém desafio para código atrasado; falha explícita não anuncia sucesso',async()=>{
- for(const op of [{envio:'incerto'},{erroRegistro:true}]) {const {a}=acoes(op);const r=await a.solicitarCodigo('89999990001','token');assert.ok(r.desafio);assert.match(r.aviso,/Não conseguimos confirmar/);}
- const {a}=acoes({envio:'falha'});const r=await a.solicitarCodigo('89999990001','token');assert.ok(r.erro);assert.equal(r.desafio,undefined);
+ for(const op of [{envio:'incerto'},{erroRegistro:true}]) {const {a}=acoes(op);const r=await a.solicitarCodigo('89999990001','token','user_a');assert.ok(r.desafio);assert.match(r.aviso,/Não conseguimos confirmar/);}
+ const {a}=acoes({envio:'falha'});const r=await a.solicitarCodigo('89999990001','token','user_a');assert.ok(r.erro);assert.equal(r.desafio,undefined);
+ assert.equal(r.encerrado,true);
+ const semReserva=await acoes({reserva:'aguarde'}).a.solicitarCodigo('89999990001','token','user_a');
+ assert.equal(semReserva.encerrado,undefined);
 });
 test('validação usa conta da sessão e somente confirmação atômica permite sucesso',async()=>{
  for(const resposta of ['bloqueado','expirado','incorreto','invalido',null]) {const {a,calls}=acoes({confirmacao:resposta??'outra'});const r=await a.confirmarCodigo(id,'123456');assert.ok(r.erro);assert.equal(calls.some(c=>c[0]==='cache'),false);}

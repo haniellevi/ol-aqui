@@ -77,11 +77,11 @@ function formulario(numero = '', envio = {}, respostas = []) {
     '@/components/ui/campo': { Campo: 'campo' },
     '@/components/ui/botao': { Botao: 'botao' },
     '@/app/confirmar-celular/actions': {
-      solicitarCodigo: async (...args) => { chamadas.push(args); return envio; },
+      solicitarCodigo: async (...args) => { chamadas.push(args); return Array.isArray(envio) ? envio.shift() : envio; },
       confirmarCodigo: async (...args) => { conferencias.push(args); return respostas.shift(); },
     },
   });
-  const render = () => { indice = 0; arvore = ConfirmarWhatsapp({ siteKey: 'teste', destino: '/', entrar: '/entrar?redirect_url=%2Fconfirmar-celular', numero }); };
+  const render = () => { indice = 0; arvore = ConfirmarWhatsapp({ conta: 'user_teste', siteKey: 'teste', destino: '/', entrar: '/entrar?redirect_url=%2Fconfirmar-celular', numero }); };
   const campo = (nome = 'whatsapp') => encontrar(arvore, no => no.props.name === nome)?.props;
   const botao = () => encontrar(arvore, no => no.type === 'botao' && no.props.type === 'submit').props;
   const acao = rotulo => encontrar(arvore, no => no.type === 'botao' && no.props.children === rotulo)?.props;
@@ -93,9 +93,10 @@ function formulario(numero = '', envio = {}, respostas = []) {
     codigo(value) { campo('codigo').onChange({ target: { value } }); render(); },
     corrigir() { acao('Corrigir número').onClick(); render(); },
     blur() { campo().onBlur(); render(); },
-    async enviar() {
+    async enviar(reenvio = false) {
       let prevenido = false;
-      encontrar(arvore, no => no.type === 'form').props.onSubmit({ preventDefault() { prevenido = true; } });
+      encontrar(arvore, no => no.type === 'form' && (!reenvio || encontrar(no, filho => filho.props.children === 'Solicitar novo código')))
+        .props.onSubmit({ preventDefault() { prevenido = true; } });
       assert.equal(prevenido, true);
       await Promise.all(tarefas.splice(0));
       render();
@@ -127,7 +128,7 @@ test('número salvo aparece formatado e só solicita código após CAPTCHA', asy
   f.captcha();
   assert.equal(f.botao().disabled, false);
   await f.enviar();
-  assert.deepEqual(f.chamadas, [['(55) 99999-0000', 'captcha-valido']]);
+  assert.deepEqual(f.chamadas, [['(55) 99999-0000', 'captcha-valido', 'user_teste']]);
 });
 
 test('número incompleto, fixo, excessivo ou estrangeiro nunca chama o envio, mesmo por submit direto', async () => {
@@ -153,7 +154,7 @@ test('colagem com +55 corrige erro anterior e envia o número nacional completo'
   assert.equal(f.campo().erro, undefined);
   assert.equal(f.botao().disabled, false);
   await f.enviar();
-  assert.deepEqual(f.chamadas, [['(89) 99999-0000', 'captcha-valido']]);
+  assert.deepEqual(f.chamadas, [['(89) 99999-0000', 'captcha-valido', 'user_teste']]);
 });
 
 test('edição no meio mantém o cursor, e apagar separadores remove o dígito vizinho', () => {
@@ -256,7 +257,8 @@ test('novo login volta ao celular com o aviso de vínculo e o destino original, 
     '@/components/conta/confirmar-whatsapp': { ConfirmarWhatsapp: 'confirmar' },
   });
   const tela = await pagina({ searchParams: Promise.resolve({ destino, aviso: 'numero_vinculado' }) });
-  const { entrar } = encontrar(tela, no => no.type === 'confirmar').props;
+  const { entrar, conta } = encontrar(tela, no => no.type === 'confirmar').props;
+  assert.equal(conta, 'user_ficticio');
   const login = new URL(entrar, 'https://teste.invalid');
   assert.equal(login.pathname, '/entrar');
   assert.equal(entrar.includes(numero), false);
@@ -264,6 +266,29 @@ test('novo login volta ao celular com o aviso de vínculo e o destino original, 
   assert.equal(retorno.pathname, '/confirmar-celular');
   assert.equal(retorno.searchParams.get('destino'), destino);
   assert.equal(retorno.searchParams.get('aviso'), 'numero_vinculado');
+});
+
+test('falha no reenvio só retira o código anterior se o banco já cancelou o desafio', async () => {
+  for (const encerrado of [true, false]) {
+    const f = formulario('5589999990000', [
+      { desafio: 'anterior' },
+      { erro: 'Falha no reenvio', encerrado, aguardar: 60 },
+    ]);
+    f.captcha();
+    await f.enviar();
+    f.codigo('123456');
+    f.captcha();
+    await f.enviar(true);
+    assert.equal(f.chamadas.length, 2);
+    assert.equal(f.acao('Novo envio em 60s').disabled, true);
+    if (encerrado) {
+      assert.equal(f.campo('codigo'), undefined);
+      assert.equal(f.campo().value, '(89) 99999-0000');
+    } else {
+      assert.equal(f.campo('codigo').value, '123456');
+    }
+    assert.equal(f.conferencias.length, 0);
+  }
 });
 
 test('código encerrado devolve o número para revisão sem reutilizar a verificação anterior', async () => {

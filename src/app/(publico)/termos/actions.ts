@@ -11,12 +11,13 @@ export type RespostaAceite = { ok: true } | { ok: false; erro: string; mudou?: b
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Aceita as versões que a pessoa viu (ids). Se uma saiu do ar no meio, devolve mudou = true. */
-export async function aceitarTermos(ids: string[]): Promise<RespostaAceite> {
+export async function aceitarTermos(ids: string[], contaExibida: string): Promise<RespostaAceite> {
   const lista = Array.isArray(ids) ? [...new Set(ids.filter((i) => typeof i === "string" && ID.test(i)))].slice(0, 10) : [];
   if (lista.length === 0) return { ok: false, erro: "Não há nada para aceitar." };
   try {
     const { userId } = await auth();
     if (!userId) return { ok: false, erro: "Sua sessão terminou. Entre de novo para aceitar os documentos.", sessaoExpirada: true };
+    if (contaExibida !== userId) return { ok: false, erro: "A conta mudou. Atualize a página e confira os documentos." };
     const db = await createClient();
     // O banco ignora aceites repetidos do mesmo usuário e da mesma versão.
     // Repete só falhas transitórias e nunca troca os documentos que a pessoa viu.

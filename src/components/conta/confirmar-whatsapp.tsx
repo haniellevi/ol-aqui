@@ -32,7 +32,7 @@ function DesafioSeguranca({ siteKey, onToken }: { siteKey: string; onToken: (tok
   </div>;
 }
 
-export function ConfirmarWhatsapp({ siteKey, destino, entrar, numero = "", vinculado = false }: { siteKey: string; destino: string; entrar: string; numero?: string; vinculado?: boolean }) {
+export function ConfirmarWhatsapp({ conta, siteKey, destino, entrar, numero = "", vinculado = false }: { conta: string; siteKey: string; destino: string; entrar: string; numero?: string; vinculado?: boolean }) {
   const trava = useRef(false), estavaNoCodigo = useRef(false);
   const campo = useRef<HTMLInputElement>(null), continuar = useRef<HTMLAnchorElement>(null);
   const fone = useCampoTelefone(numero, { obrigatorio: true });
@@ -58,8 +58,8 @@ export function ConfirmarWhatsapp({ siteKey, destino, entrar, numero = "", vincu
     trava.current = true; setEstado({});
     iniciarEnvio(async () => {
       try {
-        const r = await solicitarCodigo(fone.campo.value, token); setEstado(r);
-        if (r.desafio) { setDesafio(r.desafio); setCodigo(""); }
+        const r = await solicitarCodigo(fone.campo.value, token, conta); setEstado(r);
+        if (r.desafio || r.encerrado) { setDesafio(r.desafio ?? ""); setCodigo(""); }
         if (r.aguardar) setRestante(r.aguardar);
       } catch { setEstado({ erro: "A conexão falhou. Aguarde um minuto antes de solicitar novamente." }); setRestante(60); }
       finally { setToken(""); setCaptcha(c => c + 1); trava.current = false; }

@@ -3,6 +3,7 @@ import { anunciosCatalogo, lojasCatalogo } from "@/lib/dados/catalogo";
 import { linkCanonico, percorrer } from "@/lib/categorias-arvore";
 import { listarCategorias } from "@/lib/dados/categorias";
 import { regiaoAtual } from "@/lib/dados/regiao";
+import { seguro } from "@/lib/dados/seguro";
 import { linkAnuncio, linkLoja, urlAbsoluta } from "@/lib/formato";
 import { LINK_AJUDA, LINK_PLANOS, LINK_PRIVACIDADE, LINK_TERMOS } from "@/lib/rotas";
 
@@ -19,19 +20,11 @@ const MAX_LOJAS = 500;
 // O Radar fica de fora: a área dele é "noindex" (src/app/radar/layout.tsx).
 const FIXAS = ["/", "/categorias", "/lojas", LINK_PLANOS, LINK_AJUDA, LINK_TERMOS, LINK_PRIVACIDADE];
 
-async function tentar<T>(ler: () => Promise<T[]>): Promise<T[]> {
-  try {
-    return await ler();
-  } catch {
-    return [];
-  }
-}
-
 /** Lê as páginas de uma lista do catálogo até acabar ou bater o teto. */
 async function lerTudo<T extends { total: number }>(pagina: (offset: number) => Promise<T[]>, teto: number): Promise<T[]> {
   const tudo: T[] = [];
   while (tudo.length < teto) {
-    const lote = await pagina(tudo.length);
+    const lote = await seguro(() => pagina(tudo.length), []);
     tudo.push(...lote);
     if (lote.length < POR_VEZ || tudo.length >= Number(lote[0]?.total ?? 0)) break;
   }
@@ -45,17 +38,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: caminho === "/" ? 1 : 0.5,
   }));
 
-  const categorias = await tentar(listarCategorias);
+  const [categorias, regiao] = await Promise.all([seguro(listarCategorias, []), seguro(regiaoAtual, null)]);
   for (const { caminho } of percorrer(categorias)) {
     itens.push({ url: urlAbsoluta(linkCanonico(caminho)), changeFrequency: "daily", priority: caminho.length === 1 ? 0.7 : 0.6 });
   }
 
-  const regiao = await regiaoAtual().catch(() => null);
   if (!regiao) return itens;
 
   const [lojas, anuncios] = await Promise.all([
-    tentar(() => lerTudo((offset) => lojasCatalogo(regiao, null, POR_VEZ, offset), MAX_LOJAS)),
-    tentar(() => lerTudo((offset) => anunciosCatalogo(regiao, "feed", POR_VEZ, null, offset), MAX_ANUNCIOS)),
+    lerTudo((offset) => lojasCatalogo(regiao, null, POR_VEZ, offset), MAX_LOJAS),
+    lerTudo((offset) => anunciosCatalogo(regiao, "feed", POR_VEZ, null, offset, "links"), MAX_ANUNCIOS),
   ]);
 
   for (const loja of lojas) {

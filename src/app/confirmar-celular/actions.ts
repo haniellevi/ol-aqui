@@ -10,10 +10,10 @@ import { configuracaoWhatsapp, enviarCodigo, novoCodigo, numeroWhatsapp, resumoC
 
 export type EstadoCodigo = { erro?: string; aviso?: string; desafio?: string; confirmado?: boolean; encerrado?: boolean; aguardar?: number; sessaoExpirada?: boolean };
 const SEM_SESSAO = { erro: "Sua sessão terminou. Entre de novo para confirmar o celular.", sessaoExpirada: true };
-export async function solicitarCodigo(numero: unknown, token: unknown): Promise<EstadoCodigo> {
+export async function solicitarCodigo(numero: unknown, token: unknown, contaExibida: string): Promise<EstadoCodigo> {
   try {
     const { userId } = await auth();
-    if (!userId) return SEM_SESSAO;
+    if (!userId || userId !== contaExibida) return SEM_SESSAO;
     const fone = await numeroComRegiao(numero, () => dddDoPerfil(userId), numeroWhatsapp);
     if (!fone) return { erro: "Informe um celular brasileiro com DDD." };
     const config = configuracaoWhatsapp();
@@ -26,7 +26,8 @@ export async function solicitarCodigo(numero: unknown, token: unknown): Promise<
     if (data !== "reservado") return { erro: "Não conseguimos preparar o código." };
     const envio = await enviarCodigo(fone, codigo.codigo, config);
     const { error: erroRegistro } = await db.from("whatsapp_desafios").update({ envio }).eq("id", codigo.id).eq("usuario_id", userId);
-    if (envio === "falha") return { erro: "O WhatsApp de verificação está indisponível. Confira o número e tente mais tarde.", aguardar: 60 };
+    // A nova reserva já cancelou o código anterior, mesmo quando a mensagem não saiu.
+    if (envio === "falha") return { encerrado: true, erro: "O WhatsApp de verificação está indisponível. Confira o número e tente mais tarde.", aguardar: 60 };
     return { desafio: codigo.id, aguardar: 60, aviso: envio === "incerto" || erroRegistro
       ? "Não conseguimos confirmar o envio. Se o código chegar ao seu WhatsApp, digite-o abaixo."
       : "Confira seu WhatsApp. O código pode demorar um pouco." };

@@ -246,7 +246,22 @@ select pg_temp.confere((select estado = 'enviada' from whatsapp_fila where texto
 select whatsapp_fila_devolver(null) as nenhuma \gset
 select pg_temp.confere(:'nenhuma' = '0', 'devolver sem lista não faz nada');
 
--- [9] Permissões.
+-- [9] Mesmo sem pendências para chamar o servidor, o cron fecha o último envio travado.
+delete from whatsapp_fila;
+insert into whatsapp_fila(usuario_id,numero,texto,estado,tentativas,enviar_apos) values
+  ('user_730conf','5589975000001','Travada','enviando',1,now() - interval '11 minutes'),
+  ('user_730conf','5589975000001','No limite','enviando',1,now() - interval '10 minutes'),
+  ('user_730conf','5589975000001','Futura','pendente',0,now() + interval '1 hour');
+select pg_temp.confere(whatsapp_fila_disparar() is null, 'sem mensagem para enviar não chama a rota');
+select pg_temp.confere((select estado = 'incerta' and erro = 'travada' and tentativas = 1 from whatsapp_fila where texto = 'Travada'),
+  'envio travado deve ficar incerto mesmo sem nova mensagem');
+select pg_temp.confere(whatsapp_fila_disparar() is null, 'repetir o cron não reenvia');
+select pg_temp.confere((select estado = 'enviando' and tentativas = 1 from whatsapp_fila where texto = 'No limite')
+  and (select estado = 'pendente' and tentativas = 0 from whatsapp_fila where texto = 'Futura')
+  and (select estado = 'incerta' and tentativas = 1 from whatsapp_fila where texto = 'Travada')
+  and pg_temp.fila() = 3, 'cron preserva envios em curso, futuros e incertos sem duplicar');
+
+-- [10] Permissões.
 set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false), set_config('request.jwt.claim.sub','user_730conf',false) \g /dev/null
 do $$
@@ -263,6 +278,7 @@ begin
   assert not has_function_privilege('verificacao_loja_lembrar()','execute'), 'lembrar fechada';
   assert not has_function_privilege('verificacao_loja_destinatarios_equipe()','execute'), 'destinatários fechada';
   assert not has_function_privilege('whatsapp_fila_pegar(integer)','execute'), 'pegar fechada';
+  assert not has_function_privilege('whatsapp_fila_disparar()','execute'), 'disparo reservado ao cron';
   assert not has_function_privilege('whatsapp_fila_resultado(uuid,text)','execute'), 'resultado fechada';
   assert not has_function_privilege('whatsapp_fila_devolver(uuid[])','execute'), 'devolver fechada';
   begin perform whatsapp_fila_devolver(array[gen_random_uuid()]); ok := false; exception when insufficient_privilege then ok := true; end;

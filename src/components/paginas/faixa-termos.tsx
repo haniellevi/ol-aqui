@@ -15,10 +15,10 @@ import { Alert } from "@/components/ui/alert";
 
 const CHAVE = "olaki_termos_depois";
 
-export function FaixaTermos({ aviso }: { aviso: AvisoTermos }) {
+export function FaixaTermos({ aviso, conta }: { aviso: AvisoTermos; conta: string }) {
   const router = useRouter();
   const ids = aviso.pendentes.map((p) => p.id);
-  const marca = ids.join(",");
+  const marca = [conta, ...ids].join(",");
   const [escondida, setEscondida] = useState(true); // só aparece depois de ler o "Agora não" guardado
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -47,7 +47,7 @@ export function FaixaTermos({ aviso }: { aviso: AvisoTermos }) {
     if (enviando) return;
     setEnviando(true);
     setErro(null);
-    const r = await aceitarTermos(ids).catch(() => ({ ok: false as const, erro: navigator.onLine ? "Não foi possível confirmar o aceite. Atualize a página." : "Você está sem conexão. Tente novamente quando voltar.", mudou: false }));
+    const r = await aceitarTermos(ids, conta).catch(() => ({ ok: false as const, erro: navigator.onLine ? "Não foi possível confirmar o aceite. Atualize a página." : "Você está sem conexão. Tente novamente quando voltar.", mudou: false }));
     setEnviando(false);
     if (r.ok) {
       setFeito(true);

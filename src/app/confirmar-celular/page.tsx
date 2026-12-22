@@ -34,7 +34,7 @@ export default async function ConfirmarCelular({ searchParams }: { searchParams:
   return <main className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-3 max-[19rem]:px-2 sm:gap-4 sm:py-8">
     <Image src={marca.horizontal} alt="Mercado da Região" width={199} height={40} priority className="h-8 w-auto self-center" />
     {siteKey ? (
-      <ConfirmarWhatsapp siteKey={siteKey} destino={depoisDeConfirmar} entrar={entrar} numero={conta?.perfil.whatsapp ?? ""} vinculado={vinculado} />
+      <ConfirmarWhatsapp key={userId} conta={userId} siteKey={siteKey} destino={depoisDeConfirmar} entrar={entrar} numero={conta?.perfil.whatsapp ?? ""} vinculado={vinculado} />
     ) : (
       <>
         <h1 className="text-titulo font-semibold text-beringela">Confirme seu WhatsApp</h1>

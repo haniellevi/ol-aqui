@@ -125,8 +125,11 @@ async function testar() {
     assert.ok(pendentes.length, 'O ensaio precisa de um documento vigente para aceitar');
     const termos = pessoa.acao('(publico)/termos');
     const versoes = pendentes.map(t => t.id);
-    ok(await termos.aceitarTermos(versoes));
-    ok(await termos.aceitarTermos(versoes));
+    const contaAnterior = pessoa === comprador ? vendedor.id : comprador.id;
+    assert.equal((await termos.aceitarTermos(versoes, contaAnterior)).ok, false);
+    assert.deepEqual(await resultado(db.rpc('termos_pendentes')), pendentes);
+    ok(await termos.aceitarTermos(versoes, pessoa.id));
+    ok(await termos.aceitarTermos(versoes, pessoa.id));
     assert.deepEqual(await resultado(db.rpc('termos_pendentes')), []);
   }
   assert.equal((await admin.ler('lib/admin/equipe').exigirTela('moderacao')).papel, 'administrador');

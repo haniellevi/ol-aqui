@@ -64,10 +64,10 @@ test("Aceite repete uma falha transitória com as mesmas versões e não aprova 
       return chamadas.length===1?{error:{code:"PGRST003"}}:{error:null};
     }})},
   });
-  assert.equal((await aceitarTermos([id])).ok,true);
+  assert.equal((await aceitarTermos([id], "teste")).ok,true);
   assert.deepEqual(chamadas,[{p_documentos:[id]},{p_documentos:[id]}]);
   mudou=true;
-  assert.equal((await aceitarTermos([id])).mudou,true);
+  assert.equal((await aceitarTermos([id], "teste")).mudou,true);
   assert.equal(chamadas.length,3);
 });
 

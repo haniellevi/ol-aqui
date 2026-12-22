@@ -37,6 +37,8 @@ export default async function CompletarPerfil({ searchParams }: { searchParams: 
   if (!conta?.perfil.whatsapp || !conta.perfil.whatsapp_verificado_em) redirect(`/confirmar-celular?destino=${encodeURIComponent(`/completar-perfil?redirect_url=${encodeURIComponent(destino)}`)}`);
   const pendentes = await termosPendentes();
   if (pendentes.length === 0) redirect(destino);
+  // Estas páginas exigem o aceite e mandariam a pessoa de volta para cá.
+  const exigeAceite = /^\/(?:assistente|convite-loja|receber-loja)\/?(?:[?#]|$)/.test(destino);
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-3 sm:gap-4 sm:py-8">
@@ -64,7 +66,7 @@ export default async function CompletarPerfil({ searchParams }: { searchParams: 
         ))}
       </ul>
 
-      <BotaoAceitarTermos ids={pendentes.map((p) => p.id)} destino={destino} adiarHref={destino.startsWith("/assistente?") ? "/" : destino} />
+      <BotaoAceitarTermos key={userId} conta={userId} ids={pendentes.map((p) => p.id)} destino={destino} adiarHref={exigeAceite ? "/" : destino} />
     </main>
   );
 }

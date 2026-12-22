@@ -34,11 +34,12 @@ export async function lojasCatalogo(regiao: Regiao, nicho: string | null, limite
 
 export async function anunciosCatalogo(
   regiao: Regiao, modo: "feed" | "patrocinados" | "lojas", limite: number, nicho: string | null = null, offset = 0,
+  formato: "cards" | "links" = "cards",
 ) {
   const db = await createClient();
   const { data, error } = await db.rpc("catalogo_anuncios", { ...recorte(regiao, nicho, limite, offset), p_modo: modo });
   if (error || !Array.isArray(data)) throw new Error("Não foi possível carregar os produtos da região.");
-  return completarCards(data as AnuncioCard[]);
+  return formato === "links" ? data as AnuncioCard[] : completarCards(data as AnuncioCard[]);
 }
 
 /**

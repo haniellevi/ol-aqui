@@ -7,7 +7,7 @@ import { aceitarTermos, type RespostaAceite } from "@/app/(publico)/termos/actio
 import { Alert } from "@/components/ui/alert";
 
 // "Aceitar e continuar" (um botão laranja na tela) + "Agora não" (a faixa lembra depois).
-export function BotaoAceitarTermos({ ids, destino, adiarHref }: { ids: string[]; destino: string; adiarHref: string }) {
+export function BotaoAceitarTermos({ conta, ids, destino, adiarHref }: { conta: string; ids: string[]; destino: string; adiarHref: string }) {
   const router = useRouter();
   const trava = useRef(false);
   const [enviando, setEnviando] = useState(false);
@@ -18,7 +18,7 @@ export function BotaoAceitarTermos({ ids, destino, adiarHref }: { ids: string[];
     trava.current = true;
     setEnviando(true);
     setErro(null);
-    const r = await aceitarTermos(ids).catch((): RespostaAceite => ({ ok: false, erro: navigator.onLine ? "Não foi possível confirmar o aceite. Atualize a página." : "Você está sem conexão. Tente novamente quando voltar." }));
+    const r = await aceitarTermos(ids, conta).catch((): RespostaAceite => ({ ok: false, erro: navigator.onLine ? "Não foi possível confirmar o aceite. Atualize a página." : "Você está sem conexão. Tente novamente quando voltar." }));
     if (r.ok) {
       router.replace(destino);
       return; // Mantém os controles bloqueados até a próxima tela abrir.
