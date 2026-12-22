@@ -379,7 +379,7 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
               value={detalhes}
               onChange={(e) => setDetalhes(e.target.value)}
               maxLength={1000}
-              placeholder="Cor, tamanho, marca, se aceita usado..."
+              dica="Cor, tamanho, marca, se aceita usado..."
               erro={erroDe("detalhes")}
             />
             <details open={precosAbertos} onToggle={(e) => setPrecosAbertos(e.currentTarget.open)}>

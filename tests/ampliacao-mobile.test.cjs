@@ -82,6 +82,7 @@ test('no pedido, as legendas ocultas ficam dentro da rolagem dos campos, separad
     '@/app/radar/actions': {}, '@/app/radar/ia-actions': {},
   });
   const html = render(h(FormPedido, { textoInicial: 'Geladeira usada', categorias: [], cidades: [], regras: { prazosHoras: [24] } }));
+  assert.match(html, /<\/textarea>.*Cor, tamanho, marca, se aceita usado/s);
   assert.match(html, /<fieldset class="relative [^"]*overflow-y-auto[^"]*">.*Preço \(opcional\).*<\/fieldset><fieldset [^>]*shrink-0[^>]*>.*Continuar/s);
 });
 
