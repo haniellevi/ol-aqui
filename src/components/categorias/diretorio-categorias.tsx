@@ -12,7 +12,7 @@ import { Vazio } from "@/components/ui/vazio";
 import { linkCanonico, nomeCaminho, percorrerLeve, semAcento, type CategoriaLeve, type NoLeve } from "@/lib/categorias-arvore";
 
 const GRADE = "grid grid-flow-row-dense gap-2 @2xs:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4";
-const ITEM = "flex min-h-toque min-w-0 items-center gap-1 rounded-campo px-2 py-1 text-sm leading-tight text-beringela hover:bg-selecao focus-visible:outline-3 focus-visible:outline-laranja-escuro sm:gap-2 sm:text-base";
+const ITEM = "flex min-h-toque min-w-0 items-center gap-1 rounded-campo px-2 py-1 text-sm leading-tight text-beringela hover:bg-selecao focus-visible:outline-3 focus-visible:outline-laranja-escuro sm:gap-2 sm:text-base @max-3xs:px-1";
 const RAIZ = "bg-cartao font-semibold ring-1 ring-borda";
 const palavras = (texto: string) => semAcento(texto).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
@@ -65,7 +65,7 @@ export function DiretorioCategorias({ arvore, filtros }: { arvore: CategoriaLeve
             <ChevronDown className="size-3.5 shrink-0 group-open:rotate-180" aria-hidden />
           </summary>
         </details>
-        <Card id={painel} className="col-span-full hidden gap-2 overflow-visible p-2 peer-open:flex">
+        <Card id={painel} className="col-span-full hidden gap-2 overflow-visible p-2 peer-open:flex @max-3xs:px-1">
           <Link prefetch={false} href={href(caminho)} className={`${ITEM} bg-selecao font-semibold [overflow-wrap:anywhere]`}>
             Ver tudo em {no.nome}
             <ChevronRight className="ml-auto size-4 shrink-0" aria-hidden />

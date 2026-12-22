@@ -15,11 +15,13 @@ function Linha({ o }: { o?: OrigemLinha }) {
       {o ? <input type="hidden" name="codigo" value={o.codigo} /> : <input type="hidden" name="nova" value="1" />}
       <label className="text-sm font-medium text-beringela">
         Nome
-        <input name="nome" defaultValue={o?.nome} required maxLength={60} placeholder={o ? undefined : "ex.: Feira de sábado"} className={estiloCampo} />
+        {!o && <span className="block text-legenda font-normal text-texto-suave">Exemplo: Feira de sábado</span>}
+        <input name="nome" defaultValue={o?.nome} required maxLength={60} className={estiloCampo} />
       </label>
       <label className="col-span-full text-sm font-medium text-beringela @3xl/painel:col-span-1">
         Sites que contam como esta origem
-        <input name="dominios" defaultValue={o?.dominios.join(", ")} placeholder="ex.: instagram.com" className={estiloCampo} />
+        {!o?.dominios.length && <span className="block text-legenda font-normal text-texto-suave">Exemplo: instagram.com</span>}
+        <input name="dominios" defaultValue={o?.dominios.join(", ")} className={estiloCampo} />
       </label>
       <label className="text-sm font-medium text-beringela">
         Ordem

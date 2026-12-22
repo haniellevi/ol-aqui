@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { RetornoGestao, useGestaoForm } from "@/components/admin/form-gestao";
+import { TextoConfiguracao } from "@/components/admin/texto-configuracao";
 import { estiloCampo } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { Botao } from "@/components/ui/botao";
@@ -29,7 +30,7 @@ export function LinhaMensagem({ modelo, original, canal, atualizado }: Props & {
         <ChevronDown className="size-4 shrink-0 group-open/aviso:rotate-180" aria-hidden />
       </summary>
       <div className="space-y-2 pb-2">
-        <p className="text-sm text-texto-suave">{modelo.quando}</p>
+        <p className="text-sm text-texto-suave"><TextoConfiguracao texto={modelo.quando} /></p>
         {iniciou && <FormModelo modelo={modelo} original={original} />}
         <p className="text-legenda text-texto-suave">Última alteração em {atualizado}</p>
       </div>

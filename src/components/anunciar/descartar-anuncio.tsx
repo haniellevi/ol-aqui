@@ -69,7 +69,7 @@ export function DescartarAnuncio({ id, titulo, rascunho, temPagamento = false, t
       <Botao tamanho={tamanho} variante="texto" className="text-perigo" icone={<Trash2 />} disabled={pendente} onClick={abrir}>{rotulo}</Botao>
       <dialog ref={dialogo} role="alertdialog" aria-labelledby={`descartar-${id}`} aria-describedby={`descartar-texto-${id}`}
         onCancel={(e) => { if (trava.current) e.preventDefault(); }}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%_-_2rem)] max-w-sm overflow-y-auto rounded-folha bg-cartao p-5 text-texto shadow-2 backdrop:bg-beringela/50">
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%_-_2rem)] max-w-sm overflow-y-auto rounded-folha bg-cartao p-5 text-texto shadow-2 backdrop:bg-beringela/50 @max-3xs/comprador:p-2">
         <h2 id={`descartar-${id}`} className="text-xl font-semibold">{rascunho ? "Descartar este rascunho?" : "Mover para a lixeira?"}</h2>
         <p className="mt-2 font-semibold break-words">{nome}</p>
         <p id={`descartar-texto-${id}`} className="mt-2 text-base text-texto-suave">
@@ -86,7 +86,7 @@ export function DescartarAnuncio({ id, titulo, rascunho, temPagamento = false, t
           </Alert>
         )}
         <div className="mt-4 flex flex-col gap-2">
-          <Botao tamanho="toque" variante="perigo" larguraTotal disabled={pendente} carregando={pendente} onClick={confirmar}>{rotulo}</Botao>
+          <Botao tamanho="toque" variante="perigo" className="@max-3xs/comprador:px-2" larguraTotal disabled={pendente} carregando={pendente} onClick={confirmar}>{rotulo}</Botao>
           <Botao tamanho="toque" ref={cancelar} variante="secundario" larguraTotal disabled={pendente} onClick={() => dialogo.current?.close()}>Cancelar</Botao>
         </div>
       </dialog>

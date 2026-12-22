@@ -17,7 +17,7 @@ import { guardarRecente, lerRecentes } from "@/lib/categorias-recentes";
 // Quem usa a árvore pode pôr categorias no topo dessa lista (`primeiras`, ex.: as sugeridas pela IA ao anunciar).
 
 const LINHA =
-  "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card border border-borda bg-cartao p-3 text-left text-base font-semibold " +
+  "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-card border border-borda bg-cartao p-3 @max-3xs/anunciar:flex-wrap @max-3xs/anunciar:gap-1 @max-3xs/anunciar:p-1 text-left text-base font-semibold " +
   "hover:bg-fundo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro";
 
 const OPCAO =
@@ -91,9 +91,9 @@ export function ArvoreCategorias({ arvore, busca, modo, selecionadaId = null, ao
 
   // Uma categoria na lista: final escolhe/abre o link; com filhas, abre a lista de dentro.
   function item({ no, caminho }: NoLeve, mostrarCaminho: boolean) {
-    const icone = <CirculoCategoria nome={no.icone || caminho[0].icone} />;
+    const icone = <CirculoCategoria nome={no.icone || caminho[0].icone} className="@max-3xs/anunciar:hidden" />;
     const nome = (
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 flex-1 flex-col @max-3xs/anunciar:max-w-full @max-3xs/anunciar:flex-auto">
         <span className="[overflow-wrap:anywhere]">{no.nome}</span>
         {mostrarCaminho && caminho.length > 1 && (
           <span className="text-sm font-normal text-texto-suave">{nomeCaminho(caminho.slice(0, -1))}</span>
@@ -136,7 +136,7 @@ export function ArvoreCategorias({ arvore, busca, modo, selecionadaId = null, ao
           />
           {icone}
           {nome}
-          {marcada && <Check className="size-6 shrink-0 text-beringela" aria-hidden />}
+          {marcada && <Check className="size-6 shrink-0 text-beringela @max-3xs/anunciar:ml-auto" aria-hidden />}
         </label>
       </li>
     );
@@ -181,7 +181,7 @@ export function ArvoreCategorias({ arvore, busca, modo, selecionadaId = null, ao
           </ol>
         </nav>
         <div className="flex items-center gap-3">
-          <CirculoCategoria nome={atual.icone || caminhoAberto[0].icone} />
+          <CirculoCategoria nome={atual.icone || caminhoAberto[0].icone} className="@max-3xs/anunciar:hidden" />
           <h2 id="titulo-aberta" className="text-titulo font-semibold text-beringela">
             {atual.nome}
           </h2>
@@ -233,7 +233,7 @@ export function ArvoreCategorias({ arvore, busca, modo, selecionadaId = null, ao
         <h2 id="titulo-grandes" className="text-base font-semibold">
           {modo === "navegar" ? "Categorias" : "Ou escolha na lista"}
         </h2>
-        <ul className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">{lista(arvore, [])}</ul>
+        <ul className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 @max-3xs/anunciar:grid-cols-1">{lista(arvore, [])}</ul>
       </section>
     </div>
   );

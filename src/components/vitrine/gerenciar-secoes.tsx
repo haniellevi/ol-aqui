@@ -67,7 +67,7 @@ export function GerenciarSecoes({
     <div className="flex flex-col gap-4">
       {podeCriar && (
         <form
-          className="flex flex-col gap-2 rounded-card bg-cartao p-4 shadow-1 @max-2xs/conta:p-2"
+          className="flex flex-col gap-2 rounded-card bg-cartao p-4 shadow-1 @max-2xs/conta:p-2 @max-3xs/conta:-mx-3"
           onSubmit={(e) => {
             e.preventDefault();
             rodar("criar", () => criarSecao(nome, vitrineId), () => setNome(""));
@@ -101,7 +101,7 @@ export function GerenciarSecoes({
           {secoes.map((s, i) => {
             const aparece = visivel.get(s.id);
             return (
-              <li key={s.id} className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1 @max-2xs/conta:p-2">
+              <li key={s.id} className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1 @max-2xs/conta:p-2 @max-3xs/conta:-mx-3">
                 {editando === s.id ? (
                   <form
                     className="flex flex-col gap-2"

@@ -65,9 +65,9 @@ export function EditorCampos({ inicial, temAnuncios }: { inicial: CampoEditado[]
           return (
             <li key={c._id} className="@container/campo">
               <details className="group" open={!c.chave}>
-                <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 py-1 text-sm text-beringela [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 flex-1 font-semibold">{c.rotulo || `Campo ${i + 1}`}</span>
-                  <span className="min-w-0 flex-1 text-right text-legenda text-texto-suave">
+                <summary className="grid min-h-toque cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 py-1 text-sm text-beringela @sm/campo:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
+                  <span className="col-span-full min-w-0 font-semibold @sm/campo:col-span-1">{c.rotulo || `Campo ${i + 1}`}</span>
+                  <span className="min-w-0 text-legenda text-texto-suave @sm/campo:text-right">
                     {TIPOS_CAMPO.find((t) => t.valor === c.tipo)?.rotulo}
                     {c.obrigatorio && " · Obrigatório"}
                     {c.filtro && " · Filtro"}

@@ -330,7 +330,7 @@ export function EnvioFotos({
       const botao = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
       continuar(botao?.value ?? null);
     }} aria-busy={travado} className="flex flex-col gap-2 md:gap-4">
-      <div className="flex gap-2 md:gap-3">
+      <div className="flex gap-2 md:gap-3 @max-3xs/anunciar:flex-col">
         <button type="button" className={BOTAO_FOTO} onClick={() => camera.current?.click()} disabled={vagas <= 0 || travado}>
           <Camera className="size-5 shrink-0" aria-hidden />
           Tirar foto
@@ -378,7 +378,7 @@ export function EnvioFotos({
       <AvisoErro mensagem={erro} />
 
       {itens.length > 0 && (
-        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Fotos do anúncio">
+        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 @max-3xs/anunciar:grid-cols-1" aria-label="Fotos do anúncio">
           {itens.map((item, i) => {
             const src = item.previa ?? item.url;
             const nome = `Foto ${i + 1}${i === 0 ? " (capa)" : ""}`;

@@ -52,7 +52,7 @@ export function NumerosProdutos({
         <ul className="flex flex-col divide-y divide-borda overflow-hidden rounded-card bg-cartao shadow-1">
           {lista.map((p) => (
             <li key={p.anuncio_id} className="flex flex-col gap-3 p-3">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 @max-3xs/conta:flex-col @max-3xs/conta:items-stretch">
                 {p.foto ? (
                   // eslint-disable-next-line @next/next/no-img-element -- miniatura do próprio anúncio
                   <img src={p.foto} alt="" width={56} height={56} className="size-14 shrink-0 rounded-campo object-cover" />
@@ -60,7 +60,7 @@ export function NumerosProdutos({
                   <span className="grid size-14 shrink-0 place-items-center rounded-campo bg-fundo text-texto-suave" aria-hidden><ImageOff className="size-5" /></span>
                 )}
                 <div className="flex min-w-0 flex-col">
-                  <span className="line-clamp-2 font-semibold [overflow-wrap:anywhere]">{formatarNome(p.titulo)}</span>
+                  <span className="font-semibold [overflow-wrap:anywhere] @3xs/conta:line-clamp-2">{formatarNome(p.titulo)}</span>
                   <span className="text-sm text-texto-suave">{SITUACAO[p.status] ?? "Fora do ar"}</span>
                 </div>
               </div>

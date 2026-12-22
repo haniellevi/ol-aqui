@@ -60,7 +60,7 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
   // P5b: ajudante no limite do plano não vê avulso nem planos (pagamento é do dono).
   if (!conta.podePublicar && conta.ajudante) {
     return (
-      <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7">
+      <main className="@container/anunciar mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7">
         {seletor}
         <Vazio titulo="A loja está no limite do plano" texto="Para pôr mais anúncios no ar, pause um anúncio da loja ou fale com o dono para trocar de plano.">
           <Botao href="/minha-conta/anuncios" variante="secundario" tamanho="toque" larguraTotal>Ver os anúncios da loja</Botao>
@@ -72,7 +72,7 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
   if (!conta.podePublicar) {
     const avulso = await avulsoParaMim(conta.vitrine);
     return (
-      <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7">
+      <main className="@container/anunciar mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7">
         {seletor}
         {retomar}
         <LimiteAtingido
@@ -124,7 +124,7 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7">
+    <main className="@container/anunciar mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7">
       {seletor}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-titulo font-semibold text-beringela">Seus rascunhos</h1>
@@ -138,7 +138,7 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
             <li key={r.id}>
               <Link
                 href={urlPasso(passo, r.id, false, false, assistente)}
-                className="flex min-h-toque items-center gap-2 rounded-card border border-borda bg-cartao p-2 hover:bg-fundo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro sm:gap-3"
+                className="flex min-h-toque items-center gap-2 rounded-card border border-borda bg-cartao p-2 hover:bg-fundo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro sm:gap-3 @max-3xs/anunciar:flex-wrap @max-3xs/anunciar:justify-between"
               >
                 <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-campo bg-borda text-texto-suave sm:size-14">
                   {r.fotos[0] ? (
@@ -148,8 +148,8 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
                     <ImageOff className="size-6" aria-hidden />
                   )}
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere] md:text-base">{formatarNome(r.titulo) || "Anúncio sem título"}</span>
+                <span className="flex min-w-0 flex-1 flex-col @max-3xs/anunciar:order-last @max-3xs/anunciar:basis-full">
+                  <span className="line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere] md:text-base @max-3xs/anunciar:line-clamp-none">{formatarNome(r.titulo) || "Anúncio sem título"}</span>
                   <span className="flex flex-wrap items-center gap-x-2 text-legenda text-texto-suave md:text-sm">
                     <span className="font-semibold text-laranja-escuro">{assistente ? "Continuar anúncio" : "Continuar"} · {PASSOS[numeroPasso(passo) - 1].titulo}</span>
                     <span>Editado {tempoRelativo(r.atualizado_em)}</span>

@@ -135,19 +135,19 @@ export function FormPlano({ plano }: { plano?: Plano }) {
         <textarea name="descricao" rows={2} defaultValue={plano?.descricao ?? ""} className={`${estiloCampo} h-auto min-h-20 py-2 leading-relaxed`} />
       </label>
       <div className="col-span-full grid gap-2 @2xs/painel:grid-cols-2 @3xl/painel:grid-cols-4">
-        <label className="flex min-h-toque items-center gap-2">
+        <label className="flex min-h-toque items-center gap-1 @3xs/painel:gap-2">
           <input type="checkbox" name="acesso_radar" defaultChecked={plano?.acesso_radar ?? true} className="size-5 accent-laranja-escuro" />
           Acesso ao Radar
         </label>
-        <label className="flex min-h-toque items-center gap-2">
+        <label className="flex min-h-toque items-center gap-1 @3xs/painel:gap-2">
           <input type="checkbox" name="aviso_radar_na_hora" defaultChecked={plano?.aviso_radar_na_hora ?? false} className="size-5 accent-laranja-escuro" />
           Avisos imediatos do Radar
         </label>
-        <label className="flex min-h-toque items-center gap-2">
+        <label className="flex min-h-toque items-center gap-1 @3xs/painel:gap-2">
           <input type="checkbox" name="ativo" defaultChecked={plano?.ativo ?? true} className="size-5 accent-laranja-escuro" />
           Ativo para venda
         </label>
-        <label className="flex min-h-toque items-center gap-2">
+        <label className="flex min-h-toque items-center gap-1 @3xs/painel:gap-2">
           <input type="checkbox" name="recomendado" defaultChecked={plano?.recomendado ?? false} className="size-5 accent-laranja-escuro" />
           Recomendado (só um)
         </label>

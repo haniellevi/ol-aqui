@@ -36,7 +36,7 @@ export function CardAnuncio({ anuncio: a, prioridade = false, acao, compacto = f
   const pfVerificado = a.vendedor_pago && a.vitrine_tipo === "pf" && a.vendedor_pf_verificado;
   const fotoHorizontal = "w-20 shrink-0 md:w-48";
   const fotoVertical = "aspect-anuncio w-full";
-  const foto = horizontal ? fotoHorizontal : compacto ? `${fotoVertical} max-md:aspect-auto max-md:w-24 max-md:shrink-0` : fotoVertical;
+  const foto = horizontal ? fotoHorizontal : compacto ? `${fotoVertical} max-md:aspect-auto max-md:w-24 max-md:shrink-0 @max-3xs/anunciar:aspect-anuncio @max-3xs/anunciar:w-full` : fotoVertical;
   const conteudo = (
     <>
       <div className={`relative ${foto} ${a.capa ? "bg-cartao" : "bg-selecao"}`}>
@@ -63,7 +63,7 @@ export function CardAnuncio({ anuncio: a, prioridade = false, acao, compacto = f
         )}
       </div>
       <div className={`flex min-w-0 flex-1 flex-col px-2 py-1.5 md:px-2.5 md:pt-2 md:pb-2.5 ${horizontal ? "md:px-4 md:py-3" : ""} ${compacto ? "max-md:justify-center max-md:px-2" : ""}`}>
-        <h3 className={`line-clamp-2 font-normal text-texto md:text-base md:leading-5 [overflow-wrap:anywhere] ${compacto || horizontal ? "text-base leading-snug" : "text-rotulo leading-4 max-md:mb-auto md:min-h-10"}`}>{formatarNome(a.titulo)}</h3>
+        <h3 className={`line-clamp-2 @max-3xs/anunciar:line-clamp-none font-normal text-texto md:text-base md:leading-5 [overflow-wrap:anywhere] ${compacto || horizontal ? "text-base leading-snug" : "text-rotulo leading-4 max-md:mb-auto md:min-h-10"}`}>{formatarNome(a.titulo)}</h3>
         <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 md:mt-1">
           {antes != null && (
             <s className="text-legenda leading-4 text-texto-suave tabular-nums">
@@ -106,7 +106,7 @@ export function CardAnuncio({ anuncio: a, prioridade = false, acao, compacto = f
       </div>
     </>
   );
-  const layout = `flex flex-1 ${horizontal ? "min-h-20 flex-row md:min-h-36" : compacto ? "flex-col max-md:min-h-24 max-md:flex-row" : "flex-col"}`;
+  const layout = `flex flex-1 ${horizontal ? "min-h-20 flex-row md:min-h-36" : compacto ? "flex-col max-md:min-h-24 max-md:flex-row @max-3xs/anunciar:flex-col" : "flex-col"}`;
 
   return (
     <article className="olaki-toque relative flex flex-col overflow-hidden rounded-campo border border-borda bg-cartao transition-colors hover:border-borda-campo md:rounded-card md:shadow-1">

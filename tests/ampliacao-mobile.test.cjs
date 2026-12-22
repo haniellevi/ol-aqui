@@ -39,3 +39,62 @@ test('o seletor nativo mantém a escolha inteira e permite crescer em altura', (
   assert.match(html, /<select [^>]*whitespace-normal/);
   assert.doesNotMatch(html, /(?:\s|:)h-(?:controle|toque)\b/);
 });
+
+test('as categorias aninhadas reduzem o recuo do painel e do link em telas estreitas', () => {
+  const { DiretorioCategorias } = carregar('src/components/categorias/diretorio-categorias.tsx');
+  const folha = { id: '3', slug: 'estabilizadores', nome: 'Estabilizadores e nobreaks', filhas: [] };
+  const grupo = { id: '2', slug: 'perifericos', nome: 'Periféricos', filhas: [folha] };
+  const arvore = [{ id: '1', slug: 'informatica', nome: 'Informática', filhas: [grupo] }];
+  const html = render(h(DiretorioCategorias, { arvore, filtros: {} }));
+  assert.equal((html.match(/<div [^>]*data-slot="card"[^>]*@max-3xs:px-1/g) ?? []).length, 2);
+  assert.match(html, /<a [^>]*min-h-toque[^>]*@max-3xs:px-1[^>]*><span [^>]*>Estabilizadores e nobreaks<\/span>/);
+});
+
+test('a Ajuda libera espaço para a pergunta e a lista da resposta sem diminuir a letra', () => {
+  const { ListaAjuda } = carregar('src/app/(publico)/ajuda/lista-ajuda.tsx');
+  const html = render(h(ListaAjuda, {
+    categorias: [{ slug: 'anuncios', nome: 'Anúncios' }],
+    perguntas: [{ categoria: 'anuncios', id: '1', pergunta: 'O que significa Patrocinado?', resposta: '- Principalmente' }],
+  }));
+  assert.match(html, /<div [^>]*data-slot="card"[^>]*@max-3xs:-mx-2/);
+  assert.match(html, /<summary [^>]*text-base[^>]*@max-3xs:gap-1[^>]*><span [^>]*>O que significa Patrocinado\?/);
+  assert.match(html, /<ul [^>]*><li>Principalmente<\/li>/);
+});
+
+test('as seções de Termos e Privacidade liberam espaço para palavras longas nos itens com marcador', async () => {
+  const { PaginaDocumento } = carregar('src/components/paginas/pagina-documento.tsx', {
+    '@/lib/dados/paginas': {
+      documentoAtivo: async () => ({ id: '1', titulo: 'Documento', ativo: true, versao: 1, publicado_em: '2026-12-16',
+        conteudo: '## Dados\n\n- Retirar consentimentos;\n\n## Avisos\n\nTexto.' }),
+      versoesDocumento: async () => [],
+    },
+  });
+  for (const tipo of ['termos', 'privacidade']) {
+    const html = render(await PaginaDocumento({ tipo, versao: null }));
+    assert.match(html, /<div [^>]*@max-3xs\/documento:-mx-2[^>]*@max-3xs\/documento:\[&amp;_ul\]:pl-3/);
+    assert.match(html, /<ul [^>]*list-disc[^>]*><li>Retirar consentimentos;<\/li>/);
+  }
+});
+
+test('no pedido, as legendas ocultas ficam dentro da rolagem dos campos, separadas dos botões', () => {
+  const { FormPedido } = carregar('src/components/radar/form-pedido.tsx', {
+    'next/navigation': { useRouter: () => ({}) },
+    '@/app/radar/actions': {}, '@/app/radar/ia-actions': {},
+  });
+  const html = render(h(FormPedido, { textoInicial: 'Geladeira usada', categorias: [], cidades: [], regras: { prazosHoras: [24] } }));
+  assert.match(html, /<fieldset class="relative [^"]*overflow-y-auto[^"]*">.*Preço \(opcional\).*<\/fieldset><fieldset [^>]*shrink-0[^>]*>.*Continuar/s);
+});
+
+test('o painel divide chaves nos separadores e mantém a moeda com o valor sem alterar os nomes', () => {
+  const { TextoConfiguracao } = carregar('src/components/admin/texto-configuracao.tsx');
+  const texto = 'Visualização/clique, assinatura.aviso_vencimento_dias, R$ 30,00';
+  const html = render(h(TextoConfiguracao, { texto }));
+  assert.equal(html, 'Visualização/<wbr/>clique, assinatura.<wbr/>aviso_<wbr/>vencimento_<wbr/>dias, R$\u00a030,00');
+});
+
+test('os exemplos de origem permanecem fora das caixas de uma linha', () => {
+  const { Origens } = carregar('src/app/admin/visitas/origens.tsx', { './actions': { salvarOrigem() {} } });
+  const html = render(h(Origens, { origens: [] }));
+  assert.match(html, /Exemplo: Feira de sábado<\/span><input[^>]+name="nome"/);
+  assert.match(html, /Exemplo: instagram\.com<\/span><input[^>]+name="dominios"/);
+});

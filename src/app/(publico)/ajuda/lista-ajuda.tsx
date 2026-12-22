@@ -73,7 +73,7 @@ export function ListaAjuda({
       )}
 
       {grupos.length > 0 && (
-        <Card className="gap-2 py-0">
+        <Card className="gap-2 py-0 @max-3xs:-mx-2">
           {grupos.map(({ c, itens }) => (
             <details key={c.slug} id={`ajuda-${c.slug}`} className="group/assunto scroll-mt-20" open={!!termo}>
               <summary className={`cursor-pointer list-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden ${c.slug === "seguranca" ? "bg-aviso-fundo" : "hover:bg-fundo"}`}>
@@ -94,7 +94,7 @@ export function ListaAjuda({
                 {c.descricao && <p className="text-sm text-texto-suave">{c.descricao}</p>}
                 {itens.map(({ p }) => (
                   <details key={p.id} id={`pergunta-${p.id}`} className="group/pergunta scroll-mt-20 border-t border-borda" open={!!termo && total <= 3}>
-                    <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 py-1 text-base font-semibold focus-visible:outline-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
+                    <summary className="flex min-h-toque cursor-pointer list-none items-center gap-2 py-1 text-base font-semibold focus-visible:outline-3 focus-visible:outline-laranja-escuro @max-3xs:gap-1 [&::-webkit-details-marker]:hidden">
                       <span className="min-w-0 flex-1">{p.pergunta}</span>
                       <ChevronDown className="size-4 shrink-0 group-open/pergunta:rotate-180" aria-hidden />
                     </summary>

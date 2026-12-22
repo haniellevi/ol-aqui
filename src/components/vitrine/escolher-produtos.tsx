@@ -75,7 +75,7 @@ export function EscolherProdutos({
           return (
             <li key={a.id}>
               <label
-                className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-card border bg-cartao p-2 shadow-1 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-laranja-escuro ${
+                className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-card border bg-cartao p-2 shadow-1 @max-2xs/conta:flex-wrap has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-laranja-escuro ${
                   marcado ? "border-laranja-escuro bg-selecao" : "border-transparent"
                 } ${bloqueado ? "cursor-not-allowed opacity-60" : ""}`}
               >
@@ -94,9 +94,9 @@ export function EscolherProdutos({
                     <ImageOff className="absolute inset-0 m-auto size-5 text-texto-suave" aria-hidden />
                   )}
                 </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="line-clamp-2 text-base leading-5">{formatarNome(a.titulo)}</span>
-                  <span className="text-base font-bold">{preco(a.preco_centavos)}</span>
+                <span className="flex min-w-0 flex-1 flex-col @max-2xs/conta:basis-full">
+                  <span className="text-base leading-5 [overflow-wrap:anywhere] @2xs/conta:line-clamp-2">{formatarNome(a.titulo)}</span>
+                  <span className="text-base font-bold whitespace-nowrap tabular-nums">{preco(a.preco_centavos)}</span>
                   {a.status === "pausado" && <span className="text-legenda text-texto-suave">Pausado: só aparece quando voltar ao ar</span>}
                 </span>
               </label>

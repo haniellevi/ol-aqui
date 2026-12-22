@@ -115,8 +115,8 @@ export function RevisarCategorias({ itens }: { itens: SugestaoCategoria[] }) {
       <Mensagens erro={erro} aviso={aviso} />
       <ul aria-label="Sugestões de categoria" className="flex flex-col gap-3" aria-busy={pendente || undefined}>
         {itens.map((s) => (
-          <li key={s.anuncio_id} className="flex flex-col gap-3 rounded-card bg-cartao p-3 shadow-1">
-            <div className="flex min-w-0 gap-3">
+          <li key={s.anuncio_id} className="flex flex-col gap-3 rounded-card bg-cartao p-3 shadow-1 @max-3xs/conta:p-2">
+            <div className="flex min-w-0 gap-3 @max-3xs/conta:flex-col">
               {s.foto ? (
                 // eslint-disable-next-line @next/next/no-img-element -- miniatura do próprio anúncio
                 <img src={s.foto} alt="" width={64} height={64} className="size-16 shrink-0 rounded-campo object-cover" />
@@ -125,7 +125,7 @@ export function RevisarCategorias({ itens }: { itens: SugestaoCategoria[] }) {
               )}
               <div className="flex min-w-0 flex-col gap-1">
                 <h3 className="text-base font-semibold break-words">{formatarNome(s.titulo)}</h3>
-                <p className="flex flex-wrap items-center gap-1 text-sm text-texto-suave">
+                <p className="flex flex-wrap items-center gap-1 text-sm [overflow-wrap:anywhere] text-texto-suave">
                   <span className="line-through decoration-texto-suave/60">{s.categoria_atual ?? "Sem categoria"}</span>
                   <ArrowRight className="size-4 shrink-0" aria-label="para" />
                   <strong className="text-texto">{s.sugerida}</strong>

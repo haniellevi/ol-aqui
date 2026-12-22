@@ -14,11 +14,11 @@ export function SeletorLoja({ lojas, atual, voltar }: { lojas: LojaOpcao[]; atua
   const vinculo = !atual.dono && <span className="block text-sm [overflow-wrap:anywhere] text-texto-suave">Você é gerente · Proprietário: {atual.responsavel ?? "nome indisponível"}</span>;
   if (lojas.length < 2) return vinculo ? <p className="text-base [overflow-wrap:anywhere]"><strong>{formatarNome(atual.nome)}</strong>{vinculo}</p> : null;
   return (
-    <form action={escolherLoja} className="flex flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:flex-row sm:items-end">
+    <form action={escolherLoja} className="flex flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:flex-row sm:items-end @max-3xs/anunciar:px-1">
       <input type="hidden" name="voltar" value={voltar} />
       <label className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-start gap-1 text-sm text-texto-suave">
-          <Store className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <Store className="mt-0.5 size-4 shrink-0 @max-3xs/anunciar:hidden" aria-hidden />
           <span className="min-w-0 [overflow-wrap:anywhere]">
             Trabalhando na loja <strong className="text-texto">{formatarNome(atual.nome)}</strong>
             {vinculo}

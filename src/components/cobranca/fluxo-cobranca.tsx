@@ -377,7 +377,7 @@ export function FluxoCobranca({
         disabled={pendente || desligado}
         onClick={() => pagar()}
       >
-        {`Pagar ${preco(pagamento?.valor_centavos ?? valorCentavos)} ${forma === "pix" ? "com Pix" : "no cartão"}`}
+        {`Pagar ${preco(pagamento?.valor_centavos ?? valorCentavos).replace(" ", "\u00a0")} ${forma === "pix" ? "com Pix" : "no cartão"}`}
       </Botao>
       {erro && (
         <Aviso tipo="erro">

@@ -5,6 +5,7 @@ import { exigirAdmin } from "@/lib/admin/auth";
 import { CHAVES_DE_PLANO, emCentavos, NOMES_GRUPO, OPCOES_FIXAS, tipoDe, valorParaForm, type Opcao } from "@/lib/admin/config";
 import { inteiro, quando, reais } from "@/lib/admin/formato";
 import { MODELOS_FIXOS_IA } from "@/lib/ia-modelos";
+import { TextoConfiguracao } from "@/components/admin/texto-configuracao";
 import { Aviso, Cartao, Titulo } from "@/components/admin/ui";
 import { configGenericaEditavel, permiteExcecaoRegional } from "@/lib/admin/config-visibilidade";
 import { Vazio } from "@/components/ui/vazio";
@@ -176,7 +177,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
         <summary className={abrir}>
           <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2">
             <span className="min-w-0 flex-1 basis-36 @max-3xs/painel:basis-full">
-              {rotulo}
+              <TextoConfiguracao texto={rotulo} />
               {especiais.length > 0 && <span className="block text-legenda font-normal text-texto-suave">
                 {especiais.length === 1 ? "1 exceção regional" : `${especiais.length} exceções regionais`}
               </span>}
@@ -188,7 +189,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
           {seta}
         </summary>
         <div className="space-y-2 py-2">
-          {descricao && rotulo !== descricao && <p className="text-sm text-texto-suave">{descricao}</p>}
+          {descricao && rotulo !== descricao && <p className="text-sm text-texto-suave"><TextoConfiguracao texto={descricao} /></p>}
           {!radar && !semPlanos && <FormConfig id={c.id} chave={c.chave} tipo={tipo} valor={c.valor} opcoes={opcoes} rotulo={rotulo} />}
           {especiais.map(e => {
             const nome = nomesRegiao.get(e.microrregiao_id!) ?? "Região não identificada";
@@ -201,7 +202,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
             </section>;
           })}
           {!semPlanos && livres.length > 0 && <FormExcecao chave={c.chave} tipo={tipo} valor={c.valor} rotulo={rotulo} regioes={livres} opcoes={opcoes} />}
-          <p className="text-legenda text-texto-suave">{c.publico ? "Visível no site" : "Só no sistema"} · {quando(c.atualizado_em)} · {c.chave}</p>
+          <p className="text-legenda text-texto-suave">{c.publico ? "Visível no site" : "Só no sistema"} · {quando(c.atualizado_em)} · <TextoConfiguracao texto={c.chave} /></p>
         </div>
       </details>
     );

@@ -43,10 +43,10 @@ export function LimiteAtingido({
       <ul className="flex flex-col gap-3">
         {avulsoPreco != null && avulsoPreco > 0 && (
           <li className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
-            <div className="flex gap-3">
+            <div className="flex gap-3 @max-3xs/anunciar:flex-col">
               <Receipt className="mt-0.5 size-6 shrink-0 text-beringela" aria-hidden />
               <div className="flex flex-col gap-0.5">
-                <h2 className="text-lg font-semibold">Anúncio avulso por {preco(avulsoPreco)}</h2>
+                <h2 className="text-lg font-semibold">Anúncio avulso por <span className="inline-block max-w-full tabular-nums">{preco(avulsoPreco)}</span></h2>
                 <p className="text-base text-texto-suave">
                   Paga uma vez{avulsoDias ? ` e o anúncio fica ${avulsoDias} dias no ar` : ""}, sem mudar de plano.
                 </p>
@@ -68,7 +68,7 @@ export function LimiteAtingido({
           </li>
         )}
         <li className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
-          <div className="flex gap-3">
+          <div className="flex gap-3 @max-3xs/anunciar:flex-col">
             <CalendarClock className="mt-0.5 size-6 shrink-0 text-beringela" aria-hidden />
             <div className="flex flex-col gap-0.5">
               <h2 className="text-lg font-semibold">Assinar um plano maior</h2>
@@ -79,7 +79,7 @@ export function LimiteAtingido({
         </li>
         {ehPf && (
           <li className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
-            <div className="flex gap-3">
+            <div className="flex gap-3 @max-3xs/anunciar:flex-col">
               <Store className="mt-0.5 size-6 shrink-0 text-beringela" aria-hidden />
               <div className="flex flex-col gap-0.5">
                 <h2 className="text-lg font-semibold">Tenho uma loja ou negócio</h2>
@@ -91,7 +91,7 @@ export function LimiteAtingido({
         )}
         {!semPlano && (
           <li className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
-            <div className="flex gap-3">
+            <div className="flex gap-3 @max-3xs/anunciar:flex-col">
               <ListChecks className="mt-0.5 size-6 shrink-0 text-beringela" aria-hidden />
               <div className="flex flex-col gap-0.5">
                 <h2 className="text-lg font-semibold">Liberar uma vaga</h2>

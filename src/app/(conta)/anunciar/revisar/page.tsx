@@ -146,7 +146,7 @@ export default async function PassoRevisar({ searchParams }: { searchParams: Par
             Você chegou ao limite de anúncios do seu plano. O anúncio fica guardado como rascunho.{" "}
             {avulso && hrefAvulso ? (
               <>
-                Para pôr só este no ar, pague o anúncio avulso por {preco(avulso.preco)}.{" "}
+                Para pôr só este no ar, pague o anúncio avulso por <span className="inline-block max-w-full tabular-nums">{preco(avulso.preco)}</span>.{" "}
                 <Link href={hrefAvulso} className="font-semibold text-laranja-escuro underline underline-offset-4">
                   Pagar anúncio avulso
                 </Link>{" "}
@@ -205,7 +205,7 @@ export default async function PassoRevisar({ searchParams }: { searchParams: Par
           <h2 id="titulo-resumo" className="mb-2 text-lg font-semibold text-beringela">Dados do anúncio</h2>
           <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
             {grupos.map(({ passo, titulo }) => (
-              <li key={passo} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 px-3 py-2">
+              <li key={passo} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 px-3 py-2 @max-3xs/anunciar:grid-cols-1 @max-3xs/anunciar:px-2">
                 <div className="min-w-0">
                   <h3 className="font-semibold text-beringela">{titulo}</h3>
                   <dl className="mt-0.5 flex flex-col gap-2">
@@ -226,7 +226,7 @@ export default async function PassoRevisar({ searchParams }: { searchParams: Par
                 </div>
                 <Link
                   href={urlPasso(passo, anuncio.id, editar, true, assistente)}
-                  className="inline-flex min-h-toque min-w-toque items-center justify-center rounded-campo px-2 text-sm font-semibold text-laranja-escuro hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro"
+                  className="inline-flex min-h-toque min-w-toque items-center justify-center rounded-campo px-2 text-sm font-semibold text-laranja-escuro hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro @max-3xs/anunciar:justify-self-end"
                   aria-label={`Alterar ${titulo.toLowerCase()}`}
                 >
                   Alterar

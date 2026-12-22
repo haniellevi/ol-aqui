@@ -34,7 +34,7 @@ export function CartaoMensagem({ m, meuLado, autorNome, conversaId }: { m: Mensa
     const volta = conversaId && meuLado ? `?${new URLSearchParams({ voltar: linkConversa(conversaId) })}` : "";
     return <li className={`flex flex-col gap-0.5 [overflow-wrap:anywhere] ${alinhamento}`}>
       <span className="sr-only">{quem}:</span>
-      <Card size="sm" className="@container w-full max-w-md gap-1 px-3 text-base">
+      <Card size="sm" className="@container w-full max-w-md gap-1 px-3 text-base @max-3xs/conta:px-1">
         <p className="text-sm font-semibold text-beringela">
           {proposta ? (meu ? "Sua proposta" : "Proposta da loja") : "Anúncio"}
           {proposta && m.pedido_titulo && ` para ${m.pedido_titulo}`}
@@ -50,7 +50,7 @@ export function CartaoMensagem({ m, meuLado, autorNome, conversaId }: { m: Mensa
           </div>
         </div>}
         {proposta && m.proposta_retirada && <p className="text-sm text-texto-suave">Esta proposta não está mais disponível.</p>}
-        {proposta && !m.proposta_retirada && m.proposta_preco_centavos != null && <p>Preço da proposta: <strong className="text-lg font-bold text-beringela tabular-nums">{preco(m.proposta_preco_centavos)}</strong></p>}
+        {proposta && !m.proposta_retirada && m.proposta_preco_centavos != null && <p>Preço da proposta: <strong className="inline-block max-w-full text-lg font-bold text-beringela tabular-nums">{preco(m.proposta_preco_centavos)}</strong></p>}
         {proposta && !m.proposta_retirada && m.texto && <p className="whitespace-pre-line">{m.texto}</p>}
         <div className="flex flex-wrap gap-x-4 gap-y-2 empty:hidden">
           {anuncio && <Link href={anuncio + volta} className={LINK}>Ver anúncio</Link>}

@@ -100,7 +100,7 @@ export async function PaginaDocumento({ tipo, versao }: { tipo: TipoDocumento; v
       <LeituraDocumento key={doc.id} nome={NOME_DOCUMENTO[tipo]} porSecao={secoes.length > 0} historico={historico}>
         {abertura.length > 0 && <BlocosMarkdown blocos={abertura} className="leading-normal" />}
         {secoes.length > 0 && (
-          <Card className="gap-2 py-0 print:block print:overflow-visible print:ring-0">
+          <Card className="gap-2 py-0 @max-3xs/documento:-mx-2 print:block print:overflow-visible print:ring-0 @max-3xs/documento:[&_ul]:pl-3">
             {secoes.map((secao) => (
               <details key={secao.id} className="group">
                 <summary className="cursor-pointer list-none hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">

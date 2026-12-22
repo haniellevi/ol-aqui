@@ -135,7 +135,7 @@ export function FormVerificacaoLoja() {
         )}
         {enviado && <p role="status" className="text-facil font-semibold text-verde-escuro">Documentos enviados para conferência.</p>}
 
-        <div className={`grid gap-3 ${passo > 1 ? "grid-cols-[auto_1fr]" : "grid-cols-1"}`}>
+        <div className={`grid grid-cols-1 gap-3 ${passo > 1 ? "@xs/conta:grid-cols-[auto_1fr]" : ""}`}>
           {passo > 1 && (
             <Botao variante="secundario" icone={<ArrowLeft />} onClick={() => irPara((passo - 1) as NumeroPasso)} tamanho="grande">
               Voltar
@@ -191,7 +191,7 @@ export function PassoVerificacaoLoja({ passo, dados, erro, semCnpj, aoMudar, aoE
           Não tenho CNPJ
         </Botao>
         {semCnpj && (
-          <div className="flex flex-col gap-3 rounded-card bg-cartao p-4 text-facil shadow-1">
+          <div className="flex flex-col gap-3 rounded-card bg-cartao p-4 text-facil shadow-1 @max-3xs/conta:p-1">
             <p>O selo de loja pede CNPJ. Quem vende como pessoa física tem a própria verificação.</p>
             <Botao href={LINK_VERIFICACAO_VENDEDOR} variante="secundario" tamanho="grande" larguraTotal>
               Verificar como pessoa física
@@ -249,12 +249,12 @@ export function PassoVerificacaoLoja({ passo, dados, erro, semCnpj, aoMudar, aoE
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-labelledby="titulo-resumo" className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
+      <section aria-labelledby="titulo-resumo" className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1 @max-3xs/conta:p-0 @max-3xs/conta:shadow-none">
         <h3 id="titulo-resumo" className="text-facil font-semibold text-beringela">Sua verificação</h3>
         <dl className="flex flex-col gap-3 text-facil">
           {resumo(dados).map((l) => (
-            <div key={l.rotulo} className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 flex-col">
+            <div key={l.rotulo} className="flex items-start justify-between gap-3 @max-xs/conta:flex-col @max-xs/conta:gap-1">
+              <div className="flex max-w-full min-w-0 flex-col">
                 <dt className="text-texto-suave">{l.rotulo}</dt>
                 <dd className="font-semibold break-words text-texto">{l.valor || "—"}</dd>
               </div>

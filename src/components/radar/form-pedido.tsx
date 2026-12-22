@@ -316,7 +316,7 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
 
   return (
     <form ref={formulario} onSubmit={aoEnviarFormulario} noValidate className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <fieldset disabled={enviando || pensando} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto pb-2 [overflow-wrap:anywhere]">
+      <fieldset disabled={enviando || pensando} className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto pb-2 [overflow-wrap:anywhere]">
         {retomado === "sem_rascunho" ? (
           <Alert variant="warning" role="status" className="text-facil">Não achamos o pedido que você começou. Escreva de novo, é rápido.</Alert>
         ) : retomado === "perdeu_cidades" && passo === 2 ? (

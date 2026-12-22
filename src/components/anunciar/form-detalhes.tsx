@@ -16,7 +16,7 @@ import { nomeAtributo } from "./atributos";
 // sumirem quando o servidor devolve um erro.
 
 const OPCAO =
-  "flex min-h-toque cursor-pointer items-center justify-center gap-2 rounded-card border border-borda bg-cartao px-3 py-2 text-center " +
+  "flex min-h-toque cursor-pointer items-center justify-center gap-2 @max-3xs/anunciar:flex-wrap @max-3xs/anunciar:px-1 rounded-card border border-borda bg-cartao px-3 py-2 text-center " +
   "text-base font-semibold text-beringela hover:bg-fundo has-[:checked]:border-beringela has-[:checked]:bg-selecao " +
   "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-laranja-escuro";
 
@@ -110,7 +110,7 @@ export function FormDetalhes({
                 {rotulo}
                 {!c.obrigatorio && <span className="ml-1 font-normal text-texto-suave">(opcional)</span>}
               </legend>
-              <div className={`grid gap-2 grid-cols-2 ${opcoes.length === 3 ? "sm:grid-cols-3" : ""}`}>
+              <div className={`grid gap-2 grid-cols-2 @max-3xs/anunciar:grid-cols-1 ${opcoes.length === 3 ? "sm:grid-cols-3" : ""}`}>
                 {opcoes.map((o) => (
                   <label key={o.valor || "nao-informar"} className={OPCAO}>
                     <input

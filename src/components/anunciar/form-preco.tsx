@@ -106,7 +106,7 @@ export function FormPreco({
         <p className="flex gap-2 rounded-card bg-selecao p-2 text-sm md:p-3">
           <Lightbulb className="mt-0.5 size-5 shrink-0 text-beringela" aria-hidden />
           <span>
-            Parecidos na região: <strong>{dicaFaixa}</strong>
+            Parecidos na região: <strong className="tabular-nums">{dicaFaixa.replaceAll("R$ ", "R$\u00a0")}</strong>
           </span>
         </p>
       )}

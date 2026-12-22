@@ -150,10 +150,11 @@ export function EscolhaCategoria({
             enterKeyHint="search"
             maxLength={MAX_TITULO}
             aria-describedby="ajuda-busca-categoria"
-            className={`${classesCampo} h-toque! pl-10`}
+            className={`${classesCampo} h-toque! pl-10 @max-3xs/anunciar:placeholder:text-transparent`}
           />
         </div>
         <p id="ajuda-busca-categoria" className="text-sm text-texto-suave">
+          <span className="hidden @max-3xs/anunciar:block">Ex.: moto Titan 160, geladeira, ração</span>
           {temTitulo ? "Escreva o que é e toque na categoria certa." : "O texto vira o começo do título."}
         </p>
       </div>
@@ -171,7 +172,7 @@ export function EscolhaCategoria({
       )}
 
       {escolhida && (
-        <p className="rounded-card bg-selecao p-3 text-base text-beringela" aria-live="polite">
+        <p className="rounded-card bg-selecao p-3 text-base [overflow-wrap:anywhere] text-beringela @max-3xs/anunciar:px-1" aria-live="polite">
           Escolhida: <strong>{nomeCaminho(escolhida.caminho)}</strong>
           {selecionadaId && selecionadaId !== filhaId && (
             <span className="mt-1 block text-sm">A troca mantém os dados compatíveis. Os demais detalhes precisarão ser preenchidos na nova categoria.</span>

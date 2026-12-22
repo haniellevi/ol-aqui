@@ -97,7 +97,7 @@ function Moldura({ children }: { children: React.ReactNode }) {
   return (
     <PaginaConta>
       <TopoConta titulo="Verificar minha loja" voltar={LINK_MINHA_LOJA} textoVoltar="Minha loja" />
-      <section className="flex flex-col gap-4 rounded-card bg-cartao p-5 shadow-1">{children}</section>
+      <section className="flex flex-col gap-4 rounded-card bg-cartao p-5 shadow-1 @max-3xs/conta:-mx-3 @max-3xs/conta:px-1 @max-3xs/conta:[&_.olaki-acao]:px-1">{children}</section>
     </PaginaConta>
   );
 }

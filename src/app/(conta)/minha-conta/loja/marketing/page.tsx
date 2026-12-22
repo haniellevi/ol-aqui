@@ -64,12 +64,12 @@ export default async function PaginaMarketing() {
               const legenda = `${titulo}${anuncio.preco_centavos === null ? "" : ` por ${preco(anuncio.preco_centavos)}`} na ${nome}. Confira a disponibilidade na nossa vitrine: ${endereco}`;
               const arte = `${LINK_LOJA_MARKETING}/criativo/${anuncio.id}`;
               return <article key={anuncio.id} className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3">
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-3 @max-3xs/conta:flex-col">
                   {/* eslint-disable-next-line @next/next/no-img-element -- foto real do anúncio, sem recorte */}
                   <img src={anuncio.foto} alt="" width={96} height={96} loading="lazy" decoding="async" className="size-20 shrink-0 rounded-campo bg-fundo object-contain" />
                   <div className="min-w-0 [overflow-wrap:anywhere]">
                     <h3 className="font-semibold">{titulo}</h3>
-                    <p className="text-lg font-bold text-beringela tabular-nums">{antes !== null && <del className="mr-2 text-sm font-normal text-texto-suave">{preco(antes)}</del>}{preco(anuncio.preco_centavos)}</p>
+                    <p className="flex flex-wrap items-baseline gap-x-2 text-lg font-bold whitespace-nowrap text-beringela tabular-nums">{antes !== null && <del className="text-sm font-normal text-texto-suave">{preco(antes)}</del>}{preco(anuncio.preco_centavos)}</p>
                     {anuncio.motivos.length > 0 && <p className="text-sm">{anuncio.motivos.join(". ")}.</p>}
                   </div>
                 </div>
@@ -77,7 +77,7 @@ export default async function PaginaMarketing() {
                 <div className="mt-auto flex flex-col gap-2">
                   <details>
                     <summary className="min-h-toque cursor-pointer rounded-campo py-3 font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">Baixar arte</summary>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 gap-2 @3xs/conta:grid-cols-2">
                       <a href={`${arte}?formato=feed`} download className={classesBotao("secundario", false, "", "toque")}><Download aria-hidden />Feed</a>
                       <a href={`${arte}?formato=stories`} download className={classesBotao("secundario", false, "", "toque")}><Download aria-hidden />Stories</a>
                     </div>

@@ -111,7 +111,7 @@ export default async function PaginaAvulso({ searchParams }: { searchParams: Par
       {tentativa && <RegistrarAnuncio dono={conta.perfil.id} tentativa={tentativa} id={anuncio.id} passo="revisar" pagamento={pagamento?.id} />}
       <TopoConta titulo="Anúncio avulso" texto="Pague uma vez para pôr este anúncio no ar." voltar={revisar} textoVoltar="Voltar" />
 
-      <section aria-label="Anúncio" className="flex items-center gap-3 rounded-card bg-cartao p-3 shadow-1">
+      <section aria-label="Anúncio" className="flex items-center gap-3 rounded-card bg-cartao p-3 shadow-1 @max-3xs/conta:flex-col @max-3xs/conta:items-start @max-3xs/conta:p-2">
         <span className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-campo bg-borda text-texto-suave">
           {anuncio.fotos[0] ? (
             // eslint-disable-next-line @next/next/no-img-element -- miniatura simples do Storage
@@ -121,15 +121,15 @@ export default async function PaginaAvulso({ searchParams }: { searchParams: Par
           )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-base font-semibold">{formatarNome(anuncio.titulo) || "Anúncio sem título"}</span>
-          <span className="text-sm text-texto-suave">{preco(anuncio.preco_centavos)}</span>
+          <span className="truncate text-base font-semibold @max-3xs/conta:[overflow-wrap:anywhere] @max-3xs/conta:whitespace-normal">{formatarNome(anuncio.titulo) || "Anúncio sem título"}</span>
+          <span className="text-sm [overflow-wrap:anywhere] text-texto-suave tabular-nums">{preco(anuncio.preco_centavos)}</span>
         </span>
       </section>
 
-      <section className="flex gap-3 rounded-card bg-cartao p-4 shadow-1">
+      <section className="flex gap-3 rounded-card bg-cartao p-4 shadow-1 @max-3xs/conta:flex-col @max-3xs/conta:p-2">
         <Receipt className="mt-0.5 size-6 shrink-0 text-beringela" aria-hidden />
         <div className="flex flex-col gap-0.5">
-          <h2 className="text-lg font-semibold">Anúncio avulso por {preco(valor)}</h2>
+          <h2 className="text-lg font-semibold">Anúncio avulso por <span className="inline-block max-w-full tabular-nums">{preco(valor)}</span></h2>
           <p className="text-base text-texto-suave">
             {dias ? `Fica ${dias === 1 ? "1 dia" : `${dias} dias`} no ar. ` : ""}Não muda o seu plano e não conta no limite.
           </p>
