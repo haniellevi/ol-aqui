@@ -1,6 +1,6 @@
 # Verificação em produção
 
-**Mercado da Região · 21 de dezembro de 2026 · Horário de Brasília**
+**Mercado da Região · 21 e 22 de dezembro de 2026 · Horário de Brasília**
 
 As correções de `5dd4cde` foram publicadas às 14h09 a partir de `5fa8acd` em [mercadodaregiao.com.br](https://mercadodaregiao.com.br/). Os quatro perfis passaram pelo ensaio no banco e pelos testes com login no site. Após a correção da assinatura, o mesmo evento de exclusão que falhava com HTTP 400 recebeu HTTP 200. A limpeza do lote foi confirmada no banco.
 
@@ -83,4 +83,6 @@ A exclusão do vendedor teve dois sucessos no mesmo evento, um no reenvio manual
 
 Antes do cadastro, duas consultas confirmaram a ausência do identificador do novo ensaio no banco. Às 18h20, o Clerk entregou `user.created` na primeira tentativa, com HTTP 200 e corpo `ok`. O painel indicava que a conta nunca tinha sido usada. O Supabase registrou um único perfil às 18h20min32s, com o identificador do Clerk, a região esperada, sem telefone e sem permissão administrativa. Não houve login, convite, recuperação de senha, gravação manual no banco ou operação financeira.
 
-Às 18h39, a exclusão permanente do lote `8c42cdf54e` ainda aguardava confirmação. Havia um perfil, sem loja, arquivos, avisos ou pastas na fila de limpeza. Para concluir a verificação, é preciso confirmar a entrega de `user.deleted`, a ausência do perfil e a revogação do identificador no banco.
+Em 22 de dezembro, o Clerk ainda indicava que a conta de teste `8c42cdf54e` nunca havia sido usada. Antes da exclusão, o Supabase mostrava um único perfil, sem acesso administrativo, loja, arquivos ou avisos. Foi excluída apenas essa conta no Clerk.
+
+Às 10h01, o Clerk entregou `user.deleted` para o mesmo identificador na primeira tentativa. O site respondeu HTTP 200 com corpo `ok`. Às 10h01min37s, o Supabase registrou a revogação de acesso. A consulta posterior confirmou zero perfis pelo identificador e pelo nome do ensaio, zero lojas, arquivos, avisos ou pastas na fila de limpeza e um registro de revogação. A remoção foi automática, sem intervenção manual no banco, reenvio de evento ou operação financeira. Os 16 testes de assinatura e privacidade passaram.
