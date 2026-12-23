@@ -4,7 +4,7 @@ const {loja,produto}=require('./fixtures/loja.cjs');
 const caminho='src/app/(publico)/loja/[slug]/';
 const nav={notFound(){throw Error('404');},useRouter(){return {push(){},refresh(){}};}};
 function dados(op={}) {let chamadas=[]; const banco={rpc:async(n,p)=>{chamadas.push([n,p]);if(op.rede)throw Error('offline');return {data:op.data,error:op.error??null};},from:()=>({select(){return this;},eq:async()=>({data:op.config??[],error:op.error??null})})};return {chamadas,...carregar('src/lib/dados/vitrine-completa.ts',{'@/lib/supabase/server':{createClient:async()=>banco},'@clerk/nextjs/server':{}})};}
-function tela(op={}) {op.leituras=[];return carregar(caminho+'page.tsx',{'next/navigation':nav,'@/lib/dados/busca-vitrine':{buscarProdutosVitrine:async(...args)=>{op.buscaArgs=args;return op.resultados??[];}},'@/lib/dados/vitrine-completa':{vitrinePublica:async()=>{op.leituras.push('vitrine');if(op.erroLoja)throw Error('interno');return op.v===null?null:{...loja,...op.v};},anunciosVitrine:async()=>{op.leituras.push('produtos');if(op.erroProdutos)throw Error('interno');return op.anuncios??[produto(1),produto(2),produto(3)];},anunciosPorPaginaVitrine:async()=>{op.leituras.push('paginação');if(op.erroConfig)throw Error('interno');return op.tamanho??2;},vitrineNovaAtiva:async()=>!!op.nova},'@clerk/nextjs/server':{auth:async()=>({userId:op.usuario??null})},'@/lib/dados/favoritos':{favoritosEntre:async(ids)=>{op.idsFavoritos=ids;return op.favoritos===undefined?new Set():op.favoritos;}},'@/app/(conta)/minha-conta/favoritos/actions':{definirFavorito:async()=>({ok:true,dados:{favorito:true}})}});}
+function tela(op={}) {op.leituras=[];return carregar(caminho+'page.tsx',{'next/navigation':nav,'@/lib/dados/busca-vitrine':{buscarProdutosVitrine:async(...args)=>{op.buscaArgs=args;return op.resultados??[];}},'@/lib/dados/vitrine-completa':{vitrinePublica:async()=>{op.leituras.push('vitrine');if(op.erroLoja)throw Error('interno');return op.v===null?null:{...loja,...op.v};},anunciosVitrine:async()=>{op.leituras.push('produtos');if(op.erroProdutos)throw Error('interno');return op.anuncios??[produto(1),produto(2),produto(3)];},anunciosPorPaginaVitrine:async()=>{op.leituras.push('paginação');if(op.erroConfig)throw Error('interno');return op.tamanho??2;},vitrineNovaAtiva:async()=>!!op.nova},'@clerk/nextjs/server':{auth:async()=>({userId:op.usuario??null})},'@/lib/dados/favoritos':{favoritosEntre:async(ids)=>{op.idsFavoritos=ids;return op.favoritos===undefined?new Set():op.favoritos;}},'@/app/(conta)/minha-conta/favoritos/actions':{definirFavorito:async()=>({ok:true,dados:{favorito:true}})},...op.mocks});}
 async function html(op={}) {return render(await tela(op).default({params:Promise.resolve({slug:'loja-teste'}),searchParams:Promise.resolve(op.sp??{})}));}
 test('loja: leitura distingue inexistente de falha e rejeita resposta malformada',async()=>{
  assert.equal(await dados({data:null}).vitrinePublica('loja-teste'),null);
@@ -49,6 +49,18 @@ test('loja: menor preço preserva sequência global sem duplicar produtos das se
  const a=[produto(1,{categoria_pai_nome:'Z'}),produto(2,{categoria_pai_nome:'A'}),produto(3,{na_pagina:false})];
  const h=await html({anuncios:a,sp:{ordem:'menor_preco'},v:{secoes:[{id:'secao',nome:'Seção de teste',anuncios:[a[2].id]}]}});
  assert.ok(h.indexOf('Produto de teste 1')<h.indexOf('Produto de teste 2'));assert.doesNotMatch(h,/Produto de teste 3|Seção de teste/);assert.match(h,/Do menor para o maior preço/);assert.match(h,/ordem=menor_preco&amp;pagina=2/);
+});
+test('loja: a posição das aparições segue a ordem na tela e não recomeça em cada grade',async()=>{
+ const medir={'@/components/anuncio/medir-aparicoes':{MedirAparicoes:({pagina,ids,desde})=>React.createElement('i',{'data-medir-lista':`${pagina}:${desde}:${ids.length}`})}};
+ const listas=(h)=>[...h.matchAll(/data-medir-lista="([^"]+)"/g)].map((m)=>m[1]);
+ const a=[produto(1,{fixado:1}),produto(2,{fixado:2}),produto(3,{categoria_pai_nome:'Casa',grupo_ordem:1000}),produto(4,{categoria_pai_nome:'Casa',grupo_ordem:1000}),produto(5,{categoria_pai_nome:'Rural',grupo_ordem:2000})];
+ const secoes=[{id:'s1',nome:'Escolhas',anuncios:[a[2].id]},{id:'vazia',nome:'Sem itens',anuncios:[]},{id:'s2',nome:'Ofertas',anuncios:[a[3].id,a[4].id]}];
+ // 2 fixados, seções com 1 e 2 (a vazia some), grupos com 2 e 1.
+ assert.deepEqual(listas(await html({mocks:medir,anuncios:a,tamanho:120,v:{secoes}})),['loja:0:2','loja:2:1','loja:3:2','loja:5:2','loja:7:1']);
+ // Sem fixados nem seções, o primeiro grupo começa do zero; por preço há uma lista só.
+ const simples=a.slice(2);
+ assert.deepEqual(listas(await html({mocks:medir,anuncios:simples,tamanho:120,v:{secoes:[]}})),['loja:0:2','loja:2:1']);
+ assert.deepEqual(listas(await html({mocks:medir,anuncios:a,tamanho:120,sp:{ordem:'menor_preco'},v:{secoes}})),['loja:0:5']);
 });
 test('loja: vitrine padrão preserva fixados, seções fora da página e categorias',async()=>{
  const a=[produto(1,{fixado:1}),produto(2),produto(3,{na_pagina:false})];const h=await html({anuncios:a,v:{secoes:[{id:'secao',nome:'Escolhas da loja',anuncios:[a[2].id]}]}});

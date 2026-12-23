@@ -109,6 +109,21 @@ test('lista grande vai em partes de 60 sem perder a posição', () => {
   assert.equal(validarAparicoes('loja', lotes[0].ids, 'x').itens[0].posicao, 1);
 });
 
+test('grade que continua outra lista começa a contar depois dela (7º anúncio é a posição 7)', () => {
+  const ids = Array.from({ length: 70 }, (_, i) => `00000000-0000-4000-a000-${String(i).padStart(12, '0')}`);
+  const lotes = lotesDeAparicoes(ids, 6);
+  assert.deepEqual(lotes.map((l) => [l.inicio, l.ids.length]), [[6, 60], [66, 10]]);
+  assert.equal(validarAparicoes('inicio', lotes[0].ids, lotes[0].inicio).itens[0].posicao, 7);
+  assert.deepEqual(lotesDeAparicoes(ids.slice(0, 3)).map((l) => l.inicio), [0], 'sem deslocamento continua do zero');
+  assert.deepEqual(lotesDeAparicoes(ids.slice(0, 3), -2).map((l) => l.inicio), [0], 'deslocamento inválido volta a 0');
+  assert.deepEqual(lotesDeAparicoes(ids, 495).map((l) => [l.inicio, l.ids.length]), [[495, 5]], 'nunca passa da posição máxima');
+});
+
+test('página com várias grades: cada uma começa depois das anteriores', () => {
+  assert.deepEqual(aparicoes.iniciosDasGrades([2, 3, 0, 4]), [0, 2, 5, 5]);
+  assert.deepEqual(aparicoes.iniciosDasGrades([]), []);
+});
+
 test('endereço de origem só vale na primeira página da aba', () => {
   const SITE2 = 'https://ol-aqui.vercel.app';
   assert.equal(primeiraPaginaDaAba(`${SITE2}/anuncio/a-abcd`, `${SITE2}/anuncio/a-abcd?x=1`), true);

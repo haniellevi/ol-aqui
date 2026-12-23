@@ -10,6 +10,7 @@ import { MessageCircle, Pencil, Plus } from "lucide-react";
 import { anunciosPorPaginaVitrine, anunciosVitrine, vitrineNovaAtiva, vitrinePublica } from "@/lib/dados/vitrine-completa";
 import { favoritosEntre } from "@/lib/dados/favoritos";
 import { GradeAnuncios } from "@/components/anuncio/grade-anuncios";
+import { iniciosDasGrades } from "@/lib/metricas/aparicoes";
 import type { CardAnuncioProps } from "@/components/anuncio/card-anuncio";
 import { Vazio } from "@/components/ui/vazio";
 import { Botao, classesBotao } from "@/components/ui/botao";
@@ -178,6 +179,8 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
     })
     .filter((s) => s.itens.length > 0);
   const grupos = agrupar(fixados.length > 0 ? anuncios.filter((a) => a.fixado == null) : anuncios);
+  // Aparições: a posição segue a ordem na tela e não recomeça em cada grade (fixados, seções, grupos).
+  const iniciosMedicao = iniciosDasGrades([fixados.length, ...secoes.map((s) => s.itens.length), ...grupos.map((g) => g.itens.length)]);
   const inicio = (pagina - 1) * porPagina;
   const temMais = busca ? anuncios.length >= porPagina : inicio + anuncios.length < v.total_anuncios;
   const desdeTexto = desde(v.criado_em, true);
@@ -314,7 +317,7 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
                   <h2 id={`secao-${s.id}`} className="scroll-mt-32 text-lg font-semibold [overflow-wrap:anywhere]">
                     {s.nome}
                   </h2>
-                  <GradeAnuncios voltarHref={voltarHref} mostrarVendedor={false} medirEm="loja" className={grade} anuncios={s.itens.map((a) => paraCard(a, v))} prioridade={i === 0 && fixados.length === 0 ? 2 : 0} acao={acao} />
+                  <GradeAnuncios voltarHref={voltarHref} mostrarVendedor={false} medirEm="loja" medirDesde={iniciosMedicao[1 + i]} className={grade} anuncios={s.itens.map((a) => paraCard(a, v))} prioridade={i === 0 && fixados.length === 0 ? 2 : 0} acao={acao} />
                 </section>
               ))}
               {ordem === "menor_preco" ? (
@@ -327,7 +330,7 @@ export default async function PaginaLoja({ params, searchParams }: Props) {
                   <h2 id={`grupo-${i}`} className="scroll-mt-32 text-lg font-semibold [overflow-wrap:anywhere]">
                     {g.nome} <span className="text-base font-normal text-texto-suave">({inteiro(g.itens.length)})</span>
                   </h2>
-                  <GradeAnuncios voltarHref={voltarHref} mostrarVendedor={false} medirEm="loja" className={grade} anuncios={g.itens.map((a) => paraCard(a, v))} prioridade={i === 0 && secoes.length === 0 && fixados.length === 0 ? 2 : 0} acao={acao} />
+                  <GradeAnuncios voltarHref={voltarHref} mostrarVendedor={false} medirEm="loja" medirDesde={iniciosMedicao[1 + secoes.length + i]} className={grade} anuncios={g.itens.map((a) => paraCard(a, v))} prioridade={i === 0 && secoes.length === 0 && fixados.length === 0 ? 2 : 0} acao={acao} />
                 </section>
               ))}
               {(temMais || pagina > 1) && (
