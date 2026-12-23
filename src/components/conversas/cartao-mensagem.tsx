@@ -62,7 +62,7 @@ export function CartaoMensagem({ m, meuLado, autorNome, conversaId }: { m: Mensa
   }
 
   return <li className={`flex flex-col gap-0.5 [overflow-wrap:anywhere] ${alinhamento}`}>
-    <div className={`max-w-[85%] rounded-card px-3 py-2 text-base ${meu ? "bg-selecao" : "border border-borda bg-cartao"}`}>
+    <div className={`max-w-[85%] rounded-card px-3 py-2 text-base @max-3xs/conta:max-w-full @max-3xs/conta:px-2 ${meu ? "bg-selecao" : "border border-borda bg-cartao"}`}>
       <span className="sr-only">{quem}: </span>
       {autorNome && <span className="mb-1 block text-sm font-semibold text-texto-suave">{autorNome}</span>}
       <p className="break-words whitespace-pre-line">{m.texto}</p>

@@ -281,13 +281,13 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
                     <li key={envio.id} className="min-w-0">
                       <Cartao className="py-2">
                         <details className="group">
-                          <summary className="flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                          <summary className="grid min-h-toque cursor-pointer list-none grid-cols-1 items-center gap-2 @3xs/painel:grid-cols-[minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
                             <span>
                               <span className="font-semibold text-beringela">{envio.nome}</span>
                               <span className="block text-legenda text-texto-suave">{envio.cidade ? `${envio.cidade} · ` : ""}Enviado {quando(envio.criado_em)}</span>
                               {!envio.dados_atuais && <span className="text-sm text-aviso">Dados alterados. Peça novo envio.</span>}
                             </span>
-                            <span className="flex items-center gap-1 text-sm font-semibold text-laranja-escuro">Conferir<ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" /></span>
+                            <span className="flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-laranja-escuro">Conferir<ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" /></span>
                           </summary>
                           <div className="mt-2 flex flex-wrap gap-2">
                             <a href={`${API_VERIFICACAO_VENDEDOR}/${envio.id}/documento`} download className={classesBotao("secundario", false, "max-w-full px-2 text-sm", "toque")}>Baixar documento</a>

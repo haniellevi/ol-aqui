@@ -55,6 +55,8 @@ test('rascunhos e conferência deixam a foto, a descrição e a ação Alterar e
   assert.match(lista, /@max-3xs\/anunciar:basis-full/);
   assert.match(lista, /@max-3xs\/anunciar:line-clamp-none/);
   const revisao = await pagina('revisar/');
+  assert.match(revisao, /aria-labelledby="titulo-previa" class="[^"]*@max-3xs\/anunciar:-mx-2/);
+  assert.match(revisao, /<article\b[^>]*>.*R\$ 145\.984,50.*<\/article>/);
   assert.match(revisao, /<article[^>]*><div class="[^"]*@max-3xs\/anunciar:flex-col/);
   assert.match(revisao, /<h3 class="[^"]*@max-3xs\/anunciar:line-clamp-none/);
   assert.equal(revisao.match(/<li class="[^"]*@max-3xs\/anunciar:grid-cols-1/g).length, 5);
@@ -73,6 +75,30 @@ test('conversa permite levar o valor da proposta inteiro para a próxima linha',
   const html = render(h(CartaoMensagem, { meuLado: 'cliente', m: { tipo: 'proposta', lado: 'loja',
     proposta_preco_centavos: 110000, criado_em: anuncio.atualizado_em } }));
   assert.match(html, /<strong class="[^"]*inline-block[^"]*max-w-full[^"]*">R\$ 1\.100<\/strong>/);
+});
+
+test('as duas pontas da conversa podem usar toda a largura para palavras compridas', () => {
+  const { CartaoMensagem } = carregar('src/components/conversas/cartao-mensagem.tsx');
+  for (const lado of ['loja', 'cliente']) {
+    const m = { tipo: 'texto', lado, texto: 'Confirmar a disponibilidade.', criado_em: anuncio.atualizado_em };
+    const html = render(h(CartaoMensagem, { meuLado: 'cliente', m }));
+    assert.match(html, /<div class="[^"]*@max-3xs\/conta:max-w-full[^"]*@max-3xs\/conta:px-2/);
+    assert.match(html, /Confirmar a disponibilidade\./);
+  }
+});
+
+test('destacar loja reserva espaço para o nome e põe o indicador acima do aviso de pagamento', async () => {
+  const nome = 'Móveis e Eletrodomésticos da Região';
+  const pedido = { id, tipo: 'loja', status: 'aguardando_pagamento', tem_cobranca: true, preco_centavos: 9990 };
+  const { default: Page } = carregar('src/app/(conta)/destacar/loja/page.tsx', {
+    ...mocks,
+    '@/app/(conta)/destacar/actions': {},
+    '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ vitrine: { id, nome, tipo: 'loja' } }) },
+    '@/lib/dados/destaques': { resultadosDestaques: async () => [], opcoesDestaque: async () => [], meuPedidoDestaque: async () => pedido },
+  });
+  const html = render(await Page({ searchParams: Promise.resolve({ d: id }) }));
+  assert.match(html, /<div class="[^"]*@max-3xs\/conta:items-start[^"]*@max-3xs\/conta:px-1[^"]*">.*Móveis e Eletrodomésticos da Região/);
+  assert.match(html, /role="status"[^>]*@max-3xs\/conta:flex-col[^>]*>.*Aguardando pagamento de R\$\u00a099,90/);
 });
 
 test('a dica da descrição permanece inteira e associada ao campo mesmo depois de preencher', () => {

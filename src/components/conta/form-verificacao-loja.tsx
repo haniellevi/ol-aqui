@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Send } from "lucide-react";
 import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
-import { CampoArquivo } from "@/components/ui/campo-arquivo";
+import { CampoArquivo, NomeArquivo } from "@/components/ui/campo-arquivo";
 import { Alert } from "@/components/ui/alert";
 import { mascaraDocumento } from "@/lib/cpf-cnpj";
 import { LINK_VERIFICACAO_VENDEDOR } from "@/lib/verificacao-vendedor";
@@ -253,10 +253,12 @@ export function PassoVerificacaoLoja({ passo, dados, erro, semCnpj, aoMudar, aoE
         <h3 id="titulo-resumo" className="text-facil font-semibold text-beringela">Sua verificação</h3>
         <dl className="flex flex-col gap-3 text-facil">
           {resumo(dados).map((l) => (
-            <div key={l.rotulo} className="flex items-start justify-between gap-3 @max-xs/conta:flex-col @max-xs/conta:gap-1">
+            <div key={l.rotulo} className="flex flex-wrap items-start justify-between gap-3 @max-xs/conta:flex-col @max-xs/conta:gap-1">
               <div className="flex max-w-full min-w-0 flex-col">
                 <dt className="text-texto-suave">{l.rotulo}</dt>
-                <dd className="font-semibold break-words text-texto">{l.valor || "—"}</dd>
+                <dd className="font-semibold text-balance break-words text-texto">
+                  {l.passo === 1 ? l.valor || "—" : <NomeArquivo nome={l.valor} />}
+                </dd>
               </div>
               <Botao variante="texto" tamanho="grande" onClick={() => irPara(l.passo)}>
                 Alterar<span className="sr-only"> {l.rotulo.toLowerCase()}</span>

@@ -178,7 +178,7 @@ export default async function PassoRevisar({ searchParams }: { searchParams: Par
       )}
 
       <div className="grid min-w-0 items-start gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <section aria-labelledby="titulo-previa" className="w-full max-w-52 sm:max-w-none">
+      <section aria-labelledby="titulo-previa" className="@max-3xs/anunciar:-mx-2">
         <h2 id="titulo-previa" className="mb-2 text-lg font-semibold text-beringela">Prévia na busca</h2>
         <CardAnuncio
           prioridade

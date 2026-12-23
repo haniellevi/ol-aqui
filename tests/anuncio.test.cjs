@@ -196,6 +196,21 @@ test('as fotos da ampliação não são renderizadas enquanto a galeria está fe
   assert.doesNotMatch(html.match(/<dialog[^>]*em tela cheia[^>]*>.*?<\/dialog>/s)[0], /<img /);
 });
 
+test('foto indisponível tem aviso curto entre os controles e mensagem completa na ampliação', () => {
+  const falha = '/foto.jpg';
+  const { Galeria } = carregar(caminho + 'galeria.tsx', {
+    react: { ...React, useState: valor => [valor === null ? falha : valor === false ? true : valor, () => {}] },
+  });
+  const html = render(React.createElement(Galeria, { fotos: [falha, '/outra.jpg'], titulo: 'Bicicleta' }));
+  const [previa, ampliada] = html.split('<dialog');
+  for (const trecho of [previa, ampliada]) {
+    assert.match(trecho, /aria-label="Foto 1 de 2 de Bicicleta: indisponível"/);
+    assert.match(trecho, /aria-label="Próxima foto"/);
+  }
+  assert.match(previa, /Foto indisponível/);
+  assert.match(ampliada, /Não foi possível carregar esta foto\./);
+});
+
 test('o contato de um anúncio ativo fica disponível enquanto os parecidos ainda estão pendentes', async () => {
   const pendente = Promise.withResolvers();
   const { default: Pagina } = carregar(caminho + 'page.tsx', {

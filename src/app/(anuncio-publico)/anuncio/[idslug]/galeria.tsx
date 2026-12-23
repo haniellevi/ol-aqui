@@ -199,7 +199,19 @@ export function Galeria({ fotos, titulo }: { fotos: string[]; titulo: string }) 
 
 function Foto({ src, alt, principal = false, ampliada = false }: { src: string; alt: string; principal?: boolean; ampliada?: boolean }) {
   const [falhou, setFalhou] = useState<string | null>(null);
-  if (falhou === src) return <span role="img" aria-label={`${alt}: indisponível`} className="flex size-full flex-col items-center justify-center gap-2 bg-fundo p-6 text-center text-texto-suave"><ImageOff className="size-6" aria-hidden />Não foi possível carregar esta foto.</span>;
+  if (falhou === src) {
+    // Na prévia estreita, reserve o centro para as setas e a base para o contador.
+    return (
+      <span
+        role="img"
+        aria-label={`${alt}: indisponível`}
+        className={`flex size-full flex-col items-center justify-center gap-1 bg-fundo p-2 text-center text-texto-suave ${ampliada ? "" : "@max-xs/comprador:justify-start @max-xs/comprador:pt-1"}`}
+      >
+        <ImageOff className={ampliada ? "size-6" : "size-6 @max-xs/comprador:hidden"} aria-hidden />
+        {ampliada ? "Não foi possível carregar esta foto." : "Foto indisponível"}
+      </span>
+    );
+  }
   // No celular, uma foto 4:3 limitada a 12rem de altura ocupa no máximo 16rem.
   // A ampliação e a recuperação de falhas continuam usando o original.
   return (

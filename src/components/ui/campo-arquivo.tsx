@@ -42,6 +42,16 @@ function tamanhoLegivel(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
 }
 
+export function NomeArquivo({ nome }: { nome: string }) {
+  const extensao = nome.match(/\.[a-z0-9]{1,8}$/i)?.[0];
+  if (!extensao) return nome;
+  return (
+    <span className="wrap-anywhere @max-3xs/conta:text-base">
+      {nome.slice(0, -extensao.length)}<span className="inline-block">{extensao}</span>
+    </span>
+  );
+}
+
 export function CampoArquivo({
   rotulo, name, accept, required, disabled, opcional, dica, erro,
   textoBotao = "Escolher arquivo", textoTrocar = "Trocar arquivo", onEscolher, onRemover, textoRemover = "Tirar arquivo",
@@ -110,7 +120,9 @@ export function CampoArquivo({
               // eslint-disable-next-line @next/next/no-img-element -- prévia local de arquivo escolhido
               <img src={previa} alt="" width={32} height={32} className="size-8 shrink-0 rounded-campo bg-cartao object-contain" />
             )}
-            <span className="min-w-0 grow basis-40 wrap-anywhere">Escolhido: {nomeAtual}{tamanho ? ` (${tamanho})` : ""}</span>
+            <span className={`min-w-0 grow basis-40 wrap-anywhere ${grande ? "text-balance" : ""}`}>
+              Escolhido: {grande ? <NomeArquivo nome={nomeAtual} /> : nomeAtual}{tamanho ? ` (${tamanho})` : ""}
+            </span>
           </p>
         ) : (
           <p className={`${letra} text-texto-suave`}>{required ? "Nenhum arquivo escolhido ainda." : "Nenhum arquivo escolhido."}</p>

@@ -144,17 +144,34 @@ test('os outros passos (render do formulário) trazem os textos do roteiro', () 
   assert.match(p1, /href="\/minha-conta\/verificacao"/);
   const p2 = render(React.createElement(PassoVerificacaoLoja, { ...props, passo: 2 }));
   assert.match(p2, /Conta de luz, água ou internet, no nome da empresa ou de um sócio\./);
-  assert.match(p2, /Escolhido: luz\.pdf/);
+  assert.match(p2.replace(/<[^>]*>/g, ''), /Escolhido: luz\.pdf/);
   const p3 = render(React.createElement(PassoVerificacaoLoja, { ...props, passo: 3 }));
   assert.match(p3, /Esse passo é opcional\./);
   assert.match(p3, />Pular</);
   const p4 = render(React.createElement(PassoVerificacaoLoja, { ...props, passo: 4 }));
   assert.ok(p4.includes(AVISO_IA), 'aviso de IA exato no passo 4');
   assert.match(p4, /11\.222\.333\/0001-81/);
-  assert.match(p4, /luz\.pdf/);
+  assert.match(p4.replace(/<[^>]*>/g, ''), /luz\.pdf/);
   assert.match(p4, /Alterar/);
   const erro = render(React.createElement(PassoVerificacaoLoja, { ...props, passo: 1, erro: 'Esse número é de CPF. O selo de loja pede CNPJ.' }));
   assert.match(erro, /role="alert"[^>]*>Esse número é de CPF\. O selo de loja pede CNPJ\./);
+});
+
+test('os nomes escolhidos e o resumo preservam o arquivo inteiro e agrupam a extensão final', () => {
+  const { PassoVerificacaoLoja } = carregar('src/components/conta/form-verificacao-loja.tsx');
+  const dados = {
+    cnpj: CNPJ_OK,
+    comprovante: arquivo('Comprovante de estabelecimento.pdf'),
+    fachada: arquivo('Fachada dos Eletrodomésticos.v2.JPG', 500, 'image/jpeg'),
+  };
+  const tela = passo => render(React.createElement(PassoVerificacaoLoja, { passo, dados }));
+  const resumo = tela(4);
+  for (const [passo, anexo, extensao] of [[2, dados.comprovante, '.pdf'], [3, dados.fachada, '.JPG']]) {
+    for (const html of [tela(passo), resumo]) {
+      assert.ok(html.replace(/<[^>]*>/g, '').includes(anexo.name));
+      assert.ok(html.includes(`<span class="inline-block">${extensao}</span>`));
+    }
+  }
 });
 
 test('duplo toque em "Enviar" faz uma só requisição', async () => {

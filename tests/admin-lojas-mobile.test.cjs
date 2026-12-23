@@ -63,6 +63,12 @@ test('Os atalhos de Hoje encontram as filas, inclusive quando há atraso ou dado
     admin_fila_verificacao_loja: [{ id: 'c', loja_nome: loja.nome, criado_em, status: 'equipe', atrasada: true, cnpj: revisao.cnpj }],
   } });
   for (const id of ['fila-pf', 'fila-lojas']) assert.equal(html.split(`id="${id}"`).length, 2);
+  const conferir = (html.match(/<summary\b[^]*?<\/summary>/g) ?? []).filter(resumo => resumo.includes('>Conferir<'));
+  assert.equal(conferir.length, 2);
+  for (const resumo of conferir) {
+    assert.match(resumo, /grid-cols-1[^"]*@3xs\/painel:grid-cols-\[minmax\(0,1fr\)_auto\]/);
+    assert.match(resumo, /whitespace-nowrap[^"]*">Conferir/);
+  }
   assert.match(html, /<summary[^>]*>[^]*?Dados alterados[^]*?<\/summary>/);
   assert.match(html, /Verificações e avisos \(2\)[^]*1 atrasada/);
   assert.match(html, /Atrasada/);

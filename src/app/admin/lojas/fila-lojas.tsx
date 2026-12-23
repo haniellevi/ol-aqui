@@ -79,7 +79,7 @@ export function FilaLojas({ pedidos, erro }: { pedidos: PedidoVerificacaoLoja[];
                 <li key={p.id} className="min-w-0">
                   <Cartao className="py-2">
                     <details className="group">
-                      <summary className="flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                      <summary className="grid min-h-toque cursor-pointer list-none grid-cols-1 items-center gap-2 @3xs/painel:grid-cols-[minmax(0,1fr)_auto] [&::-webkit-details-marker]:hidden">
                         <span className="min-w-0">
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-beringela">
                             {p.loja_nome}
@@ -87,13 +87,13 @@ export function FilaLojas({ pedidos, erro }: { pedidos: PedidoVerificacaoLoja[];
                             {amostra && <Badge variant="secondary">Revisão por amostra</Badge>}
                           </span>
                           <span className="block text-legenda text-texto-suave">
-                            {p.cidade ? `${p.cidade} · ` : ""}CNPJ {cnpjComPontos(p.cnpj)}
+                            {p.cidade ? `${p.cidade} · ` : ""}CNPJ <span className="inline-block">{cnpjComPontos(p.cnpj)}</span>
                           </span>
                           <span className="block text-legenda text-texto-suave">
                             {p.prazo_em ? `${amostra ? "Revisar até" : "Responder até"} ${quando(p.prazo_em)}` : `Enviado ${quando(p.criado_em)}`}
                           </span>
                         </span>
-                        <span className="flex items-center gap-1 text-sm font-semibold text-laranja-escuro">Conferir<ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" /></span>
+                        <span className="flex items-center gap-1 text-sm font-semibold whitespace-nowrap text-laranja-escuro">Conferir<ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" /></span>
                       </summary>
                       {p.prazo_em && <p className="mt-2 text-legenda text-texto-suave">Enviado {quando(p.criado_em)}</p>}
                       {amostra

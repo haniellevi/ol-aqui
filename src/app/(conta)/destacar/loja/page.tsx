@@ -45,7 +45,7 @@ export default async function PaginaDestacarLoja({ searchParams }: { searchParam
   return (
     <PaginaConta>
       {topo}
-      <div className="flex items-center gap-3 rounded-card bg-cartao p-3 shadow-1 @max-3xs/conta:flex-col @max-3xs/conta:items-start">
+      <div className="flex items-center gap-3 rounded-card bg-cartao p-3 shadow-1 @max-3xs/conta:flex-col @max-3xs/conta:items-start @max-3xs/conta:px-1">
         <AvatarVitrine nome={v.nome} logo={v.logo_url} />
         <div className="min-w-0">
           <p className="text-base font-semibold wrap-anywhere">{formatarNome(v.nome)}</p>

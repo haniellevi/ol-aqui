@@ -265,10 +265,10 @@ export function EscolherDestaque({ opcoes, anuncioId, pagamentoLigado, precisaDo
   /* ---------------------------- Aguardando ---------------------------- */
   if (etapa === "aguardando") {
     return (
-      <section className="flex flex-col gap-4 rounded-card bg-cartao p-4 shadow-1">
-        <Alert variant="warning" role="status" aria-live="polite" className="flex items-center gap-2">
+      <section className="flex flex-col gap-4 rounded-card bg-cartao p-4 shadow-1 @max-3xs/conta:p-2">
+        <Alert variant="warning" role="status" aria-live="polite" className="flex items-center gap-2 @max-3xs/conta:flex-col @max-3xs/conta:px-1 @max-3xs/conta:text-center">
           <Loader2 className="size-5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
-          <p className="text-base font-semibold">
+          <p className="text-base font-semibold wrap-anywhere">
             Aguardando pagamento{pedido ? ` de ${preco(pedido.preco_centavos).replace(" ", "\u00a0")}` : ""}...
           </p>
         </Alert>
