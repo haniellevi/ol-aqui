@@ -251,7 +251,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                         }
                       />
                       {blocoVitrines}
-                      {normais.length > 6 && <GradeAnuncios anuncios={normais.slice(6)} prioridade={0} acao={coracao} medirEm="inicio" voltarHref={voltarHref} className="xl:grid-cols-4" />}
+                      {normais.length > 6 && <GradeAnuncios anuncios={normais.slice(6)} prioridade={0} acao={coracao} medirEm="inicio" medirDesde={6} voltarHref={voltarHref} className="xl:grid-cols-4" />}
                       <div className="flex flex-wrap justify-center gap-3">
                         {pagina > 1 && <Botao href={linkPagina(pagina - 1)} variante="secundario">Anterior</Botao>}
                         {total > pagina * POR_VEZ && pagina < 9999 && (
