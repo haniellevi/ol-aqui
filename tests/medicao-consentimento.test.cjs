@@ -19,6 +19,16 @@ test('páginas de categoria reais (/c/...) são medidas, no formato que o banco 
   assert.equal(contrato.rotaNeutra('/c/veiculos/motos?ordem=preco#topo'), '/categoria/:categoria');
   for (const rota of ['/c', '/c/', '/c/a/b/c', '/c//motos']) assert.equal(contrato.rotaNeutra(rota), null);
 });
+test('o servidor aceita o caminho que o navegador já converteu (rotaNeutra duas vezes dá o mesmo)', () => {
+  // RastreioVisitas envia rotaNeutra(caminho); /api/visita aplica rotaNeutra de novo antes de gravar.
+  for (const caminho of ['/', '/busca?q=x', '/lojas', '/categorias', '/anuncio/mesa-1', '/loja/padaria', '/c/veiculos', '/c/veiculos/motos']) {
+    const enviado = contrato.rotaNeutra(caminho);
+    assert.ok(enviado, caminho);
+    assert.equal(contrato.rotaNeutra(enviado), enviado, caminho);
+  }
+  // O servidor continua recusando a árvore de categoria funda, no formato antigo ou no novo.
+  for (const rota of ['/categoria/a/b', '/categoria/', '/categoria//x']) assert.equal(contrato.rotaNeutra(rota), null);
+});
 test('UTM usa catálogo fechado e mantém prioridade do gerador legado', () => {
   assert.deepEqual(contrato.origemPermitida('?origem=radio&utm_source=instagram&campanha=telefone-89999999999'), { origem:'radio', campanha:null });
   assert.equal(contrato.origemPermitida('?utm_source=pessoa%40teste.invalid&utm_term=segredo').origem, null);
