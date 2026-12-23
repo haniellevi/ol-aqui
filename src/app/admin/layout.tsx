@@ -22,10 +22,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const aberta = (await cookies()).get("sidebar_state")?.value !== "false";
 
   return (
-    <div className="painel-admin min-h-dvh bg-fundo md:flex">
+    <div className="painel-admin @container/admin min-h-dvh bg-fundo md:flex">
       <a href="#painel-conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-campo focus:bg-laranja focus:p-3 focus:text-beringela">Pular para o conteúdo</a>
       <NavAdmin pendencias={pendencias} papel={papel} inicio={primeiraTela(papel)} aberta={aberta} />
-      <main id="painel-conteudo" className="@container/area mx-auto w-full max-w-6xl min-w-0 flex-1 px-3 pt-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:px-6 md:pt-5 md:pb-10 lg:px-8">{papel === "administrador" && <SecoesAdmin />}{children}</main>
+      <main id="painel-conteudo" className="@container/area mx-auto w-full max-w-6xl min-w-0 flex-1 px-3 pt-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:px-6 md:pt-5 md:pb-10 lg:px-8 @max-3xs/admin:px-1 @max-3xs/admin:[&_input[type=date]]:px-1">{papel === "administrador" && <SecoesAdmin />}{children}</main>
       <JanelaConfirmar />
     </div>
   );

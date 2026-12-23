@@ -12,7 +12,7 @@ import { LINK_PLANOS, LINK_RADAR, linkMeuPedidoRadar } from "@/lib/rotas";
 import { preco, tempoRelativo } from "@/lib/formato";
 import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
-import { dataHoraCurta, faixaPreco, FOCO_LINK, linkVerificarParaRadar } from "@/components/radar/util";
+import { dataHoraCurta, faixaPreco, FOCO_LINK, linkVerificarParaRadar, precoRadar } from "@/components/radar/util";
 import { AvisoVerificar } from "@/components/radar/aviso-verificar";
 import { FolhaPropor } from "@/components/radar/folha-propor";
 import { FolhaIndicar } from "@/components/radar/folha-indicar";
@@ -55,7 +55,7 @@ export default async function PedidoLojaPage({
     const [planosBloqueio, contaBloqueio, acessoBloqueio] = await Promise.all([planosComRadar(), meuPerfilEVitrine(), acessoRadar()]);
     const verificarBloqueio = linkVerificarParaRadar(contaBloqueio, acessoBloqueio.temAcesso);
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] sm:gap-4 sm:px-6">
+      <main className="@container mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] sm:gap-4 sm:px-6">
         {voltar}
         <section className="flex flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:p-4">
           <h1 className="inline-flex items-center gap-2 text-titulo font-semibold text-beringela">
@@ -154,7 +154,7 @@ export default async function PedidoLojaPage({
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] sm:gap-4 sm:px-6">
+    <main className="@container mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] sm:gap-4 sm:px-6">
       {voltar}
       <section aria-labelledby="titulo-pedido-loja" className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:p-4">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave">
@@ -229,16 +229,16 @@ export default async function PedidoLojaPage({
 
 function Planos({ planos, titulo }: { planos: PlanoRadar[]; titulo: string }) {
   return (
-    <section className="flex flex-col gap-2 rounded-card bg-selecao p-3 text-beringela">
+    <section className="flex flex-col gap-2 rounded-card bg-selecao p-3 text-beringela @max-3xs:px-1.5">
       <p className="text-lg font-semibold">{titulo}</p>
       <p className="text-sm text-texto-suave">Com acesso ao Radar, você vê os pedidos da sua área e envia propostas.</p>
       {planos.length > 0 && (
         <ul className="flex flex-col gap-2">
           {planos.map((p) => (
-            <li key={p.codigo} className="flex flex-wrap items-center justify-between gap-2 rounded-campo bg-cartao px-3 py-2">
+            <li key={p.codigo} className="flex flex-wrap items-center justify-between gap-2 rounded-campo bg-cartao px-3 py-2 @max-3xs:flex-col @max-3xs:items-start @max-3xs:px-1.5">
               <span className="text-base font-semibold">{p.nome}</span>
-              <span className="text-right text-lg font-bold tabular-nums">
-                {preco(p.preco_centavos)}
+              <span className="text-right text-lg font-bold tabular-nums @max-3xs:text-left">
+                {precoRadar(p.preco_centavos)}<wbr />
                 {p.periodo_dias === 30 ? "/mês" : ` a cada ${p.periodo_dias} dias`}
                 {p.propostas_radar_mes != null && <span className="block text-sm font-normal text-texto-suave">{p.propostas_radar_mes} propostas por mês</span>}
               </span>

@@ -55,7 +55,7 @@ export default async function AcertosIAPage({ searchParams }: { searchParams: Pr
         </Vazio>
       ) : (
         <div className="space-y-2 [overflow-wrap:anywhere]">
-          <div className="grid gap-2 min-[19rem]:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-2 xl:grid-cols-4 @3xs/area:grid-cols-2">
             <Numero rotulo="Acertou na 1ª sugestão" valor={porcentagem(r.acertou_1, r.total)} detalhe={`${inteiro(r.acertou_1)} de ${inteiro(r.total)}`} />
             <Numero rotulo="Acertou entre as 3" valor={porcentagem(r.acertou_3, r.total)} detalhe={`${inteiro(r.acertou_3)} de ${inteiro(r.total)}`} />
             <Numero rotulo="Escolheram outra" valor={inteiro(r.total - r.acertou_1)} detalhe="diferente da 1ª sugestão" />

@@ -66,7 +66,7 @@ export default async function MeuPedidoPage({
   const visibilidade = TEXTO_VISIBILIDADE[pedido.visibilidade ?? "lojas"];
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] sm:gap-4 sm:px-6">
+    <main className="@container mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] sm:gap-4 sm:px-6">
       {tentativa && userId && <ConcluirAssistente dono={userId} tentativa={tentativa} />}
       <Link href={`${LINK_RADAR}?aba=meus${arquivado ? "&arquivo=1" : ""}`} className={`inline-flex min-h-toque w-fit max-w-full items-center gap-1 text-base font-semibold text-laranja-escuro hover:underline ${FOCO_LINK}`}>
         <ChevronLeft className="size-5" aria-hidden />
@@ -75,7 +75,7 @@ export default async function MeuPedidoPage({
 
       {novo === "1" && ["aberto", "em_analise"].includes(pedido.situacao) &&
         (pedido.status === "em_analise" ? (
-          <Alert variant="warning" role="status" className="flex items-start gap-3">
+          <Alert variant="warning" role="status" className="flex items-start gap-3 @max-3xs:flex-col @max-3xs:gap-1">
             <ShieldAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
             <div className="flex flex-col gap-1">
               <p className="text-base font-semibold">Pedido recebido!</p>
@@ -83,7 +83,7 @@ export default async function MeuPedidoPage({
             </div>
           </Alert>
         ) : (
-          <Alert variant="success" role="status" className="flex items-start gap-3">
+          <Alert variant="success" role="status" className="flex items-start gap-3 @max-3xs:flex-col @max-3xs:gap-1">
             <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden />
             <div className="flex flex-col gap-1">
               <p className="text-base font-semibold">Pedido no ar!</p>
@@ -97,7 +97,7 @@ export default async function MeuPedidoPage({
         ))}
 
       {estendido === "1" && aberto && (
-        <Alert variant="success" role="status" className="flex items-start gap-3">
+        <Alert variant="success" role="status" className="flex items-start gap-3 @max-3xs:flex-col @max-3xs:gap-1">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden />
           <p className="text-base text-texto">
             <strong>Pronto!</strong> Seu pedido fica no ar até {dataHoraCurta(pedido.expira_em)}.
@@ -205,7 +205,7 @@ function Indicacoes({ lista }: { lista: IndicacaoRadar[] }) {
       <h2 id="titulo-indicacoes" className="text-lg font-semibold text-beringela">Indicações</h2>
       <ul className="flex flex-col gap-3">
         {lista.map((i) => (
-          <li key={i.anuncio_id} className="flex gap-3 rounded-card border border-borda bg-cartao p-3">
+          <li key={i.anuncio_id} className="flex gap-3 rounded-card border border-borda bg-cartao p-3 @max-3xs:flex-col @max-3xs:gap-2 @max-3xs:px-1.5">
             {i.foto ? (
               // eslint-disable-next-line @next/next/no-img-element -- foto do anúncio no Storage
               <img src={i.foto} alt="" width={64} height={64} className="size-16 shrink-0 rounded-campo bg-borda object-cover" />

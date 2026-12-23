@@ -40,13 +40,13 @@ export function KitLoja({ nome, slug, cidade, logo, capa, modelo = "liso", cor =
     } catch { setAviso("Compartilhamento cancelado ou indisponível. Você pode copiar o link."); }
   }
   return <section aria-labelledby="titulo-kit" className="grid min-w-0 items-center gap-3 md:grid-cols-2 md:gap-4">
-    <div data-kit-preview className="min-w-0 overflow-hidden rounded-card border border-borda bg-cartao print:border-0">
+    <div data-kit-preview className="min-w-0 overflow-hidden rounded-card border border-borda bg-cartao @max-3xs/conta:-mx-3 print:border-0">
       <div className="hidden print:block">
         <BannerLoja tipo={capa ? "foto" : "modelo"} url={capa} modelo={modelo} cor={cor} nome={titulo} logo={logo} compacto />
       </div>
       <div className="flex items-center gap-2 p-2 @max-2xs/conta:flex-col print:flex-col print:gap-4 print:p-4">
         <div className="hidden print:block"><AvatarVitrine nome={titulo} logo={logo} tamanho="md" /></div>
-        <div className="min-w-0 flex-1 pl-1 [overflow-wrap:anywhere] @max-2xs/conta:w-full print:text-center">
+        <div className="min-w-0 flex-1 pl-1 [overflow-wrap:anywhere] @max-2xs/conta:w-full @max-3xs/conta:pl-0 print:text-center">
           <h2 id="titulo-kit" className="text-lg font-semibold text-beringela print:text-titulo">{titulo}</h2>
           <p className="text-sm text-texto-suave">{cidade}</p>
           <p className="hidden text-lg font-semibold text-beringela print:block">Conheça nossa vitrine</p>

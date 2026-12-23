@@ -117,7 +117,8 @@ export function PublicarDocumento({ tipo, atual }: { tipo: TipoDocumento; atual:
           name="resumo"
           value={resumo}
           onChange={(e) => { setResumo(e.target.value); setConfirmar(false); }}
-          maxLength={500} placeholder="Ex.: Explicamos melhor como apagar a conta." className={estiloCampo} />
+          maxLength={500} aria-describedby={`exemplo-resumo-${tipo}`} className={estiloCampo} />
+        <p id={`exemplo-resumo-${tipo}`} className="mt-1 text-legenda text-texto-suave">Por exemplo, “Explicamos melhor como apagar a conta.”</p>
       </div>
       <label className="flex min-h-toque items-center gap-2 text-sm text-beringela">
         <input type="checkbox" name="revisado" checked={revisado} onChange={(e) => { setRevisado(e.target.checked); setConfirmar(false); }} className="size-5 accent-laranja-escuro" />

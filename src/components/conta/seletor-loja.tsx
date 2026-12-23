@@ -14,17 +14,17 @@ export function SeletorLoja({ lojas, atual, voltar }: { lojas: LojaOpcao[]; atua
   const vinculo = !atual.dono && <span className="block text-sm [overflow-wrap:anywhere] text-texto-suave">Você é gerente · Proprietário: {atual.responsavel ?? "nome indisponível"}</span>;
   if (lojas.length < 2) return vinculo ? <p className="text-base [overflow-wrap:anywhere]"><strong>{formatarNome(atual.nome)}</strong>{vinculo}</p> : null;
   return (
-    <form action={escolherLoja} className="flex flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:flex-row sm:items-end @max-3xs/anunciar:px-1 @max-3xs/conta:px-1">
+    <form action={escolherLoja} className="flex flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:flex-row sm:items-end @max-3xs/conta:-mx-3 @max-3xs/anunciar:px-1 @max-3xs/conta:px-0.5">
       <input type="hidden" name="voltar" value={voltar} />
       <label className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-start gap-1 text-sm text-texto-suave">
-          <Store className="mt-0.5 size-4 shrink-0 @max-3xs/anunciar:hidden" aria-hidden />
+          <Store className="mt-0.5 size-4 shrink-0 @max-3xs/anunciar:hidden @max-3xs/conta:hidden" aria-hidden />
           <span className="min-w-0 [overflow-wrap:anywhere]">
             Trabalhando na loja <strong className="text-texto">{formatarNome(atual.nome)}</strong>
             {vinculo}
           </span>
         </span>
-        <NativeSelect name="loja" defaultValue={atual.id} aria-label="Escolher a loja">
+        <NativeSelect className="@max-3xs/conta:tracking-tight" name="loja" defaultValue={atual.id} aria-label="Escolher a loja">
           {lojas.map((l) => (
             <NativeSelectOption key={l.id} value={l.id}>{l.dono ? `${formatarNome(l.nome)} (sua loja)` : formatarNome(l.nome)}</NativeSelectOption>
           ))}

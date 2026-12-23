@@ -181,7 +181,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
   }, []);
 
   useEffect(() => {
-    lista.current?.scrollTo({ top: lista.current.scrollHeight, behavior: "smooth" });
+    if (mensagens.length) lista.current?.scrollTo({ top: lista.current.scrollHeight, behavior: "smooth" });
   }, [mensagens, pensando, aberto]);
 
   async function escolherFoto(arquivo: File | undefined) {
@@ -452,9 +452,9 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
         <Conteiner
           {...(!pagina ? { initialFocus: fechar, finalFocus: () => gatilho.current?.isConnected ? gatilho.current : false } : {})}
           aria-labelledby="aki-titulo"
-          className={pagina ? "mx-auto flex h-dvh w-full max-w-2xl flex-col bg-cartao md:border-x md:border-borda" : undefined}
+          className={pagina ? "@container/lia mx-auto flex h-dvh w-full max-w-2xl flex-col overflow-y-auto bg-cartao md:border-x md:border-borda" : "@container/lia overflow-y-auto"}
         >
-            <header className={`flex items-center gap-2 border-b border-borda py-1 pr-1 ${pagina ? "pl-1" : "pl-4"}`}>
+            <header className={`flex shrink-0 flex-wrap items-center gap-2 border-b border-borda py-1 pr-1 @max-3xs/lia:gap-1 ${pagina ? "pl-1" : "pl-4 @max-3xs/lia:pl-1"}`}>
               {pagina && (
                 <Link href={voltarDaAjuda ?? "/"} aria-label={voltarDaAjuda ? "Voltar à confirmação" : "Voltar ao início"} className="grid size-toque shrink-0 place-items-center text-beringela">
                   <ArrowLeft className="size-6" aria-hidden />
@@ -465,7 +465,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
                 <Titulo id="aki-titulo" className="text-lg leading-6 font-semibold">
                   Lia
                 </Titulo>
-                <p className="text-legenda leading-[18px] text-texto-suave">Ajudante do Mercado da Região</p>
+                <p className="text-legenda text-texto-suave">Ajudante do Mercado da Região</p>
               </div>
               {estado.logado && mensagens.length > 0 && (
                 <button
@@ -473,7 +473,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
                   onClick={() => setConfirmarApagar(true)}
                   disabled={enviando}
                   title={enviando ? "Espere a Lia terminar de responder" : undefined}
-                  className="flex min-h-toque items-center gap-1 px-3 text-legenda font-semibold text-perigo disabled:opacity-50"
+                  className="flex min-h-toque items-center gap-1 px-3 text-legenda font-semibold text-perigo disabled:opacity-50 @max-sm/lia:order-last @max-sm/lia:basis-full @max-sm/lia:justify-center"
                 >
                   <Trash2 className="size-4" aria-hidden />
                   Apagar conversa
@@ -486,25 +486,10 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
               )}
             </header>
 
-            {estado.avisoIa && (
-              <p className="flex items-start gap-2 bg-selecao px-4 py-2 text-legenda leading-[18px] [overflow-wrap:anywhere] text-beringela">
-                <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
-                {estado.avisoIa}
-              </p>
-            )}
-
-            {voltarDaAjuda && (
-              <div className="border-b border-borda bg-fundo px-4 py-3 text-sm text-texto-suave">
-                <p>Conte à Lia o que aconteceu com a confirmação do WhatsApp. Nunca envie o código pelo bate-papo.</p>
-                <p>Ao tocar em <strong>Não ajudou</strong>, a equipe recebe sua pergunta e a resposta da Lia.</p>
-                {atendimentoAberto && <Botao href={atendimentoHref} variante="texto" tamanho="toque" className="-ml-3 px-3">Ver atendimento com a equipe</Botao>}
-              </div>
-            )}
-
             {confirmarApagar && (
               <div role="alertdialog" aria-label="Apagar conversa" className="space-y-2 bg-perigo-fundo px-4 py-3">
                 <p className="text-sm text-perigo">Apagar toda a sua conversa com a Lia? Não dá para desfazer.</p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Botao variante="perigo" carregando={apagando} textoCarregando="Apagando…" disabled={enviando} onClick={() => void apagarConversa()}>
                     Apagar
                   </Botao>
@@ -515,66 +500,83 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
               </div>
             )}
 
-            <div ref={lista} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
-              {carregando && (
-                <p className="flex items-center gap-2 text-sm text-texto-suave">
-                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> Abrindo a conversa…
+            <div ref={lista} className="min-h-1/3 flex-1 overflow-y-auto">
+              {estado.avisoIa && (
+                <p className="flex items-start gap-2 bg-selecao px-4 py-2 text-legenda [overflow-wrap:anywhere] text-beringela @max-3xs/lia:px-2">
+                  <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  {estado.avisoIa}
                 </p>
               )}
 
-              {vazio && !carregando && (
-                <div className="space-y-3">
-                  <div className="flex items-start gap-2">
-                    <MascoteAki tamanho={28} className="mt-1 shrink-0" />
-                    <p className="min-w-0 rounded-card rounded-tl-none bg-fundo px-3 py-2 text-base leading-6 [overflow-wrap:anywhere] break-words">
-                      {estado.boasVindas ?? "Oi! Eu sou a Lia. Posso ajudar a achar coisas à venda e a anunciar."}
-                    </p>
-                  </div>
-                  {!estado.logado && (
-                    <Botao href={`/entrar?redirect_url=${encodeURIComponent(caminho)}`} larguraTotal>
-                      Entrar para conversar
-                    </Botao>
-                  )}
-                  {podeEscrever && estado.sugestoes.length > 0 && (
-                    <div className="flex flex-wrap gap-2" aria-label="Sugestões">
-                      {estado.sugestoes.map((s) => (
-                        <Chip key={s} tamanho="toque" onClick={() => void enviar(s)} disabled={enviando} className="text-left">
-                          {s}
-                        </Chip>
-                      ))}
-                    </div>
-                  )}
+              {voltarDaAjuda && (
+                <div className="border-b border-borda bg-fundo px-4 py-3 text-sm text-texto-suave @max-3xs/lia:px-2">
+                  <p>Conte à Lia o que aconteceu com a confirmação do WhatsApp. Nunca envie o código pelo bate-papo.</p>
+                  <p>Ao tocar em <strong>Não ajudou</strong>, a equipe recebe sua pergunta e a resposta da Lia.</p>
+                  {atendimentoAberto && <Botao href={atendimentoHref} variante="texto" tamanho="toque" className="-ml-3 px-3">Ver atendimento com a equipe</Botao>}
                 </div>
               )}
 
-              {mensagens.map((m, i) =>
-                m.papel === "usuario" ? (
-                  <div key={`u${m.id ?? i}`} className="flex justify-end">
-                    <p className="max-w-[85%] min-w-0 rounded-card rounded-br-none bg-selecao px-3 py-2 text-base leading-6 [overflow-wrap:anywhere] break-words whitespace-pre-wrap">
-                      {m.conteudo.foto && (
-                        <span className="mb-1 flex items-center gap-1 text-legenda text-texto-suave">
-                          <Camera className="size-4" aria-hidden /> Foto enviada
-                        </span>
-                      )}
-                      {m.conteudo.texto}
-                    </p>
+              <div className="space-y-3 p-4 @max-3xs/lia:p-2" aria-live="polite">
+                {carregando && (
+                  <p className="flex items-center gap-2 text-sm text-texto-suave">
+                    <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> Abrindo a conversa…
+                  </p>
+                )}
+
+                {vazio && !carregando && (
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-2 @max-3xs/lia:flex-col">
+                      <MascoteAki tamanho={28} className="mt-1 shrink-0" />
+                      <p className="min-w-0 rounded-card rounded-tl-none bg-fundo px-3 py-2 text-base leading-6 [overflow-wrap:anywhere] break-words">
+                        {estado.boasVindas ?? "Oi! Eu sou a Lia. Posso ajudar a achar coisas à venda e a anunciar."}
+                      </p>
+                    </div>
+                    {!estado.logado && (
+                      <Botao href={`/entrar?redirect_url=${encodeURIComponent(caminho)}`} larguraTotal>
+                        Entrar para conversar
+                      </Botao>
+                    )}
+                    {podeEscrever && estado.sugestoes.length > 0 && (
+                      <div className="flex flex-wrap gap-2" aria-label="Sugestões">
+                        {estado.sugestoes.map((s) => (
+                          <Chip key={s} tamanho="toque" onClick={() => void enviar(s)} disabled={enviando} className="text-left">
+                            {s}
+                          </Chip>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  <RespostaAki
-                    key={`a${m.id ?? i}`}
-                    mensagem={m}
-                    escrevendo={enviando && i === mensagens.length - 1}
-                    pensando={i === mensagens.length - 1 ? pensando : null}
-                    atendimentoHref={atendimentoHref}
-                    aoAvaliar={(nota) =>
-                      setMensagens((lista) => lista.map((x) => (x === m && x.papel === "assistente" ? { ...x, nota } : x)))
-                    }
-                  />
-                ),
-              )}
+                )}
+
+                {mensagens.map((m, i) =>
+                  m.papel === "usuario" ? (
+                    <div key={`u${m.id ?? i}`} className="flex justify-end">
+                      <p className="max-w-[85%] min-w-0 rounded-card rounded-br-none bg-selecao px-3 py-2 text-base leading-6 [overflow-wrap:anywhere] break-words whitespace-pre-wrap">
+                        {m.conteudo.foto && (
+                          <span className="mb-1 flex items-center gap-1 text-legenda text-texto-suave">
+                            <Camera className="size-4" aria-hidden /> Foto enviada
+                          </span>
+                        )}
+                        {m.conteudo.texto}
+                      </p>
+                    </div>
+                  ) : (
+                    <RespostaAki
+                      key={`a${m.id ?? i}`}
+                      mensagem={m}
+                      escrevendo={enviando && i === mensagens.length - 1}
+                      pensando={i === mensagens.length - 1 ? pensando : null}
+                      atendimentoHref={atendimentoHref}
+                      aoAvaliar={(nota) =>
+                        setMensagens((lista) => lista.map((x) => (x === m && x.papel === "assistente" ? { ...x, nota } : x)))
+                      }
+                    />
+                  ),
+                )}
+              </div>
             </div>
 
-            <footer className="border-t border-borda px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+            <footer className="shrink-0 border-t border-borda px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] @max-3xs/lia:px-2">
               {aviso && (
                 <Alert variant="info" role="status" className="mb-2">
                   {aviso}
@@ -591,10 +593,10 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
                 </p>
               )}
               {foto && (
-                <div className="mb-2 flex items-center gap-2">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
                   {/* eslint-disable-next-line @next/next/no-img-element -- prévia local da foto (objectURL) */}
                   <img src={foto.previa} alt="Foto escolhida" className="size-16 rounded-campo object-cover" />
-                  <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere] text-texto-suave">
+                  <span className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere] text-texto-suave @max-xs/lia:order-last @max-xs/lia:basis-full">
                     {usarNoAnuncio && rascunhoId
                       ? "A foto vai para a Lia e fica no seu anúncio."
                       : "A foto vai junto com a mensagem e não fica guardada."}
@@ -613,7 +615,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
               )}
               {estado.logado ? (
                 <form
-                  className="flex items-end gap-2"
+                  className="flex items-end gap-2 @max-xs/lia:flex-wrap @max-xs/lia:justify-between"
                   onSubmit={(e) => {
                     e.preventDefault();
                     void enviar();
@@ -623,7 +625,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
                     type="button"
                     onClick={() => inputFoto.current?.click()}
                     disabled={!podeEscrever || enviando || preparandoFoto}
-                    className="flex min-h-toque min-w-toque shrink-0 flex-col items-center justify-center rounded-campo border border-borda px-2 text-legenda leading-4 font-semibold text-beringela disabled:opacity-50"
+                    className="flex min-h-toque min-w-toque shrink-0 flex-col items-center justify-center rounded-campo border border-borda px-2 text-legenda leading-4 font-semibold text-beringela disabled:opacity-50 @max-xs/lia:px-1"
                   >
                     {preparandoFoto ? <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden /> : <Camera className="size-5" aria-hidden />}
                     Foto
@@ -646,7 +648,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
                     rows={1}
                     disabled={!podeEscrever}
                     placeholder={podeEscrever ? "Mensagem" : DESCANSANDO}
-                    className={`${classesCampo} max-h-32 min-h-toque flex-1 resize-none py-2 leading-6`}
+                    className={`${classesCampo} max-h-32 min-h-toque flex-1 resize-none py-2 leading-6 @max-xs/lia:order-first @max-xs/lia:basis-full @max-xs/lia:px-1`}
                   />
                   <Botao
                     type="submit"
@@ -655,7 +657,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
                     textoCarregando="…"
                     disabled={!podeEscrever || (!texto.trim() && !foto)}
                     icone={<SendHorizontal />}
-                    className="shrink-0 px-4"
+                    className="shrink-0 px-4 @max-xs/lia:px-1"
                   >
                     Enviar
                   </Botao>

@@ -18,7 +18,7 @@ export async function ConversaAtendimento({ id, caminho, antes, equipe, aki, cad
   const compacta = !equipe && !cadastro;
   const recentes = (compacta || equipe) && !cursor;
   const privacidade = (
-    <details className="group min-w-0 flex-1 text-sm text-texto-suave open:basis-full">
+    <details className="group min-w-0 grow basis-36 text-sm text-texto-suave open:basis-full">
       <summary className="flex min-h-toque w-fit max-w-full cursor-pointer list-none items-center gap-1.5 rounded-campo pr-2 font-semibold focus-visible:outline-3 focus-visible:outline-laranja-escuro [&::-webkit-details-marker]:hidden">
         <ChevronDown className="size-4 shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
         <span>Privacidade da conversa</span>
@@ -26,8 +26,8 @@ export async function ConversaAtendimento({ id, caminho, antes, equipe, aki, cad
       <p className="max-w-[65ch] pb-2 [overflow-wrap:anywhere]">Apenas {cadastro ? "a pessoa que pediu ajuda" : "o anunciante"} e a administração têm acesso. Não compartilhe senhas, documentos ou códigos.{!equipe && aki && " Mensagens enviadas à Lia podem ser processadas pelo provedor de IA."}</p>
     </details>
   );
-  return <section id="conversa" aria-labelledby="titulo-conversa" className="min-w-0 space-y-2 rounded-card border border-borda bg-cartao px-3 py-2 [overflow-wrap:anywhere] sm:p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-borda pb-2 max-[19rem]:flex-col max-[19rem]:items-start">
+  return <section id="conversa" aria-labelledby="titulo-conversa" className="@container min-w-0 space-y-2 rounded-card border border-borda bg-cartao px-3 py-2 [overflow-wrap:anywhere] sm:p-4">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-borda pb-2">
       <h2 id="titulo-conversa" className={compacta ? "sr-only" : "text-lg font-semibold text-beringela"}>Conversa privada</h2>
       {compacta && privacidade}
       <AtualizarConversa recentes={!cursor} />
@@ -45,7 +45,7 @@ export async function ConversaAtendimento({ id, caminho, antes, equipe, aki, cad
         <ol aria-label="Mensagens da conversa" aria-live="polite" className="flex shrink-0 flex-col gap-2 py-1">
           {mensagens.map((m) => {
             const minha = equipe ? m.autor === "equipe" : m.autor === "anunciante";
-            return <li key={m.id} className={`min-w-0 max-w-[92%] shrink-0 rounded-card px-3 py-2 [overflow-wrap:anywhere] ${minha ? "self-end bg-selecao" : "self-start bg-fundo"}`}>
+            return <li key={m.id} className={`min-w-0 max-w-[92%] shrink-0 rounded-card px-3 py-2 [overflow-wrap:anywhere] @max-3xs:max-w-full @max-3xs:px-2 ${minha ? "self-end bg-selecao" : "self-start bg-fundo"}`}>
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <span className="text-legenda font-semibold text-beringela">
                   {minha ? "Você" : cadastro && m.autor === "anunciante" ? "Usuário" : AUTOR[m.autor]}

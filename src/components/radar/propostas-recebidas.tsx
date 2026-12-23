@@ -135,8 +135,8 @@ function CartaoProposta({ p, podeEscolher, unica }: { p: PropostaRecebida; podeE
   }
 
   return (
-    <article className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 [overflow-wrap:anywhere] sm:p-4">
-      <header className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+    <article className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 [overflow-wrap:anywhere] sm:p-4 @max-3xs:px-1.5">
+      <header className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 @max-3xs:flex-col @max-3xs:items-stretch">
         {p.loja_logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- logo da loja no Storage
           <img src={p.loja_logo} alt="" width={32} height={32} className="size-8 shrink-0 rounded-full bg-borda object-cover" />
@@ -160,7 +160,7 @@ function CartaoProposta({ p, podeEscolher, unica }: { p: PropostaRecebida; podeE
         )}
       </header>
 
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3 @max-3xs:flex-col @max-3xs:items-stretch @max-3xs:gap-2">
         {foto && (
           // eslint-disable-next-line @next/next/no-img-element -- foto da proposta no Storage
           <img src={foto} alt={formatarNome(p.anuncio_titulo) || "Foto da oferta"} width={64} height={64} className="size-16 shrink-0 rounded-campo bg-borda object-cover" />

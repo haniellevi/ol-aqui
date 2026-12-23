@@ -44,11 +44,11 @@ export default async function MinhasLojas({ searchParams }: { searchParams: Prom
       </section>}
       {error ? <Aviso tipo="erro">Não foi possível carregar suas lojas. Atualize a página para tentar novamente.</Aviso>
         : lojas.length ? (
-          <ul className="grid gap-3">
+          <ul className="grid grid-cols-1 gap-3">
             {lojas.map((loja) => (
-              <li key={loja.id} className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-4 @max-3xs/conta:p-2">
+              <li key={loja.id} className="flex min-w-0 flex-col gap-3 rounded-card border border-borda bg-cartao p-4 @max-3xs/conta:-mx-3 @max-3xs/conta:p-2 @max-3xs/conta:px-1">
                 <div>
-                  <h2 className="text-lg font-semibold break-words">{formatarNome(loja.nome)}</h2>
+                  <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">{formatarNome(loja.nome)}</h2>
                   <p className="text-sm text-texto-suave">{loja.dono ? "Sua loja" : "Você é gerente"}</p>
                   {!loja.dono && <p className="text-sm [overflow-wrap:anywhere]">Proprietário: {nomes.get(loja.id) ?? "nome indisponível"}</p>}
                 </div>

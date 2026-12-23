@@ -108,9 +108,9 @@ export function EditorBannerAki({
         dica="PNG, WebP ou JPEG, até 5 MB."
         onEscolher={(f) => { void escolherLogo(f); }}
         onRemover={arquivo ? () => { setArquivo(null); setLogoEnviada(null); } : undefined} />
-      <label className="flex items-center gap-3 font-semibold">
+      <label className="flex flex-wrap items-center gap-3 font-semibold">
         <input type="color" value={cor} onChange={(e) => { setCor(e.target.value); setCorVeioDaLogo(false); }}
-          disabled={ocupado || aki.pendente} className="size-12 rounded-campo" />
+          disabled={ocupado || aki.pendente} className="size-12 shrink-0 rounded-campo" />
         <span className="flex flex-col">Cor da arte
           <span className="text-sm font-normal text-texto-suave">{corVeioDaLogo ? `Tirada da sua logo (${cor}). Pode mudar.` : cor}</span>
         </span>

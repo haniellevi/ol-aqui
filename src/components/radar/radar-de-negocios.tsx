@@ -142,7 +142,7 @@ export function RadarDeNegocios({
       <ul className="grid grid-cols-1 items-start gap-2 px-4 pt-2 md:grid-cols-2 md:gap-3">
         {pedidos.map((p, indice) => (
           <Fragment key={p.id}>
-            <li>
+            <li className="@container">
               <CartaoPedido pedido={p} temAcesso={temAcesso} podePropor={podePropor} linkVerificar={linkVerificar} />
             </li>
             {avisoPlano && indice === Math.min(1, pedidos.length - 1) && <li className="md:col-span-2">{avisoPlano}</li>}
@@ -202,12 +202,12 @@ function CartaoPedido({
   const foraDaArea = soIndicar && temAcesso;
 
   return (
-    <article className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 [overflow-wrap:anywhere] md:p-4">
+    <article className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 [overflow-wrap:anywhere] md:p-4 @max-3xs:px-1.5">
       <h2 className="text-base font-semibold text-beringela">
-        <Link href={p.souComprador ? linkMeuPedidoRadar(p.id) : linkPedido} prefetch={false} className="flex min-h-toque items-center justify-between gap-2 rounded-campo hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro">
-          <span>
-            {formatarNome(p.titulo)}
-            <span className="block text-lg font-bold tabular-nums">{faixaPreco(p.precoMinCentavos, p.precoMaxCentavos)}</span>
+        <Link href={p.souComprador ? linkMeuPedidoRadar(p.id) : linkPedido} prefetch={false} className="flex min-h-toque items-center justify-between gap-2 rounded-campo hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro @max-3xs:flex-wrap @max-3xs:gap-1">
+          <span className="@max-3xs:contents">
+            <span className="@max-3xs:w-full">{formatarNome(p.titulo)}</span>
+            <span className="block text-lg font-bold tabular-nums @max-3xs:flex-1">{faixaPreco(p.precoMinCentavos, p.precoMaxCentavos)}</span>
           </span>
           <ChevronRight className="size-5 shrink-0 text-texto-suave" aria-hidden />
         </Link>

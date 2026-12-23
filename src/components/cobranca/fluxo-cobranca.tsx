@@ -269,16 +269,16 @@ export function FluxoCobranca({
   /* ---------------------------- Aguardando ---------------------------- */
   if (etapa === "aguardando") {
     return (
-      <section className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4">
+      <section className="@container/cobranca flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4 @max-3xs/conta:px-2">
         <Alert variant="warning" role="status" aria-live="polite" className="flex items-center gap-2">
-          <p className="text-sm font-semibold">Aguardando pagamento{pagamento ? ` de ${preco(pagamento.valor_centavos)}` : ""}</p>
+          <p className="text-sm font-semibold">Aguardando pagamento{pagamento && <> de <span className="whitespace-nowrap tabular-nums">{preco(pagamento.valor_centavos)}</span></>}</p>
         </Alert>
 
         {!cobranca ? (
           desligado ? (
             <Aviso tipo="info">O pagamento online não está disponível agora. Se já pagou, confira o status abaixo.</Aviso>
           ) : erro ? (
-            <Botao variante="secundario" tamanho="toque" className="self-start" disabled={pendente || desligado} carregando={emCurso === "trocar"} onClick={() => pagar(forma, "trocar")}>
+            <Botao variante="secundario" tamanho="toque" className="self-start @max-3xs/cobranca:px-1" disabled={pendente || desligado} carregando={emCurso === "trocar"} onClick={() => pagar(forma, "trocar")}>
               Recarregar cobrança
             </Botao>
           ) : (
@@ -310,7 +310,7 @@ export function FluxoCobranca({
           </Aviso>
         )}
 
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-1 border-t border-borda pt-2">
+        <div className="grid grid-cols-1 items-start gap-2 border-t border-borda pt-2 @xs/cobranca:grid-cols-[auto_minmax(0,1fr)]">
           <Botao variante="secundario" tamanho="toque" carregando={emCurso === "conferir"} textoCarregando="Conferindo..." disabled={pendente} onClick={conferirAgora}>
             Já paguei
           </Botao>
@@ -318,7 +318,7 @@ export function FluxoCobranca({
             <Botao
               variante="texto"
               tamanho="toque"
-              className="justify-start px-2 text-left"
+              className="px-2 @xs/cobranca:justify-start"
               icone={cobranca.forma === "pix" ? <CreditCard /> : <QrCode />}
               carregando={emCurso === "trocar"}
               textoCarregando="Trocando..."
@@ -328,7 +328,7 @@ export function FluxoCobranca({
               {cobranca.forma === "pix" ? "Trocar para cartão" : "Trocar para Pix"}
             </Botao>
           )}
-          <Botao variante="texto" tamanho="toque" className="col-span-2 justify-self-start" disabled={pendente} onClick={recomecar}>
+          <Botao variante="texto" tamanho="toque" className="col-span-full px-2 @xs/cobranca:justify-self-start" disabled={pendente} onClick={recomecar}>
             Escolher outra opção
           </Botao>
         </div>
@@ -338,7 +338,7 @@ export function FluxoCobranca({
 
   /* ----------------------------- Escolher ----------------------------- */
   return (
-    <section aria-labelledby="titulo-pagar" className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4">
+    <section aria-labelledby="titulo-pagar" className="@container/cobranca flex flex-col gap-3 rounded-card border border-borda bg-cartao p-3 sm:p-4 @max-3xs/conta:px-2">
       <h2 id="titulo-pagar" className="text-lg font-semibold">
         Como você quer pagar?
       </h2>
@@ -371,6 +371,7 @@ export function FluxoCobranca({
       <Botao
         tamanho="acao"
         larguraTotal
+        className="@max-3xs/cobranca:px-1"
         icone={forma === "pix" ? <QrCode /> : <CreditCard />}
         carregando={emCurso === "pagar"}
         textoCarregando={forma === "pix" ? "Gerando o Pix..." : "Gerando a cobrança..."}

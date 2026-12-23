@@ -23,7 +23,7 @@ export default async function PaginaProdutosSecao({ params }: { params: Promise<
 
   return (
     <PaginaConta>
-      <TopoConta titulo={secao.nome} texto="Marque os produtos que entram nesta seção." voltar={LINK_LOJA_SECOES} textoVoltar="Seções da loja" />
+      <TopoConta comLia titulo={secao.nome} texto="Marque os produtos que entram nesta seção." voltar={LINK_LOJA_SECOES} textoVoltar="Seções da loja" />
       {anuncios.length === 0 ? (
         <Vazio icone={<Package />} titulo="Você ainda não tem anúncios no ar" texto="Ponha um anúncio no ar e depois volte aqui para colocar na seção.">
           <Botao href="/anunciar" larguraTotal icone={<Plus />}>

@@ -51,7 +51,7 @@ export function NumerosProdutos({
       ) : (
         <ul className="flex flex-col divide-y divide-borda overflow-hidden rounded-card bg-cartao shadow-1">
           {lista.map((p) => (
-            <li key={p.anuncio_id} className="flex flex-col gap-3 p-3">
+            <li key={p.anuncio_id} className="flex flex-col gap-3 p-3 @max-3xs/conta:px-1">
               <div className="flex items-center gap-3 @max-3xs/conta:flex-col @max-3xs/conta:items-stretch">
                 {p.foto ? (
                   // eslint-disable-next-line @next/next/no-img-element -- miniatura do próprio anúncio

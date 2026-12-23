@@ -57,6 +57,7 @@ test('Termos mantém o alerta e o histórico, não confunde erro de aceites com 
   assert.match(html,/Total de aceites indisponível/);
   assert.match(html,/Histórico de versões \(2\).*\?versao=1/);
   assert.match(html,/Publicar nova versão.*Conferir versão 3/);
+  assert.match(html,/aria-describedby="exemplo-resumo-privacidade".*id="exemplo-resumo-privacidade".*Por exemplo/);
   assert.doesNotMatch(html,/Sim, publicar versão|Detalhe interno|0 pessoas aceitaram/);
   const erro = await renderizar(parametros, dados, 'documentos_legais');
   assert.match(erro,/role="alert".*aba=termos&amp;doc=privacidade.*Tentar novamente/);

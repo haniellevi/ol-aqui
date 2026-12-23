@@ -24,9 +24,13 @@ export function PreparacaoGa4() {
         const titulo = destino === "ga4" ? "GA4" : "Meta";
         return <div key={destino} className="min-w-0 space-y-3 sm:col-span-2">
           <label className="block text-sm text-beringela">{destino === "ga4" ? "ID de medição GA4" : "Pixel ID Meta"}
-            <input value={ids[destino]} onChange={e=>{setIds({...ids,[destino]:e.target.value});setPreparar({...preparar,[destino]:false});}} placeholder={destino === "ga4" ? "G-XXXXXXXXXX" : "Somente números"} maxLength={destino === "ga4" ? 22 : 25} spellCheck={false} autoComplete="off" className={estiloCampo} aria-invalid={config.status === "invalido"} aria-describedby={`status-${destino} formato-${destino}`} />
+            <input value={ids[destino]} onChange={e=>{setIds({...ids,[destino]:e.target.value});setPreparar({...preparar,[destino]:false});}} maxLength={destino === "ga4" ? 22 : 25} spellCheck={false} autoComplete="off" className={estiloCampo} aria-invalid={config.status === "invalido"} aria-describedby={`status-${destino} formato-${destino}`} />
           </label>
-          <p id={`formato-${destino}`} className="text-sm text-texto-suave">{destino === "ga4" ? "Use G- seguido de letras maiúsculas e números. Consentimento de estatística obrigatório." : "Use o identificador numérico do Pixel, sem tokens. Consentimento de marketing obrigatório."}</p>
+          <p id={`formato-${destino}`} className="text-sm text-texto-suave">
+            {destino === "ga4"
+              ? <>Use G- seguido de letras maiúsculas e números, como <span className="inline-block">G-XXXXXXXXXX.</span> Consentimento de estatística obrigatório.</>
+              : "Use somente números do ID do Pixel, sem tokens. Consentimento de marketing obrigatório."}
+          </p>
           <label className="block text-sm text-beringela">Preparação {titulo}
             <NativeSelect value={String(preparar[destino])} onChange={e=>setPreparar({...preparar,[destino]:e.target.value === "true"})} className="mt-1">
               <option value="false">Desativada</option><option value="true">Preparar homologação</option>

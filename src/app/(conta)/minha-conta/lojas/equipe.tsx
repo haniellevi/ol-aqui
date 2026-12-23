@@ -59,7 +59,7 @@ export function FormRevogarGerente({ loja, convite, aceito }: { loja: string; co
   if (!confirmando) return <Botao type="button" variante="texto" onClick={() => setConfirmando(true)}>{rotulo}</Botao>;
   return (
     <form action={acao} className="flex flex-wrap items-center gap-2">
-      <Botao type="submit" variante="perigo" carregando={pendente}>Confirmar {aceito ? "remoção" : "cancelamento"}</Botao>
+      <Botao type="submit" variante="perigo" className="@max-3xs/conta:px-1" carregando={pendente}>Confirmar {aceito ? "remoção" : "cancelamento"}</Botao>
       <Botao type="button" variante="texto" onClick={() => setConfirmando(false)} disabled={pendente}>Voltar</Botao>
       {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
     </form>

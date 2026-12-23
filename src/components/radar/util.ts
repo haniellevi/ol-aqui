@@ -32,11 +32,16 @@ export function rotuloPrazo(horas: number): string {
   return horas === 1 ? "1 hora" : `${horas} horas`;
 }
 
+/** O símbolo da moeda acompanha o valor na quebra de linha. */
+export function precoRadar(centavos: number): string {
+  return preco(centavos).replace(" ", "\u00a0");
+}
+
 /** "R$ 1.000 a R$ 2.000", "até R$ 2.000", "a partir de R$ 1.000", "Valor a combinar". */
 export function faixaPreco(min: number | null, max: number | null): string {
-  if (min != null && max != null) return `${preco(min)} a ${preco(max)}`;
-  if (max != null) return `até ${preco(max)}`;
-  if (min != null) return `a partir de ${preco(min)}`;
+  if (min != null && max != null) return `${precoRadar(min)} a ${precoRadar(max)}`;
+  if (max != null) return `até ${precoRadar(max)}`;
+  if (min != null) return `a partir de ${precoRadar(min)}`;
   return "Valor a combinar";
 }
 
@@ -66,8 +71,8 @@ export const CLASSE_TOM: Record<"ok" | "aviso" | "neutro", TomSelo> = {
 /** "6 propostas, a menor R$ 1.850" / "1 proposta de R$ 900" / "Nenhuma proposta ainda". */
 export function resumoPropostas(total: number, menor: number | null): string {
   if (total <= 0) return "Nenhuma proposta ainda";
-  if (total === 1) return menor != null ? `1 proposta de ${preco(menor)}` : "1 proposta";
-  return menor != null ? `${total} propostas, a menor ${preco(menor)}` : `${total} propostas`;
+  if (total === 1) return menor != null ? `1 proposta de ${precoRadar(menor)}` : "1 proposta";
+  return menor != null ? `${total} propostas, a menor ${precoRadar(menor)}` : `${total} propostas`;
 }
 
 /** Valor editável em reais, preservando os centavos. */

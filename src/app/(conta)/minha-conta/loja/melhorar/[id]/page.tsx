@@ -27,7 +27,7 @@ export default async function PaginaMelhorarComIA({ params }: Props) {
   if (!v || v.tipo !== "loja") {
     return (
       <PaginaConta>
-        <TopoConta titulo="Melhorar com IA" />
+        <TopoConta comLia titulo="Melhorar com IA" />
         <Vazio titulo="Você ainda não tem uma loja" texto="Abra sua loja para receber sugestões da IA nos seus produtos.">
           <Botao href="/quero-vender/loja" larguraTotal>Abrir minha loja</Botao>
         </Vazio>
@@ -42,7 +42,7 @@ export default async function PaginaMelhorarComIA({ params }: Props) {
 
   return (
     <PaginaConta>
-      <TopoConta
+      <TopoConta comLia
         titulo="Melhorar com IA"
         texto={formatarNome(t.anuncio.titulo)}
         voltar={LINK_LOJA_DESEMPENHO}

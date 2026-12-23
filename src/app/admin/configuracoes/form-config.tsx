@@ -34,7 +34,7 @@ function CampoValor({ tipo, valor, chave, opcoes, rotulo }: { tipo: TipoValor; v
   const ajudaId = useId();
   if (chave === "contato.whatsapp_suporte") return <CampoWhatsappSuporte valor={String(valor ?? "")} />;
   const texto = valorParaForm(tipo, valor);
-  const ajuda = [AJUDA[tipo], emCentavos(chave) ? "Valores em centavos (R$ 9,90 = 990)." : ""].filter(Boolean).join(" ");
+  const ajuda = [AJUDA[tipo], emCentavos(chave) ? "Valores em centavos (R$\u00a09,90 = 990)." : ""].filter(Boolean).join(" ");
   if (tipo === "simnao") {
     return (
       <NativeSelect name="valor" aria-label={rotulo} defaultValue={texto}>

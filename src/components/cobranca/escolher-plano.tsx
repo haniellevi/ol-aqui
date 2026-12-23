@@ -78,7 +78,7 @@ export function EscolherPlano({ opcoes, assinatura, pagamentoLigado, precisaDocu
     </CaixaResultado>;
   }
   if (retomado) return <div className="flex flex-col gap-4">
-    <p className="text-base font-semibold">{retomado.plano_nome ?? retomado.plano_codigo ?? "Plano"} · {preco(retomado.valor_centavos)} · {nomePeriodo(retomado.meses, opcao?.dias ?? null)}</p>
+    <p className="text-base font-semibold">{retomado.plano_nome ?? retomado.plano_codigo ?? "Plano"} · <span className="whitespace-nowrap">{preco(retomado.valor_centavos)}</span> · {nomePeriodo(retomado.meses, opcao?.dias ?? null)}</p>
     <FluxoCobranca key={retomado.id} valorCentavos={retomado.valor_centavos} precisaDocumento={precisaDocumento}
       pagamentoInicial={retomado} pedir={() => Promise.resolve({ok:false,erro:{mensagem:"Escolha um plano para iniciar um novo pedido."}})}
       aoMudarPagamento={(id) => router.replace(linkMeuPlano({ pagamentoId: id }), { scroll: false })}
@@ -203,7 +203,7 @@ function CartaoPlano({
         </span>
         {o.desconto_percentual > 0 && (
           <span className="text-sm font-semibold text-verde-escuro">
-            Economia de {preco(o.preco_centavos * o.meses - o.valor_centavos)} no período
+            Economia de <span className="whitespace-nowrap">{preco(o.preco_centavos * o.meses - o.valor_centavos)}</span> no período
           </span>
         )}
         {o.descricao && <span className="text-sm text-texto-suave">{o.descricao}</span>}

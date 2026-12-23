@@ -211,7 +211,12 @@ export function BotaoApagarCategoria({ categoria }: { categoria: CategoriaAdmin 
   const [estado, acao, pendente] = useActionState(apagarCategoria, null);
   const confirmar = useConfirmar();
   return (
-    <form onSubmit={confirmarAntes(confirmar, { titulo: `Apagar "${categoria.nome}" de vez?`, texto: "Não dá para desfazer.", acao: "Apagar categoria", perigo: true }, enviarSemLimpar(acao))} className="space-y-2">
+    <form onSubmit={confirmarAntes(confirmar, {
+      titulo: "Apagar categoria de vez?",
+      texto: <><strong className="block font-semibold text-beringela">{categoria.nome}</strong>Não dá para desfazer.</>,
+      acao: "Apagar categoria",
+      perigo: true,
+    }, enviarSemLimpar(acao))} className="space-y-2">
       <input type="hidden" name="id" value={categoria.id} />
       <Botao type="submit" variante="perigo" className="max-w-full px-2" carregando={pendente} textoCarregando="Apagando..." icone={<Trash2 />}>
         Apagar categoria

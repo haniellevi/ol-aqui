@@ -9,9 +9,9 @@ import { ChevronDownIcon } from "lucide-react"
 function NativeSelect({ className, ...props }: React.ComponentProps<"select">) {
   return (
     <span className={cn("@container/escolha relative block w-full min-w-0", className)} data-slot="native-select-wrapper">
-      <select data-slot="native-select" className={cn(classesCampo, "appearance-none py-1 pr-9 whitespace-normal [overflow-wrap:anywhere] @max-3xs/escolha:pr-6 @max-3xs/escolha:pl-2")} {...props} />
+      <select data-slot="native-select" className={cn(classesCampo, "appearance-none py-1 pr-9 whitespace-normal [overflow-wrap:anywhere] @max-3xs/escolha:pr-5 @max-3xs/escolha:pl-1")} {...props} />
       <ChevronDownIcon
-        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground select-none @max-3xs/escolha:right-1"
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground select-none @max-3xs/escolha:right-0.5"
         aria-hidden="true"
         data-slot="native-select-icon"
       />

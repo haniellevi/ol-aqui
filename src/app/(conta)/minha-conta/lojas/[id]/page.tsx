@@ -39,7 +39,7 @@ export default async function GerenciarLoja({ params }: { params: Promise<{ id: 
     if (!dados) notFound();
     return (
       <PaginaConta>
-        <TopoConta titulo={formatarNome(loja.nome)} texto={`Você é gerente · Proprietário: ${nomes.get(id) ?? "nome indisponível"}`} voltar={voltar} textoVoltar="Minhas lojas" />
+        <TopoConta comLia titulo={formatarNome(loja.nome)} texto={`Você é gerente · Proprietário: ${nomes.get(id) ?? "nome indisponível"}`} voltar={voltar} textoVoltar="Minhas lojas" />
         <FormInformacoes key={id} vitrineId={id} dados={{ ...dados, instagram: null, formas_pagamento: [] }}
           formasDoPainel={[]} salvarComoGerente={salvarVitrineGerenciada.bind(null, id)} />
         <PropostasRetiraveisLoja loja={id} />
@@ -51,7 +51,7 @@ export default async function GerenciarLoja({ params }: { params: Promise<{ id: 
   const convites = (equipe ?? []) as Convite[];
   return (
     <PaginaConta>
-      <TopoConta titulo={`Equipe de ${formatarNome(loja.nome)}`} voltar={voltar} textoVoltar="Minhas lojas"
+      <TopoConta comLia titulo={`Equipe de ${formatarNome(loja.nome)}`} voltar={voltar} textoVoltar="Minhas lojas"
         texto="Gerentes cuidam dos anúncios da loja (criar, editar, publicar, pausar e lixeira) e da Minha loja: capa, logo, cidade, endereço, horários, seções, produtos no topo e desempenho. Nome e WhatsApp da loja, acessos, plano, cobrança, Destacar, excluir a loja e o que usa IA ficam com o dono." />
       <FormConvidarGerente loja={id} />
       <PropostasRetiraveisLoja loja={id} />
@@ -60,7 +60,7 @@ export default async function GerenciarLoja({ params }: { params: Promise<{ id: 
         {erroEquipe ? <Aviso tipo="erro">Não foi possível carregar a equipe.</Aviso> : convites.length ? (
           <ul className="grid gap-2">
             {convites.map((c) => (
-              <li key={c.id} className="rounded-card border border-borda bg-cartao p-4">
+              <li key={c.id} className="rounded-card border border-borda bg-cartao p-4 @max-3xs/conta:px-2">
                 <p className="flex flex-wrap items-center gap-2 font-semibold break-words">
                   {c.gerente ?? `WhatsApp final ${c.final_telefone}`}
                   {c.e_equipe && <Badge variant="secondary">{MARCA_EQUIPE}</Badge>}

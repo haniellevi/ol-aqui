@@ -91,6 +91,8 @@ test('Admin mostra dois destinos sem prometer conta confirmada ou envio ativo',(
  const {PreparacaoGa4}=carregar('src/app/admin/preparacao-ga4.tsx');
  const html=renderToStaticMarkup(React.createElement(PreparacaoGa4));
  assert.match(html,/Pixel ID Meta/);assert.match(html,/Preparar homologação/);
+ assert.match(html,/aria-describedby="status-ga4 formato-ga4".*id="formato-ga4".*G-XXXXXXXXXX/);
+ assert.match(html,/aria-describedby="status-meta formato-meta".*id="formato-meta".*somente números/);
  assert.match(html,/não confirma/);assert.match(html,/não são salvos/);
  assert.equal((html.match(/não configurado/g)||[]).length,2);
  assert.doesNotMatch(html,/<script|<noscript|preconnect/);

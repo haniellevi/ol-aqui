@@ -116,7 +116,7 @@ export default async function PaginaFixadosLoja() {
 
 function Linha({ anuncio: a, aviso, children }: { anuncio: MeuAnuncioVitrine; aviso?: string | null; children?: ReactNode }) {
   return (
-    <article className="flex flex-col gap-3 rounded-card bg-cartao p-3 shadow-1">
+    <article className="flex flex-col gap-3 rounded-card bg-cartao p-3 shadow-1 @max-3xs/conta:px-1">
       <div className="flex items-center gap-3 @max-2xs/conta:flex-col @max-2xs/conta:items-start">
         <span className="relative size-16 shrink-0 overflow-hidden rounded-campo bg-borda">
           {a.capa ? (

@@ -213,7 +213,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
           </ul>
           <details>
             <summary className="min-h-toque cursor-pointer rounded-campo py-3 text-sm font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">Prévia da capa</summary>
-            <div className="overflow-hidden rounded-card border border-borda">
+            <div className="overflow-hidden rounded-card border border-borda @max-3xs/conta:-mx-3">
               <BannerLoja
                 tipo={recursos.foto_fachada ? v.banner_tipo : "modelo"}
                 url={v.banner_url}

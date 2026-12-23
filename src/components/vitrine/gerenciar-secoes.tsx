@@ -212,10 +212,11 @@ export function GerenciarSecoes({
       <dialog
         ref={dialogo}
         aria-labelledby="titulo-apagar-secao"
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-folha bg-cartao p-5 text-texto shadow-2 backdrop:bg-beringela/50"
+        className="m-auto w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-folha bg-cartao p-5 text-texto shadow-2 backdrop:bg-beringela/50 @max-3xs/conta:w-[calc(100%-1rem)] @max-3xs/conta:p-2"
       >
-        <h2 id="titulo-apagar-secao" className="text-xl font-semibold">
-          Apagar a seção {apagar ? `"${apagar.nome}"` : ""}?
+        <h2 id="titulo-apagar-secao" className="text-titulo font-semibold wrap-anywhere">
+          Apagar a seção?
+          <span className="block text-base">{apagar?.nome}</span>
         </h2>
         <p className="mt-1 text-base text-texto-suave">Os produtos continuam na loja. Só a seção some. Para só tirar da vitrine por um tempo, use &quot;Esconder&quot;.</p>
         {erro && (

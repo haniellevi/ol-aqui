@@ -89,8 +89,8 @@ export default async function PaginaDesempenhoLoja({ searchParams }: Props) {
         <AvisoSerieMetrica />
       </details>
       <nav aria-label="Período" className="flex flex-wrap gap-2">
-        <Chip href={`?dias=7&produtos=${periodoProdutos}`} ativo={dias === 7}>Últimos 7 dias</Chip>
-        <Chip href={`?dias=30&produtos=${periodoProdutos}`} ativo={dias === 30}>Últimos 30 dias</Chip>
+        <Chip className="max-w-full whitespace-normal" href={`?dias=7&produtos=${periodoProdutos}`} ativo={dias === 7}>Últimos 7 dias</Chip>
+        <Chip className="max-w-full whitespace-normal" href={`?dias=30&produtos=${periodoProdutos}`} ativo={dias === 30}>Últimos 30 dias</Chip>
       </nav>
 
       <section aria-labelledby="titulo-numeros" className="flex flex-col gap-3">
@@ -129,7 +129,7 @@ export default async function PaginaDesempenhoLoja({ searchParams }: Props) {
           ) : (
             <ol className="flex flex-col divide-y divide-borda overflow-hidden rounded-card bg-cartao shadow-1">
               {d.mais_vistos.map((p) => (
-                <li key={p.anuncio_id} className="flex items-center gap-3 p-3 @max-3xs/conta:flex-col @max-3xs/conta:items-stretch">
+                <li key={p.anuncio_id} className="flex items-center gap-3 p-3 @max-3xs/conta:flex-col @max-3xs/conta:items-stretch @max-3xs/conta:px-1">
                   {p.foto ? (
                     // eslint-disable-next-line @next/next/no-img-element -- miniatura do próprio anúncio
                     <img src={p.foto} alt="" width={56} height={56} className="size-14 shrink-0 rounded-campo object-cover" />
@@ -162,7 +162,7 @@ export default async function PaginaDesempenhoLoja({ searchParams }: Props) {
           <ul className="flex flex-col divide-y divide-borda overflow-hidden rounded-card bg-cartao shadow-1">
             {dicas.map((t) => (
               <li key={t.anuncio_id} className="flex flex-col">
-                <Link href={urlPasso(PASSO_DA_DICA[t.motivo], t.anuncio_id, true)} className="flex min-h-14 items-center gap-3 p-3 hover:bg-fundo @max-3xs/conta:flex-col @max-3xs/conta:items-stretch">
+                <Link href={urlPasso(PASSO_DA_DICA[t.motivo], t.anuncio_id, true)} className="flex min-h-14 items-center gap-3 p-3 hover:bg-fundo @max-3xs/conta:flex-col @max-3xs/conta:items-stretch @max-3xs/conta:px-1">
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="font-semibold [overflow-wrap:anywhere] @3xs/conta:truncate">{formatarNome(t.titulo)}</span>
                     <span className="text-sm text-texto-suave">{t.texto}</span>

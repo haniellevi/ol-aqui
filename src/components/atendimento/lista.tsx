@@ -28,21 +28,21 @@ export function ListaAtendimentos({ dados, caminho, link, pagina, total, equipe 
           </Botao>
         )}
       </Vazio>
-    ) : <ul className="divide-y divide-borda overflow-hidden rounded-card border border-borda bg-cartao" aria-label="Conversas de atendimento">
+    ) : <ul className="@container divide-y divide-borda overflow-hidden rounded-card border border-borda bg-cartao" aria-label="Conversas de atendimento">
       {dados.map(c => {
         const titulo = c.anuncio_id ? formatarNome(c.anuncios?.titulo) || "Anúncio sem título" : "Confirmação do WhatsApp";
         const situacao = c.aguarda_equipe ? "Aguardando equipe" : c.aki_ativo ? "Com a Lia" : "Com a equipe";
         const resumo = <>
-          <span className="block text-base text-beringela md:font-semibold">{titulo}</span>
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-legenda text-texto-suave">
+          <span className="block text-base text-beringela md:font-semibold @max-3xs:w-full">{titulo}</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-legenda text-texto-suave @max-3xs:flex-1">
             {c.aguarda_equipe ? <Badge variant="default">{situacao}</Badge> : <span>{situacao}</span>}
             <time dateTime={c.atualizado_em} className="tabular-nums">{quando(c.atualizado_em)}</time>
           </span>
         </>;
         return <li key={c.id} className={equipe ? "py-1" : undefined}>
           <a href={link(c)}
-            className={`olaki-toque flex min-h-toque items-center justify-between gap-2 px-3 py-1 ${equipe ? "@max-3xs/area:px-2" : "md:py-2"} hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro`}>
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{resumo}</span>
+            className={`olaki-toque flex min-h-toque items-center justify-between gap-2 px-3 py-1 @max-3xs:flex-wrap @max-3xs:gap-1 @max-3xs:px-1.5 ${equipe ? "" : "md:py-2"} hover:bg-fundo focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-laranja-escuro`}>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere] @max-3xs:contents">{resumo}</span>
             {equipe && <span className="sr-only">Gerenciar conversa</span>}
             <ChevronRight className="size-5 shrink-0 text-texto-suave" aria-hidden />
           </a>

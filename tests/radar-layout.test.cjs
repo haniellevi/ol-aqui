@@ -9,6 +9,12 @@ const mocks = {
   './atualizar-radar': { AtualizarRadar: () => null },
 };
 const { RadarDeNegocios } = carregar('src/components/radar/radar-de-negocios.tsx', mocks);
+test('a moeda acompanha o valor em faixas de preço e resumos de propostas', () => {
+  const { faixaPreco, resumoPropostas } = carregar('src/components/radar/util.ts');
+  assert.equal(faixaPreco(80000, 180000), 'R$\u00a0800 a R$\u00a01.800');
+  assert.equal(resumoPropostas(2, 119990), '2 propostas, a menor R$\u00a01.199,90');
+});
+
 const pedido = i => ({ id: String(i), titulo: `Pedido exemplo ${i}`, detalhes: null, cidade: 'Cidade exemplo', urgencia: 'normal', totalPropostas: 0, maxPropostas: 5, modoContato: 'propostas_prazo', criadoEm: new Date().toISOString(), visibilidade: 'lojas' });
 const render = (n, extra = {}) => renderToStaticMarkup(React.createElement(RadarDeNegocios, { pedidos: Array.from({ length: n }, (_, i) => pedido(i)), categorias: [], nicho: 'todas', vende: true, textoBusca: null, pagina: 1, temAcesso: false, propostasRestantes: 0, emTeste: false, planos: [], ...extra }));
 test('plano vem após os primeiros dois pedidos, ou após o único disponível', () => {

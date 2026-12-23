@@ -63,7 +63,7 @@ export default async function PaginaMarketing() {
               const titulo = formatarNome(anuncio.titulo);
               const legenda = `${titulo}${anuncio.preco_centavos === null ? "" : ` por ${preco(anuncio.preco_centavos)}`} na ${nome}. Confira a disponibilidade na nossa vitrine: ${endereco}`;
               const arte = `${LINK_LOJA_MARKETING}/criativo/${anuncio.id}`;
-              return <article key={anuncio.id} className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3">
+              return <article key={anuncio.id} className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 @max-3xs/conta:-mx-2 @max-3xs/conta:px-1">
                 <div className="flex items-start gap-3 @max-3xs/conta:flex-col">
                   {/* eslint-disable-next-line @next/next/no-img-element -- foto real do anúncio, sem recorte */}
                   <img src={anuncio.foto} alt="" width={96} height={96} loading="lazy" decoding="async" className="size-20 shrink-0 rounded-campo bg-fundo object-contain" />
@@ -99,7 +99,7 @@ export default async function PaginaMarketing() {
             <Vazio titulo="Ainda não há novas sugestões para sua loja" texto="As sugestões dependem das buscas e dos pedidos da região.">
               <Botao href="/minha-conta/anuncios" tamanho="toque" variante="secundario">Meus anúncios</Botao>
             </Vazio> :
-            <div className="grid gap-3 sm:grid-cols-2">{dados.oportunidades.map((o) => <article key={`${o.categoria_id}:${o.termo}`} className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3">
+            <div className="grid gap-3 sm:grid-cols-2">{dados.oportunidades.map((o) => <article key={`${o.categoria_id}:${o.termo}`} className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 @max-3xs/conta:px-1">
               <div><h3 className="font-semibold [overflow-wrap:anywhere]">{o.termo}</h3><p className="text-legenda text-texto-suave">{o.categoria_nome}</p></div>
               <p className="text-sm">{o.buscas} {o.buscas === 1 ? "busca" : "buscas"} · {o.pedidos} {o.pedidos === 1 ? "pedido" : "pedidos"} no Radar{o.sem_resultado > 0 ? ` · ${o.sem_resultado} ${o.sem_resultado === 1 ? "busca sem resultado" : "buscas sem resultado"}` : ""}</p>
               {o.buscas + o.pedidos < 5 && <p className="text-legenda text-texto-suave">Sinal inicial, com poucos registros.</p>}
@@ -110,7 +110,7 @@ export default async function PaginaMarketing() {
       </>}
       {dicas && dicas.length > 0 && <section aria-labelledby="titulo-melhorias" className="flex flex-col gap-3 border-t border-borda pt-5">
         <h2 id="titulo-melhorias" className="text-lg font-semibold">Melhorias nos seus anúncios</h2>
-        {dicas.map((dica) => <Link key={dica.anuncio_id} prefetch={false} className="min-h-toque rounded-card border border-borda bg-cartao p-3 [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-laranja-escuro"
+        {dicas.map((dica) => <Link key={dica.anuncio_id} prefetch={false} className="min-h-toque rounded-card border border-borda bg-cartao p-3 [overflow-wrap:anywhere] focus-visible:outline-3 focus-visible:outline-laranja-escuro @max-3xs/conta:px-1"
           href={urlPasso(dica.motivo === "sem_foto" || dica.motivo === "poucas_fotos" ? "fotos" : dica.motivo === "sem_preco" ? "preco" : "detalhes", dica.anuncio_id, true)}>
           <span className="block font-semibold">{formatarNome(dica.titulo)}</span><span className="text-sm text-texto-suave">{dica.texto}</span></Link>)}
       </section>}

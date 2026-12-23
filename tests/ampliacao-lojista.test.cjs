@@ -34,3 +34,12 @@ test('a quebra visual do endereço da loja preserva o link de compartilhamento',
   assert.equal(visual.replaceAll('<wbr/>', ''), url);
   assert.ok(html.includes(encodeURIComponent(url)));
 });
+
+test('o pagamento de plano e de anúncio avulso mantém o valor com centavos junto à moeda', () => {
+  const { FluxoCobranca } = carregar('src/components/cobranca/fluxo-cobranca.tsx', {
+    '@/app/(conta)/pagar/actions': {},
+    '@/components/destaques/escolher-destaque': {},
+  });
+  const html = render(h(FluxoCobranca, { valorCentavos: 40698, precisaDocumento: false }));
+  assert.match(html, /Pagar R\$\u00a0406,98 com Pix/);
+});

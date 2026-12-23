@@ -170,7 +170,7 @@ function EnvioImagem({
   }
 
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2">
+    <div className="grid grid-cols-1 items-start gap-x-3 gap-y-2 @3xs/conta:grid-cols-[auto_minmax(0,1fr)]">
       <div className="relative size-16 overflow-hidden rounded-full border border-borda bg-fundo">
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element -- prévia da imagem enviada ao Storage
@@ -203,7 +203,7 @@ function EnvioImagem({
         onChange={(e) => escolher(e.target.files?.[0])}
         tabIndex={-1}
       />
-      <div className="col-span-2 flex flex-wrap gap-2">
+      <div className="col-span-full flex flex-wrap gap-2">
         <Botao
           variante="secundario"
           tamanho="toque"
@@ -221,7 +221,7 @@ function EnvioImagem({
           </Botao>
         )}
       </div>
-      <div className="col-span-2 empty:hidden" aria-live="polite">
+      <div className="col-span-full empty:hidden" aria-live="polite">
         {mensagem && (
           <p role="alert" className="text-sm font-semibold text-perigo">
             {mensagem}

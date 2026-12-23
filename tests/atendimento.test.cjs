@@ -252,7 +252,7 @@ test('ConversaAtendimento mantém indicador visual de expansão no resumo de pri
     './form-mensagem': { FormMensagemAtendimento: () => React.createElement('form') },
   });
   const html = render(await ConversaAtendimento({ id: conversa, caminho: `/minha-conta/atendimento/${conversa}`, aki: true }));
-  assert.match(html, /<details class="group /);
+  assert.match(html, /<details class="group [^"]*basis-36[^"]*open:basis-full/);
   assert.match(html, /<summary class="[^"]*min-h-toque[^"]*">.*group-open:rotate-180.*Privacidade da conversa/s);
   assert.match(html, /\[overflow-wrap:anywhere\]/);
   assert.match(html, /overflow-y-auto/);

@@ -53,7 +53,7 @@ export function EscolherNicho({ sugestao, nichos, vitrineId }: { sugestao: Suges
   const [outro, setOutro] = useState(sugestao.nicho_id ?? "");
   const nomeDe = (nichoId: string) => nichos.find((n) => n.id === nichoId)?.nome ?? "o nicho escolhido";
   return (
-    <div className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
+    <div className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1 @max-3xs/conta:-mx-3 @max-3xs/conta:px-0.5">
       {sugestao.sugerido_id && sugestao.sugerido_nome ? (
         <>
           <p className="text-base">
@@ -81,7 +81,7 @@ export function EscolherNicho({ sugestao, nichos, vitrineId }: { sugestao: Suges
       >
         <label htmlFor={id} className="flex flex-1 flex-col gap-1 text-sm font-semibold">
           {sugestao.nicho_nome || sugestao.sugerido_id ? "Escolher outro nicho" : "Nicho"}
-          <NativeSelect id={id} value={outro} onChange={(e) => setOutro(e.target.value)} disabled={pendente}>
+          <NativeSelect className="@max-3xs/conta:tracking-tight" id={id} value={outro} onChange={(e) => setOutro(e.target.value)} disabled={pendente}>
             <NativeSelectOption value="">Escolha da lista</NativeSelectOption>
             {nichos.map((n) => <NativeSelectOption key={n.id} value={n.id}>{n.nome}</NativeSelectOption>)}
           </NativeSelect>

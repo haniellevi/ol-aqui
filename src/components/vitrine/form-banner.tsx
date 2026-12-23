@@ -140,7 +140,7 @@ export function FormBanner({
         <h2 id="titulo-previa" className="text-base font-semibold">
           Como fica
         </h2>
-        <div className="overflow-hidden rounded-card shadow-1">
+        <div className="overflow-hidden rounded-card shadow-1 @max-3xs/conta:-mx-3">
           <BannerLoja tipo={tipo} url={url || null} modelo={modelo} cor={cor} nome={nome} logo={logo} />
         </div>
       </section>

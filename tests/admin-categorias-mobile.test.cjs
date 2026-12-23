@@ -79,6 +79,7 @@ test('sem as categorias, sugestões e IA oferecem nova leitura na própria tela'
 
 test('acertos da IA conservam escolha, chance e acesso ao anúncio sem tabela horizontal', async () => {
   const html = await tela('ia/');
+  assert.match(html, /@3xs\/area:grid-cols-2/);
   assert.match(html, /Escolha · Ferramentas/);
   assert.match(html, /Veículos › Carros/);
   assert.match(html, /83%/);

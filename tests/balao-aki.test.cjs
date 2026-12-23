@@ -19,7 +19,7 @@ const ESTADO_BASE = {
   mensagens: [],
 };
 
-function renderBalao({ modo = 'balao', estados = {}, caminho = '/' } = {}) {
+function renderBalao({ modo = 'balao', estados = {}, caminho = '/', voltarDaAjuda } = {}) {
   const valores = [
     estados.estado ?? ESTADO_BASE,
     false,
@@ -64,7 +64,7 @@ function renderBalao({ modo = 'balao', estados = {}, caminho = '/' } = {}) {
     '@/lib/aki/acoes': { adicionarFotoRascunho: async () => ({ ok: true }), apagarMinhasConversas: async () => ({ ok: true, mensagem: '' }) },
     './resposta-aki': { RespostaAki: () => React.createElement('div', { 'data-resposta-mock': true }) },
   });
-  return render(React.createElement(BalaoAki, { modo }));
+  return render(React.createElement(BalaoAki, { modo, voltarDaAjuda }));
 }
 
 test('BalaoAki fechado garante toque >= 44px no atalho e no convite da Lia', () => {
@@ -108,6 +108,17 @@ test('BalaoAki aberto usa alvos >= 44px, Enviar de 48px e quebra de URLs longas'
   assert.match(htmlFolhaVazia, /<label[^>]*for="aki-texto"[^>]*>Mensagem para a Lia<\/label>/);
   assert.match(htmlFolhaVazia, /\[overflow-wrap:anywhere\]/);
   assert.match(htmlFolhaVazia, /break-words/);
+});
+
+test('na ajuda do WhatsApp os avisos rolam com a conversa e a ação de entrada', () => {
+  const html = renderBalao({
+    modo: 'pagina',
+    voltarDaAjuda: '/confirmar-celular',
+    estados: { estado: { ...ESTADO_BASE, logado: false, pode: false } },
+  });
+  assert.match(html, /<div class="[^"]*flex-1 overflow-y-auto[^"]*">.*A Lia usa IA.*Nunca envie o código.*aria-live="polite".*Entrar para conversar.*<\/div><footer/s);
+  assert.doesNotMatch(html, /leading-\[18px\]/);
+  assert.doesNotMatch(html, /<textarea/);
 });
 
 test('RespostaAki usa botões de avaliação >= 44px e quebra URLs longas nas mensagens', () => {

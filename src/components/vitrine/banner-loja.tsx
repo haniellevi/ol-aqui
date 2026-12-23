@@ -70,6 +70,8 @@ export function BannerLoja({
       </div>
     );
   }
+  // Uma foto indisponível usa o modelo com o nome inteiro na prévia.
+  const faixaCompacta = compacto && (modeloCompacto || tipo !== "foto");
   const apenasCor = compacto && modeloCompacto && !mostrarLogoModelo && !DESENHO[modelo];
   const fundo = corSegura(cor);
   const texto = corDoTextoSobre(fundo);
@@ -78,7 +80,7 @@ export function BannerLoja({
     <div
       aria-hidden={modeloCompacto || undefined}
       // A prévia pode crescer além de 3:1. Recortar aqui limita a altura do nome no WebKit.
-      className={`relative w-full ${apenasCor ? "h-5 overflow-hidden md:h-8" : compacto ? "grid h-16 place-items-center overflow-hidden" : modeloCompacto ? "grid h-14 place-items-center overflow-hidden md:h-20" : "flex aspect-[3/1] flex-wrap items-center justify-center gap-3 px-6 py-2 @max-3xs/conta:px-3"} ${className}`}
+      className={`relative w-full ${apenasCor ? "h-5 overflow-hidden md:h-8" : faixaCompacta ? "grid h-16 place-items-center overflow-hidden" : modeloCompacto ? "grid h-14 place-items-center overflow-hidden md:h-20" : "flex aspect-[3/1] flex-wrap items-center justify-center gap-3 px-6 py-2 @max-3xs/conta:px-0 @max-3xs/conta:tracking-tight"} ${className}`}
       style={{
         backgroundColor: fundo,
         backgroundImage: desenho,
@@ -91,7 +93,7 @@ export function BannerLoja({
           <AvatarVitrine nome={nome} logo={logo} tamanho="lg" />
         </span>
       )}
-      {!modeloCompacto && <span className={`min-w-0 text-center text-xl leading-6 font-bold [overflow-wrap:anywhere] sm:text-2xl sm:leading-8 ${compacto ? "line-clamp-2" : ""}`}>{formatarNome(nome)}</span>}
+      {!modeloCompacto && <span className={`min-w-0 text-center text-xl leading-6 font-bold [overflow-wrap:anywhere] sm:text-2xl sm:leading-8 ${faixaCompacta ? "line-clamp-2" : ""}`}>{formatarNome(nome)}</span>}
     </div>
   );
 }
