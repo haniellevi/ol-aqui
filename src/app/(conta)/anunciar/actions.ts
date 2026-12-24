@@ -122,6 +122,9 @@ export async function novoRascunho(opcoes?: {
 }): Promise<EstadoForm> {
   const conta = await contaDaLoja();
   if (!conta) return { erro: { mensagem: "Entre na sua conta para continuar.", codigo: "28000" } };
+  if (opcoes?.iniciarFotos && (!conta.vitrine || conta.vitrine.status === "suspensa" || !conta.podePublicar)) {
+    return { erro: { mensagem: "Confira se a loja pode criar um anúncio." } };
+  }
   if (!conta.vitrine) redirect("/quero-vender");
   if (conta.vitrine.status === "suspensa") redirect("/anunciar");
   // T16: limite do plano aparece ANTES do passo 1, na tela /anunciar (menos no caminho do avulso)
@@ -174,6 +177,28 @@ export async function novoRascunho(opcoes?: {
 }
 
 /* ------------------------------- Fotos ------------------------------- */
+
+// A retomada pode acontecer no Início, inclusive depois de uma troca de conta ou loja.
+export async function abrirFilaFotos(id: string, usuario: string, vitrine: string, iniciar: boolean, rascunho: boolean) {
+  if (!usuario || (await auth()).userId !== usuario || !ehUuid(id) || !ehUuid(vitrine)) return null;
+  const anuncio = await anuncioDaLoja(id);
+  if (!anuncio && iniciar && rascunho) {
+    const novo = await novoRascunho({ iniciarFotos: vitrine, chave: id });
+    return novo?.ok === id ? [] as string[] : null;
+  }
+  if (!anuncio || anuncio.vitrine_id !== vitrine || anuncio.status === "excluido" || anuncio.status === "congelado" ||
+    (anuncio.status === "rascunho") !== rascunho) return null;
+  return anuncio.fotos;
+}
+
+export async function confirmarFotoFila(id: string, usuario: string, vitrine: string, rascunho: boolean, url: string, antes: string[]) {
+  const atuais = await abrirFilaFotos(id, usuario, vitrine, false, rascunho);
+  if (!atuais || !Array.isArray(antes)) return null;
+  if (atuais.includes(url)) return atuais;
+  const resultado = await salvarFotos(id, [...antes, url], antes);
+  if (resultado.ok) return [...antes, url];
+  return resultado.fotosAtuais?.includes(url) ? resultado.fotosAtuais : null;
+}
 
 /**
  * Salva a lista de fotos (na ordem; a primeira é a capa). Chamado pelo passo Fotos

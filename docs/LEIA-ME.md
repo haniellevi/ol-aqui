@@ -1,7 +1,7 @@
 # Mercado da Região · pacote inicial (07/11/2026)
 
 Domínio oficial: **mercadodaregiao.com.br** (será ligado só no lançamento). O projeto nasceu como OLAKI e mudou de nome em 10/11/2026; o guia da marca está em [MARCA.md](MARCA.md).
-O nome diz o que é sem explicação, e a frase da marca é **"aqui a sua cidade aparece"**.
+O nome diz o que é sem explicação, e a frase da marca é **"aqui o seu anúncio aparece"**.
 
 ## Arquivos
 

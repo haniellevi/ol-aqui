@@ -10,10 +10,11 @@ Este guia é a fonte da marca. As medidas de tela (tamanhos de letra, botões, e
 ## 1. A ideia
 
 O site grande de classificados engole cidade pequena: o anúncio de Corrente some no meio de uma região enorme.
-O Mercado da Região é o contrário. É o mercado onde **a sua cidade aparece**, com as lojas e as pessoas que você conhece.
+O Mercado da Região é o contrário. É o mercado onde **o seu anúncio, a sua loja e os seus produtos aparecem** para quem mora perto, com as lojas e as pessoas que você conhece.
 
 - **Nome:** diz o que é sem explicação. "Mercado" = compra e venda. "da Região" = perto de você.
-- **Frase:** **aqui a sua cidade aparece.**
+- **Frase:** **aqui o seu anúncio aparece.** Decisão do Raniel em 23/12/2026; antes era "aqui a sua cidade aparece". O que aparece é o que a pessoa anuncia, não a cidade.
+- **Variações da frase, só em peças:** para lojista, "aqui a sua loja aparece."; para produto, "aqui os seus produtos aparecem." O logo usa sempre a frase principal.
 - **Frases de apoio:** "Compre, venda e peça perto de casa." · "O que a região tem, está aqui." · "Negócio fechado com quem é daqui."
 - **Sensação:** achado esperto, perto de casa, gente conhecida.
 
@@ -29,13 +30,13 @@ Na marca **Feira**, o toldo da loja envolve o **pin** da Região. O pin laranja 
 | Marca, fundo escuro | `public/logo/mercado-da-regiao-marca-fundo-escuro.svg` | Rodapé escuro |
 | Marca em uma linha | `public/logo/mercado-da-regiao-linha.svg` | Assinatura de e-mail, rodapé, documento |
 | Só o símbolo | `public/logo/mercado-da-regiao-simbolo.svg` | Selo, marca d'água, espaço quadrado |
-| Ícone do app | `public/logo/mercado-da-regiao-icone-app.svg`, `public/icone-192.png`, `public/icone-512.png`, `public/apple-icon.png`, `public/apple-touch-icon.png` | Tela inicial do celular |
+| Ícone do app | `public/logo/mercado-da-regiao-icone-app.svg`, `public/icone-192.png`, `public/icone-512.png`, `public/icone-maskable-512.png`, `public/apple-icon.png`, `public/apple-touch-icon.png` | Tela inicial do celular |
 | Ícone do site (favicon) | `public/icon.svg`, `public/favicon-feira-01.svg`, `public/favicon.ico` | Aba do navegador |
 | Imagem de compartilhar | `src/app/opengraph-image.png` (1200 × 630) | Link colado no WhatsApp e redes |
 | Franquia (exemplo) | `docs/marca/mercado-da-regiao-franquia-corrente.svg` | Material da unidade de cada cidade |
 
 Mais variações (ícone laranja, símbolo e linha em fundo escuro) e a prévia geral ficam em `docs/marca/`.
-O símbolo compartilhado da Feira fica em `docs/marca/feira.mjs`. O gerador `docs/marca/gerar-logos.mjs` cria os vetores com letras em curvas. Depois de atualizar os SVGs em suas respectivas pastas, execute `node docs/marca/exportar.mjs` para os PNGs e o favicon.
+O símbolo compartilhado da Feira fica em `docs/marca/feira.mjs`. O gerador `docs/marca/gerar-logos.mjs` cria os vetores com letras em curvas. Depois de atualizar os SVGs em suas respectivas pastas, execute `node docs/marca/exportar.mjs` para gerar o ícone instalado, a imagem de compartilhar, os PNGs e o favicon. A imagem de compartilhar usa só o símbolo centralizado para caber também no recorte quadrado.
 
 ### Regras do logo
 
@@ -76,12 +77,12 @@ Fala como um vizinho que entende de negócio: direto, simples, bem-humorado, do 
 | Fazemos | Não fazemos |
 |---|---|
 | "Achou? Chama no WhatsApp." | "Entre em contato com o anunciante através do canal disponibilizado." |
-| "Aqui a sua cidade aparece." | Citar o nome do concorrente em peça oficial |
+| "Aqui o seu anúncio aparece." | Citar o nome do concorrente em peça oficial |
 | "Anuncie em 2 minutos." | Prometer venda garantida |
 | Frases curtas, palavras do dia a dia | Termos em inglês e jargão ("lead", "match", "checkout") |
 | Tratar por "você" | "Prezado usuário" |
 
-- A provocação ao site grande é sempre pela ideia ("lá sua cidade some, aqui ela aparece"), nunca pelo nome dele.
+- A provocação ao site grande é sempre pela ideia ("lá o seu anúncio some, aqui ele aparece"), nunca pelo nome dele.
 - No site, o nome completo aparece uma vez por tela no máximo. Depois, "aqui", "o site" ou "a gente".
 - Nas mensagens automáticas: "Mercado da Região" por extenso, para a pessoa saber quem está falando.
 

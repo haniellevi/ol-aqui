@@ -32,10 +32,10 @@ async function lerArvore(acesso?: "publico"): Promise<CategoriaComFilhas[]> {
  * Anúncios no ar por categoria na região (somando para as de cima), para ordenar e esconder vazias.
  * Falhou (função ainda não aplicada no banco, rede) → null: a tela mostra todas, na ordem do painel.
  */
-export const totaisCategorias = cache(async (regiaoId: string): Promise<Map<string, number> | null> =>
+export const totaisCategorias = cache(async (regiaoId: string, cidade?: string | null): Promise<Map<string, number> | null> =>
   seguro(async () => {
     const db = await createClient();
-    const { data, error } = await db.rpc("contagem_categorias_regiao", { p_regiao: regiaoId });
+    const { data, error } = await db.rpc("contagem_categorias_regiao", { p_regiao: regiaoId, ...(cidade && { p_cidade: cidade }) });
     if (error || !Array.isArray(data)) return null;
     const totais = new Map<string, number>();
     for (const l of data as { categoria_id: unknown; total: unknown }[]) {

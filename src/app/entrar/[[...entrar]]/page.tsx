@@ -120,7 +120,7 @@ export default async function EntrarPage({ params, searchParams }: {
         <Botao href="/" variante="texto" tamanho="toque" className="gap-0 px-2" icone={<ChevronLeft />}>
           <span className="sr-only">Voltar ao início</span>
         </Botao>
-        <Image src={marca.comFrase} alt="Mercado da Região, aqui a sua cidade aparece" width={200} height={52} priority unoptimized className="h-auto w-44 max-w-full min-w-0 object-contain max-[19rem]:order-first max-[19rem]:mx-auto max-[19rem]:w-full" />
+        <Image src={marca.comFrase} alt="Mercado da Região, aqui o seu anúncio aparece" width={200} height={52} priority unoptimized className="h-auto w-44 max-w-full min-w-0 object-contain max-[19rem]:order-first max-[19rem]:mx-auto max-[19rem]:w-full" />
         <Botao href={LINK_AJUDA} variante="texto" tamanho="toque" className="px-1 text-sm" prefetch={false} target="_blank" rel="noopener">
           Ajuda<span className="sr-only"> (nova aba)</span>
         </Botao>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition, type ReactNode } from "react";
+import { descartarFila } from "@/components/anunciar/fila-local";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, Ellipsis, History, Pause, Pencil, Play, Sparkles, Trash2, ArrowRight, RotateCcw } from "lucide-react";
@@ -63,6 +64,7 @@ export function AcoesAnuncio({ id, status, titulo, temPagamento = false, maisAco
           setRecarregar(r.erro.codigo === "alteracao_incerta");
           return;
         }
+        if (acao === "excluir") void descartarFila(id).catch(() => undefined);
         dialogo.current?.close("concluido");
         const restaurando = acao === "restaurar";
         const resultado = restaurando ? "restaurado" : r.dados;

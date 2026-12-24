@@ -48,11 +48,11 @@ export async function Listagem({
   const [regiao, categorias, cidades, { anuncios, total, facetas }] = await Promise.all([
     consultaRegiao,
     categoriaPeloEndereco ? null : categoria || estado.categoria ? listarCategorias() : listarCategorias("menu"),
-    consultaRegiao.then((r) => r ? listarCidades(r.id, "menu") : []),
+    consultaRegiao.then((r) => r?.cidade ? null : r ? listarCidades(r.id, "menu") : []),
     temErro ? { anuncios: [], total: 0, facetas: null } : consultaRegiao.then((regiao) => buscarAnuncios({
       q: estado.q,
       categoria: slugCategoria,
-      cidade: estado.cidade,
+      cidade: regiao?.cidade ?? estado.cidade,
       precoMin: estado.precoMin,
       precoMax: estado.precoMax,
       filtros: estado.filtros,
@@ -65,6 +65,9 @@ export async function Listagem({
     })),
   ]);
 
+  // Uma cidade antiga no endereço não pode contradizer a escolha do cabeçalho.
+  if (regiao?.cidade && estado.cidade) redirect(comParametros(caminho, sp, { cidade: null }));
+
   // Página além da última (link antigo, anúncios vendidos): volta para a 1ª página.
   if (!temErro && !anuncios.length && estado.pagina > 1) redirect(comParametros(caminho, sp));
 
@@ -75,24 +78,18 @@ export async function Listagem({
     after(() => registrarBusca(termo, regiao?.id ?? null, slugCategoria, total, permitido));
   }
 
-  // Nada achado: procura algo parecido (sem filtros; depois em outras regiões).
+  // Alternativas respeitam o local escolhido, mesmo quando não há resultados.
   let parecidos: AnuncioCard[] = [];
   let tituloParecidos = "";
   if (!temErro && total === 0 && estado.pagina === 1) {
-    if (estado.cidade || estado.precoMin != null || estado.precoMax != null || Object.keys(estado.filtros).length) {
-      // mesma região, mesma busca e categoria, sem cidade/preço/campos
-      parecidos = (await buscarAnuncios({ q: estado.q, categoria: slugCategoria, limite: 10 })).anuncios;
+    const cidade = regiao?.cidade || estado.cidade;
+    if (estado.precoMin != null || estado.precoMax != null || Object.keys(estado.filtros).length) {
+      parecidos = (await buscarAnuncios({ q: estado.q, categoria: slugCategoria, cidade, limite: 10 })).anuncios;
       tituloParecidos = "Sem esses filtros";
     }
     if (!parecidos.length && estado.q && slugCategoria) {
-      parecidos = (await buscarAnuncios({ q: estado.q, limite: 10 })).anuncios;
-      tituloParecidos = `“${estado.q}” em outras categorias e cidades`;
-    }
-    // Aqui a região do visitante já não tem nada com essa busca/categoria (nem sem filtros):
-    // o que vier sem região é mesmo de outras regiões.
-    if (!parecidos.length && regiao?.slug && (estado.q || slugCategoria)) {
-      parecidos = (await buscarAnuncios({ q: estado.q, categoria: slugCategoria, limite: 10, regiao: null })).anuncios;
-      tituloParecidos = "Parecidos em outras regiões";
+      parecidos = (await buscarAnuncios({ q: estado.q, cidade, limite: 10 })).anuncios;
+      tituloParecidos = `“${estado.q}” em outras categorias`;
     }
   }
 
@@ -119,7 +116,7 @@ export async function Listagem({
         anuncios={anuncios}
         total={total}
         temParecidos={parecidos.length > 0}
-        vazio={<VazioBusca dono={dono} termo={termoRadar} lugar={estado.cidade || lugar} limparHref={limpar} filtros={{ categoria: slugCategoria, cidade: estado.cidade, precoMin: estado.precoMinTexto, precoMax: estado.precoMaxTexto }} />}
+        vazio={<VazioBusca dono={dono} termo={termoRadar} lugar={estado.cidade || lugar} limparHref={limpar} filtros={{ categoria: slugCategoria, cidade: regiao?.cidade ?? estado.cidade, precoMin: estado.precoMinTexto, precoMax: estado.precoMaxTexto }} />}
       />
       {parecidos.length > 0 && (
         <section aria-labelledby="titulo-parecidos" className="flex flex-col gap-2 md:gap-3">

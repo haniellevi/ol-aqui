@@ -14,7 +14,7 @@
     "classes:ordenar": "node scripts/ordenar-classes.mjs",
     "classes:conferir": "node scripts/ordenar-classes.mjs --check",
     "design:conferir": "node scripts/conferir-design.mjs",
-    "build:cloudflare": "opennextjs-cloudflare build",
+    "build:cloudflare": "node scripts/build-cloudflare.mjs",
     "preview:cloudflare": "opennextjs-cloudflare preview",
     "deploy:cloudflare": "opennextjs-cloudflare deploy"
   },

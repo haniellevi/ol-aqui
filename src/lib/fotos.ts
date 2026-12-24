@@ -3,7 +3,7 @@
 
 export const MAX_FOTO_ORIGINAL = 20 * 1024 * 1024;
 
-export type OpcoesReducao = { ladoMaximo?: number; qualidade?: number };
+export type OpcoesReducao = { ladoMaximo?: number; qualidade?: number; /** "jpg" quando quem recebe não aceita WebP (documentos). */ formato?: "jpg" };
 
 /** Resultado da redução: o arquivo pronto e o formato (para pedir o endereço certo de envio). */
 export type FotoReduzida = { blob: Blob; formato: "webp" | "jpg"; largura: number; altura: number };
@@ -32,8 +32,12 @@ export async function reduzirFoto(arquivo: Blob, opcoes: OpcoesReducao = {}): Pr
     ctx.drawImage(imagem.fonte, 0, 0, largura, altura);
   } finally { imagem.liberar(); }
 
-  const webp = await paraBlob(canvas, "image/webp", qualidade);
+  const webp = opcoes.formato === "jpg" ? null : await paraBlob(canvas, "image/webp", qualidade);
   if (webp?.size && webp.type === "image/webp") return { blob: webp, formato: "webp", largura, altura };
+  // JPEG não tem transparência: sem um fundo branco por baixo, a parte transparente sairia preta.
+  ctx.globalCompositeOperation = "destination-over";
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, largura, altura);
   const jpeg = await paraBlob(canvas, "image/jpeg", qualidade);
   if (!jpeg?.size || jpeg.type !== "image/jpeg") throw new Error("Não deu para preparar a foto.");
   return { blob: jpeg, formato: "jpg", largura, altura };

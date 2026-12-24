@@ -267,6 +267,7 @@ export type Regiao = {
   slug: string;
   nome: string;
   cidadeSede: string | null;
+  todaRegiao?: boolean;
   /** Cidade escolhida pelo visitante (cookie), ou null = região toda. */
   cidade: string | null;
   /** Distingue municípios de mesmo nome, inclusive na mesma região. */

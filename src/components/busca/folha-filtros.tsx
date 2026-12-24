@@ -45,7 +45,7 @@ export function FolhaFiltros({
   /** Campos da subcategoria marcados como filtro. */
   campos: CampoCategoria[];
   facetas?: FacetasBusca | null;
-  cidades: Cidade[];
+  cidades: Cidade[] | null;
   /** Mostra a escolha de categoria (só na tela de busca). Árvore em até 3 níveis. */
   categorias?: CategoriaComFilhas[];
 }) {
@@ -202,7 +202,7 @@ export function FolhaFiltros({
           </fieldset>
         )}
 
-        <fieldset id={`${prefixo}filtro-cidade`} className="min-w-0 scroll-mt-4">
+        {cidades && <fieldset id={`${prefixo}filtro-cidade`} className="min-w-0 scroll-mt-4">
           <legend className={LEGENDA}>Cidade da região</legend>
           <label htmlFor={`${prefixo}f-cidade`} className="sr-only">
             Cidade da região
@@ -218,7 +218,7 @@ export function FolhaFiltros({
               </option>
             ))}
           </NativeSelect>
-        </fieldset>
+        </fieldset>}
 
         <fieldset id={`${prefixo}filtro-preco`} className="min-w-0 scroll-mt-4">
           <legend className={LEGENDA}>Preço</legend>

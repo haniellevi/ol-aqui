@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { Lightbulb } from "lucide-react";
 import { Campo } from "@/components/ui/campo";
 import { salvarPreco } from "@/app/(conta)/anunciar/actions";
 import { AvisoErro } from "./aviso-erro";
+import { useCampoRascunho } from "./campo-rascunho";
 import { useEnvioAnuncio } from "./enviar";
 import { BarraContinuar, BotaoPasso } from "./barra-continuar";
 
@@ -46,10 +46,10 @@ export function FormPreco({
   precoAntesInicial?: number | null;
 }) {
   const [estado, onSubmit, enviando, enviar] = useEnvioAnuncio(salvarPreco);
-  const [preco, setPreco] = useState(paraTexto(precoInicial));
-  const [aCombinar, setACombinar] = useState(aCombinarInicial);
-  const [troca, setTroca] = useState(aceitaTrocaInicial);
-  const [antes, setAntes] = useState(paraTexto(precoAntesInicial ?? null));
+  const [preco, setPreco] = useCampoRascunho(id, formId, "preco", paraTexto(precoInicial));
+  const [aCombinar, setACombinar] = useCampoRascunho(id, formId, "aCombinar", aCombinarInicial);
+  const [troca, setTroca] = useCampoRascunho(id, formId, "troca", aceitaTrocaInicial);
+  const [antes, setAntes] = useCampoRascunho(id, formId, "antes", paraTexto(precoAntesInicial ?? null));
   const mostrarAntes = editar && precoAntesInicial !== undefined;
 
   return (

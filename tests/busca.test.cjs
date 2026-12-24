@@ -204,7 +204,7 @@ test('sugestões priorizam a categoria escolhida antes de ampliar para outras', 
   const depois = [], buscas = [];
   await Listagem({ caminho: '/busca', sp: { ...sp, pagina: '1' }, categoria: encontrada, categoriaPeloEndereco: false, topo: null });
   assert.equal(consultas.length, 2);
-  assert.deepEqual(consultas[1], { q: 'fiat', categoria: 'carros', limite: 10 });
+  assert.deepEqual(consultas[1], { q: 'fiat', categoria: 'carros', cidade: 'Corrente', limite: 10 });
   // A busca digitada é contada depois da resposta, com o total da consulta principal (0 = sem resultado).
   assert.equal(depois.length, 1); assert.equal(buscas.length, 0);
   await depois[0]();
@@ -291,4 +291,29 @@ test('sem região cadastrada não repete a mesma busca nacional', async () => {
   });
   await Listagem({ caminho: '/c/veiculos/carros', sp: {}, categoria: encontrada, categoriaPeloEndereco: true, topo: null });
   assert.equal(consultas, 1);
+});
+
+test('cidade do cabeçalho limita a categoria, a busca sem resultado e todas as alternativas', async () => {
+  const consultas = [];
+  const { Listagem } = carregar('src/components/busca/listagem.tsx', {
+    '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
+    '@/lib/dados/categorias': { listarCategorias: async () => [pai] },
+    '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'r', slug: 'corrente-pi', nome: 'Sul', cidade: 'Bom Jesus' }) },
+    '@/lib/dados/anuncios': { buscarAnuncios: async p => {
+      consultas.push(p);
+      return { anuncios: [], total: 0 };
+    } },
+    '@/components/busca/vazio-busca': { VazioBusca: ({ lugar }) => lugar },
+    'next/server': { after: () => {} },
+  });
+  for (const caminho of ['/busca', '/c/veiculos/carros']) {
+    const html = render(await Listagem({ caminho, sp: { q: 'fiat', preco_min: '100' }, categoria: encontrada, categoriaPeloEndereco: caminho !== '/busca', topo: null }));
+    assert.match(html, /Bom Jesus/);
+    assert.doesNotMatch(html, /name="cidade"|outras regiões/);
+  }
+  assert.equal(consultas.length, 6);
+  for (const c of consultas) {
+    assert.equal(c.cidade, 'Bom Jesus');
+    assert.notEqual(c.regiao, null);
+  }
 });

@@ -5,14 +5,16 @@ import { tentativaAssistente } from "@/lib/assistente";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Camera, ImagePlus, Loader2, RotateCw, Sparkles, X } from "lucide-react";
 import { FotoProdutoAki } from "@/components/aki/foto-produto-aki";
-import { reduzirFoto, enviarFoto, MAX_FOTO_ORIGINAL, type FotoReduzida } from "@/lib/fotos";
-import { apagarFoto, criarUrlEnvioFoto } from "@/lib/dados/fotos";
-import { novoRascunho, salvarFotos } from "@/app/(conta)/anunciar/actions";
+import { MAX_FOTO_ORIGINAL } from "@/lib/fotos";
+import { apagarFoto } from "@/lib/dados/fotos";
+import { salvarFotos } from "@/app/(conta)/anunciar/actions";
 import { BotaoNovoRascunho } from "./botao-novo-rascunho";
 import { AvisoErro } from "./aviso-erro";
 import { BarraContinuar, BotaoPasso } from "./barra-continuar";
 import { DESTINO_SAIR, urlPasso } from "./passos";
 import { EVENTO_FOTO_AKI, type FotoGuardadaAki } from "@/components/aki/abrir";
+import { apagarLocal, filaExclusiva, guardarFotos, pendentes, type FotoLocal } from "./fila-local";
+import { processarFoto } from "./processar-fotos";
 import { Badge } from "@/components/ui/badge";
 
 // Passo 1 · Fotos. Reduz cada foto no celular, envia uma por vez (com progresso e "Tentar de novo")
@@ -25,8 +27,8 @@ type Item = {
   estado: EstadoFoto;
   url?: string; // endereço público (depois de enviada)
   previa?: string; // objectURL local para mostrar enquanto envia
-  arquivo?: Blob; // original até concluir a redução
-  reduzida?: FotoReduzida; // reutilizada se o envio falhar
+  local?: FotoLocal;
+  persistida?: boolean;
   erro?: string;
 };
 
@@ -44,6 +46,7 @@ const novaChave = () => `f${Date.now()}-${contador++}`;
 
 export function EnvioFotos({
   id: idInicial,
+  usuario, vitrine, rascunho,
   inicio,
   editar,
   daRevisao,
@@ -54,6 +57,9 @@ export function EnvioFotos({
   formId = "form-fotos",
 }: {
   id: string;
+  usuario: string;
+  vitrine: string;
+  rascunho: boolean;
   inicio?: { vitrine: string; assistente?: string };
   editar: boolean;
   daRevisao?: boolean;
@@ -73,14 +79,17 @@ export function EnvioFotos({
   const operacao = useRef(false);
   const [salvando, setSalvando] = useState(false);
   const [criado, setCriado] = useState("");
-  const chave = useRef<string | null>(null);
+  const [restaurando, setRestaurando] = useState(true);
+  const [semEspaco, setSemEspaco] = useState(false);
+  const [guardando, setGuardando] = useState(false);
   const id = idInicial || criado;
   const camera = useRef<HTMLInputElement>(null);
   const galeria = useRef<HTMLInputElement>(null);
 
   const prontas = itens.filter((i) => i.estado === "pronta");
-  const ocupado = itens.some((i) => i.estado === "enviando" || i.estado === "fila");
-  const travado = ocupado || salvando;
+  const falhou = itens.some((i) => i.estado === "erro");
+  const ocupado = itens.some((i) => i.estado === "enviando" || (!falhou && i.estado === "fila"));
+  const travado = ocupado || salvando || restaurando;
   const vagas = maximo - itens.length;
 
   const mudar = useCallback((fn: (atual: Item[]) => Item[]) => {
@@ -115,12 +124,39 @@ export function EnvioFotos({
     }
   }, [id, mudar]);
 
-  // Só confirma uma foto depois de guardar o arquivo E a referência no anúncio.
-  // Se apenas o salvamento falha, repetir reaproveita o arquivo que já foi enviado.
   useEffect(() => {
-    if (operacao.current) return;
+    let ativo = true;
+    pendentes(usuario).then((todas) => {
+      if (!ativo) return;
+      const candidatas = todas.filter((f) => f.vitrine === vitrine && f.rascunho === rascunho &&
+        (idInicial ? f.anuncio === idInicial : f.iniciar));
+      const destino = candidatas[0]?.anuncio;
+      if (!destino) return;
+      if (!idInicial) setCriado(destino);
+      mudar((lista) => [...lista, ...candidatas.filter((f) => f.anuncio === destino)
+        .map<Item>((local) => ({ chave: local.chave, local, persistida: true, estado: "fila" }))]);
+    }).catch(() => { if (ativo) setSemEspaco(true); })
+      .finally(() => { if (ativo) setRestaurando(false); });
+    return () => { ativo = false; };
+  }, [usuario, vitrine, rascunho, idInicial, mudar]);
+
+  useEffect(() => {
+    const retomar = () => {
+      if (document.hidden || navigator.onLine === false) return;
+      mudar((l) => l.map((i) => i.estado === "erro" ? { ...i, estado: "fila", erro: undefined } : i));
+    };
+    window.addEventListener("online", retomar);
+    document.addEventListener("visibilitychange", retomar);
+    return () => {
+      window.removeEventListener("online", retomar);
+      document.removeEventListener("visibilitychange", retomar);
+    };
+  }, [mudar]);
+
+  useEffect(() => {
+    if (operacao.current || restaurando || falhou) return;
     const proxima = itensRef.current.find((i) => i.estado === "fila");
-    if (!proxima) return;
+    if (!proxima?.local) return;
     operacao.current = true;
     setSalvando(true);
     mudar((l) => l.map((i) => i.chave === proxima.chave ? { ...i, estado: "enviando", erro: undefined } : i));
@@ -129,48 +165,33 @@ export function EnvioFotos({
       mudar((l) => l.map((i) => i.chave === proxima.chave ? { ...i, estado: "erro", erro: mensagem } : i));
       setAviso(mensagem);
     };
-    (async () => {
-      try {
-        let url = proxima.url;
-        if (!url) {
-          let reduzida = proxima.reduzida;
-          if (!reduzida) {
-            if (!proxima.arquivo) return falhar("Escolha esta foto novamente.");
-            reduzida = await reduzirFoto(proxima.arquivo).catch(() => undefined);
-            if (!reduzida) return falhar("Não foi possível preparar a foto. Tente outra em JPG, PNG ou WebP.");
-            const previa = URL.createObjectURL(reduzida.blob);
-            mudar((l) => l.map((i) => i.chave === proxima.chave ? { ...i, previa, reduzida, arquivo: undefined } : i));
-          }
-          const envio = await criarUrlEnvioFoto(id, reduzida.formato);
-          if (!envio.ok) return falhar(envio.erro.mensagem);
-          if (!await enviarFoto(reduzida.blob, envio.dados.urlEnvio)) {
-            return falhar("A foto não foi enviada. Confira a internet e tente de novo.");
-          }
-          url = envio.dados.urlPublica;
-          mudar((l) => l.map((i) => i.chave === proxima.chave ? { ...i, url, reduzida: undefined } : i));
-        }
-        const pronta: Item = { ...itensRef.current.find((i) => i.chave === proxima.chave)!, estado: "pronta", url, arquivo: undefined };
-        const lista = itensRef.current.map((i) => i.chave === proxima.chave ? pronta : i);
-        if (!await salvar(lista)) {
-          // Após uma resposta perdida, outra aba pode ter atualizado a lista com esta foto já salva.
-          if (confirmadas.current.includes(url)) return setAviso("Foto confirmada no anúncio.");
-          return falhar("A foto foi enviada, mas falta salvá-la no anúncio. Toque em Tentar de novo.");
-        }
-        mudar(() => lista);
-        setAviso("Foto salva no rascunho.");
-      } catch {
-        falhar("Não foi possível enviar a foto. Confira a conexão e tente de novo.");
-      } finally {
+    processarFoto(proxima.local, !!proxima.persistida, (arquivo) => {
+      if (proxima.previa) return;
+      const previa = URL.createObjectURL(arquivo);
+      mudar((l) => l.map((i) => i.chave === proxima.chave ? { ...i, previa } : i));
+    }).then((resultado) => {
+      if ("erro" in resultado) return falhar(resultado.erro);
+      confirmadas.current = resultado.fotos;
+      mudar((lista) => [
+        ...resultado.fotos.map<Item>((url) => {
+          const item = lista.find((i) => i.url === url || (url === resultado.url && i.chave === proxima.chave));
+          return { chave: item?.chave ?? novaChave(), previa: item?.previa, estado: "pronta", url };
+        }),
+        ...lista.filter((i) => i.estado !== "pronta" && i.chave !== proxima.chave),
+      ]);
+      setAviso("Foto salva no rascunho.");
+    }).catch(() => falhar("Não foi possível enviar a foto. Confira a conexão e tente de novo."))
+      .finally(() => {
         operacao.current = false;
         setSalvando(false);
-      }
-    })();
-  }, [itens, salvando, id, mudar, salvar]);
+      });
+  }, [itens, salvando, restaurando, falhou, mudar]);
 
   // Evita sair sem perceber que ainda há arquivos sem confirmação de salvamento.
-  const pendente = travado || itens.some((i) => i.estado === "erro");
+  const pendente = travado || falhou;
+  const protegida = !guardando && itens.some((i) => i.persistida) && !itens.some((i) => i.local && !i.persistida);
   useEffect(() => {
-    if (!pendente) return;
+    if (!pendente || protegida || restaurando) return;
     const antesDeSair = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
     const aoNavegar = (e: MouseEvent) => {
       const link = (e.target as Element)?.closest?.("a[href]");
@@ -185,7 +206,7 @@ export function EnvioFotos({
       window.removeEventListener("beforeunload", antesDeSair);
       document.removeEventListener("click", aoNavegar, true);
     };
-  }, [pendente]);
+  }, [pendente, protegida, restaurando]);
 
   // O Merc guardou no rascunho a foto que a pessoa mandou para ele: mostra aqui sem salvar de novo.
   useEffect(() => {
@@ -204,7 +225,7 @@ export function EnvioFotos({
   useEffect(() => () => itensRef.current.forEach((i) => i.previa && URL.revokeObjectURL(i.previa)), []);
 
   async function escolher(arquivos: FileList | null) {
-    if (operacao.current) return;
+    if (operacao.current || restaurando) return;
     setErro(null);
     if (!arquivos?.length) return;
     const lista = Array.from(arquivos).filter((a) => (a.type.startsWith("image/") || a.type === "") && a.size > 0 && a.size <= MAX_FOTO_ORIGINAL);
@@ -212,26 +233,28 @@ export function EnvioFotos({
     if (lista.length < arquivos.length) setErro("Alguns arquivos não foram incluídos. Escolha fotos de até 20 MB cada.");
     else if (cabe.length < lista.length) setErro(`Cabem no máximo ${maximo} fotos. Foram incluídas ${cabe.length}.`);
     if (!cabe.length) return;
-    if (inicio && !id) {
-      operacao.current = true;
-      setSalvando(true);
-      try {
-        chave.current ??= crypto.randomUUID();
-        const resultado = await novoRascunho({ iniciarFotos: inicio.vitrine, chave: chave.current });
-        if (!resultado?.ok || resultado.ok !== chave.current) {
-          setErro(resultado?.erro?.mensagem ?? "Confira seus rascunhos antes de continuar.");
-          return;
-        }
-        setCriado(resultado.ok);
-      } catch {
-        setErro("Não conseguimos abrir o rascunho. Confira sua conexão e escolha as fotos de novo.");
-        return;
-      } finally {
-        operacao.current = false;
-        setSalvando(false);
-      }
+    const anuncio = id || crypto.randomUUID();
+    const agora = Date.now();
+    const fotos = cabe.map<FotoLocal>((arquivo, i) => ({
+      chave: crypto.randomUUID(), usuario, vitrine, anuncio, iniciar: !!inicio,
+      rascunho, ordem: agora + i, arquivo,
+    }));
+    operacao.current = true;
+    setSalvando(true);
+    setGuardando(true);
+    let persistida = false;
+    try {
+      await guardarFotos(fotos);
+      persistida = true;
+    } catch {
+      setSemEspaco(true);
+    } finally {
+      operacao.current = false;
+      setSalvando(false);
     }
-    mudar((l) => [...l, ...cabe.map<Item>((arquivo) => ({ chave: novaChave(), estado: "fila", arquivo }))]);
+    setGuardando(false);
+    if (!id) setCriado(anuncio);
+    mudar((l) => [...l, ...fotos.map<Item>((local) => ({ chave: local.chave, estado: "fila", local, persistida }))]);
   }
 
   function tentarDeNovo(chave: string) {
@@ -261,8 +284,21 @@ export function EnvioFotos({
     if (!item || operacao.current || ocupado) return;
     const lista = itensRef.current.filter((i) => i.chave !== chave);
     if (!item.url) {
-      // A foto ainda é local. Removê-la independe da conexão.
+      if (item.persistida) {
+        operacao.current = true;
+        setSalvando(true);
+        try {
+          await filaExclusiva(id, () => apagarLocal(chave));
+        } catch {
+          setErro("Não foi possível remover a foto deste aparelho. Tente de novo.");
+          return;
+        } finally {
+          operacao.current = false;
+          setSalvando(false);
+        }
+      }
       mudar(() => lista);
+      if (inicio && !lista.length) setCriado("");
       setErro(null);
       setAviso("Foto removida.");
     } else if (!await alterar(lista, "Foto removida do anúncio.")) return;
@@ -325,7 +361,7 @@ export function EnvioFotos({
 
   return (
     <>
-    <form id={formId} action={async (dados) => continuar(dados.get("acao"))} onSubmit={(e) => {
+    <form data-fila-fotos={id} data-vitrine={vitrine} id={formId} action={async (dados) => continuar(dados.get("acao"))} onSubmit={(e) => {
       e.preventDefault();
       const botao = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
       continuar(botao?.value ?? null);
@@ -375,6 +411,11 @@ export function EnvioFotos({
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {aviso}
       </p>
+      {guardando && <p role="status" className="text-base text-texto-suave">Guardando fotos neste aparelho. Aguarde antes de sair.</p>}
+      {semEspaco && <AvisoErro mensagem="Não foi possível guardar fotos neste aparelho. Mantenha esta tela aberta até terminar o envio." />}
+      {pendente && protegida && !semEspaco && (
+        <p role="status" className="text-base text-texto-suave">Fotos guardadas neste aparelho. Se fechar o app, o envio continua quando você voltar.</p>
+      )}
       <AvisoErro mensagem={erro} />
 
       {itens.length > 0 && (

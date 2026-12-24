@@ -17,7 +17,7 @@ const cidades = [
 test('cidade atual vem primeiro pelo ID, sem confundir homônimas ou reordenar o cache', () => {
   const { opcoes, atualId } = opcoesCidade(cidades, regiao);
   assert.equal(atualId, id);
-  assert.deepEqual(opcoes[0], { id, nome: 'Bom Jesus', uf: 'PI' });
+  assert.deepEqual(opcoes[0], cidades[1]);
   assert.equal(cidades[0].uf, 'GO');
   assert.equal(opcoesCidade(cidades, { id: 'r', cidadeSede: 'Bom Jesus' }).atualId, undefined);
   assert.equal(opcoesCidade(cidades, { id: 's', cidadeSede: 'Piatã' }).atualId, 'piata');
@@ -117,4 +117,55 @@ test('cookie com ID mantém a cidade e nome antigo ambíguo usa a região padrã
   const padrao = await regiaoAtual();
   assert.equal(padrao.cidade, null);
   assert.equal(padrao.id, sede.id);
+});
+
+test('lista cada região uma vez e encontra a região pelo nome da cidade ou da região', async () => {
+  const dados = cidades.map(c => ({ ...c, microrregioes: { nome: c.microrregiao_id === 'r' ? 'Sul' : 'Chapada' } }));
+  const html = await pagina('', dados);
+  assert.equal(html.match(/name="regiao"/g).length, 2);
+  assert.match(await pagina('sao felipe', dados), /Chapada/);
+  assert.doesNotMatch(await pagina('sao felipe', dados), />Sul</);
+  assert.match(await pagina('chapada', dados), /value="s"[^>]*name="regiao"/);
+  const locais = opcoesCidade(dados, { id: 's', cidadeSede: 'Piatã', todaRegiao: true });
+  assert.equal(locais.atualId, undefined);
+  assert.equal(locais.regioes[0].id, 's');
+  assert.equal(retornoCidade('/?cidade=minha&ate=500&ordem=menor_preco&pagina=3'), '/?ate=500&ordem=menor_preco');
+});
+
+test('troca de região exige cidade ativa, persiste sem eleger a sede e não aceita duas escolhas', async () => {
+  const sul = { id, slug: 'sul', nome: 'Sul', cidade_sede: 'Sede' };
+  let salvo, ativa = false;
+  const mocks = {
+    'next/headers': { cookies: () => ({ get: () => ({ value: salvo }), set: (_, v) => { salvo = v; } }) },
+    'next/navigation': { redirect: url => { throw Error(url); }, unstable_rethrow: () => {} },
+    '@/lib/supabase/server': { createClient: async () => ({ from: () => ({
+      select() { return this; }, eq(k, v) { this[k] = v; return this; },
+      limit(n) {
+        assert.equal(n, 1);
+        assert.equal(this.microrregiao_id, id);
+        assert.equal(this.ativa, true);
+        assert.equal(this['microrregioes.ativa'], true);
+        const data = ativa ? { id: 'outra', nome: 'Outra', microrregioes: sul } : null;
+        return { data: data ? [data] : [], maybeSingle: () => ({ data }) };
+      },
+    }) }) },
+  };
+  const { escolherCidade } = carregar('src/app/(publico)/cidades/actions.ts', mocks);
+  const { regiaoAtual } = carregar('src/lib/dados/regiao.ts', mocks);
+  const form = new FormData();
+  form.set('regiao', id);
+  await assert.rejects(escolherCidade(form), { message: '/cidades?erro=1' });
+  ativa = true;
+  form.set('cidade', id);
+  await assert.rejects(escolherCidade(form), { message: '/cidades?erro=1' });
+  assert.equal(salvo, undefined);
+  form.delete('cidade');
+  form.set('voltar', '/busca?q=mesa&cidade=Outra&pagina=3');
+  await assert.rejects(escolherCidade(form), { message: '/busca?q=mesa' });
+  assert.equal(salvo, 'regiao:' + id);
+  const local = await regiaoAtual();
+  assert.equal(local.id, id);
+  assert.equal(local.cidade, null);
+  assert.equal(local.todaRegiao, true);
+  assert.equal(carregar('src/components/busca/parametros.ts').lugarDaRegiao(local), 'Sul');
 });

@@ -1,4 +1,4 @@
-# Mercado da Região · aqui a sua cidade aparece
+# Mercado da Região · aqui o seu anúncio aparece
 
 > O projeto nasceu como OLAKI e mudou de nome em 10/11/2026. Guia da marca: [docs/MARCA.md](docs/MARCA.md). Nomes internos (repositório `ol-aqui`, banco, jobs `olaki-*`) continuam iguais de propósito.
 

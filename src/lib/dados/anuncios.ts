@@ -25,11 +25,12 @@ import type {
  * Falhas são tratadas pela tela de erro, sem simular catálogo vazio.
  */
 export async function buscarAnuncios(p: ParametrosBusca = {}, { resumida = false } = {}): Promise<ResultadoBusca> {
-  const regiao = p.regiao === undefined ? (await regiaoAtual())?.slug ?? null : p.regiao;
+  const local = p.regiao === undefined ? await regiaoAtual() : null;
+  const regiao = p.regiao === undefined ? local?.slug : p.regiao;
   const args: Record<string, unknown> = {
     q: limpo(p.q),
     categoria_slug: limpo(p.categoria),
-    cidade: limpo(p.cidade),
+    cidade: limpo(local?.cidade ?? p.cidade),
     preco_min: p.precoMin ?? null,
     preco_max: p.precoMax ?? null,
     filtros: p.filtros && Object.keys(p.filtros).length ? p.filtros : null,

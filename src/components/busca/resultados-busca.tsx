@@ -34,7 +34,7 @@ export function ResultadosBusca({
   estado: EstadoBusca;
   campos: CampoCategoria[];
   facetas?: FacetasBusca | null;
-  cidades: Cidade[];
+  cidades: Cidade[] | null;
   /** Na tela de busca: permite escolher a categoria na folha. */
   categorias?: CategoriaComFilhas[];
   /** Nome da categoria escolhida (para o chip). */

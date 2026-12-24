@@ -1,6 +1,6 @@
 // Regras puras do assistente "Verificar minha loja" (servem no navegador e nos testes).
 import { cnpjValido, mascaraDocumento, soDigitos } from "@/lib/cpf-cnpj";
-import { API_VERIFICACAO_LOJA, MAX_ARQUIVO_VERIFICACAO_LOJA } from "@/lib/verificacao-loja/constantes";
+import { API_VERIFICACAO_LOJA, ERRO_CPF_NO_CNPJ, MAX_ARQUIVO_VERIFICACAO_LOJA } from "@/lib/verificacao-loja/constantes";
 
 export type NumeroPasso = 1 | 2 | 3 | 4;
 export const TOTAL_PASSOS = 4;
@@ -38,7 +38,7 @@ export function erroArquivo(a: ArquivoEscolhido): string | null {
 /** Mesmas frases da rota de envio, para a pessoa ler igual no celular e no servidor. */
 export function erroCnpj(texto: string): string | null {
   const d = soDigitos(texto);
-  if (d.length === 11) return "Esse número é de CPF. O selo de loja pede CNPJ.";
+  if (d.length === 11) return ERRO_CPF_NO_CNPJ;
   return cnpjValido(d) ? null : "Confira o número do CNPJ.";
 }
 
@@ -57,14 +57,14 @@ export function podeAvancar(passo: NumeroPasso, d: DadosVerificacaoLoja): boolea
   return erroDoPasso(passo, d) === null;
 }
 
-export type LinhaResumo = { rotulo: string; valor: string; passo: NumeroPasso };
+export type LinhaResumo = { rotulo: string; valor: string; passo: NumeroPasso; /** `valor` é nome de arquivo. */ arquivo?: boolean };
 
 /** Linhas do passo 4. Cada uma diz de qual passo vem (para o botão "Alterar"). */
 export function resumo(d: DadosVerificacaoLoja): LinhaResumo[] {
   return [
     { rotulo: "CNPJ", valor: mascaraDocumento(d.cnpj), passo: 1 },
-    { rotulo: "Comprovante de endereço", valor: d.comprovante?.name ?? "Não enviado", passo: 2 },
-    { rotulo: "Foto da frente da loja", valor: d.fachada?.name ?? "Não enviada", passo: 3 },
+    { rotulo: "Comprovante de endereço", valor: d.comprovante?.name ?? "Não enviado", passo: 2, arquivo: true },
+    { rotulo: "Foto da frente da loja", valor: d.fachada?.name ?? "Não enviada", passo: 3, arquivo: true },
   ];
 }
 
@@ -89,6 +89,8 @@ export function criarTrava() {
   };
 }
 
+export type Trava = ReturnType<typeof criarTrava>;
+
 export type ResultadoEnvio =
   | { tipo: "ok"; mensagem: string }
   | { tipo: "erro"; mensagem: string; atualizar: boolean }
@@ -100,22 +102,35 @@ export type Buscar = (url: string, init: { method: string; body: FormData }) => 
 /** Envia os documentos. Se já tem um envio em andamento (mesma trava), não faz nada e devolve "ignorado". */
 export async function enviarVerificacaoLoja(
   d: DadosVerificacaoLoja,
-  trava: { pegar(): boolean; soltar(): void },
-  buscar: Buscar = (url, init) => fetch(url, init),
+  trava: Trava,
+  buscar?: Buscar,
+): Promise<ResultadoEnvio> {
+  return enviarDocumentos(API_VERIFICACAO_LOJA, (corpo) => {
+    corpo.set("cnpj", soDigitos(d.cnpj));
+    if (d.comprovante) corpo.set("comprovante", d.comprovante as unknown as Blob);
+    if (d.fachada) corpo.set("fachada", d.fachada as unknown as Blob);
+  }, trava, buscar);
+}
+
+/** O envio em si, igual para a loja com CNPJ e para a pessoa física. */
+export async function enviarDocumentos(
+  url: string,
+  preencher: (corpo: FormData) => void,
+  trava: Trava,
+  buscar: Buscar = (u, init) => fetch(u, init),
 ): Promise<ResultadoEnvio> {
   if (!trava.pegar()) return { tipo: "ignorado" };
   try {
     const corpo = new FormData();
-    corpo.set("cnpj", soDigitos(d.cnpj));
-    if (d.comprovante) corpo.set("comprovante", d.comprovante as unknown as Blob);
-    if (d.fachada) corpo.set("fachada", d.fachada as unknown as Blob);
-    const res = await buscar(API_VERIFICACAO_LOJA, { method: "POST", body: corpo });
+    preencher(corpo);
+    const res = await buscar(url, { method: "POST", body: corpo });
     const retorno = (await res.json().catch(() => null)) as { ok?: boolean; mensagem?: string } | null;
     if (!res.ok || !retorno?.ok) {
       return {
         tipo: "erro",
         mensagem: retorno?.mensagem ?? "Não foi possível enviar. Confira o tamanho dos arquivos e tente novamente.",
-        atualizar: res.status === 409,
+        // 409: a situação mudou. 403: falta confirmar algo, e a página mostra o botão certo.
+        atualizar: res.status === 409 || res.status === 403,
       };
     }
     return { tipo: "ok", mensagem: retorno.mensagem ?? "Documentos enviados para conferência." };

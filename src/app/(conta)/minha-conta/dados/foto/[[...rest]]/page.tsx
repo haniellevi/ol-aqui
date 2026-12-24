@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LINK_CONFIGURACOES } from "@/lib/rotas";
+import { LINK_CONFIGURACOES, LINK_LOJA_VERIFICAR_SEM_CNPJ } from "@/lib/rotas";
 import { ConcluirDadosClerk } from "@/components/conta/concluir-dados-clerk";
 import { UserProfile } from "@clerk/nextjs";
 import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
@@ -7,13 +7,20 @@ import { CarregandoLista } from "@/components/ui/carregando";
 
 export const metadata: Metadata = { title: "Dados de acesso" };
 
+const VOLTAS = {
+  configuracoes: { href: LINK_CONFIGURACOES, texto: "Configurações", concluir: "Concluir e voltar às configurações" },
+  verificacao: { href: LINK_LOJA_VERIFICAR_SEM_CNPJ, texto: "Verificar minha loja", concluir: "Concluir e voltar à verificação" },
+  dados: { href: "/minha-conta/dados", texto: "Meus dados", concluir: "Concluir e voltar ao perfil" },
+};
+
 // Preferências da conta e formas de acesso continuam disponíveis no Clerk.
 export default async function PaginaFotoCelular({ searchParams }: { searchParams: Promise<{ origem?: string }> }) {
-  const configuracoes = (await searchParams).origem === "configuracoes";
+  const { origem } = await searchParams;
+  const volta = VOLTAS[origem === "configuracoes" || origem === "verificacao" ? origem : "dados"];
   return (
     <PaginaConta larga compacta>
-      <TopoConta compacto titulo="Dados de acesso" voltar={configuracoes ? LINK_CONFIGURACOES : "/minha-conta/dados"}
-        textoVoltar={configuracoes ? "Configurações" : "Meus dados"} />
+      <TopoConta compacto titulo="Dados de acesso" voltar={volta.href} textoVoltar={volta.texto} />
+      {origem === "verificacao" && <p className="text-base">Em Endereços de e-mail, confirme o seu e-mail principal. Depois volte à verificação.</p>}
       <div className="flex min-w-0 justify-center [overflow-wrap:anywhere]">
         <UserProfile routing="path" path="/minha-conta/dados/foto" fallback={<CarregandoLista rotulo="Carregando os dados de acesso" linhas={3} />}
           // Sem o "Excluir conta" do Clerk: ele apagaria na hora, pulando a lixeira de 30 dias (fica o de Privacidade).
@@ -38,7 +45,7 @@ export default async function PaginaFotoCelular({ searchParams }: { searchParams
             profileSection__danger: "hidden!",
           } }} />
       </div>
-      <ConcluirDadosClerk configuracoes={configuracoes} />
+      <ConcluirDadosClerk destino={volta.href} texto={volta.concluir} />
     </PaginaConta>
   );
 }

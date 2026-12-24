@@ -6,7 +6,7 @@ import { Aviso, estiloCampo } from "@/components/admin/ui";
 import { CampoGestao } from "@/components/admin/form-gestao";
 import { Botao } from "@/components/ui/botao";
 import { acaoLoja, analisarVerificacao, revisarLoja, decidirVerificacaoPf, decidirVerificacaoLoja, resolverAvisoVerificacaoLoja, revogarVendedorPf } from "./actions";
-import { MOTIVOS_VERIFICACAO_LOJA } from "@/lib/verificacao-loja/constantes";
+import { motivosDecisaoVerificacaoLoja, type TitularVerificacaoLoja } from "@/lib/verificacao-loja/constantes";
 import { MOTIVOS_VERIFICACAO_PF } from "@/lib/verificacao-vendedor";
 import type { AcaoLoja, LojaAdmin } from "@/lib/tipos-cobranca";
 
@@ -109,7 +109,7 @@ export function FormAcaoLoja({
 type DecisaoLoja = "aprovar" | "correcao" | "recusar";
 
 export function FormRevisaoLoja({
-  loja, revisao, motivos, whatsappConfirmado, instagramValido, aprovada,
+  loja, revisao, motivos, whatsappConfirmado, instagramValido, aprovada, soPelaFila = false,
 }: {
   loja: string;
   revisao: number;
@@ -117,7 +117,10 @@ export function FormRevisaoLoja({
   whatsappConfirmado: boolean;
   instagramValido: boolean;
   aprovada: boolean;
+  /** Loja sem CNPJ guardado: aqui não se aprova, porque não há documento para conferir (o banco também barra). */
+  soPelaFila?: boolean;
 }) {
+  const podeAprovar = !aprovada && !soPelaFila;
   const [estado, acao, pendente] = useActionState(revisarLoja, null);
   const [decisao, setDecisao] = useState<DecisaoLoja>("aprovar");
   const [motivo, setMotivo] = useState("");
@@ -132,7 +135,10 @@ export function FormRevisaoLoja({
     <form action={acao} className="mt-4 flex flex-col gap-3">
       <input type="hidden" name="loja" value={loja} />
       <input type="hidden" name="revisao" value={revisao} />
-      {!aprovada && (
+      {!aprovada && soPelaFila && (
+        <p className="text-sm">O selo desta loja só sai pela fila, com o documento ou o comprovante do CNPJ. Sem pedido na fila, a loja precisa enviar.</p>
+      )}
+      {podeAprovar && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 font-semibold">Conferências para aprovar</legend>
           {itens.map(([campo, rotulo]) => (
@@ -159,7 +165,7 @@ export function FormRevisaoLoja({
         </NativeSelect>
       </label>
       <div className="flex flex-wrap gap-2">
-        {!aprovada && (
+        {podeAprovar && (
           <Botao type="submit" variante="secundario" name="decisao" value="aprovar" onClick={() => setDecisao("aprovar")}
             disabled={pendente || !whatsappConfirmado || !instagramValido || !Object.values(conferido).every(Boolean)}
             carregando={pendente && decisao === "aprovar"} textoCarregando="Salvando...">
@@ -266,7 +272,7 @@ export function FormDecidirVerificacaoPf({ id, dadosAtuais }: { id: string; dado
 type DecisaoPedidoLoja = "aprovar" | "correcao" | "recusar" | "confirmar" | "tirar_selo";
 
 /** Decisão da equipe sobre um pedido de verificação de loja. `equipe`: aprovar, pedir correção ou recusar; `revisao_amostra`: confirmar ou tirar o selo. */
-export function FormDecidirVerificacaoLoja({ id, status }: { id: string; status: "equipe" | "revisao_amostra" }) {
+export function FormDecidirVerificacaoLoja({ id, status, titular = "cnpj" }: { id: string; status: "equipe" | "revisao_amostra"; titular?: TitularVerificacaoLoja }) {
   const [estado, acao, pendente] = useActionState(decidirVerificacaoLoja, null);
   const [decisao, setDecisao] = useState<DecisaoPedidoLoja>("aprovar");
   const [motivo, setMotivo] = useState("");
@@ -282,7 +288,7 @@ export function FormDecidirVerificacaoLoja({ id, status }: { id: string; status:
           <label className="flex min-h-toque items-start gap-2 text-sm">
             <input type="checkbox" name="conferido" checked={conferido} onChange={(e) => setConferido(e.target.checked)}
               className="mt-0.5 size-5 shrink-0 accent-laranja-escuro" />
-            Conferi o comprovante de endereço e o CNPJ da loja.
+            {titular === "pf" ? "A foto, o nome completo e a data de nascimento do documento conferem." : "Conferi o comprovante de endereço e o CNPJ da loja."}
           </label>
         </fieldset>
       )}
@@ -290,7 +296,7 @@ export function FormDecidirVerificacaoLoja({ id, status }: { id: string; status:
         {amostra ? "Motivo para tirar o selo" : "Motivo para pedir correção ou recusar"}
         <NativeSelect name="motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} className="mt-1">
           <option value="">Selecione o motivo</option>
-          {Object.entries(MOTIVOS_VERIFICACAO_LOJA).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
+          {motivosDecisaoVerificacaoLoja(titular).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
         </NativeSelect>
       </label>
       <div className="flex flex-wrap gap-2">

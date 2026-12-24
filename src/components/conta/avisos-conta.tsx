@@ -10,6 +10,21 @@ import { useAuth } from "@clerk/nextjs";
 const SinoAvisos = dynamic(() => import("./sino-avisos").then((m) => m.SinoAvisos));
 const IconeConversas = dynamic(() => import("@/components/conversas/icone-conversas").then((m) => m.IconeConversas));
 
+// A página pode chegar como visitante antes que o navegador recupere a sessão.
+export function SessaoCabecalho({ usuario, visitante, children }: {
+  usuario: string | null;
+  visitante: ReactNode;
+  children: ReactNode;
+}) {
+  const { isLoaded, userId } = useAuth();
+  const router = useRouter();
+  const atual = isLoaded ? userId : usuario;
+  useEffect(() => {
+    if (atual !== usuario) router.refresh();
+  }, [atual, usuario, router]);
+  return atual ? children : visitante;
+}
+
 /** Uma conta diferente não deve herdar a lista, a conversa aberta ou o texto em edição. */
 export function SessaoMensagens({ usuario, children }: { usuario: string; children: ReactNode }) {
   const { isLoaded, userId } = useAuth();

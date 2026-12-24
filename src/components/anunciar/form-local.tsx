@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { Botao } from "@/components/ui/botao";
 import { Campo } from "@/components/ui/campo";
 import { Seletor } from "@/components/conta/seletor";
 import { salvarLocal } from "@/app/(conta)/anunciar/actions";
 import { AvisoErro } from "./aviso-erro";
+import { useCampoRascunho } from "./campo-rascunho";
 import { useEnvioAnuncio } from "./enviar";
 import { BarraContinuar, BotaoPasso } from "./barra-continuar";
 
@@ -34,9 +34,9 @@ export function FormLocal({
   confirmarLoja?: boolean;
 }) {
   const [estado, onSubmit, enviando, enviar] = useEnvioAnuncio(salvarLocal);
-  const [cidade, setCidade] = useState(cidadeInicial);
-  const [bairro, setBairro] = useState(bairroInicial);
-  const [corrigir, setCorrigir] = useState(!confirmarLoja);
+  const [cidade, setCidade] = useCampoRascunho(id, formId, "cidade", cidadeInicial);
+  const [bairro, setBairro] = useCampoRascunho(id, formId, "bairro", bairroInicial);
+  const [corrigir, setCorrigir] = useCampoRascunho(id, formId, "corrigir", !confirmarLoja);
   const erroCidade = estado?.campos?.cidade;
 
   return (

@@ -123,7 +123,7 @@ export function FormPlano({ plano }: { plano?: Plano }) {
           </label>
           <label className="col-span-full flex min-h-toque items-center gap-2 @3xl/painel:col-span-2">
             <input type="checkbox" name="vitrine_foto_fachada" defaultChecked={plano?.vitrine_foto_fachada ?? false} className="size-5 accent-laranja-escuro" />
-            Exibir foto da fachada
+            Permitir envio de imagem de capa
           </label>
           <p className="col-span-full text-legenda text-texto-suave">
             Use 0 para desativar. Itens acima do limite ficam ocultos na vitrine.

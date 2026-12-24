@@ -5,10 +5,9 @@ import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { atualizarPerfilClerk } from "@/app/(conta)/minha-conta/dados/actions";
 import { Botao } from "@/components/ui/botao";
-import { LINK_CONFIGURACOES } from "@/lib/rotas";
 import { Aviso } from "./aviso";
 
-export function ConcluirDadosClerk({ configuracoes = false }: { configuracoes?: boolean }) {
+export function ConcluirDadosClerk({ destino = "/minha-conta/dados", texto = "Concluir e voltar ao perfil" }: { destino?: string; texto?: string }) {
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
   const trava = useRef(false);
@@ -31,10 +30,10 @@ export function ConcluirDadosClerk({ configuracoes = false }: { configuracoes?: 
           const antes = inicio.current;
           const r = await atualizarPerfilClerk(!!antes && antes.id === user?.id && antes.foto !== foto);
           if (!r?.ok) { setErro(r?.erro ?? "Não conseguimos atualizar seus dados. Tente novamente."); return; }
-          router.push(r.whatsappVinculado ? "/confirmar-celular?aviso=numero_vinculado" : configuracoes ? LINK_CONFIGURACOES : "/minha-conta/dados");
+          router.push(r.whatsappVinculado ? "/confirmar-celular?aviso=numero_vinculado" : destino);
         } catch { setErro("A conexão falhou. Tente concluir novamente para atualizar o Mercado da Região."); }
         finally { trava.current = false; }
       });
-    }}>{configuracoes ? "Concluir e voltar às configurações" : "Concluir e voltar ao perfil"}</Botao>
+    }}>{texto}</Botao>
   </div>;
 }

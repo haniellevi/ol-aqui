@@ -1,3 +1,5 @@
+import { RetomarFotos } from "@/components/anunciar/retomar-fotos";
+import { atualizacaoApp } from "@/lib/atualizacao-app";
 import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -26,7 +28,7 @@ export const metadata: Metadata = {
     apple: { url: marca.apple, sizes: "180x180", type: "image/png" },
   },
   metadataBase: new URL(SITE),
-  title: { default: "Mercado da Região · aqui a sua cidade aparece", template: "%s · Mercado da Região" },
+  title: { default: "Mercado da Região · aqui o seu anúncio aparece", template: "%s · Mercado da Região" },
   description: "Shopping digital e classificados da sua região. Compre, venda e peça no Radar de Negócios.",
 };
 
@@ -118,9 +120,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       }}
     >
       <html lang="pt-BR" className={figtree.variable}>
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: atualizacaoApp(process.env.NEXT_PUBLIC_MDR_VERSAO) }} />
+        </head>
         <body className="font-sans antialiased">
           {children}
           <AvisoSemInternet />
+          <RetomarFotos />
           <RastreioVisitas />
         </body>
       </html>

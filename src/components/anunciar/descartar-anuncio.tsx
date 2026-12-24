@@ -2,6 +2,7 @@
 
 import { formatarNome } from "@/lib/formatar-nome";
 import { useRef, useState, useTransition } from "react";
+import { descartarFila } from "@/components/anunciar/fila-local";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { Botao } from "@/components/ui/botao";
@@ -51,6 +52,7 @@ export function DescartarAnuncio({ id, titulo, rascunho, temPagamento = false, t
           setRecarregar(r.erro.codigo === "alteracao_incerta");
           return;
         }
+        void descartarFila(id).catch(() => undefined);
         dialogo.current?.close();
         router.replace(`/minha-conta/anuncios?aba=lixeira&resultado=excluido&anuncio=${id}`);
       } catch {

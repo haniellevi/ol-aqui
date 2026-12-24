@@ -2,8 +2,9 @@
 
 import coresArte from "@/lib/cores-arte.json";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Camera, Check, Loader2, Save } from "lucide-react";
+import { Check, Save } from "lucide-react";
 import { Botao } from "@/components/ui/botao";
+import { CampoArquivo } from "@/components/ui/campo-arquivo";
 import { Chip } from "@/components/ui/chip";
 import { Aviso } from "@/components/conta/aviso";
 import { BannerLoja } from "@/components/vitrine/banner-loja";
@@ -17,9 +18,6 @@ import {
   type EstadoVitrine,
 } from "@/app/(conta)/minha-conta/loja/vitrine-actions";
 import { BANNER_MODELOS, type BannerModelo, type BannerTipo } from "@/lib/tipos-vitrine";
-
-// Banner da vitrine: foto da fachada (cortada aqui no aparelho no tamanho do banner) ou modelo
-// pronto (cor + desenho + logo + nome). A prévia mostra como fica antes de salvar.
 
 const NOME_MODELO: Record<BannerModelo, string> = { liso: "Liso", listras: "Listras", pontos: "Pontinhos" };
 
@@ -41,9 +39,9 @@ export function FormBanner({
   /** "Disponível no Slim e no Full" (da tabela de planos). */
   disponivelFoto: string | null;
 }) {
-  const [mostrarSucesso, setMostrarSucesso] = useState(false);
+  const [mostrarResultado, setMostrarResultado] = useState(false);
   const [estado, acao, salvando] = useActionState<EstadoVitrine, FormData>(async (anterior, form) => {
-    setMostrarSucesso(true);
+    setMostrarResultado(true);
     try {
       return await salvarBanner(anterior, form);
     } catch {
@@ -57,8 +55,8 @@ export function FormBanner({
   const listaCores = cores.includes(corInicial) || !corInicial ? cores : [corInicial, ...cores];
   const [cor, setCor] = useState(corInicial || listaCores[0] || coresArte.beringela);
 
-  const entrada = useRef<HTMLInputElement>(null);
-  const [foto, setFoto] = useState<FotoAberta | null>(null);
+  const [foto, setFoto] = useState<(FotoAberta & { nome: string }) | null>(null);
+  const [nomeEnviado, setNomeEnviado] = useState<string | null>(null);
   const [posicao, setPosicao] = useState(0.5);
   const [enviando, setEnviando] = useState(false);
   const [erroFoto, setErroFoto] = useState<string | null>(null);
@@ -70,26 +68,25 @@ export function FormBanner({
     if (estado?.ok) pendente.current = null;
   }, [estado]);
 
-  async function escolher(arquivo: File | undefined) {
-    if (!arquivo || salvando || emCurso.current) return;
+  async function escolher(arquivo: File) {
+    if (!podeFoto || salvando || emCurso.current) return;
     emCurso.current = true;
     setEnviando(true);
     setErroFoto(null);
     try {
       const aberta = await abrirFoto(arquivo);
-      setFoto(aberta);
+      setFoto({ ...aberta, nome: arquivo.name });
       setPosicao(0.5);
     } catch (e) {
       setErroFoto(e instanceof Error ? e.message : "Essa foto não abriu. Tente outra.");
     } finally {
       emCurso.current = false;
       setEnviando(false);
-      if (entrada.current) entrada.current.value = "";
     }
   }
 
   async function usarFoto() {
-    if (!foto || salvando || emCurso.current) return;
+    if (!podeFoto || !foto || salvando || emCurso.current) return;
     emCurso.current = true;
     setErroFoto(null);
     setEnviando(true);
@@ -102,6 +99,7 @@ export function FormBanner({
       if (pendente.current) void descartarFotoBanner(pendente.current).catch(() => undefined);
       pendente.current = envio.dados.urlPublica;
       setUrl(envio.dados.urlPublica);
+      setNomeEnviado(foto.nome);
       setTipo("foto");
       setFoto(null);
     } catch (e) {
@@ -114,15 +112,17 @@ export function FormBanner({
 
   const area = foto ? areaDoCorte(foto.largura, foto.altura, posicao) : null;
   const ocupado = enviando || salvando;
-  const erroCampo = estado?.campos?.banner ?? estado?.campos?.banner_cor;
+  const resultado = mostrarResultado && !salvando ? estado : null;
+  const erroImagem = podeFoto ? resultado?.campos?.banner : null;
+  const erroCor = tipo === "modelo" ? resultado?.campos?.banner_cor : null;
 
   return (
     <form
       action={acao}
       onReset={(e) => e.preventDefault()}
-      onChangeCapture={() => setMostrarSucesso(false)}
-      onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button[type="button"]')) setMostrarSucesso(false); }}
-      className="flex flex-col gap-5" noValidate
+      onChangeCapture={() => setMostrarResultado(false)}
+      onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button[type="button"]')) setMostrarResultado(false); }}
+      className="flex min-w-0 flex-col gap-2 md:gap-3" noValidate
     >
       <input type="hidden" name="vitrine_id" value={vitrineId} />
       <input type="hidden" name="banner_tipo" value={tipo} />
@@ -132,36 +132,102 @@ export function FormBanner({
       <input type="hidden" name="banner_modelo" value={modelo} />
 
       <div aria-live="polite" className="empty:absolute">
-        {estado?.erro && <Aviso tipo="erro">{estado.erro}</Aviso>}
-        {mostrarSucesso && !salvando && estado?.ok && <Aviso tipo="ok">Capa da loja salva.</Aviso>}
+        {resultado?.erro && !erroImagem && !erroCor && <Aviso tipo="erro">{resultado.erro}</Aviso>}
+        {resultado?.ok && <Aviso tipo="ok">Capa da loja salva.</Aviso>}
       </div>
 
-      <section aria-labelledby="titulo-previa" className="flex flex-col gap-2">
-        <h2 id="titulo-previa" className="text-base font-semibold">
-          Como fica
-        </h2>
-        <div className="overflow-hidden rounded-card shadow-1 @max-3xs/conta:-mx-3">
-          <BannerLoja tipo={tipo} url={url || null} modelo={modelo} cor={cor} nome={nome} logo={logo} />
-        </div>
-      </section>
+      {podeFoto ? (
+        <section aria-label="Enviar imagem de capa" className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3">
+          <CampoArquivo
+            rotulo="Enviar imagem de capa"
+            accept="image/*"
+            textoBotao="Escolher imagem"
+            textoTrocar={foto ? "Trocar imagem" : "Escolher imagem"}
+            textoRemover="Cancelar"
+            nome={foto?.nome ?? (tipo === "foto" ? nomeEnviado : null)}
+            disabled={ocupado}
+            onEscolher={escolher}
+            onRemover={foto ? () => { setFoto(null); setErroFoto(null); } : undefined}
+            dica={foto ? null : "Use uma foto ou arte de até 20 MB. O envio não usa créditos da Lia."}
+            erro={erroFoto ?? erroImagem}
+          />
+          {enviando && !foto && <p role="status" className="text-sm">Abrindo imagem...</p>}
+          {foto && area && (
+            <>
+              <div className="relative aspect-[3/1] w-full overflow-hidden rounded-campo bg-borda">
+                {/* eslint-disable-next-line @next/next/no-img-element -- prévia local do corte */}
+                <img
+                  src={foto.url}
+                  alt="Prévia do corte da imagem de capa"
+                  className="absolute inset-0 size-full object-cover"
+                  style={{ objectPosition: area.eixo === "x" ? `${posicao * 100}% 50%` : `50% ${posicao * 100}%` }}
+                />
+                {/* A vitrine mais larga tem 1120 × 64, razão 35:2. Marque a faixa que aparece mesmo nessa tela. */}
+                <div aria-hidden className="pointer-events-none absolute inset-0 flex flex-col">
+                  <div className="flex-1 bg-texto/40" />
+                  <div className="aspect-[35/2] w-full shrink-0 border-y border-cartao" />
+                  <div className="flex-1 bg-texto/40" />
+                </div>
+              </div>
+              <p className="text-sm text-texto-suave">Em telas largas, só a faixa central aparece. Mantenha o essencial entre as linhas.</p>
+              {(area.w < foto.largura || area.h < foto.altura) && (
+                <label className="flex flex-col text-base font-semibold">
+                  {area.eixo === "x" ? "Mover para os lados" : "Mover para cima ou para baixo"}
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(posicao * 100)}
+                    onChange={(e) => setPosicao(Number(e.target.value) / 100)}
+                    disabled={ocupado}
+                    className="h-toque w-full accent-laranja-escuro"
+                  />
+                </label>
+              )}
+              <Botao tamanho="acao" larguraTotal icone={<Check />} carregando={enviando} textoCarregando="Enviando..." onClick={usarFoto}>
+                Usar esta parte
+              </Botao>
+            </>
+          )}
+        </section>
+      ) : (
+        <UpsellPlano
+          titulo="Enviar imagem de capa"
+          texto="Seu plano atual permite usar um modelo pronto. Para enviar uma imagem, escolha um plano com essa opção."
+          disponivel={disponivelFoto}
+        />
+      )}
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-base font-semibold">Tipo de capa</legend>
-        <div className="flex flex-wrap gap-2">
-          <Chip ativo={tipo === "modelo"} onClick={() => setTipo("modelo")} disabled={ocupado}>
-            Modelo pronto
-          </Chip>
-          <Chip ativo={tipo === "foto"} onClick={() => setTipo("foto")} disabled={ocupado}>
-            Foto da fachada
-          </Chip>
-        </div>
-      </fieldset>
+      {!foto && podeFoto && url && (
+        <fieldset>
+          <legend className="sr-only">Tipo de capa</legend>
+          <div className="flex flex-wrap gap-2">
+            <Chip tamanho="toque" ativo={tipo === "foto"} onClick={() => setTipo("foto")} disabled={ocupado}>
+              Minha imagem
+            </Chip>
+            <Chip tamanho="toque" ativo={tipo === "modelo"} onClick={() => setTipo("modelo")} disabled={ocupado}>
+              Modelo pronto
+            </Chip>
+          </div>
+        </fieldset>
+      )}
 
-      {tipo === "modelo" && (
-        <section aria-label="Modelo pronto" className="flex flex-col gap-4 rounded-card bg-cartao p-4 shadow-1">
+      {!foto && (
+        <section aria-labelledby="titulo-previa" className="flex flex-col gap-2">
+          <h2 id="titulo-previa" className="text-base font-semibold">
+            {tipo === "foto" ? "Prévia na vitrine" : "Modelo pronto"}
+          </h2>
+          <div className="overflow-hidden rounded-card border border-borda @max-3xs/conta:-mx-3">
+            <BannerLoja tipo={tipo} url={url || null} modelo={modelo} cor={cor} nome={nome} logo={logo} compacto={tipo === "foto"} />
+          </div>
+        </section>
+      )}
+
+      {!foto && tipo === "modelo" && (
+        <section aria-label="Personalizar modelo" className="flex flex-col gap-2 rounded-card border border-borda bg-cartao p-3">
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-base font-semibold">Cor</legend>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2">
               {listaCores.map((c) => (
                 <button
                   key={c}
@@ -179,9 +245,9 @@ export function FormBanner({
                 </button>
               ))}
             </div>
-            {estado?.campos?.banner_cor && (
+            {erroCor && (
               <p role="alert" className="text-sm font-semibold text-perigo">
-                {estado.campos.banner_cor}
+                {erroCor}
               </p>
             )}
           </fieldset>
@@ -189,106 +255,35 @@ export function FormBanner({
             <legend className="mb-2 text-base font-semibold">Desenho</legend>
             <div className="flex flex-wrap gap-2">
               {BANNER_MODELOS.map((m) => (
-                <Chip key={m} ativo={modelo === m} onClick={() => setModelo(m)} disabled={ocupado}>
+                <Chip key={m} tamanho="toque" ativo={modelo === m} onClick={() => setModelo(m)} disabled={ocupado}>
                   {NOME_MODELO[m]}
                 </Chip>
               ))}
             </div>
           </fieldset>
-          <p className="text-sm text-texto-suave">O banner modelo usa o nome e a logo da loja.</p>
         </section>
       )}
 
-      {tipo === "foto" && !podeFoto && (
-        <UpsellPlano
-          titulo="Foto da fachada no banner"
-          texto="Mostre a frente da sua loja de verdade no topo da vitrine."
-          disponivel={disponivelFoto}
-        />
-      )}
-
-      {tipo === "foto" && podeFoto && (
-        <section aria-label="Foto da fachada" className="flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
-          {foto && area ? (
-            <>
-              <p className="text-base font-semibold">Escolha a parte da foto que aparece</p>
-              <div className="relative aspect-[3/1] w-full overflow-hidden rounded-campo bg-borda">
-                {/* eslint-disable-next-line @next/next/no-img-element -- prévia local do corte */}
-                <img
-                  src={foto.url}
-                  alt="Prévia do corte da foto"
-                  className="absolute inset-0 size-full object-cover"
-                  style={{ objectPosition: area.eixo === "x" ? `${posicao * 100}% 50%` : `50% ${posicao * 100}%` }}
-                />
-                {enviando && (
-                  <span className="absolute inset-0 grid place-items-center bg-cartao/70">
-                    <Loader2 className="size-7 animate-spin text-beringela motion-reduce:animate-none" aria-hidden />
-                  </span>
-                )}
-              </div>
-              <label className="flex flex-col gap-1 text-base font-semibold">
-                {area.eixo === "x" ? "Mover para os lados" : "Mover para cima ou para baixo"}
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={Math.round(posicao * 100)}
-                  onChange={(e) => setPosicao(Number(e.target.value) / 100)}
-                  disabled={enviando}
-                  className="h-toque w-full accent-laranja-escuro"
-                />
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <Botao variante="secundario" icone={<Check />} carregando={enviando} textoCarregando="Enviando..." onClick={usarFoto}>
-                  Usar esta parte
-                </Botao>
-                <Botao variante="texto" disabled={enviando} onClick={() => setFoto(null)}>
-                  Escolher outra
-                </Botao>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="text-base text-texto-suave">
-                Escolha uma foto de até 20 MB. Ajuste o corte para destacar a fachada ou a identidade da loja.
-              </p>
-              <input
-                ref={entrada}
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                tabIndex={-1}
-                aria-label="Escolher foto da fachada"
-                onChange={(e) => escolher(e.target.files?.[0])}
-              />
-              <Botao variante="secundario" icone={<Camera />} disabled={ocupado} onClick={() => entrada.current?.click()} className="sm:w-fit">
-                {url ? "Trocar foto" : "Escolher foto"}
-              </Botao>
-            </>
+      {!foto && (
+        <>
+          {!resultado?.ok && (
+            <p className="text-sm text-texto-suave">
+              {tipo === "foto" ? "Confira a imagem e salve para exibir na loja." : "O modelo só aparece na vitrine depois de salvar."}
+            </p>
           )}
-          <div aria-live="polite">
-            {(erroFoto ?? erroCampo) && (
-              <p role="alert" className="text-sm font-semibold text-perigo">
-                {erroFoto ?? erroCampo}
-              </p>
-            )}
-          </div>
-          <p className="text-sm text-texto-suave">A foto passa pelas mesmas regras das fotos dos anúncios. Foto fora das regras é tirada pela equipe.</p>
-        </section>
+          <Botao
+            type="submit"
+            tamanho="acao"
+            larguraTotal
+            icone={<Save />}
+            carregando={salvando}
+            textoCarregando="Salvando..."
+            disabled={enviando || (tipo === "foto" && (!podeFoto || !url))}
+          >
+            Salvar capa
+          </Botao>
+        </>
       )}
-
-      {estado?.erro && <p role="alert" className="text-sm font-semibold text-perigo">{estado.erro}</p>}
-      <p className="text-sm text-texto-suave">A capa só muda na vitrine depois de salvar. Escolher um modelo mantém sua foto guardada.</p>
-      <Botao
-        type="submit"
-        larguraTotal
-        icone={<Save />}
-        carregando={salvando}
-        textoCarregando="Salvando..."
-        disabled={enviando || !!foto || (tipo === "foto" && (!podeFoto || !url))}
-      >
-        Salvar capa
-      </Botao>
     </form>
   );
 }

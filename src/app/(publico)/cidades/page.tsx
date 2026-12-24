@@ -7,7 +7,7 @@ import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
 import { ListaCidades } from "./lista-cidades";
 
-export const metadata = { title: "Escolher cidade" };
+export const metadata = { title: "Escolher cidade ou região" };
 
 export default async function Cidades({ searchParams }: { searchParams: Promise<{ erro?: string; voltar?: string | string[] }> }) {
   const { erro, voltar } = await searchParams;
@@ -24,13 +24,13 @@ export default async function Cidades({ searchParams }: { searchParams: Promise<
         <Botao href={destino} variante="texto" tamanho="toque" className="gap-0 px-2 md:gap-2" icone={<ChevronLeft />}>
           <span className="sr-only md:not-sr-only">{destino === "/" ? "Voltar ao início" : "Voltar"}</span>
         </Botao>
-        <h1 className="text-titulo font-semibold text-beringela">Escolher cidade</h1>
+        <h1 className="text-titulo font-semibold text-beringela">Escolher cidade ou região</h1>
       </header>
       {cidades?.length ? (
         <>
           {erro && <Alert variant="destructive">{erro === "troca"
-            ? "Não foi possível trocar de cidade. Tente de novo."
-            : "Essa cidade não está disponível. Escolha outra."}</Alert>}
+            ? "Não foi possível trocar de local. Tente de novo."
+            : "Esse local não está disponível. Escolha outro."}</Alert>}
           <ListaCidades {...opcoesCidade(cidades, regiao)} voltar={destino} />
         </>
       ) : (

@@ -1,13 +1,21 @@
 // Execute na raiz, após atualizar os SVGs com gerar-logos.mjs.
+import { feiraCentralizada } from "./feira.mjs";
 import sharp from "sharp";
 import { copyFileSync, writeFileSync } from "node:fs";
 
 const base = "public/logo/mercado-da-regiao-";
 const app = base + "icone-app.svg";
+const compartilhar = "docs/marca/mercado-da-regiao-compartilhar.svg";
+writeFileSync(app, feiraCentralizada(512, 512, 3.3));
+// O título do link já traz o nome. Preserve o símbolo até no recorte quadrado.
+writeFileSync(compartilhar, feiraCentralizada(1200, 630, 4));
+const png = svg => sharp(svg).removeAlpha().png();
+// Android pode cortar tudo fora do círculo central de raio 40% do lado.
+await png(Buffer.from(feiraCentralizada(512, 512, 2.8))).toFile("public/icone-maskable-512.png");
 for (const lado of [180, 192, 512]) {
-  await sharp(app).resize(lado).png().toFile(lado === 180 ? "public/apple-icon.png" : `public/icone-${lado}.png`);
+  await png(app).resize(lado).toFile(lado === 180 ? "public/apple-icon.png" : `public/icone-${lado}.png`);
 }
-await sharp("docs/marca/mercado-da-regiao-compartilhar.svg").png().toFile("src/app/opengraph-image.png");
+await png(compartilhar).toFile("src/app/opengraph-image.png");
 
 copyFileSync("public/apple-icon.png", "public/apple-touch-icon.png");
 copyFileSync("public/icon.svg", "public/favicon-feira-01.svg");

@@ -7,11 +7,13 @@ import {
   API_VERIFICACAO_LOJA,
   textoItemParecerVerificacaoLoja,
   textoMotivoEquipeVerificacaoLoja,
+  type TitularVerificacaoLoja,
 } from "@/lib/verificacao-loja/constantes";
+import { idadeEm } from "@/lib/verificacao-loja/pessoa-fisica";
 import { FormAvisoVerificacaoLoja, FormDecidirVerificacaoLoja } from "./formularios";
 
-// Fila da equipe na verificação automática de lojas (`#fila-lojas`): pedidos que a IA encaminhou e aprovações da IA
-// sorteadas para revisão. Só mostra; quem decide e confere papel e status é o banco.
+// Fila da equipe na verificação de lojas (`#fila-lojas`): pedidos que a IA encaminhou, aprovações da IA sorteadas para
+// revisão e lojas de pessoa física (que não passam pela IA). Só mostra; quem decide e confere papel e status é o banco.
 
 export type ItemParecer = { item: string; ok: boolean | null; nota?: string };
 export type PedidoVerificacaoLoja = {
@@ -19,7 +21,8 @@ export type PedidoVerificacaoLoja = {
   vitrine_id: string;
   loja_nome: string;
   cidade: string | null;
-  cnpj: string;
+  /** Nulo na loja de pessoa física. */
+  cnpj: string | null;
   status: "equipe" | "revisao_amostra";
   motivos_equipe: string[] | null;
   parecer: ItemParecer[] | null;
@@ -28,6 +31,10 @@ export type PedidoVerificacaoLoja = {
   atrasada: boolean;
   amostra: boolean;
   tem_fachada: boolean;
+  titular?: TitularVerificacaoLoja;
+  nome_completo?: string | null;
+  nascimento?: string | null;
+  whatsapp_da_loja_confirmado?: boolean;
 };
 export type AvisoVerificacaoLoja = {
   id: string;
@@ -65,15 +72,36 @@ function Parecer({ itens }: { itens: ItemParecer[] }) {
   );
 }
 
+/** O que a pessoa declarou, para comparar com o documento. */
+function DadosPessoaFisica({ pedido: p }: { pedido: PedidoVerificacaoLoja }) {
+  const linhas = [
+    ["Nome completo", p.nome_completo ?? "Não informado"],
+    ["Data de nascimento", p.nascimento ? `${p.nascimento.split("-").reverse().join("/")} (${idadeEm(p.nascimento)} anos)` : "Não informada"],
+    ["E-mail da conta", "Confirmado no envio"],
+    ["WhatsApp da loja", p.whatsapp_da_loja_confirmado ? "É o número confirmado pelo dono" : "Diferente do número confirmado pelo dono"],
+  ];
+  return (
+    <dl className="my-2 space-y-1 text-sm">
+      {linhas.map(([rotulo, valor]) => (
+        <div key={rotulo}>
+          <dt className="inline text-texto-suave">{rotulo}: </dt>
+          <dd className="inline font-semibold">{valor}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function FilaLojas({ pedidos, erro }: { pedidos: PedidoVerificacaoLoja[]; erro: boolean }) {
   return (
     <section id="fila-lojas" aria-labelledby="fila-lojas-titulo" className="space-y-2">
-      <h2 id="fila-lojas-titulo" className="text-sm font-semibold text-beringela">Verificação de lojas (CNPJ)</h2>
+      <h2 id="fila-lojas-titulo" className="text-sm font-semibold text-beringela">Verificação de lojas</h2>
       {erro ? <Aviso tipo="erro">Não foi possível carregar a fila de verificação de lojas.</Aviso>
         : !pedidos.length ? <p className="text-sm text-texto-suave">Nenhuma loja aguardando conferência.</p>
           : <ul className="grid items-start gap-2 md:grid-cols-2">
             {pedidos.map((p) => {
               const amostra = p.status === "revisao_amostra";
+              const pf = p.titular === "pf";
               const motivos = (p.motivos_equipe ?? []).map(textoMotivoEquipeVerificacaoLoja);
               return (
                 <li key={p.id} className="min-w-0">
@@ -87,7 +115,7 @@ export function FilaLojas({ pedidos, erro }: { pedidos: PedidoVerificacaoLoja[];
                             {amostra && <Badge variant="secondary">Revisão por amostra</Badge>}
                           </span>
                           <span className="block text-legenda text-texto-suave">
-                            {p.cidade ? `${p.cidade} · ` : ""}CNPJ <span className="inline-block">{cnpjComPontos(p.cnpj)}</span>
+                            {p.cidade ? `${p.cidade} · ` : ""}{pf || !p.cnpj ? "Pessoa física" : <>CNPJ <span className="inline-block">{cnpjComPontos(p.cnpj)}</span></>}
                           </span>
                           <span className="block text-legenda text-texto-suave">
                             {p.prazo_em ? `${amostra ? "Revisar até" : "Responder até"} ${quando(p.prazo_em)}` : `Enviado ${quando(p.criado_em)}`}
@@ -99,12 +127,12 @@ export function FilaLojas({ pedidos, erro }: { pedidos: PedidoVerificacaoLoja[];
                       {amostra
                         ? <p className="mt-2 text-sm">A IA aprovou esta loja e o selo já está no ar. Confirme ou tire o selo.</p>
                         : motivos.length > 0 && <p className="mt-2 text-sm">A equipe precisa conferir. {motivos.join(". ")}.</p>}
-                      <Parecer itens={Array.isArray(p.parecer) ? p.parecer : []} />
+                      {pf ? <DadosPessoaFisica pedido={p} /> : <Parecer itens={Array.isArray(p.parecer) ? p.parecer : []} />}
                       <div className="my-2 flex flex-wrap gap-2">
-                        <a href={`${API_VERIFICACAO_LOJA}/${p.id}/comprovante`} download className={classesBotao("secundario", false, "max-w-full px-2 text-sm", "toque")}>Baixar comprovante</a>
-                        {p.tem_fachada && <a href={`${API_VERIFICACAO_LOJA}/${p.id}/fachada`} download className={classesBotao("secundario", false, "max-w-full px-2 text-sm", "toque")}>Ver fachada</a>}
+                        <a href={`${API_VERIFICACAO_LOJA}/${p.id}/comprovante`} download className={classesBotao("secundario", false, "max-w-full px-2 text-sm", "toque")}>{pf ? "Baixar documento" : "Baixar comprovante"}</a>
+                        {p.tem_fachada && <a href={`${API_VERIFICACAO_LOJA}/${p.id}/fachada`} download className={classesBotao("secundario", false, "max-w-full px-2 text-sm", "toque")}>{pf ? "Baixar verso" : "Ver fachada"}</a>}
                       </div>
-                      <FormDecidirVerificacaoLoja id={p.id} status={p.status} />
+                      <FormDecidirVerificacaoLoja id={p.id} status={p.status} titular={pf ? "pf" : "cnpj"} />
                     </details>
                   </Cartao>
                 </li>

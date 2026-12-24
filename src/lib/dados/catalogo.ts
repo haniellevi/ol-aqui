@@ -16,7 +16,7 @@ export type LojaCatalogo = {
 
 const recorte = (regiao: Regiao, nicho: string | null, limite: number, offset: number) => ({
   p_regiao: regiao.id,
-  p_cidade: regiao.cidade ?? regiao.cidadeSede,
+  p_cidade: regiao.cidade ?? null,
   p_nicho: nicho,
   p_limite: limite,
   p_offset: offset,
@@ -37,7 +37,10 @@ export async function anunciosCatalogo(
   formato: "cards" | "links" = "cards",
 ) {
   const db = await createClient();
-  const { data, error } = await db.rpc("catalogo_anuncios", { ...recorte(regiao, nicho, limite, offset), p_modo: modo });
+  const parametros = recorte(regiao, nicho, limite, offset);
+  // O mapa do site deve incluir todas as cidades da região.
+  if (formato === "links") parametros.p_cidade = null;
+  const { data, error } = await db.rpc("catalogo_anuncios", { ...parametros, p_modo: modo });
   if (error || !Array.isArray(data)) throw new Error("Não foi possível carregar os produtos da região.");
   return formato === "links" ? data as AnuncioCard[] : completarCards(data as AnuncioCard[]);
 }

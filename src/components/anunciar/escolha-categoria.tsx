@@ -8,6 +8,7 @@ import { ArvoreCategorias } from "@/components/categorias/arvore-categorias";
 import { nomeCaminho, percorrerLeve, type NoLeve } from "@/lib/categorias-arvore";
 import type { CategoriaComFilhas } from "@/lib/tipos";
 import { AvisoErro } from "./aviso-erro";
+import { useCampoRascunho } from "./campo-rascunho";
 import { useEnvioAnuncio } from "./enviar";
 import { BarraContinuar, BotaoPasso } from "./barra-continuar";
 import { classesCampo } from "@/components/ui/input";
@@ -44,10 +45,10 @@ export function EscolhaCategoria({
   tituloAtual: string | null;
 }) {
   const [estado, onSubmit, enviando, enviar] = useEnvioAnuncio(salvarCategoria);
-  const [filhaId, setFilhaId] = useState<string | null>(selecionadaId);
-  const [busca, setBusca] = useState("");
+  const [filhaId, setFilhaId] = useCampoRascunho<string | null>(id, formId, "filhaId", selecionadaId);
+  const [busca, setBusca] = useCampoRascunho<string>(id, formId, "busca", "");
   // Categoria sugerida pela pessoa (quando a busca não acha nada). Vai junto ao salvar a categoria.
-  const [sugestao, setSugestao] = useState<string | null>(null);
+  const [sugestao, setSugestao] = useCampoRascunho<string | null>(id, formId, "sugestao", null);
   // Sugestões da IA e o texto para o qual vieram (só valem enquanto o texto for o mesmo).
   const [ia, setIa] = useState<{ texto: string; ids: string[] }>({ texto: "", ids: [] });
   const rodada = useRef(0);

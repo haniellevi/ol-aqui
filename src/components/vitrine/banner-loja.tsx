@@ -7,7 +7,7 @@ import { corDoTextoSobre, corSegura } from "@/components/vitrine/regras";
 import { BANNER_LARGURA, BANNER_ALTURA } from "@/lib/tamanhos-imagem";
 import type { BannerModelo, BannerTipo } from "@/lib/tipos-vitrine";
 
-// Banner da vitrine (3:1). Foto da fachada, ou o modelo pronto: cor + desenho + logo + nome.
+// Banner da vitrine (3:1). Imagem da loja ou modelo pronto com a identidade da loja.
 // Nenhuma vitrine fica sem banner. Serve na página pública e na prévia de "Minha loja".
 
 const DESENHO: Record<BannerModelo, string | undefined> = {
@@ -42,7 +42,7 @@ export function BannerLoja({
   posicaoAki?: number | null;
   mostrarLogoModelo?: boolean;
   modeloCompacto?: boolean;
-  /** Apenas vitrine pública: faixa compacta sem alterar as prévias de edição. */
+  /** Faixa compacta da vitrine pública e da prévia do recorte da imagem. */
   compacto?: boolean;
   className?: string;
 }) {
@@ -55,7 +55,7 @@ export function BannerLoja({
           src={url}
           ref={(img) => { if (img?.complete && img.naturalWidth === 0) setFalhou(url); }}
           onError={() => setFalhou(url)}
-          alt={`${posicaoAki === null ? "Fachada" : "Banner"} da loja ${formatarNome(nome)}`}
+          alt={`Capa da loja ${formatarNome(nome)}`}
           width={BANNER_LARGURA}
           height={BANNER_ALTURA}
           fetchPriority={prioridade ? "high" : undefined}

@@ -40,7 +40,7 @@ export function FormPromocional({ plano }: { plano: Plano }) {
           <legend className="text-sm font-semibold text-beringela">Vitrine da loja</legend>
           <label className="flex min-h-toque items-center gap-2 text-sm">
             <input type="checkbox" name="vitrine_foto_fachada" defaultChecked={plano.vitrine_foto_fachada} className="size-5 shrink-0 accent-laranja-escuro" />
-            Mostrar foto da fachada
+            Permitir envio de imagem de capa
           </label>
           <Limite recurso="Criar seções próprias" permissao="vitrine_secoes" nome="vitrine_secoes_max" rotulo="Limite de seções" valor={plano.vitrine_secoes_max} />
           <Limite recurso="Fixar produtos no topo" permissao="vitrine_fixados" nome="vitrine_fixados_max" rotulo="Limite de produtos fixados" valor={plano.vitrine_fixados_max} />

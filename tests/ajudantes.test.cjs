@@ -189,7 +189,7 @@ test('passo do anúncio usa a loja do próprio anúncio (rascunho do Merc com ou
 
 test('passo Fotos: ajudante não vê "Cadastrar com a Lia pela foto"', async () => {
   const pagina = (ajudante) => carregar('src/app/(conta)/anunciar/fotos/page.tsx', {
-    '../_carregar': { carregarPasso: async () => ({ anuncio: { id, fotos: [] }, editar: false, conta: { vitrine: { tipo: 'loja', microrregiao_id: 'r' }, ...(ajudante ? { ajudante: true } : {}) } }) },
+    '../_carregar': { carregarPasso: async () => ({ anuncio: { id, vitrine_id: id, fotos: [] }, editar: false, conta: { perfil: { id: 'user_teste' }, vitrine: { tipo: 'loja', microrregiao_id: 'r' }, ...(ajudante ? { ajudante: true } : {}) } }) },
     '@/lib/dados/config': { lerConfigNumero: async () => 1 },
     '@/components/anunciar/cabecalho-passo': { CabecalhoPasso: () => null },
     '@/components/anunciar/barra-continuar': { CorpoPasso: ({ children }) => React.createElement('div', null, children) },

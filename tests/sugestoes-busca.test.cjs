@@ -104,7 +104,7 @@ test('sugestões juntam categorias com anúncio, lojas e anúncios da região es
   assert.deepEqual(r.anuncios.map((a) => a.nome), ['GELADEIRA BRASTEMP']);
   assert.equal(r.anuncios[0].href, '/anuncio/geladeira-a1');
   assert.match(r.anuncios[0].detalhe, /^R\$\s?800 · Corrente$/);
-  assert.deepEqual(chamadas.anuncios, [{ q: 'gel', regiao: 'corrente-pi', limite: 15 }]);
+  assert.deepEqual(chamadas.anuncios, [{ q: 'gel', regiao: 'corrente-pi', cidade: 'Corrente', limite: 15 }]);
   assert.deepEqual(chamadas.lojas, [0]);
   assert.deepEqual(chamadas.termos, ['gel']);
 });

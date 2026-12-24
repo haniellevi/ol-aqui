@@ -87,6 +87,7 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
         <RegistrarVisita
           anuncioId={a.id}
           visto={{
+            microrregiao_id: a.microrregiao_id,
             id: a.id, slug: a.slug ?? null, titulo, preco_centavos: a.preco_centavos, cidade: a.cidade ?? "", capa: a.fotos[0] ?? null,
             criado_em: a.criado_em, destaque: a.destaque, vitrine_nome: a.vitrine_tipo === "pf" ? primeiroNome(a.vitrine_nome) : formatarNome(a.vitrine_nome),
             vitrine_selo: a.vitrine_selo, vitrine_tipo: a.vitrine_tipo,

@@ -85,6 +85,10 @@ type RevisaoLoja = {
   endereco: string | null;
   site_url: string | null;
   telefone_publico: string | null;
+  /** Loja sem CNPJ guardado (ou com documento esperando): o selo só sai pela fila. */
+  so_pela_fila?: boolean | null;
+  /** Documento de pessoa física esperando. Vem por loja, porque a fila mostra só os 50 pedidos mais antigos. */
+  documento_na_fila?: boolean | null;
 };
 
 const BUCKET_VERIFICACOES = "verificacoes";
@@ -438,7 +442,12 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
                         </div>
                       </dl>
                       {(podeRevisar || podeAgir) && <p className="text-legenda text-texto-suave">As alterações ficam no histórico.</p>}
-                      {podeRevisar && <PainelRevisaoLoja revisao={revisao} />}
+                      {podeRevisar && (revisao.documento_na_fila ? (
+                        <p className="border-t border-borda pt-2 text-sm">
+                          Loja de pessoa física com documento esperando conferência.{" "}
+                          <a href="#fila-lojas" className="inline-flex min-h-toque items-center font-semibold text-laranja-escuro underline underline-offset-4">Conferir na fila</a>
+                        </p>
+                      ) : <PainelRevisaoLoja revisao={revisao} />)}
                       {l.tipo === "pf" && !franqueado && l.dono_nome && (
                         <details className="border-t border-borda">
                           <summary className="min-h-toque cursor-pointer py-3 font-semibold text-laranja-escuro">Verificação do vendedor individual</summary>
@@ -543,6 +552,7 @@ function PainelRevisaoLoja({ revisao }: { revisao: RevisaoLoja }) {
           whatsappConfirmado={Boolean(revisao.whatsapp_conta)}
           instagramValido={!revisao.instagram || Boolean(urlInstagram)}
           aprovada={revisao.estado === "aprovada"}
+          soPelaFila={revisao.so_pela_fila === true}
         />
       ) : (
         <Aviso tipo="erro">A revisão está indisponível. Atualize a página.</Aviso>

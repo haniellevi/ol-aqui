@@ -11,7 +11,7 @@ O PR do Radar v2 (`claude/radar-v2`) entra na main primeiro: este trabalho usa a
 (`radar_cortesias`, `dar_cortesia_radar`) e o aviso "Verificar minha loja" que já estão lá.
 
 ## Quem pode se verificar
-- Loja com **CNPJ**. Quem não tem CNPJ usa a verificação de pessoa física (`/minha-conta/verificacao`, já existe).
+- Loja com **CNPJ** ou, desde 24/12/2026, loja de **pessoa física** (ver "Loja de pessoa física", no fim).
 - Só com **celular confirmado** (`perfis.whatsapp_verificado_em`), como a pessoa física hoje.
 - A pessoa que cadastra **não precisa ser sócia** da empresa.
 - O botão **"Verificar minha loja"** (hoje leva para `/minha-conta/loja`) passa a levar para a página nova.
@@ -89,6 +89,44 @@ O PR do Radar v2 (`claude/radar-v2`) entra na main primeiro: este trabalho usa a
 4. Primeiro a loja; a pessoa física entra no mesmo sistema logo depois.
 
 ## Fora desta versão
-- Selfie e documento de identidade do responsável da loja.
+- Selfie do responsável da loja.
 - Conferir Instagram, site ou Google Maps da loja.
 - A IA pode errar com documento falso bem feito: por isso a revisão por amostra e a reconferência mensal.
+
+## Loja de pessoa física (24/12/2026)
+
+Pedido do Raniel: a loja verificada pode ser de pessoa física, confirmando WhatsApp, e-mail, foto de documento com
+foto, data de nascimento e nome completo. O selo é o mesmo "Loja verificada". Quem anuncia sem loja continua na outra
+verificação (`/minha-conta/verificacao`), que não mudou.
+
+**O que a pessoa faz** (`/minha-conta/loja/verificar`, botão "Não tenho CNPJ"): 1) nome completo; 2) data de
+nascimento; 3) frente do documento (verso opcional, porque no RG o nome e o nascimento ficam atrás); 4) conferir e enviar.
+
+**Regras**
+- WhatsApp confirmado no perfil (o banco confere) e e-mail principal confirmado no login (o servidor lê do Clerk, nunca da tela).
+- 18 anos ou mais. Mesmos limites do CNPJ: 1 pedido aberto e 3 envios em 24 horas, somando os dois caminhos.
+- Loja que já tem CNPJ guardado segue pelo CNPJ.
+- **Quem confere é só a equipe.** O documento não vai para a IA nem para serviço de fora. O pedido já nasce na fila da equipe.
+- Se o WhatsApp da loja for diferente do confirmado, o pedido não trava: a fila mostra a diferença.
+- Documento, nome completo e nascimento são apagados na decisão da equipe e, sem decisão, em no máximo 7 dias
+  (rotina de hora em hora). Sem decisão, a loja é avisada para enviar de novo. Pedir a exclusão da conta ou da loja, ou a equipe
+  arquivar a loja, apaga tudo na hora.
+- O quadro "Revisar dados da loja" do painel não dá o selo a loja sem CNPJ guardado, mesmo que ela nunca tenha pedido
+  ou já tenha sido corrigida ou recusada: o selo sai só pela fila, com o documento ou o comprovante do CNPJ (decisão do
+  Raniel, 24/12/2026). Loja com CNPJ guardado segue na revisão manual. Quem já tinha o selo não perde, mas, se mudar um
+  dado que reabre a verificação, precisa enviar para ganhar de novo.
+- A foto é refeita no aparelho antes de sair, para não levar junto o local onde foi tirada (PDF vai como está).
+- "Baixar meus dados" inclui os pedidos do selo (sem as imagens).
+
+**Alternativas pensadas**
+- Usar a verificação de quem anuncia sem loja: ela não aceita conta de loja e dá outro selo.
+- Tabela separada: teria outra fila, outros avisos e outra limpeza de arquivos para manter iguais.
+- Escolhida: a mesma tabela e a mesma fila, com a marca `titular = 'pf'`.
+
+**Limites conhecidos**
+- Sem selfie, a equipe não tem como saber se o documento é de quem enviou.
+- Não guardamos CPF nem número do documento, então não dá para notar o mesmo documento em duas lojas.
+- Cópias de segurança do banco podem guardar o documento por mais tempo que os 7 dias, conforme o plano do Supabase.
+
+**Ordem para publicar:** política de privacidade, migração `20261224010000`, e só depois o código. Com o código antes da
+migração, a página de verificação, a fila da equipe, a exclusão de conta e "Baixar meus dados" dão erro.

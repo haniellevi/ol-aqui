@@ -6,7 +6,7 @@ const { carregar } = require('./carregar.cjs');
 const id = '60000000-0000-4000-a000-000000000001';
 const base = 'src/app/(conta)/anunciar/';
 const anuncio = { id, vitrine_id: 'loja', status: 'rascunho', fotos: [], atributos: {}, preco_centavos: null, categoria_id: null, publicado_em: null };
-const conta = { vitrine: { id: 'loja', dono_id: 'user_loja', microrregiao_id: 'regiao', status: 'ativa' }, podePublicar: true };
+const conta = { perfil: { id: 'user_loja' }, vitrine: { id: 'loja', dono_id: 'user_loja', microrregiao_id: 'regiao', status: 'ativa' }, podePublicar: true };
 function fronteiras(op = {}) {
   const gravacoes = []; const filtros = []; let chamadas = 0;
   const db = { from() { const q = { select() { return q; }, eq(...args) { filtros.push(args); return q; }, filter(...args) { filtros.push(args); return q; }, order() { return q; }, limit() { return q; }, update(dados) { gravacoes.push(dados); return q; }, insert(dados) { gravacoes.push(dados); return q; }, async maybeSingle() { chamadas++; return op.respostas?.[chamadas - 1] ?? { data: { id, status: 'rascunho' }, error: null }; }, async single() { return op.insertResposta ?? { data: { id }, error: null }; } }; return q; }, rpc: async () => op.rpc ?? { data: 'ativo', error: null } };
@@ -447,5 +447,21 @@ test('primeira foto cria uma única vez na loja escolhida e recupera a resposta 
   assert.deepEqual(await fronteiras(conflito).a.novoRascunho(opcoes), { ok: id });
   for (const anuncio of [{ fotos:['existente'] }, { vitrine_id:'outra' }, {status:'ativo'}]) {
     assert.ok((await fronteiras({ ...conflito, anuncio }).a.novoRascunho(opcoes)).erro);
+  }
+});
+
+test('retomada de fotos confere conta, loja e situação antes de gravar', async () => {
+  const loja = '73000000-0000-4000-a000-000000000003';
+  const { a, gravacoes } = fronteiras({ anuncio: { vitrine_id: loja } });
+  assert.deepEqual(await a.abrirFilaFotos(id, 'user_loja', loja, false, true), []);
+  assert.equal(await a.abrirFilaFotos(id, 'outro', loja, true, true), null);
+  assert.equal(await a.abrirFilaFotos(id, 'user_loja', id, true, true), null);
+  assert.equal(await a.abrirFilaFotos(id, 'user_loja', loja, false, false), null);
+  assert.equal(await a.confirmarFotoFila(id, 'outro', loja, true, 'foto', []), null);
+  assert.equal(gravacoes.length, 0);
+  for (const status of ['excluido', 'congelado', 'ativo']) {
+    const teste = fronteiras({ anuncio: { vitrine_id: loja, status } });
+    assert.equal(await teste.a.abrirFilaFotos(id, 'user_loja', loja, true, true), null);
+    assert.equal(teste.gravacoes.length, 0);
   }
 });

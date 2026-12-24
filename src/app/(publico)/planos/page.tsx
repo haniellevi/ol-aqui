@@ -121,7 +121,7 @@ export default async function PaginaPlanos({ searchParams }: Props) {
         {indisponivel && <p role="alert" className="text-sm text-aviso">Não foi possível confirmar a oferta da sua região. Atualize a página antes de assinar.</p>}
         {!beneficio && origem === "vitrine" && (
           <p className="mt-2 rounded-card bg-selecao p-3 text-sm text-beringela">
-            Foto da fachada, seções próprias e produtos no topo da vitrine estão nos planos marcados abaixo.
+            Veja quais planos permitem enviar uma imagem de capa, criar seções e fixar produtos no topo da loja.
           </p>
         )}
         {!beneficio && origem === "radar" && (
@@ -199,8 +199,8 @@ export default async function PaginaPlanos({ searchParams }: Props) {
                     </summary>
                     {p.descricao && <p className="pb-2 text-sm text-texto-suave">{p.descricao}</p>}
                     {p.publico !== "pf" && <ul className="flex flex-col gap-1.5 pb-3 text-sm">
-                      <Item sim>Banner modelo e informações da loja</Item>
-                      <Item sim={p.vitrine_foto_fachada}>{p.vitrine_foto_fachada ? "Foto da fachada no banner" : "Sem foto da fachada"}</Item>
+                      <Item sim>Modelos de capa e informações da loja</Item>
+                      <Item sim={p.vitrine_foto_fachada}>{p.vitrine_foto_fachada ? "Envio de imagem de capa" : "Sem envio de imagem de capa"}</Item>
                       <Item sim={p.vitrine_secoes_max !== 0}>
                         {p.vitrine_secoes_max === 0 ? "Sem seções próprias" : quantos(p.vitrine_secoes_max, "seção própria", "seções próprias")}
                       </Item>

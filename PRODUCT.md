@@ -29,7 +29,7 @@ Promessa (confirmada em 10/11/2026): **"Encontre o que precisa por perto ou peç
 
 Diferencial: o **Radar de Negócios**. OLX e Marketplace do Facebook são passivos, porque o comprador procura. No Radar, a loja vai atrás do comprador. O Radar é o que justifica a mensalidade das lojas.
 
-Ideia da marca (docs/MARCA.md): o site grande de classificados engole cidade pequena; o Mercado da Região é o mercado onde **a sua cidade aparece**. Regional por desenho (multi-tenant por microrregião, franquia por cidade), não nacional.
+Ideia da marca (docs/MARCA.md): o site grande de classificados engole cidade pequena; o Mercado da Região é o mercado onde **o seu anúncio, a sua loja e os seus produtos aparecem** para quem mora perto. Regional por desenho (multi-tenant por microrregião, franquia por cidade), não nacional.
 
 ## Operating Context
 
@@ -53,7 +53,7 @@ Ideia da marca (docs/MARCA.md): o site grande de classificados engole cidade peq
 
 - **Nome:** Mercado da Região (decidido pelo Raniel em 10/11/2026). Escreve-se com M e R maiúsculos e "da" minúsculo; nunca sigla para o público. A assistente se chama **Lia**.
 - **Logo oficial:** Feira, opção 01, com o toldo da loja envolvendo o pin laranja da Região, com o nome "Mercado da Região" em uma linha, todo em beringela, em Figtree Bold (decisão de 14/12/2026). Arquivos em `public/logo/` e `docs/marca/`, gerados por `docs/marca/gerar-logos.mjs`. Regras completas em `docs/MARCA.md`.
-- **Frase:** "aqui a sua cidade aparece." Frases de apoio: "Compre, venda e peça perto de casa." · "O que a região tem, está aqui." · "Negócio fechado com quem é daqui."
+- **Frase:** "aqui o seu anúncio aparece." Frases de apoio: "Compre, venda e peça perto de casa." · "O que a região tem, está aqui." · "Negócio fechado com quem é daqui."
 - **Tom:** fala como um vizinho que entende de negócio: direto, simples, bem-humorado, do interior com orgulho. Trata por "você". Provoca o site grande pela ideia, nunca pelo nome. Não promete venda garantida.
 
 ## Evidence on Hand

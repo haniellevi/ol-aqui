@@ -10,7 +10,7 @@ const AVISO_IA = 'Uma inteligência artificial confere os seus documentos. Eles 
 const arquivo = (nome = 'conta.pdf', size = 1000, type = 'application/pdf') => ({ name: nome, size, type });
 const passos = carregar('src/components/conta/passos-verificacao-loja.ts');
 
-function pagina({ v = { tipo: 'loja', ajudante: false }, envio = { status: 'nao_enviada', motivo: null, whatsapp_ok: true }, rpcErro = false } = {}) {
+function pagina({ v = { tipo: 'loja', ajudante: false, status: 'ativa' }, envio = { status: 'nao_enviada', motivo: null, whatsapp_ok: true }, rpcErro = false, email = async () => true, caminho } = {}) {
   const chamadas = [];
   const mod = carregar('src/app/(conta)/minha-conta/loja/verificar/page.tsx', {
     'next/navigation': {
@@ -18,11 +18,12 @@ function pagina({ v = { tipo: 'loja', ajudante: false }, envio = { status: 'nao_
       useRouter: () => ({ refresh() {} }),
     },
     '@/lib/dados/vitrine-completa': { minhaVitrineCompleta: async () => v },
+    '@/lib/email-confirmado': { emailConfirmado: email },
     '@/lib/supabase/server': {
       createClient: async () => ({ rpc: (nome) => { chamadas.push(nome); return { maybeSingle: async () => (rpcErro ? { data: null, error: { message: 'x' } } : { data: envio, error: null }) }; } }),
     },
   });
-  return { chamadas, abrir: async () => render(await mod.default()) };
+  return { chamadas, abrir: async () => render(await mod.default({ searchParams: Promise.resolve({ caminho }) })) };
 }
 
 test('estados da página: cada status mostra o texto exato', async () => {
@@ -51,6 +52,32 @@ test('sem WhatsApp confirmado: botão "Confirmar meu celular" com o destino codi
   assert.match(html, /Confirmar meu celular/);
   assert.match(html, /href="\/confirmar-celular\?destino=%2Fminha-conta%2Floja%2Fverificar"/);
   assert.doesNotMatch(html, /Qual é o CNPJ da loja\?/);
+});
+
+test('loja sem CNPJ: volta ao próprio caminho, pede e-mail confirmado e fala do documento', async () => {
+  const envio = (extra) => ({ status: 'nao_enviada', motivo: null, whatsapp_ok: true, titular: null, tem_cnpj: false, ...extra });
+  const inicio = await pagina({ envio: envio() }).abrir();
+  assert.match(inicio, /Qual é o CNPJ da loja\?/);
+  assert.match(inicio, /Não tenho CNPJ/);
+  assert.match(await pagina({ envio: envio(), caminho: 'sem-cnpj' }).abrir(), /Qual é o seu nome completo\?/);
+  assert.match(await pagina({ envio: envio({ status: 'correcao', motivo: 'arquivo_ilegivel', titular: 'pf' }) }).abrir(), /Não conseguimos ler o documento[^]*Qual é o seu nome completo\?/);
+  const semEmail = await pagina({ envio: envio(), caminho: 'sem-cnpj', email: async () => false }).abrir();
+  assert.match(semEmail, /primeiro confirme o seu e-mail/);
+  assert.match(semEmail, /href="\/minha-conta\/dados\/foto\?origem=verificacao"/);
+  assert.doesNotMatch(semEmail, /Qual é o seu nome completo\?/);
+  // Clerk fora do ar não trava a tela: quem confere de verdade é a rota de envio.
+  assert.match(await pagina({ envio: envio(), caminho: 'sem-cnpj', email: async () => { throw Error('fora'); } }).abrir(), /Qual é o seu nome completo\?/);
+  const comCnpj = await pagina({ envio: envio({ tem_cnpj: true, titular: 'pf' }), caminho: 'sem-cnpj' }).abrir();
+  assert.match(comCnpj, /Qual é o CNPJ da loja\?/);
+  assert.doesNotMatch(comCnpj, /Não tenho CNPJ/);
+});
+
+test('loja fora do ar não preenche à toa: a página explica e leva a Minha loja', async () => {
+  for (const status of ['suspensa', 'inadimplente']) {
+    const html = await pagina({ v: { tipo: 'loja', ajudante: false, status }, caminho: 'sem-cnpj' }).abrir();
+    assert.match(html, /sua loja precisa estar no ar[^]*href="\/minha-conta\/loja"[^>]*>[^]*Ver minha loja/);
+    assert.doesNotMatch(html, /Qual é o/);
+  }
 });
 
 test('consulta que falha avisa em role="alert" e não mostra o assistente', async () => {
@@ -83,8 +110,8 @@ test('passo 1: só avança com CNPJ válido; CPF e número errado têm mensagem 
   assert.equal(passos.podeAvancar(1, { cnpj: '123' }), false);
   assert.equal(passos.podeAvancar(1, { cnpj: CNPJ_OK }), true);
   assert.equal(passos.podeAvancar(1, { cnpj: '11222333000181' }), true);
-  assert.equal(passos.erroDoPasso(1, { cnpj: '529.982.247-25' }), 'Esse número é de CPF. O selo de loja pede CNPJ.');
-  assert.equal(passos.erroDoPasso(1, { cnpj: '52998224725' }), 'Esse número é de CPF. O selo de loja pede CNPJ.');
+  assert.equal(passos.erroDoPasso(1, { cnpj: '529.982.247-25' }), 'Esse número é de CPF. Aqui vai o CNPJ da loja.');
+  assert.equal(passos.erroDoPasso(1, { cnpj: '52998224725' }), 'Esse número é de CPF. Aqui vai o CNPJ da loja.');
   assert.equal(passos.erroDoPasso(1, { cnpj: '11.222.333/0001-80' }), 'Confira o número do CNPJ.');
   assert.equal(passos.erroDoPasso(1, { cnpj: CNPJ_OK }), null);
 });
@@ -138,10 +165,11 @@ test('os outros passos (render do formulário) trazem os textos do roteiro', () 
     'next/navigation': { useRouter: () => ({ refresh() {} }) },
   });
   const dados = { cnpj: CNPJ_OK, comprovante: arquivo('luz.pdf'), fachada: null };
-  const props = { dados, erro: null, semCnpj: false, aoMudar() {}, aoEscolher() {}, aoRemover() {}, aoAlternarSemCnpj() {}, irPara() {} };
-  const p1 = render(React.createElement(PassoVerificacaoLoja, { ...props, passo: 1, semCnpj: true }));
-  assert.match(p1, /O selo de loja pede CNPJ\. Quem vende como pessoa física tem a própria verificação\./);
-  assert.match(p1, /href="\/minha-conta\/verificacao"/);
+  const props = { dados, erro: null, aoMudar() {}, aoEscolher() {}, aoRemover() {}, aoNaoTerCnpj() {}, irPara() {} };
+  const p1 = render(React.createElement(PassoVerificacaoLoja, { ...props, passo: 1 }));
+  assert.match(p1, />Não tenho CNPJ</);
+  assert.doesNotMatch(p1, /href="\/minha-conta\/verificacao"/, 'aquela página não atende loja: era um beco sem saída');
+  assert.doesNotMatch(render(React.createElement(PassoVerificacaoLoja, { ...props, aoNaoTerCnpj: undefined, passo: 1 })), /Não tenho CNPJ/);
   const p2 = render(React.createElement(PassoVerificacaoLoja, { ...props, passo: 2 }));
   assert.match(p2, /Conta de luz, água ou internet, no nome da empresa ou de um sócio\./);
   assert.match(p2.replace(/<[^>]*>/g, ''), /Escolhido: luz\.pdf/);
@@ -153,8 +181,8 @@ test('os outros passos (render do formulário) trazem os textos do roteiro', () 
   assert.match(p4, /11\.222\.333\/0001-81/);
   assert.match(p4.replace(/<[^>]*>/g, ''), /luz\.pdf/);
   assert.match(p4, /Alterar/);
-  const erro = render(React.createElement(PassoVerificacaoLoja, { ...props, passo: 1, erro: 'Esse número é de CPF. O selo de loja pede CNPJ.' }));
-  assert.match(erro, /role="alert"[^>]*>Esse número é de CPF\. O selo de loja pede CNPJ\./);
+  const erro = render(React.createElement(PassoVerificacaoLoja, { ...props, passo: 1, erro: 'Esse número é de CPF. Aqui vai o CNPJ da loja.' }));
+  assert.match(erro, /role="alert"[^>]*>Esse número é de CPF\. Aqui vai o CNPJ da loja\./);
 });
 
 test('os nomes escolhidos e o resumo preservam o arquivo inteiro e agrupam a extensão final', () => {
@@ -199,13 +227,15 @@ test('duplo toque em "Enviar" faz uma só requisição', async () => {
   assert.equal(pedidos, 2);
 });
 
-test('envio: erro do servidor mostra a mensagem; 409 pede atualizar; rede que cai tem texto próprio', async () => {
+test('envio: erro do servidor mostra a mensagem; 409 e 403 pedem atualizar; rede que cai tem texto próprio', async () => {
   const dados = { cnpj: CNPJ_OK, comprovante: { name: 'a.pdf', size: 10, type: 'application/pdf' }, fachada: null };
   const com = (status, corpo) => async () => ({ ok: status === 200, status, json: async () => corpo });
   const r400 = await passos.enviarVerificacaoLoja(dados, passos.criarTrava(), com(400, { ok: false, mensagem: 'Confira o número do CNPJ.' }));
   assert.deepEqual(r400, { tipo: 'erro', mensagem: 'Confira o número do CNPJ.', atualizar: false });
   const r409 = await passos.enviarVerificacaoLoja(dados, passos.criarTrava(), com(409, { ok: false, mensagem: 'Sua loja já tem um envio em análise. Atualize esta página.' }));
   assert.equal(r409.atualizar, true);
+  const r403 = await passos.enviarVerificacaoLoja(dados, passos.criarTrava(), com(403, { ok: false, mensagem: 'Confirme seu e-mail antes de enviar.' }));
+  assert.equal(r403.atualizar, true, 'falta confirmar algo: a página relê e mostra o botão');
   const semCorpo = await passos.enviarVerificacaoLoja(dados, passos.criarTrava(), async () => ({ ok: false, status: 500, json: async () => { throw Error('x'); } }));
   assert.match(semCorpo.mensagem, /Não foi possível enviar/);
   const rede = await passos.enviarVerificacaoLoja(dados, passos.criarTrava(), async () => { throw Error('rede'); });
@@ -230,13 +260,13 @@ test('CampoArquivo: o tamanho "grande" é opcional e o padrão das outras telas 
 });
 
 // Página da loja: o botão "Verificar minha loja" nos estados certos.
-function paginaLoja(estado, envio, motivo = null) {
+function paginaLoja(estado, envio, motivo = null, { tem_cnpj = true, titular = null, status = 'ativa' } = {}) {
   const rpc = async (nome) => {
     if (nome === 'minha_loja_exclusao') return { data: { na_lixeira: false, tem_pagamentos: false }, error: null };
-    if (nome === 'minha_verificacao_loja_envio') return envio === 'erro' ? { data: null, error: { message: 'x' } } : { data: envio ? [{ status: envio, motivo, whatsapp_ok: true }] : [], error: null };
+    if (nome === 'minha_verificacao_loja_envio') return envio === 'erro' ? { data: null, error: { message: 'x' } } : { data: envio ? [{ status: envio, motivo, whatsapp_ok: true, tem_cnpj, titular }] : [], error: null };
     return { data: [{ estado, motivo }], error: null };
   };
-  const dono = { id: 'loja-1', dono_id: 'user_dono', ajudante: false, tipo: 'loja', status: 'ativa', slug: 'loja', nome: 'Loja', whatsapp: '5589999990001', cidade: 'Corrente', bairro: null, logo_url: null, microrregiao_id: 'r', banner_tipo: 'modelo', banner_url: null, banner_modelo: 'liso', banner_cor: '#4B1248' };
+  const dono = { id: 'loja-1', dono_id: 'user_dono', ajudante: false, tipo: 'loja', status, slug: 'loja', nome: 'Loja', whatsapp: '5589999990001', cidade: 'Corrente', bairro: null, logo_url: null, microrregiao_id: 'r', banner_tipo: 'modelo', banner_url: null, banner_modelo: 'liso', banner_cor: '#4B1248' };
   return carregar('src/app/(conta)/minha-conta/loja/page.tsx', {
     '@/lib/dados/regiao': { listarCidades: async () => [] },
     '@/lib/dados/vitrine-completa': {
@@ -276,6 +306,20 @@ test('página da loja: "Verificar minha loja" em correção, recusada e pendente
     const h = await htmlLoja('pendente', envio);
     assert.doesNotMatch(h, /Verificar minha loja/, envio);
     assert.match(h, /Verificação pendente/);
+  }
+  // Sem CNPJ e sem pedido, a página não diz que a equipe está conferindo: diz como pedir.
+  const semPedido = await htmlLoja('pendente', 'nao_enviada', null, { tem_cnpj: false });
+  assert.match(semPedido, /ainda não tem o selo[^]*Verificar minha loja/);
+  assert.doesNotMatch(semPedido, /A equipe vai conferir/);
+  const naEquipe = await htmlLoja('pendente', 'equipe', null, { tem_cnpj: false, titular: 'pf' });
+  assert.match(naEquipe, /A equipe vai conferir o seu documento/);
+  assert.doesNotMatch(naEquipe, /os links/);
+  // Fora do ar o envio é recusado: a página não convida a enviar.
+  for (const status of ['suspensa', 'inadimplente']) {
+    const fora = await htmlLoja('pendente', 'nao_enviada', null, { tem_cnpj: false, status });
+    assert.match(fora, /precisa estar no ar/, status);
+    assert.doesNotMatch(fora, /Verificar minha loja/, status);
+    assert.doesNotMatch(await htmlLoja('correcao', 'correcao', 'arquivo_ilegivel', { status }), /Verificar minha loja/, status);
   }
   // Sem saber se há envio em andamento, não oferece o botão em "pendente".
   assert.doesNotMatch(await htmlLoja('pendente', 'erro'), /Verificar minha loja/);

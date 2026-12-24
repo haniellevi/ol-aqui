@@ -15,6 +15,10 @@ export const LINK_LOJA_MARKETING = "/minha-conta/loja/marketing";
 export const LINK_LOJA_HISTORICO = "/minha-conta/loja/historico";
 /** Envio dos documentos para o selo de loja verificada. */
 export const LINK_LOJA_VERIFICAR = "/minha-conta/loja/verificar";
+/** Volta ao mesmo pedido, já no caminho de quem não tem CNPJ. */
+export const LINK_LOJA_VERIFICAR_SEM_CNPJ = `${LINK_LOJA_VERIFICAR}?caminho=sem-cnpj`;
+/** Dados de acesso, com volta para a verificação da loja depois de confirmar o e-mail. */
+export const LINK_CONFIRMAR_EMAIL_LOJA = "/minha-conta/dados/foto?origem=verificacao";
 /** Histórico de mudanças de um anúncio (Etapa P5a). */
 export const linkHistoricoAnuncio = (anuncioId: string) => `/minha-conta/anuncios/${anuncioId}/historico`;
 /** Melhorar um produto com IA (vitrine com IA, etapa 5b). */

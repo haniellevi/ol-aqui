@@ -6,9 +6,10 @@ import { CardAnuncio } from "@/components/anuncio/card-anuncio";
 import { lerVistos, limparVistos, type AnuncioVisto } from "@/lib/vistos";
 
 // Faixa "Você viu há pouco": lê os anúncios abertos neste aparelho. Lista vazia = faixa some.
-export function VistosRecentemente({ voltarHref }: { voltarHref?: string } = {}) {
-  const [vistos, setVistos] = useState<AnuncioVisto[]>([]);
+export function VistosRecentemente({ voltarHref, regiaoId, cidade }: { voltarHref?: string; regiaoId?: string; cidade: string | null }) {
+  const [historico, setVistos] = useState<AnuncioVisto[]>([]);
   useEffect(() => setVistos(lerVistos()), []);
+  const vistos = historico.filter((a) => a.microrregiao_id === regiaoId && (!cidade || a.cidade === cidade));
   if (vistos.length === 0) return null;
 
   return (

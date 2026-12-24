@@ -59,5 +59,41 @@ test('a prévia do modelo cresce com o nome e a foto mantém a proporção origi
   assert.doesNotMatch(modelo, /line-clamp|truncate/);
   const foto = render(h(BannerLoja, { ...dados, tipo: 'foto', url: '/fachada.jpg' }));
   assert.match(foto, /aspect-\[3\/1\]/);
-  assert.match(foto, /alt="Fachada da loja Casa das Flores de Corrente"/);
+  assert.match(foto, /alt="Capa da loja Casa das Flores de Corrente"/);
+});
+
+function editorCapa(podeFoto, tipo = 'modelo', url = null) {
+  const { createElement: h } = require('react');
+  const { renderToStaticMarkup: render } = require('react-dom/server');
+  const { FormBanner } = carregar('src/components/vitrine/form-banner.tsx', {
+    '@/app/(conta)/minha-conta/loja/vitrine-actions': {},
+    '@/lib/fotos': {},
+    'next/link': { default: 'a' },
+  });
+  return render(h(FormBanner, {
+    vitrineId: 'teste', nome: 'Loja de exemplo', logo: null, cores: [],
+    inicial: { tipo, url, modelo: 'liso', cor: '' }, podeFoto, disponivelFoto: null,
+  }));
+}
+
+test('o botão de escolher imagem aparece antes do modelo sem exigir crédito ou outro clique', () => {
+  const html = editorCapa(true);
+  assert.match(html, /type="file"[^>]*accept="image\/\*"/);
+  assert.match(html, /Enviar imagem de capa[\s\S]*Escolher imagem[\s\S]*Modelo pronto/);
+  assert.match(html, /não usa créditos da Lia/);
+  assert.doesNotMatch(html, /Foto da fachada/);
+});
+
+test('a capa salva mantém a prévia, a troca de arquivo e a opção de voltar ao modelo', () => {
+  const html = editorCapa(true, 'foto', '/capa.webp');
+  assert.match(html, /Escolher imagem/);
+  assert.match(html, /Minha imagem[\s\S]*Modelo pronto/);
+  assert.match(html, /<img[^>]+alt="Capa da loja Loja de exemplo"/);
+});
+
+test('plano sem permissão mantém o modelo e informa o bloqueio antes da escolha do arquivo', () => {
+  const html = editorCapa(false, 'foto', '/guardada.webp');
+  assert.doesNotMatch(html, /type="file"|Escolher imagem|<img[^>]+guardada\.webp/);
+  assert.match(html, /Seu plano atual/);
+  assert.match(html, /Modelo pronto/);
 });

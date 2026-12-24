@@ -1,7 +1,7 @@
 "use server";
 // Vitrine completa (Minha loja): banner, informações, seções próprias e produtos fixados no topo.
 // Tudo com o cliente do usuário: a RLS confere o vínculo e os gatilhos do banco conferem
-// o plano (foto da fachada, quantas seções, quantos fixados), a pasta da foto, os horários,
+// o plano (imagem de capa, quantas seções, quantos fixados), a pasta da foto, os horários,
 // o Instagram, as formas de pagamento e as palavras proibidas. Aqui é só conforto: mensagens
 // amigáveis antes de ir ao banco.
 import { revalidatePath } from "next/cache";
@@ -58,7 +58,7 @@ function arquivoMeu(url: string | null, userId: string): url is string {
 
 export type EnvioBanner = { urlEnvio: string; urlPublica: string };
 
-/** Prepara o envio da foto da fachada (já cortada no aparelho) direto do navegador para o Storage. */
+/** Prepara o envio da imagem de capa (já cortada no aparelho) direto do navegador para o Storage. */
 export async function prepararEnvioBanner(formato: "webp" | "jpg", vitrineId: string): Promise<Resultado<EnvioBanner>> {
   try {
     const { userId, v } = await minhaLoja(true);
@@ -66,17 +66,17 @@ export async function prepararEnvioBanner(formato: "webp" | "jpg", vitrineId: st
     if (!v) return SO_LOJA;
     if (vitrineId !== v.id) return { ok: false, erro: { mensagem: LOJA_MUDOU } };
     const recursos = await meusRecursosVitrine(true);
-    if (!recursos.foto_fachada) return { ok: false, erro: { mensagem: "A foto da fachada não faz parte do seu plano.", campo: "banner" } };
-    if (!["webp", "jpg"].includes(formato) || v.status === "suspensa") return { ok: false, erro: { mensagem: "Não é possível enviar esta foto." } };
+    if (!recursos.foto_fachada) return { ok: false, erro: { mensagem: "Seu plano não inclui o envio de imagem de capa.", campo: "banner" } };
+    if (!["webp", "jpg"].includes(formato) || v.status === "suspensa") return { ok: false, erro: { mensagem: "Não é possível enviar esta imagem." } };
     const fmt = formato;
     const db = await createClient();
     const caminho = `${v.dono_id}/vitrine/banner-${crypto.randomUUID()}.${fmt}`;
     const { data, error } = await db.storage.from(BUCKET).createSignedUploadUrl(caminho);
-    if (error || !data) return { ok: false, erro: { mensagem: "Não deu para preparar o envio da foto. Tente de novo." } };
+    if (error || !data) return { ok: false, erro: { mensagem: "Não deu para preparar o envio da imagem. Tente de novo." } };
     const urlPublica = db.storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl;
     return { ok: true, dados: { urlEnvio: data.signedUrl, urlPublica } };
   } catch {
-    return { ok: false, erro: { mensagem: "Não foi possível preparar a foto. Tente novamente." } };
+    return { ok: false, erro: { mensagem: "Não foi possível preparar a imagem. Tente novamente." } };
   }
 }
 
@@ -90,8 +90,7 @@ export async function salvarBanner(_antes: EstadoVitrine, form: FormData): Promi
     if (["banner_tipo", "banner_url", "banner_cor", "banner_modelo"].some((k) => typeof form.get(k) !== "string") || !["foto", "modelo"].includes(String(form.get("banner_tipo"))) || !(BANNER_MODELOS as readonly string[]).includes(String(form.get("banner_modelo")))) return { erro: "Escolha o tipo e o modelo da capa." };
     let tipo = form.get("banner_tipo") === "foto" ? "foto" : "modelo";
     let url = String(form.get("banner_url") ?? "").trim();
-    // Plano sem foto da fachada (plano menor): a tela só mostra o modelo, mas a foto guardada fica
-    // como está para voltar quando o plano tiver foto de novo. Aqui só mudam a cor e o desenho.
+    // Guarde a imagem para quando o plano permitir exibi-la de novo. Aqui só mudam a cor e o desenho.
     if (v.banner_tipo === "foto" && v.banner_url && v.banner_aki_posicao == null && !(await meusRecursosVitrine(true)).foto_fachada) {
       tipo = "foto";
       url = v.banner_url;
@@ -106,10 +105,10 @@ export async function salvarBanner(_antes: EstadoVitrine, form: FormData): Promi
     }
     // Foto nova precisa ser do Storage do Mercado da Região; a atual (mesmo endereço) pode ficar.
     if (url && url !== v.banner_url && !bannerValido(url, v.dono_id)) {
-      return { erro: "Envie a foto pelo botão.", campos: { banner: "Envie a foto pelo botão." } };
+      return { erro: "Escolha uma imagem de capa no seu aparelho.", campos: { banner: "Escolha uma imagem no seu aparelho." } };
     }
     if (tipo === "foto" && !url) {
-      return { erro: "Envie a foto da fachada ou escolha um banner modelo.", campos: { banner: "Envie a foto da fachada." } };
+      return { erro: "Envie uma imagem de capa ou escolha um modelo pronto.", campos: { banner: "Escolha uma imagem de capa." } };
     }
 
     // Trocar para modelo preserva a foto guardada; substituir a URL libera a anterior.

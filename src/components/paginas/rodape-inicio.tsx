@@ -18,7 +18,7 @@ export function RodapeInicio() {
     <footer className="@container flex flex-col gap-3 border-t border-borda pt-4 max-md:order-last md:flex-row md:items-start md:justify-between">
       <div className="flex flex-col gap-1">
         <Image src={marca.horizontal} alt="Mercado da Região" width={179} height={36} className="h-8 w-auto self-start" />
-        <p className="text-base text-texto-suave">aqui a sua cidade aparece.</p>
+        <p className="text-base text-texto-suave">aqui o seu anúncio aparece.</p>
       </div>
       <nav aria-label="Ajuda e textos" className="grid gap-x-4 text-base md:flex md:gap-x-6 @3xs:grid-cols-2">
         {LINKS.map((l) => (

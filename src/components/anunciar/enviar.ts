@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { tentativaAssistente } from "@/lib/assistente";
+import { limparEtapa } from "./campo-rascunho";
 import type { EstadoForm } from "./passos";
 
 /** Mantém os campos na tela e permite repetir uma ação cuja resposta se perdeu. */
@@ -23,7 +24,11 @@ export function useEnvioAnuncio(acao: (antes: EstadoForm, dados: FormData) => Pr
     try {
       const resultado = await envioRecuperavel(acao, antes, dados);
       // A página de destino lê o rascunho já salvo em uma requisição própria.
-      if (resultado?.irPara) window.location.assign(resultado.irPara);
+      if (resultado?.irPara) {
+        const id = dados.get("id");
+        if (typeof id === "string" && formulario.current) limparEtapa(id, formulario.current.getAttribute("id") ?? "");
+        window.location.assign(resultado.irPara);
+      }
       return resultado;
     } finally {
       ocupado.current = false;

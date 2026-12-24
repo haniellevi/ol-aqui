@@ -9,9 +9,9 @@ insert into perfis(id,microrregiao_id,nome,whatsapp,whatsapp_verificado_em,e_adm
 values ('user_loja370',:'regiao','Comerciante 370','5589999990370',now(),false),
        ('user_pf370',:'regiao','Pessoa Teste 370','5589999990371',now(),false),
        ('user_admin370',:'regiao','Admin 370',null,null,true);
-insert into vitrines_lojas(id,dono_id,microrregiao_id,slug,nome,cidade,tipo,plano,plano_expira_em,site_url,telefone_publico)
-values ('37000000-0000-4000-a000-000000000001','user_loja370',:'regiao','loja-regional-370','Loja regional 370','Bom Jesus','loja','full',now()+interval '3 days','https://loja370.example/','558934567890'),
-       ('37000000-0000-4000-a000-000000000002','user_pf370',:'regiao','pf-regional-370','Pessoa Teste 370','Corrente','pf','full',now()+interval '3 days',null,null);
+insert into vitrines_lojas(id,dono_id,microrregiao_id,slug,nome,cidade,tipo,plano,plano_expira_em,site_url,telefone_publico,cnpj)
+values ('37000000-0000-4000-a000-000000000001','user_loja370',:'regiao','loja-regional-370','Loja regional 370','Bom Jesus','loja','full',now()+interval '3 days','https://loja370.example/','558934567890','11222333000370'),
+       ('37000000-0000-4000-a000-000000000002','user_pf370',:'regiao','pf-regional-370','Pessoa Teste 370','Corrente','pf','full',now()+interval '3 days',null,null,null);
 insert into anuncios(id,vitrine_id,categoria_id,titulo,cidade,preco_centavos,status,publicado_em)
 values ('37000000-0000-4000-a000-000000000011','37000000-0000-4000-a000-000000000001',:'cat','Mesa local de teste','Bom Jesus',9800,'ativo',now()-interval '2 days'),
        ('37000000-0000-4000-a000-000000000012','37000000-0000-4000-a000-000000000002',:'cat','Mesa de pessoa física','Corrente',9800,'ativo',now());
@@ -49,7 +49,16 @@ begin
     'Loja da cidade passa na frente e nicho pai inclui produtos da subcategoria';
   assert (select (item->>'id')::uuid = '37000000-0000-4000-a000-000000000011'
           from catalogo_anuncios(reg,'Bom Jesus',null,'feed',1,0) item),
-    'Anúncio local mais antigo passa à frente antes do limite';
+    'Anúncio local é selecionado antes do limite';
+  assert not exists(select 1 from catalogo_anuncios(reg,'Bom Jesus',null,'feed',24,0) item
+    where item->>'cidade' <> 'Bom Jesus' or (item->>'total')::int <> 1), 'Total e cidade do feed';
+  assert not exists(select 1 from catalogo_anuncios(reg,'Bom Jesus',null,'feed',1,1)), 'Página seguinte não inclui vizinhos';
+  assert not exists(select 1 from catalogo_anuncios(reg,'Corrente',null,'patrocinados',24,0)), 'Destaque de outra cidade';
+  assert not exists(select 1 from catalogo_anuncios(reg,'Corrente',null,'lojas',24,0)), 'Produto de loja de outra cidade';
+  assert not exists(select 1 from catalogo_anuncios(reg,'Gilbués',null,'feed',24,0)), 'Cidade vazia permanece vazia';
+  assert (select count(distinct item->>'cidade')=2 from catalogo_anuncios(reg,null,null,'feed',24,0) item
+    where item->>'id' like '37000000-%'), 'Região mostra as duas cidades';
+  assert (select max(total)=1 from contagem_categorias_regiao(reg,'Bom Jesus')), 'Contagem municipal';
   assert exists(select 1 from catalogo_anuncios(reg,'Bom Jesus','moveis','lojas',24,0) item
      where item->>'id'='37000000-0000-4000-a000-000000000011'
        and (item->>'destaque')::boolean and (item->>'vendedor_pago')::boolean),

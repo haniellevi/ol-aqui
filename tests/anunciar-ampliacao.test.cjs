@@ -8,7 +8,7 @@ const id = '50000000-0000-4000-a000-000000000007';
 const titulo = 'Guarda-roupa de casal com seis portas e espelho';
 const anuncio = { id, titulo, fotos: ['/1.jpg', '/2.jpg', '/3.jpg'], status: 'rascunho', cidade: 'Corrente',
   preco_centavos: 14598450, atualizado_em: '2026-12-21T15:41:00Z', vitrine_id: id };
-const conta = { vitrine: { id, nome: 'Móveis do Centro', tipo: 'pf' }, podePublicar: true };
+const conta = { perfil: { id: 'user_teste' }, vitrine: { id, nome: 'Móveis do Centro', tipo: 'pf' }, podePublicar: true };
 const mocks = {
   'next/navigation': { useRouter: () => ({}) },
   '@/app/(conta)/anunciar/actions': {}, '@/app/(conta)/pagar/actions': {},

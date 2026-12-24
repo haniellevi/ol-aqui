@@ -1,9 +1,8 @@
 import Image from "next/image";
 import { marca } from "@/lib/marca";
-import { AvisosConta } from "@/components/conta/avisos-conta";
+import { AvisosConta, SessaoCabecalho } from "@/components/conta/avisos-conta";
 import { conversasLigadas } from "@/lib/dados/conversas";
 import Link from "next/link";
-import { Show } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import { Plus, Radar, Store, UserRound } from "lucide-react";
 import { CampoBusca } from "@/components/busca/campo-busca";
@@ -25,23 +24,23 @@ const LINK = "inline-flex min-h-controle items-center gap-2 rounded-campo px-3 t
  * inexistente, que cai na página "não encontrada") fazem o auth() lançar erro; aí o cabeçalho mostra
  * "Entrar", sem consultar o menu privado nem as conversas.
  */
-async function temSessao(): Promise<boolean> {
+async function usuarioDaSessao(): Promise<string | null> {
   try {
-    return Boolean((await auth()).userId);
+    return (await auth()).userId;
   } catch {
-    return false;
+    return null;
   }
 }
 
 export async function CabecalhoPublico({ destacarAtalho = true }: { destacarAtalho?: boolean } = {}) {
   const varianteAtalho = destacarAtalho ? "primario" : "secundario";
-  const [regiao, cidades, [comLogin, comConversas, loja]] = await Promise.all([
+  const [regiao, cidades, [usuario, comConversas, loja]] = await Promise.all([
     seguro(regiaoAtual, null),
     seguro(() => listarCidadesAtivas("menu"), []),
-    temSessao().then(async (ok) => {
-      if (!ok) return [false, false, null] as const;
+    usuarioDaSessao().then(async (id) => {
+      if (!id) return [null, false, null] as const;
       const [conversas, atalho] = await Promise.all([conversasLigadas().catch(() => false), atalhoLoja()]);
-      return [true, conversas, atalho] as const;
+      return [id, conversas, atalho] as const;
     }),
   ]);
   const cidade = regiao?.cidade ?? regiao?.cidadeSede ?? regiao?.nome ?? null;
@@ -61,7 +60,7 @@ export async function CabecalhoPublico({ destacarAtalho = true }: { destacarAtal
         <MenuCidades cidade={cidade} {...opcoesCidade(cidades, regiao)} />
 
         <div className="busca-cabecalho @container/busca-topo hidden max-w-xl min-w-0 flex-1 md:block lg:ml-2">
-          <CampoBusca id="busca-topo" sugestoes regiao={`${regiao?.id ?? ""}|${cidade ?? ""}`} />
+          <CampoBusca id="busca-topo" sugestoes regiao={`${regiao?.id ?? ""}|${regiao?.cidadeId ?? ""}`} />
         </div>
 
         <nav aria-label="Principal" className="ml-auto hidden items-center gap-1 md:flex">
@@ -88,26 +87,20 @@ export async function CabecalhoPublico({ destacarAtalho = true }: { destacarAtal
         </nav>
 
         <div className="conta-cabecalho ml-auto flex shrink-0 items-center md:ml-1">
-          {!comLogin ? (
-            <Link href="/entrar" prefetch={false} aria-label="Entrar" className={LINK}>
-              <UserRound className="size-5 shrink-0" aria-hidden /> <span className="hidden min-[360px]:inline">Entrar</span>
-            </Link>
-          ) : (
-            <>
-              <Show when="signed-out">
-                <Link href="/entrar" prefetch={false} aria-label="Entrar" className={LINK}>
-                  <UserRound className="size-5 shrink-0" aria-hidden /> <span className="hidden min-[360px]:inline">Entrar</span>
-                </Link>
-              </Show>
-              <Show when="signed-in">
-                <AvisosConta comConversas={comConversas} />
-                {/* Retorno direto mesmo quando a navegação do Next aguarda a renovação da sessão. */}
-                <a href="/minha-conta" aria-label="Minha conta" className={LINK}>
-                  <UserRound className="size-5" aria-hidden /> <span className="hidden sm:max-md:inline lg:inline">Conta</span>
-                </a>
-              </Show>
-            </>
-          )}
+          <SessaoCabecalho
+            usuario={usuario}
+            visitante={
+              <Link href="/entrar" prefetch={false} aria-label="Entrar" className={LINK}>
+                <UserRound className="size-5 shrink-0" aria-hidden /> <span className="hidden min-[360px]:inline">Entrar</span>
+              </Link>
+            }
+          >
+            <AvisosConta comConversas={comConversas} />
+            {/* Retorno direto mesmo quando a navegação do Next aguarda a renovação da sessão. */}
+            <a href="/minha-conta" aria-label="Minha conta" className={LINK}>
+              <UserRound className="size-5" aria-hidden /> <span className="hidden sm:max-md:inline lg:inline">Conta</span>
+            </a>
+          </SessaoCabecalho>
         </div>
       </div>
     </header>

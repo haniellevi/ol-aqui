@@ -1,6 +1,6 @@
 ---
 name: Mercado da Região
-description: Shopping digital e classificados regionais, com o Radar de Negócios. "aqui a sua cidade aparece."
+description: Shopping digital e classificados regionais, com o Radar de Negócios. "aqui o seu anúncio aparece."
 colors:
   beringela: "#4b1248"
   laranja: "#ff6a13"

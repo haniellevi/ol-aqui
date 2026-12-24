@@ -28,7 +28,7 @@ import { lojaEscolhida, lojasQueCuido } from "@/lib/dados/loja-ativa";
 import { SeletorLoja } from "@/components/conta/seletor-loja";
 import { FormTerminarRecebimento } from "@/app/receber-loja/form-receber";
 import { prontosPendentes } from "@/lib/dados/montagem";
-import { textoMotivoVerificacaoLoja } from "@/lib/verificacao-loja/constantes";
+import { textoMotivoVerificacaoLoja, type TitularVerificacaoLoja } from "@/lib/verificacao-loja/constantes";
 import { LINK_LOJA_MARKETING } from "@/lib/rotas";
 
 type ExclusaoLoja = { na_lixeira: boolean; apagar_apos: string | null; pode_restaurar: boolean | null; tem_pagamentos: boolean };
@@ -88,14 +88,22 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
     ? verificacaoR.data[0] as { estado: string; motivo: string | null } | undefined
     : undefined;
   // Situação do último envio de documentos (nao_enviada, conferindo, equipe, ...). Sem ela, não oferecemos o botão em "pendente".
-  const envioStatus = envioR && !envioR.error && Array.isArray(envioR.data)
-    ? (envioR.data[0] as { status?: string } | undefined)?.status
+  const envio = envioR && !envioR.error && Array.isArray(envioR.data)
+    ? envioR.data[0] as { status?: string; titular?: TitularVerificacaoLoja | null; tem_cnpj?: boolean } | undefined
     : undefined;
-  const podeVerificar = verificacao?.estado === "correcao" || verificacao?.estado === "recusada"
-    || (verificacao?.estado === "pendente" && (envioStatus === "nao_enviada" || envioStatus === "obsoleta"));
+  const envioStatus = envio?.status;
+  const semPedido = envioStatus === "nao_enviada" || envioStatus === "obsoleta";
+  // Fora do ar a página de verificação não aceita envio: não oferecemos o botão.
+  const noAr = v.status === "ativa";
   const destaquesLoja = destaques.filter((d) => d.tipo === "loja");
   const lojaPendente = destaquesLoja.find((d) => d.status === "aguardando_pagamento" && d.pagamento_status === "pendente");
-  const fotoGuardadaSemPlano = v.banner_tipo === "foto" && !recursos.foto_fachada;
+  const temImagem = v.banner_tipo === "foto" && !!v.banner_url;
+  const capaDaLia = temImagem && v.banner_aki_posicao != null;
+  const imagemGuardada = temImagem && !capaDaLia && !recursos.foto_fachada;
+  const detalheCapa = capaDaLia ? "Criada pela Lia"
+    : imagemGuardada ? "Modelo em uso. Imagem guardada."
+    : temImagem ? "Trocar imagem de capa"
+    : recursos.foto_fachada ? "Enviar imagem ou escolher modelo" : "Escolher modelo";
 
   const usoSecoes =
     recursos.secoes_max === 0
@@ -163,15 +171,22 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
         <Aviso tipo="ok">Loja verificada.</Aviso>
       ) : verificacao?.estado === "pendente" ? (
         <Aviso tipo="info">
-          Verificação pendente. A equipe vai conferir os dados, os links e o contato da loja.
-          {podeVerificar && <BotaoVerificar />}
+          {/* Sem CNPJ guardado e sem pedido, ninguém está conferindo nada: é a loja que precisa pedir. */}
+          {semPedido && envio?.tem_cnpj === false
+            ? noAr
+              ? "Sua loja ainda não tem o selo. Para pedir, envie o CNPJ ou o seu documento."
+              : "Sua loja ainda não tem o selo. Para pedir, ela precisa estar no ar e com o pagamento em dia."
+            : envioStatus === "equipe" && envio?.titular === "pf"
+              ? "Verificação pendente. A equipe vai conferir o seu documento, o nome e a data de nascimento."
+              : "Verificação pendente. A equipe vai conferir os dados, os links e o contato da loja."}
+          {semPedido && noAr && <BotaoVerificar />}
         </Aviso>
       ) : verificacao?.estado === "correcao" || verificacao?.estado === "recusada" ? (
         <Aviso tipo="atencao">
           <p>{verificacao.estado === "correcao" ? "A loja precisa de correções." : "A verificação da loja foi recusada."}</p>
-          <p className="font-normal">{textoMotivoVerificacaoLoja(verificacao.motivo ?? "outro")}</p>
+          <p className="font-normal">{textoMotivoVerificacaoLoja(verificacao.motivo ?? "outro", envio?.titular)}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <BotaoVerificar />
+            {noAr && <BotaoVerificar />}
             <Botao href="/ajuda" variante="texto" tamanho="toque" className="px-2">Ajuda</Botao>
           </div>
         </Aviso>
@@ -180,7 +195,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
       )}
       {recursos.banner_moderado_motivo && (
         <Aviso tipo="atencao">
-          <span>A equipe do Mercado da Região tirou a foto do seu banner.</span>
+          <span>A equipe do Mercado da Região retirou a imagem de capa.</span>
           <span className="font-normal">Motivo: {recursos.banner_moderado_motivo}</span>
         </Aviso>
       )}
@@ -202,7 +217,7 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
             Sua vitrine
           </h2>
           <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">
-            <ItemMenu href={LINK_LOJA_BANNER} icone={<IconeImagem />} titulo="Capa da loja" detalhe={fotoGuardadaSemPlano ? "Modelo em uso. Foto guardada." : v.banner_tipo === "foto" ? "Foto da fachada" : "Modelo com cor"} />
+            <ItemMenu href={LINK_LOJA_BANNER} icone={<IconeImagem />} titulo="Capa da loja" detalhe={detalheCapa} />
             <ItemMenu href={LINK_LOJA_INFORMACOES} icone={<Store />} titulo="Horários e informações" detalhe={v.endereco ? "Endereço, redes sociais e entrega" : "Adicione endereço e horários"} />
             <ItemMenu href={LINK_LOJA_SECOES} icone={<LayoutList />} titulo="Seções próprias" detalhe={usoSecoes} />
             <ItemMenu href={LINK_LOJA_FIXADOS} icone={<Pin />} titulo="Produtos no topo" detalhe={usoFixados} />
@@ -215,8 +230,9 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
             <summary className="min-h-toque cursor-pointer rounded-campo py-3 text-sm font-semibold text-beringela focus-visible:outline-3 focus-visible:outline-laranja-escuro">Prévia da capa</summary>
             <div className="overflow-hidden rounded-card border border-borda @max-3xs/conta:-mx-3">
               <BannerLoja
-                tipo={recursos.foto_fachada ? v.banner_tipo : "modelo"}
+                tipo={temImagem && !imagemGuardada ? "foto" : "modelo"}
                 url={v.banner_url}
+                posicaoAki={capaDaLia ? v.banner_aki_posicao : null}
                 modelo={v.banner_modelo}
                 cor={v.banner_cor}
                 nome={v.nome}

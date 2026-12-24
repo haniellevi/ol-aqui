@@ -11,7 +11,7 @@ import { textoDisponivelEm } from "@/components/vitrine/regras";
 
 export const metadata: Metadata = { title: "Capa da loja" };
 
-// Banner da vitrine: foto da fachada (se o plano tiver) ou modelo pronto com a cor do painel.
+// O envio de uma imagem pronta é independente dos créditos de geração da Lia.
 export default async function PaginaBannerLoja() {
   const v = await minhaVitrineCompleta(true);
   if (!v || v.tipo !== "loja") {
@@ -29,24 +29,22 @@ export default async function PaginaBannerLoja() {
   const [recursos, opcoes, planos] = await Promise.all([meusRecursosVitrine(true), opcoesVitrine(v.microrregiao_id), planosPublicos()]);
 
   return (
-    <PaginaConta>
+    <PaginaConta compacta>
       <TopoConta
+        compacto
         titulo="Capa da loja"
-        texto="É a primeira coisa que o cliente vê na sua vitrine."
         voltar={LINK_MINHA_LOJA}
         textoVoltar="Minha loja"
       />
       {recursos.banner_moderado_motivo && (
         <Aviso tipo="atencao">
-          <span>A equipe do Mercado da Região tirou a foto do seu banner.</span>
+          <span>A equipe do Mercado da Região retirou a imagem de capa.</span>
           <span className="font-normal">Motivo: {recursos.banner_moderado_motivo}</span>
         </Aviso>
       )}
-      {/* P5b-2b: a capa feita pelo Merc gasta a IA do plano; fica com o dono. */}
-      {!v.ajudante && <EditorBannerAki lojaId={v.id} nome={v.nome} logo={v.logo_url} corInicial={v.banner_cor}
-        atual={v.banner_aki_posicao != null && v.banner_url ? { url: v.banner_url, posicao: v.banner_aki_posicao } : null} />}
+      {/* Preserva a confirmação ao salvar a foto. Trocar de loja, acesso ou arte da Lia reinicia a edição. */}
       <FormBanner
-        key={`${v.id}:${v.banner_url ?? "modelo"}`}
+        key={`${v.id}:${recursos.foto_fachada}:${v.banner_aki_posicao != null ? v.banner_url : "manual"}`}
         vitrineId={v.id}
         inicial={{ tipo: v.banner_aki_posicao != null ? "modelo" : v.banner_tipo,
           url: v.banner_aki_posicao != null ? null : v.banner_url, modelo: v.banner_modelo, cor: v.banner_cor }}
@@ -56,6 +54,8 @@ export default async function PaginaBannerLoja() {
         podeFoto={recursos.foto_fachada}
         disponivelFoto={textoDisponivelEm(planos, "foto")}
       />
+      {!v.ajudante && <EditorBannerAki lojaId={v.id} nome={v.nome} logo={v.logo_url} corInicial={v.banner_cor}
+        atual={v.banner_aki_posicao != null && v.banner_url ? { url: v.banner_url, posicao: v.banner_aki_posicao } : null} />}
     </PaginaConta>
   );
 }

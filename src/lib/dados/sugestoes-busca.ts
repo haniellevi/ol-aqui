@@ -36,7 +36,7 @@ export async function sugestoesBusca(texto: string): Promise<SugestoesBusca> {
   const consultas = consultasAnuncios(q);
   const [categorias, lojas, anuncios] = await Promise.all([
     seguro(async () => {
-      const [arvore, totais] = await Promise.all([listarCategorias(), totaisCategorias(regiao.id)]);
+      const [arvore, totais] = await Promise.all([listarCategorias(), totaisCategorias(regiao.id, regiao.cidade)]);
       return sugerirCategorias(arvoreComAnuncios(enxugarArvore(arvore), totais), q);
     }, []),
     seguro(async () => {
@@ -56,7 +56,7 @@ export async function sugestoesBusca(texto: string): Promise<SugestoesBusca> {
     }, []),
     seguro(async () => {
       const respostas = await Promise.all(
-        consultas.map((c) => buscarAnuncios({ q: c, regiao: regiao.slug, limite: ANUNCIOS_CANDIDATOS }, { resumida: true })),
+        consultas.map((c) => buscarAnuncios({ q: c, regiao: regiao.slug, cidade: regiao.cidade, limite: ANUNCIOS_CANDIDATOS }, { resumida: true })),
       );
       const porId = new Map(respostas.flatMap((r) => r.anuncios).map((a) => [a.id, a]));
       return filtrarAnuncios([...porId.values()], q).map((a) => ({

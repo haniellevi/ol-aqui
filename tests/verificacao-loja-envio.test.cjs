@@ -54,7 +54,7 @@ test('CPF (11 dígitos) devolve 400 com a mensagem de CPF', async () => {
   const { POST, chamadas } = montar();
   const res = await POST(pedido(formulario({ cnpj: '123.456.789-09' })));
   assert.equal(res.status, 400);
-  assert.equal((await res.json()).mensagem, 'Esse número é de CPF. O selo de loja pede CNPJ.');
+  assert.equal((await res.json()).mensagem, 'Esse número é de CPF. Aqui vai o CNPJ da loja.');
   assert.deepEqual(chamadas, []);
 });
 

@@ -111,7 +111,7 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
           <p className="text-sm text-texto-suave">A primeira foto é a capa. Cada envio salva o rascunho.</p>
         </TopoConta>
         {retomar}
-        <EnvioFotos id="" inicio={{ vitrine: conta.vitrine.id, assistente }} editar={false} fotosIniciais={[]}
+        <EnvioFotos usuario={conta.perfil.id} vitrine={conta.vitrine.id} rascunho id="" inicio={{ vitrine: conta.vitrine.id, assistente }} editar={false} fotosIniciais={[]}
           minimo={minimo ?? 0} maximo={Math.min(maximo ?? 12, 12)} podeEditarComAki={conta.vitrine.tipo === "loja" && !conta.ajudante} />
       </CorpoPasso>
     );

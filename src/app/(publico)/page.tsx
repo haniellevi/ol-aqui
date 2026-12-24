@@ -10,6 +10,7 @@ import { MenuCategoriasInicio } from "@/components/categorias/menu-categorias-in
 import { anunciosCatalogo } from "@/lib/dados/catalogo";
 import { buscarAnuncios } from "@/lib/dados/anuncios";
 import { favoritosEntre } from "@/lib/dados/favoritos";
+import { escolherCidade } from "./cidades/actions";
 import { regiaoAtual } from "@/lib/dados/regiao";
 import { EntradaAssistente } from "@/components/assistente/entrada";
 import { CampoBusca } from "@/components/busca/campo-busca";
@@ -35,8 +36,8 @@ import estilos from "./inicio.module.css";
 // O Radar ocupa o espaço dos resultados quando ainda não há anúncios na região.
 const POR_VEZ = 24;
 
-type Filtros = { minha: boolean; ate: number | null; menorPreco: boolean };
-type Params = { pagina?: string; cidade?: string; ate?: string; ordem?: string; salvar?: string };
+type Filtros = { ate: number | null; menorPreco: boolean };
+type Params = { pagina?: string; ate?: string; ordem?: string; salvar?: string };
 
 /** Texto do painel (ou o de sempre, se vazio). "{lugar}" vira o nome da cidade/região. */
 function textoDe(doPainel: BlocoHome["titulo"], padrao: string, lugar: string) {
@@ -46,7 +47,6 @@ function textoDe(doPainel: BlocoHome["titulo"], padrao: string, lugar: string) {
 /** Endereço do Início com os filtros dados (sempre volta para a 1ª página). */
 function linkFiltros(f: Filtros) {
   const p = new URLSearchParams();
-  if (f.minha) p.set("cidade", "minha");
   if (f.ate) p.set("ate", String(f.ate / 100));
   if (f.menorPreco) p.set("ordem", "menor_preco");
   return p.size ? `/?${p}` : "/";
@@ -66,18 +66,17 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   const [regiao, todasCategorias, blocos, params, { userId }, atalho, contagem] = await Promise.all([
     regiaoPendente, listarCategorias("menu"), blocosHome(), searchParams, auth(),
     atalhoPrecoInicio(regiaoPendente.then((r) => r?.id ?? null)),
-    regiaoPendente.then((r) => r ? totaisCategorias(r.id) : null),
+    regiaoPendente.then((r) => r ? totaisCategorias(r.id, r.cidade) : null),
   ]);
   const logado = !!userId;
   const pagina = typeof params.pagina === "string" && /^\d{1,4}$/.test(params.pagina) ? Math.max(1, Number(params.pagina)) : 1;
   const lugar = lugarDaRegiao(regiao);
-  const cidade = regiao?.cidade ?? regiao?.cidadeSede ?? null;
+  const cidade = regiao?.cidade ?? null;
   const filtros: Filtros = {
-    minha: params.cidade === "minha" && !!cidade,
     ate: atalho && params.ate === String(atalho / 100) ? atalho : null,
     menorPreco: params.ordem === "menor_preco",
   };
-  const filtrando = filtros.minha || filtros.ate || filtros.menorPreco;
+  const filtrando = filtros.ate || filtros.menorPreco;
 
   const ativos = blocos.filter((b) => b.ativo);
   const blocoLojas = ativos.find((b) => b.chave === "lojas_regiao");
@@ -85,7 +84,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   const [normais, destaques, lojas] = await Promise.all([
     !regiao ? [] : filtrando
       ? buscarAnuncios({
-          cidade: filtros.minha ? cidade : null,
+          cidade,
           precoMax: filtros.ate,
           ordem: filtros.menorPreco ? "menor_preco" : "recentes",
           limite: POR_VEZ,
@@ -162,11 +161,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
               <EntradaAssistente dono={userId} />
             </div>
             {!semOfertas && <div role="group" aria-label="Filtros rápidos" className="flex gap-2 overflow-x-auto md:flex-wrap md:pb-1 max-md:[&>a]:grow max-md:[&>a]:justify-center max-md:[&>a]:px-1.5">
-              {cidade && (
-                <Chip prefetch={false} href={linkFiltros({ ...filtros, minha: !filtros.minha })} ativo={filtros.minha} tamanho="toque" scroll={false}>
-                  Só em {formatarNome(cidade)}
-                </Chip>
-              )}
               {atalho !== null && (
                 <Chip prefetch={false} href={linkFiltros({ ...filtros, ate: filtros.ate ? null : atalho })} ativo={!!filtros.ate} tamanho="toque" scroll={false}>
                   Até {preco(atalho)}
@@ -244,6 +238,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                               titulo={semOfertas ? "Ainda não há anúncios por aqui" : "Nenhum outro anúncio por enquanto"}
                               texto={textoDe(textoVazio, chamadaRadar?.texto ?? "Veja as categorias ou crie o primeiro anúncio.", lugar)}
                             >
+                              {cidade && regiao && (
+                                <form action={escolherCidade}>
+                                  <Botao type="submit" name="regiao" value={regiao.id} variante="secundario" tamanho="toque">Ver toda a região</Botao>
+                                </form>
+                              )}
                               {radarNoVazio && chamadaRadar
                                 ? <RadarInicio {...chamadaRadar} noVazio />
                                 : <Botao href="/categorias" variante="secundario" tamanho="toque" larguraTotal>Ver categorias</Botao>}
@@ -258,7 +257,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                         )}
                       </div>
                     </section>
-                    {!filtrando && <div className="[&:empty]:hidden"><VistosRecentemente voltarHref={voltarHref} /></div>}
+                    {!filtrando && <div className="[&:empty]:hidden"><VistosRecentemente voltarHref={voltarHref} regiaoId={regiao?.id} cidade={cidade} /></div>}
                   </div>
                 );
               }
@@ -286,7 +285,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
               <li><Link prefetch={false} href="/minha-conta/favoritos" className={estilos.itemLado}><Heart className="size-5 shrink-0 text-beringela" aria-hidden />Favoritos</Link></li>
               <li><a href="#vistos" className={estilos.itemLado}><Clock className="size-5 shrink-0 text-beringela" aria-hidden />Vistos há pouco</a></li>
               <li><Link prefetch={false} href="/minha-conta/anuncios" className={estilos.itemLado}><Tag className="size-5 shrink-0 text-beringela" aria-hidden />Meus anúncios</Link></li>
-              <li><Link prefetch={false} href="/cidades" className={estilos.itemLado}><MapPin className="size-5 shrink-0 text-beringela" aria-hidden />Trocar cidade</Link></li>
+              <li><Link prefetch={false} href="/cidades" className={estilos.itemLado}><MapPin className="size-5 shrink-0 text-beringela" aria-hidden />Trocar cidade ou região</Link></li>
             </ul>
           </nav>
         </aside>

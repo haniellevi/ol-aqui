@@ -195,9 +195,11 @@ export function comParametros(caminho: string, sp: ParametrosUrl, mudar: Record<
   return s ? `${caminho}?${s}` : caminho;
 }
 
-/** "Corrente e região" (cidade-sede da região) ou o nome da região. */
-export function lugarDaRegiao(regiao: { cidadeSede: string | null; cidade?: string | null; nome: string } | null | undefined): string {
+/** O título acompanha a área usada para buscar os anúncios. */
+export function lugarDaRegiao(regiao: { cidadeSede: string | null; cidade?: string | null; todaRegiao?: boolean; nome: string } | null | undefined): string {
   if (!regiao) return "sua região";
-  const cidade = regiao.cidade ?? regiao.cidadeSede;
+  if (regiao.todaRegiao) return regiao.nome;
+  if (regiao.cidade) return regiao.cidade;
+  const cidade = regiao.cidadeSede;
   return cidade ? `${cidade} e região` : regiao.nome;
 }

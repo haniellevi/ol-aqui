@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { Check } from "lucide-react";
 import { Campo } from "@/components/ui/campo";
 import { avisoComoVaiAparecer } from "@/lib/formatar-nome";
 import { salvarDetalhes } from "@/app/(conta)/anunciar/actions";
 import type { Atributos, CampoCategoria } from "@/lib/tipos";
 import { AvisoErro } from "./aviso-erro";
+import { useCampoRascunho } from "./campo-rascunho";
 import { useEnvioAnuncio } from "./enviar";
 import { BarraContinuar, BotaoPasso } from "./barra-continuar";
 import { nomeAtributo } from "./atributos";
@@ -54,14 +54,14 @@ export function FormDetalhes({
   atributos: Atributos;
 }) {
   const [estado, onSubmit, enviando, enviar] = useEnvioAnuncio(salvarDetalhes);
-  const [titulo, setTitulo] = useState(tituloInicial);
+  const [titulo, setTitulo] = useCampoRascunho(id, formId, "titulo", tituloInicial);
   const comoAparece = avisoComoVaiAparecer(titulo);
-  const [descricao, setDescricao] = useState(descricaoInicial);
-  const [valores, setValores] = useState<Record<string, string>>(() =>
+  const [descricao, setDescricao] = useCampoRascunho(id, formId, "descricao", descricaoInicial);
+  const [valores, setValores] = useCampoRascunho<Record<string, string>>(id, formId, `atributos-${categoriaId}`,
     Object.fromEntries(campos.map((c) => [c.chave, paraTexto(c, atributos[c.chave])])),
   );
   const erroDe = (nome: string) => estado?.campos?.[nome];
-  const mudar = (chave: string, v: string) => setValores((a) => ({ ...a, [chave]: v }));
+  const mudar = (chave: string, v: string) => setValores({ ...valores, [chave]: v });
 
   return (
     <form id={formId} action={enviar} onSubmit={onSubmit} aria-busy={enviando} inert={enviando} className="flex flex-col gap-3 md:gap-4" noValidate>

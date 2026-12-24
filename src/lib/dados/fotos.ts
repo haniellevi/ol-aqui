@@ -26,9 +26,12 @@ export type EnvioFoto = {
  * Prepara o envio de uma foto: confere que o anúncio é do usuário e devolve um endereço
  * assinado para o navegador mandar o arquivo direto ao Storage (sem passar pelo servidor).
  */
-export async function criarUrlEnvioFoto(anuncioId: string, formato: "webp" | "jpg" = "webp"): Promise<Resultado<EnvioFoto>> {
+export async function criarUrlEnvioFoto(anuncioId: string, opcao: "webp" | "jpg" | { formato: "webp" | "jpg"; chave: string; usuario: string } = "webp"): Promise<Resultado<EnvioFoto>> {
   const { userId } = await auth();
   if (!userId) return { ok: false, erro: { mensagem: "Entre na sua conta para continuar.", codigo: "28000" } };
+  const lote = typeof opcao === "object" && opcao;
+  if (lote && (lote.usuario !== userId || !ehUuid(lote.chave))) return { ok: false, erro: { mensagem: "Confira a conta usada no envio." } };
+  const formato = lote ? lote.formato : opcao;
   if (formato !== "webp" && formato !== "jpg") return { ok: false, erro: { mensagem: "Formato de foto inválido." } };
   if (!ehUuid(anuncioId)) return { ok: false, erro: { mensagem: "Anúncio não encontrado." } };
 
@@ -49,7 +52,7 @@ export async function criarUrlEnvioFoto(anuncioId: string, formato: "webp" | "jp
   }
 
   // A foto fica na pasta do dono da loja; o banco (pode_enviar_foto) confere o ajudante.
-  const caminho = `${dono}/${anuncioId}/${crypto.randomUUID()}.${formato}`;
+  const caminho = `${dono}/${anuncioId}/${lote ? lote.chave : crypto.randomUUID()}.${formato}`;
   const { data, error } = await db.storage.from(BUCKET).createSignedUploadUrl(caminho);
   if (error || !data) return { ok: false, erro: { mensagem: "Não deu para preparar o envio da foto. Tente de novo." } };
   const urlPublica = db.storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl;

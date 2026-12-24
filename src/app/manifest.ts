@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Mercado da Região",
     short_name: "Mercado da Região",
-    description: "Aqui a sua cidade aparece",
+    description: "Aqui o seu anúncio aparece",
     start_url: "/",
     display: "standalone",
     background_color: cores.fundo,
@@ -15,6 +15,7 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       { src: marca.pequena, sizes: "192x192", type: "image/png" },
       { src: marca.grande, sizes: "512x512", type: "image/png" },
+      { src: marca.adaptavel, sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

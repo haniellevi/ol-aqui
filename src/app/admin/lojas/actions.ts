@@ -8,7 +8,7 @@ import type { EstadoForm } from "@/lib/admin/estado";
 import { ehUuid } from "@/lib/formato";
 import { traduzirErro } from "@/lib/erros";
 import type { AcaoLoja } from "@/lib/tipos-cobranca";
-import { MOTIVOS_VERIFICACAO_LOJA } from "@/lib/verificacao-loja/constantes";
+import { motivosDecisaoVerificacaoLoja } from "@/lib/verificacao-loja/constantes";
 
 // Tela 5 · Lojistas e vitrines. Tudo pelo token do admin; quem confere admin, motivo, dias e plano
 // é o banco, que grava o motivo em vitrines_acoes_admin
@@ -26,7 +26,7 @@ const OK: Record<AcaoOperacional, string> = {
 
 const MOTIVOS_REVISAO = new Set(["dados_inconsistentes", "link_invalido", "contato_nao_confirmado", "titularidade", "outro"]);
 
-const MOTIVOS_VERIFICACAO_LOJA_VALIDOS = new Set(Object.keys(MOTIVOS_VERIFICACAO_LOJA));
+const MOTIVOS_VERIFICACAO_LOJA_VALIDOS = new Set([...motivosDecisaoVerificacaoLoja("cnpj"), ...motivosDecisaoVerificacaoLoja("pf")].map(([motivo]) => motivo));
 const DECISOES_VERIFICACAO_LOJA = {
   aprovar: { ok: "Loja aprovada.", motivo: false },
   correcao: { ok: "Correção solicitada.", motivo: true },
@@ -191,7 +191,7 @@ export async function decidirVerificacaoLoja(_: EstadoForm, form: FormData): Pro
     if (!Object.hasOwn(DECISOES_VERIFICACAO_LOJA, decisao)) return { erro: "Escolha uma decisão." };
     const regra = DECISOES_VERIFICACAO_LOJA[decisao as keyof typeof DECISOES_VERIFICACAO_LOJA];
     const conferido = form.get("conferido") === "on";
-    if (decisao === "aprovar" && !conferido) return { erro: "Confirme que conferiu o comprovante antes de aprovar." };
+    if (decisao === "aprovar" && !conferido) return { erro: "Confirme que conferiu os documentos antes de aprovar." };
     const motivo = String(form.get("motivo") ?? "");
     if (regra.motivo && !MOTIVOS_VERIFICACAO_LOJA_VALIDOS.has(motivo)) return { erro: "Selecione o motivo da decisão." };
 

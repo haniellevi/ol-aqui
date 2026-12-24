@@ -8,7 +8,6 @@ import { GradeAnuncios } from "@/components/anuncio/grade-anuncios";
 import { Vazio } from "@/components/ui/vazio";
 import { SeloLoja } from "@/components/vitrine/selos";
 import { AvatarVitrine } from "@/components/vitrine/avatar-vitrine";
-import { lugarDaRegiao } from "@/components/busca/parametros";
 import { nomeCaminho, percorrer } from "@/lib/categorias-arvore";
 import { anunciosCatalogo, lojasComOferta } from "@/lib/dados/catalogo";
 import { listarCategorias } from "@/lib/dados/categorias";
@@ -97,7 +96,7 @@ export default async function CatalogoLojas({ searchParams }: {
         <Botao href="/" variante="texto" tamanho="toque" className="gap-0 px-2 md:gap-2" icone={<ChevronLeft />}>
           <span className="sr-only md:not-sr-only">Voltar ao início</span>
         </Botao>
-        <h1 className="text-titulo font-semibold [overflow-wrap:anywhere] text-beringela">Lojas de {lugarDaRegiao(regiao)}</h1>
+        <h1 className="text-titulo font-semibold [overflow-wrap:anywhere] text-beringela">Lojas de {regiao?.nome ?? "sua região"}</h1>
       </header>
       {!categorias && (
         <Alert variant="warning" className="flex flex-wrap items-center justify-between gap-2">

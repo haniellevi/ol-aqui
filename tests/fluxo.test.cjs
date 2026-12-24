@@ -83,7 +83,9 @@ test('início esconde o filtro de tipo quando as lojas não têm tipos diferente
 });
 test('início com o bloco de lojas desligado mantém um acesso ao catálogo', async () => {
   const html = await htmlInicio({ regiao: { id: 'r', cidade: 'Bom Jesus', cidadeSede: 'Corrente', nome: 'Extremo Sul' }, blocos: [{ chave: 'recentes', ativo: true }, { chave: 'lojas_regiao', ativo: false }], lojas: LOJAS });
-  assert.match(html, /<h1[^>]*>Anúncios em (<!-- -->)?Bom Jesus e região<\/h1>/);
+  assert.match(html, /<h1[^>]*>Anúncios em (<!-- -->)?Bom Jesus<\/h1>/);
+  assert.match(html, /Ver toda a região/);
+  assert.doesNotMatch(html, /Só em Bom Jesus/);
   assert.equal((html.match(/href="\/lojas"/g) ?? []).length, 1);
   assert.match(html, /Ver todas as lojas/);
   assert.doesNotMatch(html, /id="titulo-lojas"|href="\/loja\/multi"/);
@@ -117,7 +119,7 @@ test('início vazio mostra a grade vazia com saída para anunciar', async () => 
   assert.doesNotMatch(html, /<article/);
 });
 test('lista vazia não oculta filtros ativos e permite sair de uma página que ficou sem itens', async () => {
-  const filtrado = await htmlInicio({}, { cidade: 'minha' });
+  const filtrado = await htmlInicio({}, { ate: '100' });
   assert.match(filtrado, /Filtros rápidos/);
   assert.equal((filtrado.match(/Limpar filtros/g) ?? []).length, 1);
   assert.equal((filtrado.match(/href="\/radar\/pedir"/g) ?? []).length, 1);

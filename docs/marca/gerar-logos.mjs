@@ -1,6 +1,6 @@
 // Gera a identidade do Mercado da Região: símbolo Feira, logotipos, ícones. Texto em caminhos (Figtree), sem fonte externa.
 // Decisão de 14/11/2026 (DESIGN.md, seção 6): nome em uma linha, todo na cor da tinta (beringela ou branco); o laranja fica só no pin.
-// Uso: FONTS=pasta/com/Figtree-*.ttf/ OUT=pasta/de/saida node docs/marca/gerar-logos.mjs (precisa do pacote opentype.js).
+// Uso: FONTS=pasta/com/Figtree-*.ttf/ OUT=pasta/de/saida node docs/marca/gerar-logos.mjs (precisa do pacote opentype.js 1.3.4; a versão 2 escreve as mesmas curvas de outro jeito).
 import { feira } from './feira.mjs'
 import opentype from 'opentype.js'
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs'
@@ -28,7 +28,7 @@ function simbolo(x, y, s, { m = BER, pin = LAR, furo = WHT } = {}) {
   return `<g transform="translate(${f2(x - 4 * s)} ${f2(y - 2 * s)}) scale(${s})">${feira(m, furo, pin)}</g>`
 }
 const svg = (W, H, corpo, fundo) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Mercado da Região">\n${fundo ? `<rect width="${W}" height="${H}" fill="${fundo}"/>` : ''}${corpo}\n</svg>\n`
-const TAG = 'aqui a sua cidade aparece'
+const TAG = 'aqui o seu anúncio aparece'
 
 // Marca horizontal: símbolo + "Mercado da Região" numa linha, com o nome alinhado ao toldo. Com ou sem a frase.
 function marca({ dark, tag, cidade, s = 1 }) {
@@ -65,26 +65,11 @@ const linha = ({ dark }) => marca({ dark, s: 0.62 })
 // Só o símbolo.
 const soSimbolo = (dark) => svg(dark ? 152 : 120, dark ? 152 : 120, simbolo(dark ? 24 : 8, dark ? 5 : -11, 1, { m: dark ? WHT : BER, furo: dark ? BER : WHT }), dark ? BER : null)
 
-// O ícone instalado usa o recorte do sistema. O favicon já leva os cantos da proposta.
+// O ícone instalado e a imagem de compartilhamento são gerados por exportar.mjs.
 function icone({ lado = 512, raio = 0, fundo = BER, m = WHT, pin = LAR }) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="${lado}" height="${lado}" role="img" aria-label="Mercado da Região">
 <rect width="160" height="160" rx="${raio}" fill="${fundo}"/><g transform="translate(35.2 25.6) scale(.8)">${feira(m, fundo, pin)}</g>
 </svg>\n`
-}
-
-// Imagem de compartilhamento (WhatsApp, Facebook): 1200 x 630. Nome numa linha, centrado.
-function og() {
-  const W = 1200, H = 630, s = 1.55
-  const size = 62 * s, gap = 20 * s
-  const w = width(bold, NOME, size)
-  const total = 100 * s + gap + w, x0 = (W - total) / 2, y0 = 150
-  const tx = x0 + 100 * s + gap
-  let c = simbolo(x0, y0, s, { m: WHT, furo: BER })
-  c += texto(bold, NOME, tx, y0 + (28 + 50) * s + capH(bold, size) / 2, size, WHT)
-  const ts = 44
-  c += texto(regular, TAG, (W - width(regular, TAG, ts)) / 2, 470, ts, '#E9DCEA')
-  c += `<rect x="0" y="${H - 14}" width="${W}" height="14" fill="${LAR}"/>`
-  return svg(W, H, c, BER)
 }
 
 const arquivos = {
@@ -96,11 +81,9 @@ const arquivos = {
   'mercado-da-regiao-linha-fundo-escuro.svg': linha({ dark: true }),
   'mercado-da-regiao-simbolo.svg': soSimbolo(false),
   'mercado-da-regiao-simbolo-fundo-escuro.svg': soSimbolo(true),
-  'mercado-da-regiao-icone-app.svg': icone({}),
   'mercado-da-regiao-icone-app-laranja.svg': icone({ fundo: LAR, m: BER, pin: WHT }),
   'mercado-da-regiao-favicon.svg': icone({ lado: 64, raio: 37 }),
   'mercado-da-regiao-franquia-corrente.svg': marca({ cidade: 'Corrente' }),
-  'mercado-da-regiao-compartilhar.svg': og(),
 }
 for (const [nome, conteudo] of Object.entries(arquivos)) writeFileSync(`${OUT}/${nome}`, conteudo)
 console.log(Object.keys(arquivos).length + ' arquivos em ' + OUT)

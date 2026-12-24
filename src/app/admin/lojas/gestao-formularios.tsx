@@ -66,15 +66,15 @@ export function FormGestaoLoja({ loja: l, locais }: { loja: LojaGestao | null; l
           <CampoGestao rotulo="Informações da entrega" name="entrega_obs" maxLength={200} defaultValue={l?.entrega_obs ?? ""} />
         </div>
       </Secao>
-      <Secao titulo="Imagens e banner">
+      <Secao titulo="Logo e capa da loja">
         <div className="grid grid-cols-1 gap-2 @md/painel:grid-cols-2">
           <ImagemGestao tipo="loja" id={l?.id} campo="logo_url" rotulo="Logo" valor={l?.logo_url} onEnvio={setEnviandoFoto} />
-          <ImagemGestao tipo="loja" id={l?.id} campo="capa_url" rotulo="Capa" valor={l?.capa_url} onEnvio={setEnviandoFoto} />
-          <label className="block text-sm font-semibold">Tipo de banner<NativeSelect name="banner_tipo" defaultValue={l?.banner_tipo ?? "modelo"} className="mt-1"><option value="modelo">Modelo</option><option value="foto">Foto</option></NativeSelect></label>
-          <ImagemGestao tipo="loja" id={l?.id} campo="banner_url" rotulo="Foto do banner" valor={l?.banner_url} onEnvio={setEnviandoFoto} />
+          <ImagemGestao tipo="loja" id={l?.id} campo="capa_url" rotulo="Capa do cadastro" valor={l?.capa_url} onEnvio={setEnviandoFoto} />
+          <label className="block text-sm font-semibold">Tipo de capa<NativeSelect name="banner_tipo" defaultValue={l?.banner_tipo ?? "modelo"} className="mt-1"><option value="modelo">Modelo pronto</option><option value="foto">Imagem</option></NativeSelect></label>
+          <ImagemGestao tipo="loja" id={l?.id} campo="banner_url" rotulo="Imagem de capa da vitrine" valor={l?.banner_url} onEnvio={setEnviandoFoto} />
           <label className="block text-sm font-semibold">Modelo<NativeSelect name="banner_modelo" defaultValue={l?.banner_modelo ?? "liso"} className="mt-1"><option value="liso">Liso</option><option value="listras">Listras</option><option value="pontos">Pontos</option></NativeSelect></label>
-          <CampoGestao rotulo="Cor do banner" name="banner_cor" type="color" defaultValue={l?.banner_cor ?? coresArte.beringela} />
-          <CampoGestao rotulo="Posição do logo no banner da Lia (0 a 100)" name="banner_aki_posicao" type="number" min={0} max={100} defaultValue={l?.banner_aki_posicao ?? ""} />
+          <CampoGestao rotulo="Cor da capa" name="banner_cor" type="color" defaultValue={l?.banner_cor ?? coresArte.beringela} />
+          <CampoGestao rotulo="Posição do logo na capa da Lia (0 a 100)" name="banner_aki_posicao" type="number" min={0} max={100} defaultValue={l?.banner_aki_posicao ?? ""} />
         </div>
       </Secao>
       <MotivoGestao />
