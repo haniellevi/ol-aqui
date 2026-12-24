@@ -261,6 +261,8 @@ try:
     print('PASS: reconferência mensal do CNPJ: reserva das lojas vencidas, ativa só atualiza a data, inativa e não encontrada tiram o selo com um aviso da loja e da equipe, nova verificação depois, aprovações gravam a data e permissões', flush=True)
     checked(sql((root/'supabase/testes/760_verificacao_loja_ajustes.sql').read_text()))
     print('PASS: ajustes da revisão final da verificação: reconferência desligada de fábrica, dono não escreve cnpj_conferido_em, revisão manual fecha o pedido aberto sem aviso errado, selo removido fecha a revisão por amostra e pedido parado há mais de 30 minutos vai para a equipe', flush=True)
+    checked(sql((root/'supabase/testes/765_verificacao_loja_pessoa_fisica.sql').read_text()))
+    print('PASS: loja verificada como pessoa física: WhatsApp, e-mail, nome, 18 anos e documento, sem IA, só a equipe decide, dados apagados em toda saída e em 7 dias, conta excluída e permissões', flush=True)
     checked(sql((root/'supabase/testes/770_cortesia_lancamento.sql').read_text()))
     print('PASS: cortesia de lançamento do Radar: 30 dias só para loja e PF pagas sem selo, uma vez só, aviso ao dono, vale até o prazo, aviso de fim uma vez e permissões', flush=True)
     checked(sql((root/'supabase/testes/780_troca_id_clerk.sql').read_text()))

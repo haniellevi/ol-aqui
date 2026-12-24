@@ -29,6 +29,9 @@ function exportacao(op = {}) {
           return { data: { whatsapp: '5589999990101', instagram: 'loja.piloto' }, error: op.contatosErro ? { message: 'interno' } : null };
         },
       };
+      if (nome === 'meus_pedidos_verificacao_loja') {
+        return Promise.resolve({ data: op.seloVazio ? null : [{ id: 's1', caminho: 'pessoa_fisica', nome_completo: 'Maria Silva' }], error: op.seloErro ? { message: 'interno' } : null });
+      }
       assert.equal(nome, 'meu_perfil');
       return Promise.resolve({ data: op.perfilVazio ? [] : [{ id: op.perfilId ?? usuario }], error: op.perfilErro ? { message: 'interno' } : null });
     },
@@ -73,6 +76,7 @@ test('exportação: pagina coleções e mensagens sem truncar pelo limite menor 
   assert.equal(dados.vitrine.whatsapp, '5589999990101');
   assert.equal(dados.vitrine.instagram, 'loja.piloto');
   assert.equal(dados.conversas_com_o_aki[0].robo_mensagens.length, 5);
+  assert.deepEqual(dados.verificacoes_da_loja.map(v => v.nome_completo), ['Maria Silva']);
   assert.deepEqual(a.consultas.filter(c => c.tabela === 'robo_mensagens').map(c => c.inicio), [0, 2, 4, 5]);
   assert.match(r.headers.get('content-disposition'), /attachment/);
 });
@@ -92,7 +96,7 @@ test('exportação: propostas recebidas são apenas ativas de pedidos próprios 
   assert.ok(a.consultas.filter(c => c.tabela === 'radar_propostas').every(c => !c.colunas.includes('*') && !c.colunas.includes('criado_ip')));
 });
 test('exportação: qualquer coleção com erro, inclusive página posterior, falha sem arquivo parcial', async () => {
-  for (const op of [{ contatosErro: true }, { perfilErro: true }, { perfilVazio: true }, { perfilId: "outro" }, { erro: 'vitrines_lojas' }, { erro: 'favoritos', erroDepois: true }, { erro: 'pagamentos' }, { erro: 'radar_propostas' }, { erro: 'robo_mensagens' }, { rede: 'aceites' }]) {
+  for (const op of [{ contatosErro: true }, { seloErro: true }, { seloVazio: true }, { perfilErro: true }, { perfilVazio: true }, { perfilId: "outro" }, { erro: 'vitrines_lojas' }, { erro: 'favoritos', erroDepois: true }, { erro: 'pagamentos' }, { erro: 'radar_propostas' }, { erro: 'robo_mensagens' }, { rede: 'aceites' }]) {
     const r = await exportacao(op).get();
     assert.equal(r.status, 500, JSON.stringify(op));
     assert.equal(r.headers.get('content-disposition'), null);
@@ -123,6 +127,10 @@ function webhook(op = {}) {
   const chamadas = []; let exclusoes = 0;
   const db = {
     async rpc(nome, args) {
+      if (nome === 'verificacao_loja_apagar_conta') {
+        chamadas.push({ tabela: 'verificacoes_loja', acao: 'delete', usuario: args.p_usuario });
+        return { error: op.falha === 'verificacoes_loja' ? { message: 'falha parcial' } : null };
+      }
       assert.equal(nome, 'revogar_conta_definitivamente');
       chamadas.push({ tabela: 'contas_revogadas', acao: 'revogar', usuario: args.p_id });
       return { error: op.falha === 'contas_revogadas' ? { message: 'falha parcial' } : null };
@@ -188,6 +196,8 @@ test('exclusão: retenção financeira remove conteúdo operacional e identidade
     assert.ok(a.chamadas.some(c => c.tabela === tabela && c.acao === 'delete'), tabela);
   }
   assert.equal(a.chamadas.some(c => ['pagamentos', 'logs_atividade'].includes(c.tabela)), false);
+  // Documento, nome e nascimento da loja de pessoa física saem junto com a conta.
+  assert.equal(a.chamadas.find(c => c.tabela === 'verificacoes_loja')?.usuario, usuario);
   const perfil = a.chamadas.find(c => c.tabela === 'perfis' && c.acao === 'update');
   assert.equal(perfil.valores.whatsapp, null); assert.equal(perfil.valores.criado_ip, null); assert.equal(perfil.valores.e_admin, false);
   const slug = a.chamadas.find(c => c.tabela === 'vitrines_lojas' && c.valores?.slug);
@@ -196,7 +206,7 @@ test('exclusão: retenção financeira remove conteúdo operacional e identidade
 });
 test('exclusão: falha parcial ou do Storage não confirma sucesso ao provedor', async (t) => {
   t.mock.method(console, 'error', () => {});
-  for (const op of [{ storageErro: true }, { excluirErro: erroFinanceiro, falha: 'robo_conversas' }]) assert.equal((await webhook(op).post()).status, 500);
+  for (const op of [{ storageErro: true }, { excluirErro: erroFinanceiro, falha: 'robo_conversas' }, { excluirErro: erroFinanceiro, falha: 'verificacoes_loja' }]) assert.equal((await webhook(op).post()).status, 500);
 });
 
 test('exclusão: conteúdo congelado não trava a conta; a prova fica e o resto sai', async () => {

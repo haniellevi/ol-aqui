@@ -36,7 +36,7 @@ export async function GET() {
     const db = await createClient();
     const proprios = (tabela: string, colunas: string, dono = "usuario_id", ordem = "id") =>
       lerPaginas((inicio, fim) => db.from(tabela).select(colunas).eq(dono, userId).order(ordem).range(inicio, fim).returns<Record<string, unknown>[]>());
-    const [perfil, vitrine, contatos, favoritos, pedidos, conversas, mensagens, aceites, notificacoes, preferencias, avaliacoes, verificacoes, atendimentos, mensagensAtendimento, indicacoes] = await Promise.all([
+    const [perfil, vitrine, contatos, favoritos, pedidos, conversas, mensagens, aceites, notificacoes, preferencias, avaliacoes, verificacoes, atendimentos, mensagensAtendimento, indicacoes, seloLoja] = await Promise.all([
       db.rpc("meu_perfil"),
       db.from("vitrines_lojas").select(COLUNAS_VITRINE).eq("dono_id", userId).maybeSingle<{ id: string }>(),
       db.rpc("meus_contatos_vitrine").maybeSingle<{ whatsapp: string | null; instagram: string | null }>(),
@@ -57,9 +57,11 @@ export async function GET() {
         .eq("atendimentos_anuncio.anunciante_id", userId).order("id").range(inicio, fim)),
       // "Eu sei onde tem": os anúncios que a pessoa indicou (só as dela; RLS)
       proprios("radar_indicacoes", "id, pedido_id, anuncio_id, criado_em", "autor_id"),
+      // Pedidos do selo da loja: a tabela só abre por função, que devolve apenas os da própria pessoa.
+      db.rpc("meus_pedidos_verificacao_loja"),
     ]);
     const linhaPerfil = Array.isArray(perfil.data) ? perfil.data[0] : perfil.data;
-    if (perfil.error || vitrine.error || contatos.error || linhaPerfil?.id !== userId) throw new Error("Falha na exportação");
+    if (perfil.error || vitrine.error || contatos.error || seloLoja.error || !Array.isArray(seloLoja.data) || linhaPerfil?.id !== userId) throw new Error("Falha na exportação");
 
     const daVitrine = (tabela: string, colunas: string) => vitrine.data
       ? lerPaginas((inicio, fim) => db.from(tabela).select(colunas).eq("vitrine_id", vitrine.data!.id).order("id").range(inicio, fim))
@@ -104,6 +106,7 @@ export async function GET() {
       notificacoes,
       preferencias_de_avisos: preferencias,
       verificacoes,
+      verificacoes_da_loja: seloLoja.data,
       aceites_dos_termos: aceites,
     };
 

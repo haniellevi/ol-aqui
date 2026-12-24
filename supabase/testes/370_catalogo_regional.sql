@@ -9,9 +9,9 @@ insert into perfis(id,microrregiao_id,nome,whatsapp,whatsapp_verificado_em,e_adm
 values ('user_loja370',:'regiao','Comerciante 370','5589999990370',now(),false),
        ('user_pf370',:'regiao','Pessoa Teste 370','5589999990371',now(),false),
        ('user_admin370',:'regiao','Admin 370',null,null,true);
-insert into vitrines_lojas(id,dono_id,microrregiao_id,slug,nome,cidade,tipo,plano,plano_expira_em,site_url,telefone_publico)
-values ('37000000-0000-4000-a000-000000000001','user_loja370',:'regiao','loja-regional-370','Loja regional 370','Bom Jesus','loja','full',now()+interval '3 days','https://loja370.example/','558934567890'),
-       ('37000000-0000-4000-a000-000000000002','user_pf370',:'regiao','pf-regional-370','Pessoa Teste 370','Corrente','pf','full',now()+interval '3 days',null,null);
+insert into vitrines_lojas(id,dono_id,microrregiao_id,slug,nome,cidade,tipo,plano,plano_expira_em,site_url,telefone_publico,cnpj)
+values ('37000000-0000-4000-a000-000000000001','user_loja370',:'regiao','loja-regional-370','Loja regional 370','Bom Jesus','loja','full',now()+interval '3 days','https://loja370.example/','558934567890','11222333000370'),
+       ('37000000-0000-4000-a000-000000000002','user_pf370',:'regiao','pf-regional-370','Pessoa Teste 370','Corrente','pf','full',now()+interval '3 days',null,null,null);
 insert into anuncios(id,vitrine_id,categoria_id,titulo,cidade,preco_centavos,status,publicado_em)
 values ('37000000-0000-4000-a000-000000000011','37000000-0000-4000-a000-000000000001',:'cat','Mesa local de teste','Bom Jesus',9800,'ativo',now()-interval '2 days'),
        ('37000000-0000-4000-a000-000000000012','37000000-0000-4000-a000-000000000002',:'cat','Mesa de pessoa física','Corrente',9800,'ativo',now());

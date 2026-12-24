@@ -81,6 +81,9 @@ test('o retorno dos dados de acesso usa somente os caminhos internos previstos',
     assert.ok(html.includes('href="/minha-conta/' + (origem === 'configuracoes' ? 'privacidade' : 'dados') + '"'));
     assert.doesNotMatch(html, /example.org/);
   }
+  const verificacao = renderToStaticMarkup(await pagina({ searchParams: Promise.resolve({ origem: 'verificacao' }) }));
+  assert.ok(verificacao.includes('href="/minha-conta/loja/verificar?caminho=sem-cnpj"'));
+  assert.match(verificacao, /confirme o seu e-mail principal/);
 });
 
 test('controles do perfil externo têm área de toque e não oferecem a exclusão imediata do provedor', async () => {

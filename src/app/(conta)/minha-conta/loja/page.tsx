@@ -28,7 +28,7 @@ import { lojaEscolhida, lojasQueCuido } from "@/lib/dados/loja-ativa";
 import { SeletorLoja } from "@/components/conta/seletor-loja";
 import { FormTerminarRecebimento } from "@/app/receber-loja/form-receber";
 import { prontosPendentes } from "@/lib/dados/montagem";
-import { textoMotivoVerificacaoLoja } from "@/lib/verificacao-loja/constantes";
+import { textoMotivoVerificacaoLoja, type TitularVerificacaoLoja } from "@/lib/verificacao-loja/constantes";
 import { LINK_LOJA_MARKETING } from "@/lib/rotas";
 
 type ExclusaoLoja = { na_lixeira: boolean; apagar_apos: string | null; pode_restaurar: boolean | null; tem_pagamentos: boolean };
@@ -88,11 +88,13 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
     ? verificacaoR.data[0] as { estado: string; motivo: string | null } | undefined
     : undefined;
   // Situação do último envio de documentos (nao_enviada, conferindo, equipe, ...). Sem ela, não oferecemos o botão em "pendente".
-  const envioStatus = envioR && !envioR.error && Array.isArray(envioR.data)
-    ? (envioR.data[0] as { status?: string } | undefined)?.status
+  const envio = envioR && !envioR.error && Array.isArray(envioR.data)
+    ? envioR.data[0] as { status?: string; titular?: TitularVerificacaoLoja | null; tem_cnpj?: boolean } | undefined
     : undefined;
-  const podeVerificar = verificacao?.estado === "correcao" || verificacao?.estado === "recusada"
-    || (verificacao?.estado === "pendente" && (envioStatus === "nao_enviada" || envioStatus === "obsoleta"));
+  const envioStatus = envio?.status;
+  const semPedido = envioStatus === "nao_enviada" || envioStatus === "obsoleta";
+  // Fora do ar a página de verificação não aceita envio: não oferecemos o botão.
+  const noAr = v.status === "ativa";
   const destaquesLoja = destaques.filter((d) => d.tipo === "loja");
   const lojaPendente = destaquesLoja.find((d) => d.status === "aguardando_pagamento" && d.pagamento_status === "pendente");
   const fotoGuardadaSemPlano = v.banner_tipo === "foto" && !recursos.foto_fachada;
@@ -163,15 +165,22 @@ export default async function PaginaMinhaLoja({ searchParams }: { searchParams: 
         <Aviso tipo="ok">Loja verificada.</Aviso>
       ) : verificacao?.estado === "pendente" ? (
         <Aviso tipo="info">
-          Verificação pendente. A equipe vai conferir os dados, os links e o contato da loja.
-          {podeVerificar && <BotaoVerificar />}
+          {/* Sem CNPJ guardado e sem pedido, ninguém está conferindo nada: é a loja que precisa pedir. */}
+          {semPedido && envio?.tem_cnpj === false
+            ? noAr
+              ? "Sua loja ainda não tem o selo. Para pedir, envie o CNPJ ou o seu documento."
+              : "Sua loja ainda não tem o selo. Para pedir, ela precisa estar no ar e com o pagamento em dia."
+            : envioStatus === "equipe" && envio?.titular === "pf"
+              ? "Verificação pendente. A equipe vai conferir o seu documento, o nome e a data de nascimento."
+              : "Verificação pendente. A equipe vai conferir os dados, os links e o contato da loja."}
+          {semPedido && noAr && <BotaoVerificar />}
         </Aviso>
       ) : verificacao?.estado === "correcao" || verificacao?.estado === "recusada" ? (
         <Aviso tipo="atencao">
           <p>{verificacao.estado === "correcao" ? "A loja precisa de correções." : "A verificação da loja foi recusada."}</p>
-          <p className="font-normal">{textoMotivoVerificacaoLoja(verificacao.motivo ?? "outro")}</p>
+          <p className="font-normal">{textoMotivoVerificacaoLoja(verificacao.motivo ?? "outro", envio?.titular)}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <BotaoVerificar />
+            {noAr && <BotaoVerificar />}
             <Botao href="/ajuda" variante="texto" tamanho="toque" className="px-2">Ajuda</Botao>
           </div>
         </Aviso>

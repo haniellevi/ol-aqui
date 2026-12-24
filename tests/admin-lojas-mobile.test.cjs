@@ -76,6 +76,30 @@ test('Os atalhos de Hoje encontram as filas, inclusive quando há atraso ou dado
   assert.doesNotMatch(html, /Nenhuma verificação ou aviso pendente/);
 });
 
+test('Documento de pessoa física na fila: a revisão manual sai da ficha e aponta para a fila', async () => {
+  const pedido = { id: 'c', vitrine_id: loja.id, loja_nome: loja.nome, criado_em: '2026-12-24T12:00:00Z', status: 'equipe', motivos_equipe: ['pessoa_fisica'], parecer: [], cnpj: null, titular: 'pf', nome_completo: 'Maria Silva', nascimento: '1980-05-10' };
+  const pendente = { ...revisao, estado: 'pendente', cnpj: null };
+  const pf = (await render({ dados: { admin_verificacoes_lojas: [{ ...pendente, so_pela_fila: true, documento_na_fila: true }], admin_fila_verificacao_loja: [pedido] } })).html;
+  assert.doesNotMatch(pf, /Revisar dados da loja/);
+  assert.match(pf, /documento esperando conferência[^]*href="#fila-lojas"[^>]*>Conferir na fila/);
+  // Fila que falhou ou passou de 50 pedidos: a ficha não pode dizer que não há pedido.
+  const foraDaLista = (await render({ dados: { admin_verificacoes_lojas: [{ ...pendente, so_pela_fila: true, documento_na_fila: true }], admin_fila_verificacao_loja: [] } })).html;
+  assert.match(foraDaLista, /documento esperando conferência/);
+  assert.doesNotMatch(foraDaLista, /Sem pedido na fila|Pedir correção/);
+  const cnpj = (await render({ dados: { admin_verificacoes_lojas: [pendente], admin_fila_verificacao_loja: [{ ...pedido, titular: 'cnpj', cnpj: '11222333000181' }] } })).html;
+  assert.match(cnpj, /Revisar dados da loja/);
+});
+
+test('Loja sem CNPJ, com ou sem pedido antigo: a ficha não oferece aprovar, só corrigir ou recusar', async () => {
+  for (const estado of ['pendente', 'correcao', 'recusada']) {
+    const ficha = async (so_pela_fila) => (await render({ dados: { admin_verificacoes_lojas: [{ ...revisao, estado, cnpj: null, so_pela_fila }] } })).html;
+    const pf = await ficha(true);
+    assert.doesNotMatch(pf, /Aprovar e conceder selo|value="aprovar"|Conferências para aprovar/, estado);
+    assert.match(pf, /O selo desta loja só sai pela fila[^]*Pedir correção[^]*Recusar verificação/, estado);
+    assert.match(await ficha(false), /Conferências para aprovar[^]*Aprovar e conceder selo/, estado);
+  }
+});
+
 test('Uma falha de consulta não aparece como fila concluída nem como zero vendedores', async () => {
   const { html } = await render({ falhas: ['admin_lojas', 'perfis_verificacoes'] });
   assert.doesNotMatch(html, /Nenhuma verificação ou aviso pendente|0 vendedores|Nenhum vendedor cadastrado/);

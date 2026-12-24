@@ -94,6 +94,8 @@ select reserva as reserva11 from verificacoes_loja where id = :'ped11' \gset
 update verificacoes_loja set status = 'equipe', motivos_equipe = '{ia_duvida}', encaminhada_em = now(), prazo_em = now() + interval '24 hours' where id = :'ped12';
 select verificacao_loja_definir(pg_temp.vid(13), 'aprovada', null, 'verificacao_ia_aprovada', null, null);
 update verificacoes_loja set status = 'revisao_amostra', amostra = true, prazo_em = now() + interval '7 days', decidido_em = now(), reserva = null where id = :'ped13';
+-- Loja 12 já tem CNPJ guardado: sem ele, a revisão manual não dá o selo (testado no 765).
+update vitrines_lojas set cnpj = '11222333000012' where id = pg_temp.vid(12);
 select verificacao_revisao as rev10 from vitrines_lojas where id = pg_temp.vid(10) \gset
 select verificacao_revisao as rev11 from vitrines_lojas where id = pg_temp.vid(11) \gset
 select verificacao_revisao as rev12 from vitrines_lojas where id = pg_temp.vid(12) \gset

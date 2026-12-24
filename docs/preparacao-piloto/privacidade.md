@@ -37,3 +37,9 @@ O atendimento deve acompanhar o webhook com falha, identificar a retenção, reg
 - O harness PostgreSQL também disputa congelamento e exclusão em conexões concorrentes, conferindo proposta, referência do anúncio e cascata da conta.
 
 As verificações usam banco descartável e mocks nas fronteiras externas. Ainda é necessário ensaiar a entrega real do webhook, inclusive retry, com conta descartável do ambiente de piloto. Não foi excluída nenhuma conta real nesta preparação.
+
+## Texto a incluir na política antes de ligar a loja de pessoa física (24/12/2026)
+
+Rascunho, sem revisão de advogado. A política é publicada pelo painel e só muda com o "sim" do Raniel.
+
+> **Verificação de loja sem CNPJ.** Se você pedir o selo "Loja verificada" como pessoa física, pedimos seu nome completo, sua data de nascimento e a foto de um documento oficial com foto. Também conferimos se o seu WhatsApp e o seu e-mail estão confirmados. Usamos esses dados só para saber se você é o responsável pela loja e evitar golpes. Só a nossa equipe vê o documento; ele não passa por inteligência artificial e não aparece na sua loja. O documento, o nome completo e a data de nascimento informados nesse pedido são apagados quando a conferência termina, em no máximo 7 dias, ou na hora em que você pede para excluir a loja ou a conta. Guardamos apenas o resultado. Cópias de segurança do sistema podem demorar mais para serem apagadas.

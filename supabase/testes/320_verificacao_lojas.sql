@@ -9,9 +9,9 @@ values ('user_loja320',:'regiao','Titular de teste','5589999990320',now()),
        ('user_franquia320',:'regiao','Franqueado de teste',null,null);
 insert into equipe(usuario_id,papel,microrregiao_id)
 values ('user_suporte320','suporte',null),('user_franquia320','franqueado',:'regiao');
-insert into vitrines_lojas(id,dono_id,microrregiao_id,slug,nome,cidade,tipo,whatsapp,instagram)
+insert into vitrines_lojas(id,dono_id,microrregiao_id,slug,nome,cidade,tipo,whatsapp,instagram,cnpj)
 values ('32000000-0000-4000-a000-000000000001','user_loja320',:'regiao',
-        'vitrine-revisao-320','Comércio 320','Corrente','loja','5589999990321','comercio.320');
+        'vitrine-revisao-320','Comércio 320','Corrente','loja','5589999990321','comercio.320','11222333000320');
 do $$ declare restricao text; begin
   begin
     insert into vitrines_lojas(dono_id,microrregiao_id,slug,nome,cidade,tipo)
