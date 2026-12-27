@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { carregar } = require('./carregar.cjs');
 
 // Lia: a ferramenta do Radar mostra o pedido, mas não entrega o nome de quem comprou (nem com plano).
-const lib = () => carregar('src/lib/aki/ferramentas.ts', {});
+const lib = () => carregar('src/lib/aki/ferramentas.ts', { 'next/navigation': {}, '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/headers': {},});
 
 function contexto(acesso) {
   const selects = [];

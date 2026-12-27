@@ -48,7 +48,7 @@ test('trocar de loja só aceita loja que a pessoa cuida e volta para a tela cert
 
 test('Meus anúncios do ajudante: sem plano, sem Destacar e com aviso para falar com o dono', async () => {
   const recebidos = [];
-  const pagina = carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', {
+  const pagina = carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {},
     'next/navigation': { redirect: (d) => { throw Error(`redirect:${d}`); } },
     '@/lib/dados/conta': { contaDaLoja: async () => ({ perfil: { microrregiao_id: 'r' }, vitrine: { tipo: 'loja', id: ajudada.id }, podePublicar: false, ajudante: true }) },
     '@/lib/dados/anuncios': { contagensDaLoja: async () => new Map(), statusDaLoja: async () => null, anunciosDaLoja: async () => [{ id, status: 'ativo', titulo: 'Mesa', fotos: [], atributos: {}, preco_centavos: 100, visualizacoes: 0, cliques_whatsapp: 0, total_favoritos: 0 }] },
@@ -75,7 +75,7 @@ test('Meus anúncios do ajudante: sem plano, sem Destacar e com aviso para falar
 
 test('P5c: Meus anúncios marca o rascunho pronto da loja em montagem', async () => {
   const item = (n, pronto_em) => ({ id: `57100000-0000-4000-a000-00000000000${n}`, status: 'rascunho', titulo: `Produto ${n}`, fotos: [], atributos: {}, preco_centavos: 100, visualizacoes: 0, cliques_whatsapp: 0, total_favoritos: 0, atualizado_em: '2026-11-12T10:00:00Z', pronto_em });
-  const pagina = carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', {
+  const pagina = carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {},
     'next/navigation': { redirect: (d) => { throw Error(`redirect:${d}`); } },
     '@/lib/dados/conta': { contaDaLoja: async () => ({ perfil: { microrregiao_id: 'r' }, vitrine: { tipo: 'loja', id: ajudada.id }, podePublicar: false, ajudante: true }) },
     '@/lib/dados/anuncios': { contagensDaLoja: async () => new Map(), statusDaLoja: async () => null, anunciosDaLoja: async () => [item(1, '2026-11-12T10:00:00Z'), item(2, null)] },
@@ -96,7 +96,7 @@ test('P5c: Meus anúncios marca o rascunho pronto da loja em montagem', async ()
 });
 
 test('Minhas lojas: ajudante ganha o botão "Cuidar dos anúncios"', async () => {
-  const { default: Pagina } = carregar('src/app/(conta)/minha-conta/lojas/page.tsx', {
+  const { default: Pagina } = carregar('src/app/(conta)/minha-conta/lojas/page.tsx', { 'next/cache': {}, '@clerk/nextjs/server': {}, 'next/headers': {},
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ vitrine: null }) },
     '@/components/conta/encerrar-acesso': { EncerrarAcesso: () => 'Sair desta loja' },
     '@/lib/supabase/server': { createClient: async () => ({ rpc: async nome => ({ data: nome === 'minhas_lojas' ? [propria, ajudada] : null, error: null }) }) },
@@ -176,7 +176,7 @@ test('apagar foto: ajudante apaga logo e capa antigas só na pasta da loja que a
 test('passo do anúncio usa a loja do próprio anúncio (rascunho do Merc com outra loja escolhida)', async () => {
   const pedidas = [];
   const contaDe = (loja, ajudante) => ({ perfil: {}, vitrine: { id: loja, tipo: 'loja', microrregiao_id: 'r' }, podePublicar: true, ...(ajudante ? { ajudante: true } : {}) });
-  const { carregarPasso } = carregar('src/app/(conta)/anunciar/_carregar.ts', {
+  const { carregarPasso } = carregar('src/app/(conta)/anunciar/_carregar.ts', { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {},
     'next/navigation': { notFound: () => { throw Error('404'); }, redirect: (u) => { throw Error('redirect:' + u); } },
     '@/lib/dados/conta': { contaDaLoja: async (_e, loja) => { pedidas.push(loja); return loja ? contaDe(loja, false) : contaDe(ajudada.id, true); } },
     '@/lib/dados/anuncios': { anuncioDaLoja: async () => ({ id, status: 'rascunho', vitrine_id: propria.id, fotos: [] }) },
@@ -188,7 +188,7 @@ test('passo do anúncio usa a loja do próprio anúncio (rascunho do Merc com ou
 });
 
 test('passo Fotos: ajudante não vê "Cadastrar com a Lia pela foto"', async () => {
-  const pagina = (ajudante) => carregar('src/app/(conta)/anunciar/fotos/page.tsx', {
+  const pagina = (ajudante) => carregar('src/app/(conta)/anunciar/fotos/page.tsx', { 'next/cache': {}, 'next/headers': {}, '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/navigation': {},
     '../_carregar': { carregarPasso: async () => ({ anuncio: { id, vitrine_id: id, fotos: [] }, editar: false, conta: { perfil: { id: 'user_teste' }, vitrine: { tipo: 'loja', microrregiao_id: 'r' }, ...(ajudante ? { ajudante: true } : {}) } }) },
     '@/lib/dados/config': { lerConfigNumero: async () => 1 },
     '@/components/anunciar/cabecalho-passo': { CabecalhoPasso: () => null },
@@ -349,7 +349,7 @@ test('convite de gerente: só o aceite confirmado troca a loja, e revogação vo
     }) },
   };
   const { aceitarConviteGerente } = carregar('src/app/convite-loja/actions.ts', mocks);
-  const { lojaEscolhida } = carregar('src/lib/dados/loja-ativa.ts', mocks);
+  const { lojaEscolhida } = carregar('src/lib/dados/loja-ativa.ts', mocks, { opcionais: ['next/cache', 'next/navigation'] });
   assert.match(await aceitarConviteGerente(id), /outro WhatsApp/);
   assert.equal(cookies.get('loja_ativa'), propria.id);
   vinculo = true;

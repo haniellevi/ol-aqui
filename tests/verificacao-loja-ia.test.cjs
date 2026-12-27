@@ -4,7 +4,7 @@ const { carregar } = require('./carregar.cjs');
 
 let textoPdf = 'CONTA DE LUZ titular MARIA EXEMPLO DA SILVA rua das flores 100 São Paulo CEP 01001-000 vencimento 10/11';
 let chamadasPdf = 0;
-const mod = carregar('src/lib/verificacao-loja/ia.ts', {
+const mod = carregar('src/lib/verificacao-loja/ia.ts', { '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } },
   './pdf': { extrairTextoPdf: async () => { chamadasPdf++; if (textoPdf instanceof Error) throw textoPdf; return textoPdf; } },
 });
 

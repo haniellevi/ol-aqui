@@ -34,7 +34,7 @@ test('adiar o aviso dos termos não esconde o lembrete de outra conta na mesma a
     else delete globalThis.sessionStorage;
   });
   let usuario = 'primeiro', escondida;
-  const { AvisoTermos } = carregar('src/components/paginas/aviso-termos.tsx', {
+  const { AvisoTermos } = carregar('src/components/paginas/aviso-termos.tsx', { '@supabase/supabase-js': {}, 'next/cache': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: usuario }) },
     '@/lib/dados/paginas': { avisoTermos: async () => ({ pendentes }) },
     'next/navigation': { useRouter: () => ({}) },
@@ -54,7 +54,7 @@ test('adiar o aviso dos termos não esconde o lembrete de outra conta na mesma a
 });
 
 test('adiar o aceite sai dos convites sem voltar aos termos e preserva o destino de quem aceita', async () => {
-  const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', {
+  const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', { '@supabase/supabase-js': {}, 'next/cache': {}, 'next/navigation': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_teste' }) },
     '@/lib/perfil': { garantirPerfil: async () => {} },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { whatsapp: 'teste', whatsapp_verificado_em: 'hoje' } }) },

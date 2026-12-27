@@ -31,6 +31,7 @@ function ambiente(t, { configProducao = { vars: { VERCEL_ENV: "production" } }, 
   };
   comando("git", `case "$*" in
   "diff --quiet HEAD"|"diff --cached --quiet") [ -z "$FAKE_SUJO" ] ;;
+  "status --porcelain --untracked-files=all") if [ -n "$FAKE_NAO_RASTREADO" ]; then echo "?? src/lib/novo.ts"; fi ;;
   "rev-parse HEAD") echo "$FAKE_HEAD" ;;
   "branch -r --contains HEAD") [ -n "$FAKE_REMOTO" ] && echo "  origin/main" ;;
   *) exit 2 ;;
@@ -80,6 +81,24 @@ test("producao recusa árvore com mudança em arquivo rastreado", (t) => {
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /mudanças/);
   assert.equal(r.linhas.some((l) => l.startsWith("npm ")), false);
+});
+
+test("producao recusa árvore com arquivo novo que ainda não foi enviado ao commit", (t) => {
+  const { rodar } = ambiente(t);
+  const r = rodar(["producao", "--config", "wrangler.producao.jsonc", "--commit", SHA.slice(0, 7), "--ensaio"], { env: { FAKE_REMOTO: "1", FAKE_NAO_RASTREADO: "1" } });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /não rastreados|ainda não foram enviados/);
+  assert.equal(r.linhas.some((l) => l.startsWith("npm ")), false);
+});
+
+test("publicar registra o hash das migrações no resumo e na mensagem do envio", (t) => {
+  const { rodar } = ambiente(t);
+  const ensaio = rodar(["producao", "--config", "wrangler.producao.jsonc", "--commit", SHA.slice(0, 7), "--ensaio"], { env: { FAKE_REMOTO: "1" } });
+  assert.equal(ensaio.status, 0, ensaio.stderr);
+  assert.match(ensaio.stdout, /Migrações: [0-9a-f]{12}/);
+  const envio = rodar(["producao", "--config", "wrangler.producao.jsonc", "--commit", SHA.slice(0, 7)], { env: { FAKE_REMOTO: "1" }, entrada: `${SHA.slice(0, 7)}\n` });
+  assert.equal(envio.status, 0, envio.stderr);
+  assert.ok(envio.linhas.some((l) => l.startsWith("npx wrangler versions upload") && /migrações [0-9a-f]{12}/.test(l)), envio.linhas.join('\n'));
 });
 
 test("producao recusa quando HEAD difere de --commit", (t) => {

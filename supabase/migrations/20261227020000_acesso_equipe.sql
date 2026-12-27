@@ -9,6 +9,7 @@
 -- Funções recriadas: admin_registrar_acesso(text,text,text), admin_bloquear_usuario(text,boolean,text),
 -- admin_excluir_loja(uuid,timestamptz,text,text,jsonb). Gatilho novo: zz_proteger_conta_da_equipe em perfis.
 -- Pode rodar de novo: create or replace, drop trigger if exists e grants repetidos não mudam nada.
+-- Ordem de subida: depois de 20261224010000 e das funções de conta antigas; antes de 20261227100000 (que recria admin_salvar_usuario).
 
 do $$
 begin
@@ -150,8 +151,8 @@ AS $function$
  end $function$;
 
 -- ---------------------------------------------------------------------
--- 4. Gatilho em perfis: administrador comum não mexe no número, na verificação, no administrador
---    nem no administrador principal de outra conta da equipe.
+-- 4. Gatilho em perfis: administrador comum não mexe no número, na verificação, no papel, no nome, na cidade,
+--    no bairro, na região, no tipo de pessoa nem na foto de outra conta da equipe (a própria pessoa e o principal mexem).
 -- ---------------------------------------------------------------------
 create or replace function public.proteger_conta_da_equipe()
 returns trigger
@@ -167,9 +168,15 @@ begin
   if (new.whatsapp is distinct from old.whatsapp
       or new.whatsapp_verificado_em is distinct from old.whatsapp_verificado_em
       or new.e_admin is distinct from old.e_admin
-      or new.e_super_admin is distinct from old.e_super_admin)
+      or new.e_super_admin is distinct from old.e_super_admin
+      or new.nome is distinct from old.nome
+      or new.cidade is distinct from old.cidade
+      or new.bairro is distinct from old.bairro
+      or new.microrregiao_id is distinct from old.microrregiao_id
+      or new.tipo_pessoa is distinct from old.tipo_pessoa
+      or new.avatar_url is distinct from old.avatar_url)
      and public.conta_da_equipe(old.id) then
-    raise exception 'Só o administrador principal mexe no número ou no papel de quem é da equipe.' using errcode = '42501';
+    raise exception 'Só o administrador principal mexe nos dados de quem é da equipe.' using errcode = '42501';
   end if;
   return new;
 end $$;

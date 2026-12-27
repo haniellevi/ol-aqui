@@ -15,7 +15,7 @@ test('motivos de denúncia são os da fila da equipe',()=>{
 
 function ambiente(resposta,{login=true}={}){
  const chamadas=[];
- const a=carregar('src/app/(conta)/conversas/actions.ts',{
+ const a=carregar('src/app/(conta)/conversas/actions.ts',{ '@supabase/supabase-js': {}, 'next/navigation': {},
   '@clerk/nextjs/server':{auth:async()=>({userId:login?'user_cli':null})},
   'next/cache':{revalidatePath:p=>chamadas.push(['cache',p])},
   '@/lib/supabase/server':{createClient:async()=>({rpc:async(...args)=>{chamadas.push(args);return resposta;}})},
@@ -92,7 +92,7 @@ test('mensagens novas: lista do banco ou vazio',async()=>{
 test('abertura e atualização da conversa não confundem retorno inválido com lista vazia',async()=>{
  const resposta={data:null,error:null};
  const {a}=ambiente(resposta);
- const leituras=carregar('src/lib/dados/conversas.ts',{
+ const leituras=carregar('src/lib/dados/conversas.ts',{ '@supabase/supabase-js': {}, 'next/navigation': {},
   '@clerk/nextjs/server':{auth:async()=>({userId:'user_cli'})},
   '@/lib/supabase/server':{createClient:async()=>({rpc:async()=>resposta})},
  });
@@ -249,7 +249,7 @@ test('loja sem plano do Radar em dia lê a conversa, vê o aviso de plano e não
 
 test('detalhe da conversa junta o aviso do banco aos dados da conversa', async () => {
  const chamadas=[];
- const dados=carregar('src/lib/dados/conversas.ts',{
+ const dados=carregar('src/lib/dados/conversas.ts',{ '@supabase/supabase-js': {}, 'next/navigation': {},
   '@clerk/nextjs/server':{auth:async()=>({userId:'user_x'})},
   '@/lib/supabase/server':{createClient:async()=>({rpc:async(nome)=>{
    chamadas.push(nome);
@@ -273,7 +273,7 @@ test('admin vê Usuário excluído no lugar de quem saiu e a recusa de leitura d
  const html=renderToStaticMarkup(await pagina({params:Promise.resolve({id})}));
  assert.match(html,/Usuário excluído \(cliente\)/);
  assert.doesNotMatch(html,/Conta apagada/);
- const recusa=carregar('src/lib/dados/conversas.ts',{
+ const recusa=carregar('src/lib/dados/conversas.ts',{ '@supabase/supabase-js': {}, 'next/navigation': {},
   '@clerk/nextjs/server':{auth:async()=>({userId:'moderador'})},
   '@/lib/supabase/server':{createClient:async()=>({rpc:async()=>({data:null,error:{code:'42501'}})})},
  });

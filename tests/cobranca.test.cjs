@@ -18,7 +18,7 @@ function ambiente(op = {}) {
       return q;
     },
     async rpc(nome, args) {
-      eventos.push(nome);
+      eventos.push(nome==='registrar_falha'?`falha:${args.p_tipo}`:nome);
       if(nome==='reservar_criacao_asaas'){if(op.erroReserva)return {error:{message:'indisponível'}};const ganhou=!reserva;reserva=true;return {data:ganhou,error:null};}
       if(nome==='registrar_cobranca_asaas'){
         if(op.erroRegistro)return {error:{message:'indisponível'}};
@@ -60,6 +60,14 @@ test('cobrança: timeout preserva reserva e repetição reconcilia sem novo POST
 test('cobrança: recusa explícita permite corrigir documento; falha de reserva não cria',async()=>{
   const a=ambiente({recusa:true});await assert.rejects(a.run(),/não foi aceito/);assert.ok(a.eventos.includes('liberou'));
   const b=ambiente({erroReserva:true});await assert.rejects(b.run());assert.equal(b.eventos.includes('POST'),false);
+});
+test('cobrança: falha ao criar no Asaas ou ao gravar depois aparece no alarme; recusa e sucesso não',async()=>{
+  const falha='falha:cobranca_criacao';
+  const caiu=ambiente({timeout:true});await assert.rejects(caiu.run());assert.ok(caiu.eventos.includes(falha));
+  const semGravar=ambiente({erroRegistro:true});await assert.rejects(semGravar.run());assert.ok(semGravar.eventos.includes(falha));
+  const recusada=ambiente({recusa:true});await assert.rejects(recusada.run());assert.equal(recusada.eventos.includes(falha),false);
+  const deOutro=ambiente({outro:true});await assert.rejects(deOutro.run());assert.equal(deOutro.eventos.includes(falha),false);
+  const certa=ambiente();await certa.run();assert.equal(certa.eventos.includes(falha),false);
 });
 test('cobrança: referência, cliente, valor, forma e exclusão divergentes impedem reconciliação',async()=>{
   const encontrada={id:'pay_1',customer:'cus_1',externalReference:id,value:29.9,billingType:'PIX',status:'PENDING'};
@@ -121,7 +129,7 @@ test('ações: falha de rede, mudança de preço, resposta vazia e consulta falh
 });
 test('leituras: indisponibilidade não se apresenta como ausência de assinatura ou pagamento',async()=>{
   const q={select(){return q;},eq(){return q;},maybeSingle:async()=>({data:null,error:{message:'offline'}})};
-  const d=carregar('src/lib/dados/cobranca.ts',{'@/lib/supabase/server':{createClient:async()=>({rpc:async()=>({data:null,error:{message:'offline'}}),from:()=>q})}});
+  const d=carregar('src/lib/dados/cobranca.ts',{ '@supabase/supabase-js': {}, 'next/navigation': {},'@/lib/supabase/server':{createClient:async()=>({rpc:async()=>({data:null,error:{message:'offline'}}),from:()=>q})}});
   await assert.rejects(d.minhaAssinatura());await assert.rejects(d.opcoesAssinatura());await assert.rejects(d.meuPagamento(id));
 });
 
@@ -173,7 +181,8 @@ test('webhook não confirma cobranças sandbox no site de produção', async () 
     });
     const resposta = await webhook.POST({ headers: { get: () => 'token' }, json: async () => ({ event: 'PAYMENT_RECEIVED', payment: { id: 'pay_1' } }) });
     assert.equal(resposta.status, 503);
-    assert.deepEqual(chamadas, []);
+    // Nenhuma cobrança é confirmada; só a anotação da falha vai ao banco.
+    assert.deepEqual(chamadas, [['registrar_falha', { p_tipo: 'cobranca_webhook', p_quantidade: 1, p_estado: false }]]);
   } finally {
     if (anterior === undefined) delete process.env.MDR_AMBIENTE; else process.env.MDR_AMBIENTE = anterior;
   }
@@ -217,7 +226,8 @@ test('webhook rejeita cobrança registrada em outro ambiente após migração', 
     });
     const resposta = await webhook.POST({ headers: { get: () => 'token' }, json: async () => ({ event: 'PAYMENT_RECEIVED', payment: { id: 'pay_1' } }) });
     assert.equal(resposta.status, 503);
-    assert.deepEqual(chamadas, []);
+    // Nenhuma cobrança é confirmada; só a anotação da falha vai ao banco.
+    assert.deepEqual(chamadas, [['registrar_falha', { p_tipo: 'cobranca_webhook', p_quantidade: 1, p_estado: false }]]);
   } finally {
     if (anterior === undefined) delete process.env.MDR_AMBIENTE; else process.env.MDR_AMBIENTE = anterior;
   }

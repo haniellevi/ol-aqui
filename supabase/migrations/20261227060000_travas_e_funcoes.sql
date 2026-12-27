@@ -1,4 +1,5 @@
 -- Etapa 1 · Tarefa 7: travas e funções do banco.
+-- Ordem de subida: depois de 20261227050000 (usa a chave de acesso e a trilha de gestão); antes de 20261227070000.
 -- N3: a palavra da lista de bloqueio entra como texto literal (não como expressão regular).
 -- Q37: chave 'whatsapp.exigir_confirmacao' (semente ligada) decide se a trava de WhatsApp dos gatilhos vale.
 --      Só o valor 'false' desliga. Sem linha, valor estranho ou 'true', a trava exige.

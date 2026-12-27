@@ -5,7 +5,7 @@ const lojaA = { id: '20000000-0000-4000-a000-000000000001', nome: 'Loja A', dono
 const lojaB = { id: '20000000-0000-4000-a000-000000000002', nome: 'Loja B', dono: false };
 function ambiente({ userId = 'user_teste', data = [], error = null } = {}) {
   const chamadas = [];
-  const { atalhoLoja } = carregar('src/lib/dados/navegacao-lojista.ts', {
+  const { atalhoLoja } = carregar('src/lib/dados/navegacao-lojista.ts', { 'next/headers': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId }) },
     '@/lib/supabase/server': { createClient: async () => ({ rpc: async nome => {
       chamadas.push(nome);

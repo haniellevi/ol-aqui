@@ -24,6 +24,7 @@ export function FormPapel({
   regiaoAtual = null,
   regioes,
   rotulo,
+  principal,
 }: {
   usuarioId: string;
   nome: string;
@@ -31,6 +32,7 @@ export function FormPapel({
   regiaoAtual?: string | null;
   regioes: Regiao[];
   rotulo: string;
+  principal: boolean;
 }) {
   const [estado, enviar, pendente] = useGestaoForm(salvarMembro);
   const [papel, setPapel] = useState<Papel | null>(papelAtual);
@@ -53,7 +55,7 @@ export function FormPapel({
             aria-describedby={papel ? id : undefined}
             onChange={(e) => setPapel(ehPapel(e.target.value) ? e.target.value : null)}>
             <option value="" disabled>Escolha</option>
-            {PAPEIS.map((p) => <option key={p} value={p}>{NOME_PAPEL[p]}</option>)}
+            {PAPEIS.filter((p) => principal || p !== "administrador").map((p) => <option key={p} value={p}>{NOME_PAPEL[p]}</option>)}
           </NativeSelect>
         </label>
         {papel && <p id={id} aria-live="polite" className="text-sm text-texto-suave">{O_QUE_FAZ[papel]}</p>}
@@ -136,7 +138,7 @@ function abrirMembro(usuarioId: string) {
   }
 }
 
-export function BuscaConta({ regioes, euId, ativos }: { regioes: Regiao[]; euId: string; ativos: Record<string, Papel> }) {
+export function BuscaConta({ regioes, euId, ativos, principal }: { regioes: Regiao[]; euId: string; ativos: Record<string, Papel>; principal: boolean }) {
   const [estado, acao, pendente] = useActionState(buscarConta, null);
   const id = useId();
   return (
@@ -172,7 +174,7 @@ export function BuscaConta({ regioes, euId, ativos }: { regioes: Regiao[]; euId:
                   <Botao variante="texto" tamanho="toque" className="mt-2 max-w-full px-1" onClick={() => abrirMembro(c.usuario_id)}>Ver na equipe</Botao>
                 ) : (
                   <div className="pt-2">
-                    <FormPapel usuarioId={c.usuario_id} nome={c.nome} regioes={regioes} rotulo="Adicionar à equipe" />
+                    <FormPapel usuarioId={c.usuario_id} nome={c.nome} regioes={regioes} rotulo="Adicionar à equipe" principal={principal} />
                   </div>
                 )}
               </details>

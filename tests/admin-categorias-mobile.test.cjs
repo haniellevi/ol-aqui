@@ -20,7 +20,7 @@ const acertos = {
 async function tela(caminho = '', respostas = {}) {
   const dados = { admin_categorias: categorias, admin_categorias_sugeridas: [], admin_acertos_categoria_ia: acertos, ...respostas };
   const supabase = { rpc: async nome => ({ data: dados[nome], error: dados[nome] == null }) };
-  const { default: pagina } = carregar(`src/app/admin/categorias/${caminho}page.tsx`, {
+  const { default: pagina } = carregar(`src/app/admin/categorias/${caminho}page.tsx`, { 'next/navigation': {},
     '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase }), eSuperAdmin: async () => true },
     'next/link': { default: (props) => {
       const { href } = props;
@@ -29,7 +29,7 @@ async function tela(caminho = '', respostas = {}) {
       return require('react').createElement(require('next/link').default, props);
     } },
     './actions': { criarCategoria() {}, moverCategoria() {}, salvarCategoria() {}, apagarCategoria() {} },
-  });
+  }, { opcionais: ['next/navigation', './actions'] });
   return renderToStaticMarkup(await pagina({ params: Promise.resolve({ id: id(3) }), searchParams: Promise.resolve({ dias: '7' }) }));
 }
 

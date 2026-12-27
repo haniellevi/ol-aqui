@@ -115,7 +115,7 @@ test('Radar mantém retorno, motivo e confirmação de remoção separados da a�
     radar_pedidos: [{ id, titulo: 'Teste de pedido', cidade: 'Corrente', criado_em: data, total_propostas: 1, status: 'aberto' }],
     radar_propostas: [{ id, status: 'oculta', moderado_motivo: 'Fora do tema' }],
   });
-  const { RadarModeracao } = carregar('src/app/admin/moderacao/radar-moderacao.tsx', mocks);
+  const { RadarModeracao } = carregar('src/app/admin/moderacao/radar-moderacao.tsx', mocks, { opcionais: ['./radar-moderacao'] });
   const html = renderToStaticMarkup(await RadarModeracao({ erro: 'Mensagem do Radar' }));
   assert.match(html, /id="radar".*role="alert".*Mensagem do Radar.*<details/s);
   assert.match(html, /@container\/revisao[^>]*>\s*<summary[^>]*@max-2xs\/revisao:flex-col/);
@@ -131,7 +131,7 @@ test('Radar busca o pedido da proposta pela chave certa e reconhece a retirada p
   const mocks = ambiente('administrador', {
     radar_propostas: [{ id, status: 'retirada', radar_pedidos: { titulo: 'Pedido associado' } }],
   }, [], consultas);
-  const { RadarModeracao } = carregar('src/app/admin/moderacao/radar-moderacao.tsx', mocks);
+  const { RadarModeracao } = carregar('src/app/admin/moderacao/radar-moderacao.tsx', mocks, { opcionais: ['./radar-moderacao'] });
   const html = renderToStaticMarkup(await RadarModeracao({}));
   assert.match(consultas.radar_propostas, /radar_pedidos!radar_propostas_pedido_id_fkey\(titulo\)/);
   assert.match(html, /Pedido associado.*retirada pela loja.*Remover de vez.*name="confirmar_remover"/s);
@@ -142,7 +142,7 @@ test('Se as propostas falham, a moderação conserva os pedidos e o caminho para
   const mocks = ambiente('moderador', {
     radar_pedidos: [{ id, titulo: 'Pedido disponível', status: 'aberto', total_propostas: 1 }],
   }, ['radar_propostas']);
-  const { RadarModeracao } = carregar('src/app/admin/moderacao/radar-moderacao.tsx', mocks);
+  const { RadarModeracao } = carregar('src/app/admin/moderacao/radar-moderacao.tsx', mocks, { opcionais: ['./radar-moderacao'] });
   const html = renderToStaticMarkup(await RadarModeracao({}));
   assert.match(html, /role="alert".*Não foi possível carregar as propostas.*#radar.*Tentar de novo.*Pedido disponível/s);
   assert.doesNotMatch(html, /Sem pedidos ou propostas/);
@@ -156,7 +156,7 @@ test('Conversa denunciada preserva o aviso de leitura e a volta à fila, inclusi
   ]) {
     const mocks = ambiente('moderador', {});
     mocks['@/lib/dados/conversas'] = { lerConversaAdmin: async () => resposta };
-    const pagina = carregar('src/app/admin/conversas/[id]/page.tsx', mocks).default;
+    const pagina = carregar('src/app/admin/conversas/[id]/page.tsx', mocks, { opcionais: ['./actions', './radar-moderacao'] }).default;
     const html = renderToStaticMarkup(await pagina({ params: Promise.resolve({ id }) }));
     assert.match(html, /href="\/admin\/moderacao#denuncias".*min-h-toque.*Voltar às denúncias/s);
     if (resposta.ok) {

@@ -28,7 +28,7 @@ async function configuracoes({ loja = true, falha = false, semConta = false } = 
       return consulta;
     },
   };
-  const pagina = carregar('src/app/(conta)/minha-conta/privacidade/page.tsx', {
+  const pagina = carregar('src/app/(conta)/minha-conta/privacidade/page.tsx', { '@supabase/supabase-js': {},
     '@/lib/dados/conta': { meuPerfilEVitrine: async estrita => {
       assert.equal(estrita, true);
       return semConta ? null : { perfil: { id: 'usuario' }, vitrine: loja ? { id: 'loja' } : null };

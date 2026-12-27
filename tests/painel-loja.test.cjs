@@ -63,7 +63,7 @@ const dicas = [{ anuncio_id: P1, titulo: 'Sofá', motivo: 'sem_foto', texto: 'Co
   { anuncio_id: P2, titulo: 'Mesa de jantar', motivo: 'sem_preco', texto: 'Mostre o preço.' }];
 async function tela(op = {}) {
   const pedidos = [];
-  const { default: Page } = carregar('src/app/(conta)/minha-conta/loja/desempenho/page.tsx', {
+  const { default: Page } = carregar('src/app/(conta)/minha-conta/loja/desempenho/page.tsx', { '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } },
     'next/navigation': nav,
     '@/lib/dados/vitrine-completa': { minhaVitrineCompleta: async () => (op.v === undefined ? loja : op.v), vitrineNovaAtiva: async () => op.ativa !== false, melhoriaIAAtiva: async () => !!op.ia },
     '@/lib/dados/painel-loja': {

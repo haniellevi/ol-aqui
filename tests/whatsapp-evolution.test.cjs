@@ -85,7 +85,9 @@ test('rota: 503 sem segredo, 401 com cabeçalho errado e nada chega ao banco', a
     assert.equal((await POST(pedido(mensagem(), 'Bearer errado'))).status, 401);
     assert.equal((await POST(pedido(mensagem(), null))).status, 401);
   });
-  assert.equal(chamadas.length, 0);
+  // Só a anotação da falha do 503 chega ao banco; nenhuma mensagem é gravada.
+  assert.deepEqual(chamadas.map((c) => c[0]), ['registrar_falha']);
+  assert.equal(chamadas[0][1].p_tipo, 'whatsapp_webhook');
 });
 
 test('rota: sem conexão com o banco, responde 503 e não registra nada no log', async () => {

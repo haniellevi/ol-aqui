@@ -6,6 +6,16 @@ import { registrarFalha } from "@/lib/falhas";
 
 export type ResultadoLimpeza = { contas: number; lojas: number; anuncios: number; falhas: number };
 
+// Guarda uma linha por execução (quando rodou, quantos itens apagou, quantos falharam) para o cartão da tela Hoje.
+// Falha aqui não pode mudar o resultado da limpeza.
+async function anotarExecucao(db: ReturnType<typeof supabaseAdmin>, quantidade: number, falhas: number): Promise<void> {
+  try {
+    await db.rpc("registrar_limpeza", { p_quantidade: quantidade, p_falhas: falhas });
+  } catch {
+    // o painel fica sem esta execução; a limpeza segue igual
+  }
+}
+
 /**
  * Apaga de vez o que passou do prazo da lixeira (ou foi antecipado pelo admin): contas (no Clerk
  * e no banco), lojas e anúncios, e as fotos que ninguém mais usa. Provas e pagamentos ficam.
@@ -14,7 +24,10 @@ export type ResultadoLimpeza = { contas: number; lojas: number; anuncios: number
 export async function executarLimpeza(): Promise<ResultadoLimpeza> {
   const db = supabaseAdmin();
   const fila = await db.rpc("limpeza_pendente");
-  if (fila.error) throw new Error(fila.error.message);
+  if (fila.error) {
+    await anotarExecucao(db, 0, 1);
+    throw new Error(fila.error.message);
+  }
   const { contas = [], lojas = [], anuncios = [] } = (fila.data ?? {}) as { contas?: string[]; lojas?: string[]; anuncios?: string[] };
   const resultado: ResultadoLimpeza = { contas: 0, lojas: 0, anuncios: 0, falhas: 0 };
 
@@ -65,5 +78,6 @@ export async function executarLimpeza(): Promise<ResultadoLimpeza> {
   }
   // Anota no painel quantos itens falharam; o resultado devolvido não muda.
   if (resultado.falhas > 0) await registrarFalha("limpeza_lixeira", resultado.falhas);
+  await anotarExecucao(db, resultado.contas + resultado.lojas + resultado.anuncios, resultado.falhas);
   return resultado;
 }

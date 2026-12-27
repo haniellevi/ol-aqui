@@ -11,6 +11,8 @@ export type PedidoMelhoria = {
   id: string; reserva: string; modelo: string;
   titulo: string; descricao: string; categoria: string | null;
   atributos: Record<string, unknown>; fotos: string[];
+  // Dono e anúncio do pedido: só as fotos da pasta deles saem para a IA.
+  anuncio_id?: string;
 };
 export type RespostaMelhoria = {
   titulo: string; descricao: string;
@@ -65,14 +67,24 @@ export function validarMelhoria(valor: unknown, totalFotos: number): RespostaMel
   return { titulo: v.titulo.trim().slice(0, 120), descricao: v.descricao.trim().slice(0, 2000), fotos };
 }
 
-/** Só fotos do armazenamento do próprio site, em https, sem usuário, senha, busca ou âncora. */
-function fotoPermitida(url: unknown): url is string {
-  if (typeof url !== "string" || url.length > 500) return false;
+const RAIZ_FOTOS = "/storage/v1/object/public/anuncios/";
+
+/**
+ * Só foto deste anúncio: armazenamento deste site, https, sem usuário, senha, busca ou âncora, na pasta do anúncio.
+ * A pasta da conta não é comparada com a conta atual: depois da troca de identificador, as fotos continuam
+ * na pasta antiga e o banco as aceita.
+ */
+function fotoPermitida(url: unknown, p: PedidoMelhoria): url is string {
+  if (typeof url !== "string" || url.length > 500 || !p.anuncio_id) return false;
   try {
     const u = new URL(url);
     const base = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
-    return u.protocol === "https:" && u.origin === base.origin && !u.username && !u.password && !u.search && !u.hash
-      && u.pathname.startsWith("/storage/v1/object/public/anuncios/");
+    // Endereço disfarçado ("..", barra invertida) muda ao ser lido: só vale o que já está na forma final.
+    if (u.href !== url || u.protocol !== "https:" || u.origin !== base.origin || u.username || u.password || u.search || u.hash
+      || !u.pathname.startsWith(RAIZ_FOTOS)) return false;
+    const [conta = "", anuncio, arquivo = "", ...resto] = u.pathname.slice(RAIZ_FOTOS.length).split("/");
+    return /^[a-zA-Z0-9_-]+$/.test(conta) && anuncio === p.anuncio_id && !resto.length
+      && /^[a-zA-Z0-9_.-]+\.(?:webp|png|jpe?g)$/i.test(arquivo);
   } catch {
     return false;
   }
@@ -83,7 +95,7 @@ export async function sugerirMelhoriaIA(p: PedidoMelhoria): Promise<Analise> {
   if (!process.env.OPENROUTER_API_KEY || !modeloDaLista("melhoria", p.modelo)) return vazio;
   // Para na primeira foto estranha: o número de cada foto precisa bater com a ordem do anúncio.
   const fotos: string[] = [];
-  for (const url of (Array.isArray(p.fotos) ? p.fotos : []).slice(0, 3)) { if (!fotoPermitida(url)) break; fotos.push(url); }
+  for (const url of (Array.isArray(p.fotos) ? p.fotos : []).slice(0, 3)) { if (!fotoPermitida(url, p)) break; fotos.push(url); }
   const dados = JSON.stringify({ titulo: p.titulo, descricao: p.descricao, categoria: p.categoria, caracteristicas: p.atributos ?? {}, total_fotos: fotos.length });
   if (Buffer.byteLength(dados) > 20_000) return vazio;
   let custo: number | null = null; let entrada = 0; let saida = 0;

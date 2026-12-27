@@ -1,4 +1,5 @@
 -- Linha de partida do cadastro e do primeiro anúncio, para o painel de lançamento (só administrador).
+-- Ordem de subida: depois de 20261227060000; só leitura, não depende de outra migração desta etapa.
 -- Somente leitura agregada: sem tabela nova, sem escrita e sem regra nova de medição.
 -- Conta da equipe e administrador ficam de fora. Sem supressão de números pequenos: o painel mostra o que o banco conta.
 -- Dia e fuso: America/Fortaleza. Lojas são as vitrines tipo 'loja'; contas de vendedor pf não entram.

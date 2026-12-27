@@ -58,21 +58,21 @@ test('confirmação: o pedido recebe o evento do envio, para ler qual botão foi
 
 test('suspender conta pede confirmação com identidade; reativar envia sem janela', () => {
   const c = confirmacao();
-  const { FormBloqueioUsuario } = carregar(usuarios, { '@/components/ui/confirmar': c.mock, './actions': acoesUsuarios, react: reagir() });
+  const { FormBloqueioUsuario } = carregar(usuarios, { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/navigation': {}, '@/components/ui/confirmar': c.mock, './actions': acoesUsuarios, react: reagir() });
   renderToStaticMarkup(React.createElement(FormBloqueioUsuario, { id: 'user_teste', bloqueado: false }));
   assert.equal(c.pedidos.length, 1);
   assert.match(pedidoDe(c.pedidos[0].pedido).titulo, /^Suspender/);
   assert.equal(pedidoDe(c.pedidos[0].pedido).perigo, true);
   assert.equal(typeof c.pedidos[0].depois, 'function', 'o formulário tem id: o envio confirmado precisa do terceiro argumento');
   const d = confirmacao();
-  const reativar = carregar(usuarios, { '@/components/ui/confirmar': d.mock, './actions': acoesUsuarios, react: reagir() });
+  const reativar = carregar(usuarios, { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/navigation': {}, '@/components/ui/confirmar': d.mock, './actions': acoesUsuarios, react: reagir() });
   renderToStaticMarkup(React.createElement(reativar.FormBloqueioUsuario, { id: 'user_teste', bloqueado: true }));
   assert.equal(pedidoDe(d.pedidos[0].pedido), null);
 });
 
 test('trocar senha de outra pessoa pede o aceite de identidade e uma janela antes de enviar', () => {
   const c = confirmacao();
-  const { FormSenhaUsuario } = carregar(usuarios, { '@/components/ui/confirmar': c.mock, './actions': acoesUsuarios, react: reagir() });
+  const { FormSenhaUsuario } = carregar(usuarios, { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/navigation': {}, '@/components/ui/confirmar': c.mock, './actions': acoesUsuarios, react: reagir() });
   const html = renderToStaticMarkup(React.createElement(FormSenhaUsuario, { id: 'user_teste' }));
   assert.match(html, /<input [^>]*type="checkbox"[^>]*required=""[^>]*name="confirmar"/);
   assert.match(pedidoDe(c.pedidos[0].pedido).titulo, /Trocar a senha/);

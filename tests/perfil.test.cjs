@@ -22,7 +22,7 @@ function ambiente(op = {}) {
     '@/lib/dados/regiao': {listarCidades:async()=>{if(op.erroCidades) throw Error('offline');return op.semCidades ? [] : [{nome:'Corrente'}];}},
     '@/lib/dados/radar': {exigeCelularConfirmado:async()=>op.exigeCodigo ?? false},
     '@/lib/perfil': {sincronizarPerfil:async(u,foto)=>{if(op.erroSync) throw Error('offline');chamadas.push(['sync',u.id,foto]);}},
-  });
+  }, { opcionais: ['@/lib/dados/radar'] });
   return {a,chamadas};
 }
 test('perfil: ações exigem sessão e a sincronização exige o mesmo usuário Clerk', async()=>{

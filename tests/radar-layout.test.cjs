@@ -68,10 +68,10 @@ test('as abas identificam o destino atual e só mostram propostas para quem vend
 });
 
 test('pedido encerrado sem oferta não promete novas propostas ao comprador', () => {
-  const { ListaMeusPedidos } = carregar('src/components/radar/listas-radar.tsx', mocks);
+  const { ListaMeusPedidos } = carregar('src/components/radar/listas-radar.tsx', mocks, { opcionais: ['@/components/ui/voltar', './atualizar-radar'] });
   const { PropostasRecebidas } = carregar('src/components/radar/propostas-recebidas.tsx', {
     ...mocks, '@/app/radar/actions': {}, 'next/navigation': { useRouter: () => ({}) },
-  });
+  }, { opcionais: ['@/components/ui/voltar'] });
   const cancelado = {id:'1',titulo:'Mesa',situacao:'fechado',fechado_motivo:'cancelado',total_propostas:0,criado_em:new Date().toISOString()};
   const resumo = renderToStaticMarkup(React.createElement(ListaMeusPedidos,{pedidos:[cancelado],arquivados:true}));
   const detalhe = renderToStaticMarkup(React.createElement(PropostasRecebidas,{propostas:[],aberto:false,modoPrazo:true,podeEscolher:false}));

@@ -157,6 +157,16 @@ export function valorParaForm(tipo: TipoValor, valor: unknown): string {
   }
 }
 
+/** Para a janela de confirmação: o valor que o servidor gravaria, lido do mesmo jeito que ele lê. Null se ele recusaria. */
+export function valorGravadoLegivel(tipo: TipoValor, bruto: string): string | null {
+  if (tipo !== "centavos") return null;
+  try {
+    return paraReaisInput(valorDoForm(tipo, bruto) as number);
+  } catch {
+    return null;
+  }
+}
+
 export const NOMES_GRUPO: Record<string, string> = {
   anuncios: "Catálogo e fotos",
   vitrine: "Vitrine",

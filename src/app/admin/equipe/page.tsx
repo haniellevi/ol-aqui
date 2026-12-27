@@ -61,6 +61,8 @@ function Membro({ m, eu, regioes, documentos, principal }: { m: MembroEquipe; eu
           )}
           {eu ? (
             <p>Peça a outro administrador para alterar seu acesso.</p>
+          ) : !principal && m.ativo && m.papel === "administrador" ? (
+            <p>Só o administrador principal muda ou tira um administrador.</p>
           ) : (
             <>
               <FormPapel
@@ -70,6 +72,7 @@ function Membro({ m, eu, regioes, documentos, principal }: { m: MembroEquipe; eu
                 regiaoAtual={m.microrregiao_id}
                 regioes={regioes}
                 rotulo={m.ativo ? "Salvar papel" : "Reativar acesso"}
+                principal={principal}
               />
               {m.ativo && principal && documentos !== null && <FormDocumentos usuarioId={m.usuario_id} nome={m.nome} permitido={documentos} />}
               {m.ativo && <FormDesativar usuarioId={m.usuario_id} nome={m.nome} />}
@@ -115,7 +118,7 @@ export default async function EquipePage() {
                 </div>
               ))}
             </dl>
-            <p className="pb-2 text-legenda text-texto-suave">A equipe precisa manter pelo menos um administrador. Toda mudança fica no histórico.</p>
+            <p className="pb-2 text-legenda text-texto-suave">Só o administrador principal cria, muda ou tira um administrador. A equipe precisa manter pelo menos um. Toda mudança fica no histórico.</p>
           </details>
           {membros && (
             <details id="adicionar" className="group py-1">
@@ -124,7 +127,7 @@ export default async function EquipePage() {
                 <span className="min-w-0 flex-1">Adicionar à equipe</span>
                 {seta}
               </summary>
-              <BuscaConta regioes={regioes} euId={userId} ativos={Object.fromEntries(ativos.map((m) => [m.usuario_id, m.papel]))} />
+              <BuscaConta regioes={regioes} euId={userId} principal={principal} ativos={Object.fromEntries(ativos.map((m) => [m.usuario_id, m.papel]))} />
             </details>
           )}
         </Cartao>

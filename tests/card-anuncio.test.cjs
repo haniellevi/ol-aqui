@@ -111,7 +111,7 @@ test('a busca de parecidos já traz os complementos em uma chamada e aceita banc
       }
       return { data: [{ ...(nome === 'buscar_anuncios_cards' ? dados : { id }), total: '1' }] };
     };
-    const { buscarAnuncios } = carregar('src/lib/dados/anuncios.ts', {
+    const { buscarAnuncios } = carregar('src/lib/dados/anuncios.ts', { '@supabase/supabase-js': {}, 'next/navigation': {}, 'next/headers': {},
       '@/lib/supabase/server': { createClient: async () => ({ rpc }) },
       '@/lib/dados/regiao': { regiaoAtual: async () => ({ slug: 'corrente-pi' }) },
       '@clerk/nextjs/server': {},

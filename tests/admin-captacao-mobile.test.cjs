@@ -44,11 +44,11 @@ async function abrir(tela, { filtros = {}, falha, vazio } = {}) {
       };
     },
   };
-  const pagina = carregar(`src/app/admin/funil/${tela}page.tsx`, {
+  const pagina = carregar(`src/app/admin/funil/${tela}page.tsx`, { 'next/navigation': {},
     '@/lib/admin/equipe': { exigirTela: async chave => { assert.equal(chave, 'funil'); return { supabase }; } },
     '@/lib/admin/hoje': { hojeLocal: () => '2026-03-17' },
     './actions': new Proxy({}, { get: () => async () => assert.fail('Gravação indevida') }),
-  }).default;
+  }, { opcionais: ['next/navigation', '@/lib/admin/hoje'] }).default;
   const html = renderToStaticMarkup(await pagina({ searchParams: Promise.resolve(filtros), params: Promise.resolve({ id }) }));
   return { html, consultas };
 }

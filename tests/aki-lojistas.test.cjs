@@ -67,7 +67,7 @@ function ambiente(t, { fiel = true, detalhe = '', logado = true, contaBloqueada 
     '@opennextjs/cloudflare': { getCloudflareContext: () => ({ env: { IMAGENS_TRATAMENTO: cloudflareImageService } }) },
     '@clerk/nextjs/server': { auth: async () => ({ userId: logado ? uid : null }) },
     '@/lib/supabase/admin': { supabaseAdmin: () => db },
-  });
+  }, { opcionais: ['sharp', '@opennextjs/cloudflare'] });
   return {
     chamadas, reserva: () => reserva, uploads: () => uploads, imagemSalva: () => imagemSalva, caminhoSalvo: () => caminhoSalvo,
     gerar: (pedido) => POST(new Request('https://olaki.test/api/aki/lojista', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ...pedido }) })),
@@ -126,7 +126,7 @@ test('foto de produto do Merc fica na pasta do anúncio e passa na moderação a
   const anterior = process.env.NEXT_PUBLIC_SUPABASE_URL;
   process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://abc.supabase.co';
   t.after(() => { if (anterior === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL; else process.env.NEXT_PUBLIC_SUPABASE_URL = anterior; });
-  const { fotoModeracaoPermitida } = carregar('src/lib/moderacao-ia.ts');
+  const { fotoModeracaoPermitida } = carregar('src/lib/moderacao-ia.ts', { '@supabase/supabase-js': {} });
   assert.equal(fotoModeracaoPermitida(origem + a.caminhoSalvo(), { dono_id: uid, anuncio_id: anuncio }), true);
 });
 
@@ -176,7 +176,7 @@ test('Cloudflare usa serviço interno para clarear fundo e preserva fallback por
   const { clarearFundoLiso } = carregar('src/lib/aki/fundo-foto.ts', {
     sharp: { default: () => { throw new Error('sharp não funciona no Worker'); } },
     '@opennextjs/cloudflare': { getCloudflareContext: () => ({ env: { IMAGENS_TRATAMENTO: { fetch: async (url, init) => { destino = url; tipo = init.headers['content-type']; return status === 204 ? new Response(null, { status }) : new Response('tratada'); } } } }) },
-  });
+  }, { opcionais: ['sharp', '@opennextjs/cloudflare'] });
   const arquivo = await sharp({ create: { width: 80, height: 80, channels: 3, background: 'white' } }).webp().toBuffer();
   assert.equal((await clarearFundoLiso(arquivo)).toString(), 'tratada');
   assert.match(destino, /\/clarear-fundo$/);

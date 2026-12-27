@@ -86,7 +86,7 @@ test('Resultados preserva acesso por papel, consulta duas janelas e mantém atua
 });
 test('Resultados pula a comparação enquanto o período estiver aberto e não consulta o resumo no histórico', async () => {
  const chamadas = [];
- const { default: pagina } = carregar('src/app/admin/page.tsx', {
+ const { default: pagina } = carregar('src/app/admin/page.tsx', { 'next/navigation': {},
    '@/lib/admin/equipe': { exigirEquipe: async () => ({
      papel: 'administrador', supabase: { rpc: async (_, filtro) => { chamadas.push(filtro); return {error: true}; } },
    }) },

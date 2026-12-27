@@ -16,7 +16,7 @@ test('a Lia tem um único lugar reservado no topo das páginas com menu de lojis
     '@/components/conta/encerrar-acesso': {},
   };
   for (const rota of ['favoritos', 'lojas', 'verificacao']) {
-    const { default: pagina } = carregar('src/app/(conta)/minha-conta/' + rota + '/page.tsx', mocks);
+    const { default: pagina } = carregar('src/app/(conta)/minha-conta/' + rota + '/page.tsx', { 'next/headers': {}, '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, ...mocks, 'next/navigation': {} }, { opcionais: ['@/app/(conta)/_loja/actions', '@/components/conta/form-verificacao-vendedor', '@/components/conta/excluir-loja', '@/components/conta/encerrar-acesso', '@supabase/supabase-js', '@/lib/dados/favoritos', '@/components/conta/lista-favoritos', 'next/navigation', 'next/headers', '@clerk/nextjs/server'] });
     const html = render(await pagina({ searchParams: Promise.resolve({}) }));
     assert.equal(html.match(/data-lia-integrada/g)?.length, 1, rota);
     assert.match(html.match(/<header\b.*?<\/header>/s)?.[0] ?? '', /data-lia-integrada/, rota);
@@ -24,7 +24,7 @@ test('a Lia tem um único lugar reservado no topo das páginas com menu de lojis
 });
 
 test('a busca estreita conserva o rótulo associado quando a dica sai do campo', () => {
-  const { CampoBusca } = carregar('src/components/busca/campo-busca.tsx');
+  const { CampoBusca } = carregar('src/components/busca/campo-busca.tsx', { 'next/navigation': {} });
   const html = render(h(CampoBusca, { id: 'catalogo', rotulo: 'Buscar anúncio por título ou código', placeholder: 'Título ou código' }));
   assert.match(html, /@container\/busca/);
   assert.match(html, /<label for="catalogo"[^>]*@max-2xs\/busca:not-sr-only[^>]*>Buscar anúncio por título ou código<\/label>/);
@@ -41,7 +41,7 @@ test('o seletor nativo mantém a escolha inteira e permite crescer em altura', (
 });
 
 test('as categorias aninhadas reduzem o recuo do painel e do link em telas estreitas', () => {
-  const { DiretorioCategorias } = carregar('src/components/categorias/diretorio-categorias.tsx');
+  const { DiretorioCategorias } = carregar('src/components/categorias/diretorio-categorias.tsx', { 'next/navigation': {} });
   const folha = { id: '3', slug: 'estabilizadores', nome: 'Estabilizadores e nobreaks', filhas: [] };
   const grupo = { id: '2', slug: 'perifericos', nome: 'Periféricos', filhas: [folha] };
   const arvore = [{ id: '1', slug: 'informatica', nome: 'Informática', filhas: [grupo] }];
@@ -51,7 +51,7 @@ test('as categorias aninhadas reduzem o recuo do painel e do link em telas estre
 });
 
 test('a Ajuda libera espaço para a pergunta e a lista da resposta sem diminuir a letra', () => {
-  const { ListaAjuda } = carregar('src/app/(publico)/ajuda/lista-ajuda.tsx');
+  const { ListaAjuda } = carregar('src/app/(publico)/ajuda/lista-ajuda.tsx', { 'next/navigation': {} });
   const html = render(h(ListaAjuda, {
     categorias: [{ slug: 'anuncios', nome: 'Anúncios' }],
     perguntas: [{ categoria: 'anuncios', id: '1', pergunta: 'O que significa Patrocinado?', resposta: '- Principalmente' }],

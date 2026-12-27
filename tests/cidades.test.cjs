@@ -41,7 +41,7 @@ test('a troca preserva somente filtros das listagens e a desistência mantém a 
 });
 
 async function pagina(busca, dados = cidades, parametros = {}) {
-  const Cidades = carregar('src/app/(publico)/cidades/page.tsx', {
+  const Cidades = carregar('src/app/(publico)/cidades/page.tsx', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
     react: { ...React, useState: () => React.useState(busca) },
     './actions': { escolherCidade: async () => assert.fail('Filtrar não pode trocar a cidade') },
     '@/lib/dados/regiao': {
@@ -70,7 +70,7 @@ test('uma busca local por nome ou UF, cidade atual única e saída para filtro s
 test('somente a escolha de cidade e região ativas altera o cookie', async () => {
   const gravados = [], filtros = [];
   let resposta = { data: null };
-  const { escolherCidade } = carregar('src/app/(publico)/cidades/actions.ts', {
+  const { escolherCidade } = carregar('src/app/(publico)/cidades/actions.ts', { '@/lib/falhas': { registrarFalha: async () => {} },
     'next/headers': { cookies: () => ({ set: (...args) => gravados.push(args) }) },
     'next/navigation': { redirect: url => { throw Error(url); }, unstable_rethrow: () => {} },
     '@/lib/dados/regiao': { COOKIE_CIDADE: 'olaki_cidade' },
@@ -150,8 +150,8 @@ test('troca de região exige cidade ativa, persiste sem eleger a sede e não ace
       },
     }) }) },
   };
-  const { escolherCidade } = carregar('src/app/(publico)/cidades/actions.ts', mocks);
-  const { regiaoAtual } = carregar('src/lib/dados/regiao.ts', mocks);
+  const { escolherCidade } = carregar('src/app/(publico)/cidades/actions.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/headers': { headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, getAll: () => [], set() {} }) }, 'next/navigation': { unstable_rethrow: () => {} }, ...mocks,});
+  const { regiaoAtual } = carregar('src/lib/dados/regiao.ts', mocks, { opcionais: ['next/navigation'] });
   const form = new FormData();
   form.set('regiao', id);
   await assert.rejects(escolherCidade(form), { message: '/cidades?erro=1' });

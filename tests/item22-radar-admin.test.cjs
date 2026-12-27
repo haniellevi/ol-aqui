@@ -38,7 +38,7 @@ test('conversas: páginas redirecionam anônimo antes de buscar dados e preserva
       '@/lib/dados/radar': {},
       '@/components/conversas/conversa-aberta': {}, '@/components/conversas/lista-conversas': {},
       '@/components/conversas/menu-seguranca': {}, '@/components/conversas/faixa-ja-comprei': {},
-    }).default;
+    }, { opcionais: ['@/lib/dados/radar', '@/components/conversas/conversa-aberta', '@/components/conversas/menu-seguranca', '@/components/conversas/faixa-ja-comprei', '@/components/conversas/lista-conversas'] }).default;
     await assert.rejects(p({ params: Promise.resolve({ id }) }), e => new URL('https://local' + e.message).searchParams.get('redirect_url') === destino);
   }
 });

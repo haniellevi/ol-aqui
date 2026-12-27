@@ -43,10 +43,12 @@ test('processamento preserva resultado parcial, consulta evidências atuais e co
 
 test('rota só executa a fila com o segredo interno e informa falha operacional', async () => {
   let execucoes = 0;
+  const falhas = [];
   const { POST } = carregar('src/app/api/interno/loja-ia/route.ts', {
     'next/server': { NextResponse: Response },
     '@/lib/moderacao-ia': { segredoModeracaoConfere: valor => valor === 'Bearer fixture' },
     '@/lib/loja-ia/processar': { processarFilaLojaIa: async () => { execucoes++; return { concluidos: 3, erros: 1 }; } },
+    '@/lib/falhas': { registrarFalha: async (tipo) => { falhas.push(tipo); } },
   });
   assert.equal((await POST(new Request('https://teste.invalid'))).status, 401);
   assert.equal(execucoes, 0);
@@ -54,4 +56,5 @@ test('rota só executa a fila com o segredo interno e informa falha operacional'
   assert.equal(resposta.status, 503);
   assert.deepEqual(await resposta.json(), { ok: false, concluidos: 3, erros: 1 });
   assert.equal(execucoes, 1);
+  assert.deepEqual(falhas, ['rotina_respondeu_erro']);
 });

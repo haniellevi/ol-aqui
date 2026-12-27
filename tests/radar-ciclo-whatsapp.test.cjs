@@ -11,7 +11,7 @@ const PROPOSTA_ID = '89800000-0000-4000-b000-000000000002';
 test('fila WhatsApp: envia proposta_nova ao comprador e cancela proposta_escolhida se pedido fechou antes do envio', async () => {
   const envios = [];
   const resultados = [];
-  const mod = carregar('src/app/api/interno/whatsapp-fila/route.ts', {
+  const mod = carregar('src/app/api/interno/whatsapp-fila/route.ts', { '@/lib/falhas': { registrarFalha: async () => {} },
     'next/server': { NextResponse: { json: (corpo, init) => ({ corpo, status: init?.status ?? 200 }) } },
     'node:timers/promises': { setTimeout: async () => {} },
     '@/lib/moderacao-ia': { segredoModeracaoConfere: () => true },
@@ -81,7 +81,7 @@ test('webhook Evolution: encaminha SAIR e VOLTAR de comprador ou lojista (inclus
   const antes = process.env.EVOLUTION_WEBHOOK_SEGREDO;
   process.env.EVOLUTION_WEBHOOK_SEGREDO = SEGREDO;
   try {
-    const { POST } = carregar('src/app/api/whatsapp/evolution/route.ts', {
+    const { POST } = carregar('src/app/api/whatsapp/evolution/route.ts', { '@/lib/falhas': { registrarFalha: async () => {} },
       'next/server': {
         NextResponse: {
           json: (corpo, init) => new Response(JSON.stringify(corpo), { status: init?.status ?? 200 }),
@@ -124,13 +124,11 @@ test('webhook Evolution: encaminha SAIR e VOLTAR de comprador ou lojista (inclus
 
 test('actions Radar: escolherProposta e fecharPedido chamam as RPCs corretas e revalidam caminhos do pedido', async () => {
   const chamadas = [];
-  const actions = carregar('src/app/radar/actions.ts', {
+  const actions = carregar('src/app/radar/actions.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/headers': { headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, getAll: () => [], set() {} }) }, 'next/navigation': { unstable_rethrow: () => {} },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_comprador' }), currentUser: async () => ({ id: 'user_comprador' }) },
     'next/cache': { revalidatePath: (...args) => chamadas.push(['cache', ...args]) },
     '@/lib/perfil': { sincronizarPerfil: async () => {} },
     '@/lib/dados/conta': {},
-    '@/lib/dados/radar': {},
-    '@/lib/supabase/admin': {},
     '@/lib/supabase/server': {
       createClient: async () => ({
         rpc: (nome, args) => {
@@ -172,7 +170,7 @@ test('preferência Radar WhatsApp: grava só o tipo escolhido e a tela distingue
   assert.match(componente, /Minha proposta foi escolhida/);
   assert.match(componente, /SAIR/);
 
-  const dadosRadar = carregar('src/lib/dados/radar.ts', {
+  const dadosRadar = carregar('src/lib/dados/radar.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_antiga' }) },
     '@/lib/dados/config': {},
     '@/lib/supabase/server': {

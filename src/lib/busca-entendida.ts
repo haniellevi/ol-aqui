@@ -2,7 +2,7 @@ import "server-only";
 import { ehFolha, nomeCaminho, percorrerLeve, semAcento, type CategoriaLeve } from "@/lib/categorias-arvore";
 import { PALAVRAS_CATEGORIA } from "@/lib/categorias-palavras";
 import { limparTextoBusca } from "@/lib/sugestao-categoria-ia";
-import { mascararContato, RE_CONTATO } from "@/lib/mascara-contato";
+import { mascararContato, mascararLinkEEmail, RE_CONTATO } from "@/lib/mascara-contato";
 
 // Etapa 3 das categorias: "busca que entende". Ao ENVIAR a busca (nunca a cada tecla), a JEV (TypeSafe)
 // lê frases como "geladeira usada até 800" e responde 3 coisas: a categoria, o estado (novo/seminovo/usado)
@@ -169,8 +169,8 @@ export async function entenderBusca(arvore: CategoriaLeve[], texto: unknown): Pr
     const r = await fetch(ENDERECO, {
       method: "POST", signal: AbortSignal.timeout(PRAZO_MS), cache: "no-store", redirect: "error",
       headers: { "content-type": "application/json", authorization: `Bearer ${chave}` },
-      // telefone, CPF e CNPJ saem do texto que vai à JEV (a busca em si continua igual)
-      body: JSON.stringify({ model: MODELO_BUSCA, state: { busca_da_pessoa: mascararContato(t) }, questions }),
+      // telefone, CPF, CNPJ, e-mail e link saem do texto que vai à JEV (a busca em si continua igual)
+      body: JSON.stringify({ model: MODELO_BUSCA, state: { busca_da_pessoa: mascararContato(mascararLinkEEmail(t)) }, questions }),
     });
     if (!r.ok) return null;
     const corpo = await r.text();

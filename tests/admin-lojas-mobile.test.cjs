@@ -24,7 +24,7 @@ async function render({ papel = 'administrador', params = {}, dados = {}, falhas
       neq() { return this; }, limit() { return this; },
     }),
   };
-  const { default: pagina } = carregar('src/app/admin/lojas/page.tsx', {
+  const { default: pagina } = carregar('src/app/admin/lojas/page.tsx', { 'next/navigation': {},
     '@/lib/admin/equipe': { exigirTela: async tela => { assert.equal(tela, 'lojas'); return { papel, supabase }; } },
     '@/lib/admin/auth': { eSuperAdmin: async () => true },
     '@/lib/supabase/admin': {},
@@ -145,7 +145,7 @@ test('Nova loja e montagem preservam a origem, titularidade e campos obrigatóri
       '@/app/admin/imagens-actions': {}, '@/lib/fotos': {},
       './gestao-actions': { salvarLojaAdmin: () => assert.fail() },
       './montagem-actions': { montarLoja: () => assert.fail() },
-    });
+    }, { opcionais: ['./montagem-actions', '@/app/admin/imagens-actions', '@/lib/fotos', './gestao-actions'] });
     const html = renderToStaticMarkup(await pagina({ searchParams: Promise.resolve({ voltar: '/admin/lojas?tipo=loja' }) }));
     assert.deepEqual(acesso, [tela === 'nova' ? 'admin' : 'super']);
     assert.match(html, /href="\/admin\/lojas\?tipo=loja"/);

@@ -76,7 +76,7 @@ test('Início bloqueia cruzar os blocos pagos com os recentes e permite trocas v
 });
 
 test('a ausência do botão acionado não muda a posição da página inicial', async () => {
-  const { moverBloco } = carregar('src/app/admin/textos/actions.ts', {
+  const { moverBloco } = carregar('src/app/admin/textos/actions.ts', { 'next/cache': {},
     '@/lib/admin/auth':{exigirAdmin:async()=>({supabase:{rpc:async()=>assert.fail('Movimento inválido')}})},
   });
   const dados = new FormData();

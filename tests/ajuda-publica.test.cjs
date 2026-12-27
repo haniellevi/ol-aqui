@@ -18,7 +18,7 @@ const dados = {
 };
 
 async function ajuda(conteudo = dados) {
-  const pagina = carregar('src/app/(publico)/ajuda/page.tsx', {
+  const pagina = carregar('src/app/(publico)/ajuda/page.tsx', { 'next/navigation': {},
     '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'regiao', cidadeSede: 'Cidade' }) },
     '@/lib/dados/paginas': {
       ajudaCompleta: async () => conteudo,
@@ -53,7 +53,7 @@ test('a ajuda reúne os assuntos sem repetir atalhos, mantém preços da região
 
 test('a busca local ignora acentos e combina termos do assunto e da resposta, mesmo sem mostrar a lista inteira', () => {
   function filtrar(termo) {
-    const { ListaAjuda } = carregar('src/app/(publico)/ajuda/lista-ajuda.tsx', {
+    const { ListaAjuda } = carregar('src/app/(publico)/ajuda/lista-ajuda.tsx', { 'next/navigation': {},
       react: { ...React, useState: () => React.useState(termo) },
     });
     return renderToStaticMarkup(React.createElement(ListaAjuda, dados));

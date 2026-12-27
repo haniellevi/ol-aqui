@@ -2,6 +2,7 @@ import { responsaveisDasLojas } from "@/lib/dados/loja-ativa";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { ExcluirLoja, LojaNaLixeira } from "@/components/conta/excluir-loja";
 import { EncerrarAcesso } from "@/components/conta/encerrar-acesso";
+import { JanelaConfirmar } from "@/components/ui/confirmar";
 import { formatarNome } from "@/lib/formatar-nome";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -27,6 +28,7 @@ export default async function MinhasLojas({ searchParams }: { searchParams: Prom
   const nomes = lojas.some((l) => !l.dono) ? await responsaveisDasLojas() : new Map<string, string>();
   return (
     <PaginaConta>
+      <JanelaConfirmar />
       <TopoConta comLia titulo="Minhas lojas" texto="Encontre sua loja e as vitrines que você ajuda a gerenciar." />
       {indisponivel && <Aviso tipo="atencao">Não foi possível abrir a loja escolhida. Confira se você ainda tem acesso.</Aviso>}
       {pf && <section className="flex flex-col gap-3">

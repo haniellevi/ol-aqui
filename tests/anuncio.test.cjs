@@ -7,7 +7,7 @@ const anuncio = require('./fixtures/anuncio.cjs');
 const caminho = 'src/app/(anuncio-publico)/anuncio/[idslug]/';
 const navegacao = { useRouter: () => ({ push() {} }), unstable_rethrow() {}, redirect: url => { throw Error(`redirect:${url}`); }, notFound: () => { throw Error('404'); } };
 const mocks = { 'next/navigation': navegacao, './actions': { registrarEvento: async () => true, alternarFavorito: async () => ({ ok: true }), denunciarAnuncio: async () => null } };
-const { ConteudoAnuncio } = carregar(caminho + 'conteudo-anuncio.tsx', mocks);
+const { ConteudoAnuncio } = carregar(caminho + 'conteudo-anuncio.tsx', { 'next/cache': {}, '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, ...mocks, 'next/headers': {} });
 const { idDoLinkAnuncio, linkAnuncio } = carregar('src/lib/formato.ts');
 const conteudo = (extra = {}) => render(React.createElement(ConteudoAnuncio, { a: { ...anuncio, ...extra }, favorito: false, logado: false, parecidos: [] }));
 
@@ -54,7 +54,7 @@ test('ações do comprador ficam acessíveis sem repetir o contato ou expor o no
 });
 
 test('anúncio volta à busca, categoria, vitrine, conversa ou favoritos preservando filtros e página', async () => {
-  const { default: Pagina } = carregar(caminho + 'page.tsx', { ...mocks, '@clerk/nextjs/server': { auth: async () => ({ userId: null }) }, '@/lib/supabase/server': {}, '@/lib/dados/paginas': {}, '@/lib/dados/anuncios': { anuncioPublico: async () => anuncio, buscarAnuncios: async () => ({ anuncios: [] }) } });
+  const { default: Pagina } = carregar(caminho + 'page.tsx', { 'next/cache': {}, 'next/headers': {}, '@supabase/supabase-js': {}, ...mocks, '@clerk/nextjs/server': { auth: async () => ({ userId: null }) }, '@/lib/supabase/server': {}, '@/lib/dados/paginas': {}, '@/lib/dados/anuncios': { anuncioPublico: async () => anuncio, buscarAnuncios: async () => ({ anuncios: [] }) } });
   const idslug = linkAnuncio(anuncio.id, anuncio.titulo).split('/').pop();
   const voltar = '/busca?q=bike&cidade=Corrente&c_estado=Novo&c_estado=Usado&ordem=menor_preco&pagina=2';
   const categoria = '/c/veiculos/carros?cidade=Corrente&visualizacao=grade&pagina=2';
@@ -101,26 +101,26 @@ test('endereço com codificação quebrada é inválido sem lançar URIError', (
 });
 test('falha de dados é recuperável e não se transforma em anúncio inexistente', async () => {
   for (const resposta of [{ error: { message: 'falha' }, data: null }, { error: null, data: null }]) {
-    const { anuncioPublico } = carregar('src/lib/dados/anuncios.ts', { '@/lib/supabase/server': { createClient: async () => ({ rpc: async () => resposta }) }, '@clerk/nextjs/server': {}, '@/lib/dados/regiao': {} });
+    const { anuncioPublico } = carregar('src/lib/dados/anuncios.ts', { '@supabase/supabase-js': {}, 'next/navigation': {}, 'next/headers': {}, '@/lib/supabase/server': { createClient: async () => ({ rpc: async () => resposta }) }, '@clerk/nextjs/server': {}, '@/lib/dados/regiao': {} });
     await assert.rejects(anuncioPublico(anuncio.id), /Não foi possível carregar/);
   }
-  const { anuncioPublico } = carregar('src/lib/dados/anuncios.ts', { '@/lib/supabase/server': { createClient: async () => ({ rpc: async () => ({ data: [], error: null }) }) }, '@clerk/nextjs/server': {}, '@/lib/dados/regiao': {} });
+  const { anuncioPublico } = carregar('src/lib/dados/anuncios.ts', { '@supabase/supabase-js': {}, 'next/navigation': {}, 'next/headers': {}, '@/lib/supabase/server': { createClient: async () => ({ rpc: async () => ({ data: [], error: null }) }) }, '@clerk/nextjs/server': {}, '@/lib/dados/regiao': {} });
   assert.equal(await anuncioPublico(anuncio.id), null);
 });
 test('falha de recomendações mantém o anúncio e contato principal disponíveis', async () => {
-  const { default: Pagina } = carregar(caminho + 'page.tsx', { ...mocks, '@clerk/nextjs/server': { auth: async () => ({ userId: null }) }, '@/lib/supabase/server': {}, '@/lib/dados/paginas': {}, '@/lib/dados/anuncios': { anuncioPublico: async () => anuncio, buscarAnuncios: async () => { throw Error('offline'); } } });
+  const { default: Pagina } = carregar(caminho + 'page.tsx', { 'next/cache': {}, 'next/headers': {}, '@supabase/supabase-js': {}, ...mocks, '@clerk/nextjs/server': { auth: async () => ({ userId: null }) }, '@/lib/supabase/server': {}, '@/lib/dados/paginas': {}, '@/lib/dados/anuncios': { anuncioPublico: async () => anuncio, buscarAnuncios: async () => { throw Error('offline'); } } });
   const html = render(await Pagina({ params: Promise.resolve({ idslug: linkAnuncio(anuncio.id, anuncio.titulo, null).split('/').pop() }) }));
   assert.match(html, /https:\/\/wa.me\//); assert.doesNotMatch(html, /Parecidos na região/);
 });
 test('favoritos recusam usuário sem sessão e identificador inválido antes de gravar', async () => {
-  const { alternarFavorito } = carregar(caminho + 'actions.ts', { '@clerk/nextjs/server': { auth: async () => ({ userId: null }) }, '@/lib/supabase/server': { createClient: async () => { throw Error('não deve chamar'); } }, '@/lib/supabase/admin': {}, '@/lib/perfil': {} });
+  const { alternarFavorito } = carregar(caminho + 'actions.ts', { 'next/headers': {}, 'next/cache': {}, '@clerk/nextjs/server': { auth: async () => ({ userId: null }) }, '@/lib/supabase/server': { createClient: async () => { throw Error('não deve chamar'); } }, '@/lib/supabase/admin': {}, '@/lib/perfil': {} });
   assert.equal((await alternarFavorito(anuncio.id, true)).erro.codigo, '28000');
   assert.equal((await alternarFavorito('invalido', true)).ok, false);
   assert.equal((await alternarFavorito(anuncio.id, 'false')).ok, false);
 });
 
 test('falha de autenticação nas ações recebe mensagem recuperável', async () => {
-  const acoes = carregar(caminho + 'actions.ts', { '@clerk/nextjs/server': { auth: async () => { throw Error('rede'); } }, '@/lib/supabase/server': {}, '@/lib/supabase/admin': {}, '@/lib/perfil': {} });
+  const acoes = carregar(caminho + 'actions.ts', { 'next/headers': {}, 'next/cache': {}, '@clerk/nextjs/server': { auth: async () => { throw Error('rede'); } }, '@/lib/supabase/server': {}, '@/lib/supabase/admin': {}, '@/lib/perfil': {} });
   assert.equal((await acoes.alternarFavorito(anuncio.id, true)).ok, false);
   const form = new FormData(); form.set('anuncio_id', anuncio.id); form.set('motivo', 'falso');
   assert.equal((await acoes.denunciarAnuncio(null, form)).mensagem, 'Algo deu errado. Tente de novo.');
@@ -158,7 +158,7 @@ test('perfil público distingue ausência, falha e lista vazia sem exibir sobren
   const id = anuncio.vitrine_id;
   const data = { id, nome: 'Ana Fictícia', tipo: 'pf', status: 'ativa', cidade: 'Corrente', whatsapp: '5589999990000' };
   async function abrir(resposta, erroAnuncios = false) {
-    const { default: Perfil } = carregar(path, {
+    const { default: Perfil } = carregar(path, { '@clerk/nextjs/server': {}, 'next/headers': {}, '@supabase/supabase-js': {},
       'next/navigation': navegacao,
       '@/lib/supabase/server': { createClient: async () => ({ from: () => ({
         select() { return this; }, eq() { return this; }, maybeSingle: async () => resposta,
@@ -213,7 +213,7 @@ test('foto indisponível tem aviso curto entre os controles e mensagem completa 
 
 test('o contato de um anúncio ativo fica disponível enquanto os parecidos ainda estão pendentes', async () => {
   const pendente = Promise.withResolvers();
-  const { default: Pagina } = carregar(caminho + 'page.tsx', {
+  const { default: Pagina } = carregar(caminho + 'page.tsx', { 'next/cache': {}, 'next/headers': {}, '@supabase/supabase-js': {},
     ...mocks,
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
     '@/lib/supabase/server': {}, '@/lib/dados/paginas': {},
@@ -232,7 +232,7 @@ test('link curto inicia preço anterior, UF e favorito em paralelo com o anúnci
   const pendente = Promise.withResolvers();
   const leituras = [];
   const slug = 'bicicleta-de-passeio-1234';
-  const { default: Pagina } = carregar(caminho + 'page.tsx', {
+  const { default: Pagina } = carregar(caminho + 'page.tsx', { 'next/cache': {}, 'next/headers': {}, '@supabase/supabase-js': {},
     ...mocks,
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_teste' }) },
     '@/lib/dados/paginas': {},

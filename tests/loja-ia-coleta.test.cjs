@@ -143,7 +143,7 @@ test('botão abre o seletor e envio confirmado atualiza materiais e prévia', as
 });
 
 async function entradaLoja(params = {}, autorizado = true) {
-  const { default: Pagina } = carregar('src/app/(conta)/quero-vender/loja/page.tsx', {
+  const { default: Pagina } = carregar('src/app/(conta)/quero-vender/loja/page.tsx', { 'next/navigation': {},
     '@/lib/assistente': { comAssistente: href => href, tentativaAssistente: () => null },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { microrregiao_id: 'regiao', cidade: 'Corrente' }, vitrine: null, plano: null }) },
     '@/lib/dados/regiao': { listarCidades: async () => [{ nome: 'Corrente', uf: 'PI' }] },

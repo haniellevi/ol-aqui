@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 \set QUIET on
--- Etapa 1 · Tarefa 3: falhas e alarme. Registro, leitura só do administrador, resolução e checagem de saúde.
+-- Etapa 1 · Tarefa 3: falhas e alarme. Registro, leitura só do administrador, resolução, checagem de saúde e execuções da limpeza.
 begin;
 set local timezone='America/Fortaleza';
 reset role;
@@ -168,6 +168,30 @@ do $$ begin
   assert (select public.admin_falhas_checagem()) is not null, 'administrador não vê a última checagem';
 end $$;
 reset role;
+
+-- Execuções da limpeza: cada rodada grava quantidade e falhas; a tela Hoje lê só a última.
+do $$ begin
+  assert not has_function_privilege('anon','public.registrar_limpeza(integer,integer)','execute'), 'anon grava execução da limpeza';
+  assert not has_function_privilege('authenticated','public.registrar_limpeza(integer,integer)','execute'), 'conta comum grava execução da limpeza';
+  assert has_function_privilege('service_role','public.registrar_limpeza(integer,integer)','execute'), 'serviço não grava execução da limpeza';
+  assert not has_function_privilege('anon','public.admin_ultima_limpeza()','execute'), 'anon lê a última limpeza';
+  assert has_function_privilege('authenticated','public.admin_ultima_limpeza()','execute'), 'administrador não lê a última limpeza';
+  assert not has_table_privilege('authenticated','public.limpezas_execucoes','select'), 'conta comum lê a tabela de limpezas';
+  assert not has_table_privilege('anon','public.limpezas_execucoes','select'), 'anon lê a tabela de limpezas';
+end $$;
+insert into public.limpezas_execucoes (executado_em, quantidade, falhas) values
+  ('2026-12-26 04:00:00+00', 9, 9), ('2026-12-27 04:00:00+00', 5, 2);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'user_admin917', true);
+do $$ declare r record; begin
+  select * into r from public.admin_ultima_limpeza();
+  assert r.quantidade = 5 and r.falhas = 2, 'a última limpeza não é a mais recente';
+end $$;
+reset role;
+select public.registrar_limpeza(-4, null);
+do $$ begin
+  assert (select quantidade = 0 and falhas = 0 from public.limpezas_execucoes order by id desc limit 1), 'contagem negativa ou vazia não virou zero';
+end $$;
 
 -- Limpeza do diário sem pg_cron não faz nada e não falha.
 do $$ begin

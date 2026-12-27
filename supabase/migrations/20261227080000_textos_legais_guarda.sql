@@ -1,4 +1,5 @@
 -- Textos legais: guarda da publicação e versão do aviso de WhatsApp (Etapa 1, tarefa 11).
+-- Ordem de subida: depois de 20261227070000; não depende de outra migração desta etapa.
 -- 1) Publicar um documento e marcar o selo de revisão recusam texto com pendência
 --    ("[a preencher", "[preencher", "[a definir", "[inserir"). Vale para versões novas;
 --    as versões antigas e as migrações que já rodaram não mudam.

@@ -46,7 +46,7 @@ const rpcs = {
   categorias_do_caminho: ({ p_id }) => caminhoDe(p_id),
 };
 const banco = { from: () => consulta(linhas), rpc: async (nome, args) => ({ data: rpcs[nome] ? rpcs[nome](args) : linhas, error: null }) };
-const cats = carregar('src/lib/dados/categorias.ts', { '@/lib/supabase/server': { createClient: async () => banco } });
+const cats = carregar('src/lib/dados/categorias.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} }, '@/lib/supabase/server': { createClient: async () => banco } });
 const { percorrer, buscarFolhas, linkCanonico, nomeCaminho, ehFolha, alturaDe, montarArvore } = carregar('src/lib/categorias-arvore.ts');
 
 test('a árvore tem até 3 níveis, só com categorias ativas, e o caminho sai completo', async () => {
@@ -228,7 +228,7 @@ test('painel novo: para quem procura some a vazia e a com mais anúncios vem pri
 });
 
 test('todas as categorias conserva os caminhos públicos de pais, subcategorias e folhas', async () => {
-  const { default: Pagina } = carregar('src/app/(publico)/categorias/page.tsx', {
+  const { default: Pagina } = carregar('src/app/(publico)/categorias/page.tsx', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
     '@/lib/dados/categorias': cats,
   });
   const html = render(await Pagina({ searchParams: Promise.resolve({}) }));
@@ -241,8 +241,8 @@ test('todas as categorias conserva os caminhos públicos de pais, subcategorias 
 });
 
 test('a trilha e o diretório preservam a busca geral sem levar campos da categoria anterior', async () => {
-  const { CabecalhoCategoria } = carregar('src/components/busca/cabecalho-categoria.tsx');
-  const { default: Pagina } = carregar('src/app/(publico)/categorias/page.tsx', {
+  const { CabecalhoCategoria } = carregar('src/components/busca/cabecalho-categoria.tsx', { 'next/navigation': { unstable_rethrow: () => {} } });
+  const { default: Pagina } = carregar('src/app/(publico)/categorias/page.tsx', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
     '@/lib/dados/categorias': cats,
   });
   const sp = { cidade: 'Bom Jesus', preco_min: '10', ordem: 'menor_preco', visualizacao: 'grade', q: 'gato',
@@ -261,7 +261,7 @@ test('a trilha e o diretório preservam a busca geral sem levar campos da catego
 test('a busca local encontra os três níveis sem acento e mostra o caminho até a folha', async () => {
   const arvore = await cats.listarCategorias();
   function filtrar(busca) {
-    const { DiretorioCategorias } = carregar('src/components/categorias/diretorio-categorias.tsx', {
+    const { DiretorioCategorias } = carregar('src/components/categorias/diretorio-categorias.tsx', { 'next/navigation': { unstable_rethrow: () => {} },
       react: { ...React, useState: () => [busca, () => {}] },
     });
     return render(React.createElement(DiretorioCategorias, { arvore, filtros: { cidade: 'Corrente' } }));
@@ -276,7 +276,7 @@ test('a busca local encontra os três níveis sem acento e mostra o caminho até
 });
 
 test('uma falha ao ler categorias oferece nova tentativa', async () => {
-  const { default: Pagina } = carregar('src/app/(publico)/categorias/page.tsx', {
+  const { default: Pagina } = carregar('src/app/(publico)/categorias/page.tsx', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
     '@/lib/dados/categorias': { listarCategorias: async () => { throw Error('offline'); } },
   });
   const html = render(await Pagina({ searchParams: Promise.resolve({ cidade: 'Corrente', q: 'moto' }) }));

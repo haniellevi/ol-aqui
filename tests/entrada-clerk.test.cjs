@@ -4,7 +4,7 @@ const { carregar } = require('./carregar.cjs');
 
 test('o provedor carrega a interface necessária para entrar e editar o perfil', () => {
   const ClerkProvider = () => null;
-  const { default: Layout } = carregar('src/app/layout.tsx', {
+  const { default: Layout } = carregar('src/app/layout.tsx', { 'next/navigation': {},
     'next/font/google': { Figtree: () => ({ variable: 'figtree' }) },
     '@clerk/nextjs': { ClerkProvider },
     '@clerk/localizations': { ptBR: {} },

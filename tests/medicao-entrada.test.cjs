@@ -13,7 +13,7 @@ function ambiente(rota,aceito=true,bloqueado=false){
 }
 function montar(file,fn,props,mocks){
  const refs=[],deps=[];let cursor=0;
- const mod=carregar(file,{...mocks,react:{...React,useRef:v=>{const i=cursor++;return refs[i]??(refs[i]={current:v})},useEffect:(f,d)=>{const i=cursor++;if(!deps[i]||d.some((v,j)=>v!==deps[i][j])){deps[i]=d;f()}}}});
+ const mod=carregar(file,{...mocks,react:{...React,useRef:v=>{const i=cursor++;return refs[i]??(refs[i]={current:v})},useEffect:(f,d)=>{const i=cursor++;if(!deps[i]||d.some((v,j)=>v!==deps[i][j])){deps[i]=d;f()}}}}, { opcionais: ['next/headers', '@clerk/nextjs/server', '@/lib/supabase/admin', '@/app/(conta)/minha-conta/favoritos/actions', '@/lib/supabase/server', '@/lib/perfil', '@/lib/vistos'] });
  return ()=>{cursor=0;mod[fn](props)};
 }
 for(const tipo of ['anuncio','loja'])test(`entrada ${tipo}: identidade pronta antes da ação real, uma tentativa sem coletor global`,async()=>{
@@ -25,7 +25,7 @@ for(const tipo of ['anuncio','loja'])test(`entrada ${tipo}: identidade pronta an
  };
  try{
   const actionPath=tipo==='anuncio'?'src/app/(anuncio-publico)/anuncio/[idslug]/actions.ts':'src/app/(publico)/loja/[slug]/actions.ts';
-  const action=carregar(actionPath,mocks);
+  const action=carregar(actionPath,mocks, { opcionais: ['@/lib/vistos', '@/app/(conta)/minha-conta/favoritos/actions', '@/lib/supabase/server', '@/lib/perfil'] });
   const m=montar(actionPath.replace('actions.ts',tipo==='anuncio'?'registrar-visita.tsx':'medir-loja.tsx'),tipo==='anuncio'?'RegistrarVisita':'MedirLoja',tipo==='anuncio'?{anuncioId:'91000000-0000-4000-a000-000000000020'}:{vitrineId:'91000000-0000-4000-a000-000000000020'},{...mocks,'./actions':action});
   m();await new Promise(r=>setImmediate(r));m();await new Promise(r=>setImmediate(r));
   assert.equal(calls.length,1);assert.ok(a.cookies.get('mr_medicao_visitante'));assert.equal(a.local.get('mr_visitante'),a.cookies.get('mr_medicao_visitante'));

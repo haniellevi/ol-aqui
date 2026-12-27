@@ -13,6 +13,7 @@
 --
 -- O que não muda: as regras de quem entra nas telas, os textos das filas e os dados que já existem.
 -- Nenhuma linha existente é apagada ou reescrita.
+-- Ordem de subida: depois de 20261227010000 (gatilho da chave) e 20261227020000 (conta da equipe).
 
 -- 1. Chave de configuração (desligada) ----------------------------------------
 insert into public.configuracoes (chave, valor, grupo, publico, descricao)
@@ -21,8 +22,8 @@ values ('documentos.acesso_restrito', 'false'::jsonb, 'privacidade', false,
 on conflict do nothing;
 
 -- 2. Permissão por pessoa --------------------------------------------------------
+-- Quem pode mudar ver_documentos é controlado pelo gatilho abaixo (update de tabela em perfis não tem revoke de coluna que proteja).
 alter table public.perfis add column if not exists ver_documentos boolean not null default false;
-revoke insert (ver_documentos), update (ver_documentos) on public.perfis from public, anon, authenticated;
 
 create or replace function public.perfis_protege_ver_documentos()
 returns trigger
@@ -68,7 +69,8 @@ end $$;
 revoke all on function public.equipe_definir_documentos(text, boolean) from public, anon;
 grant execute on function public.equipe_definir_documentos(text, boolean) to authenticated, service_role;
 
--- Gate único de documentos. Com a chave desligada, é exatamente o que já valia (tem_papel('suporte')).
+-- Gate único de documentos. Falha fechada: a chave só vale como 'false' exato. Linha apagada, valor estranho
+-- ou 'true' deixam a restrição ligada. Com a chave desligada (como nasce), é o que já valia (tem_papel('suporte')).
 create or replace function public.pode_ver_documentos()
 returns boolean
 language sql
@@ -77,11 +79,11 @@ security definer
 set search_path = public, extensions
 as $$
   select case
-    when public.config('documentos.acesso_restrito', null, 'false'::jsonb) is distinct from 'true'::jsonb
-      then public.tem_papel('suporte')
-    else public.e_super_admin() or (
-      public.tem_papel('suporte') and exists (
-        select 1 from public.perfis p where p.id = public.usuario_id() and p.ver_documentos))
+    when public.config('documentos.acesso_restrito', null, 'true'::jsonb) is distinct from 'false'::jsonb
+      then public.e_super_admin() or (
+        public.tem_papel('suporte') and exists (
+          select 1 from public.perfis p where p.id = public.usuario_id() and p.ver_documentos))
+    else public.tem_papel('suporte')
   end
 $$;
 revoke all on function public.pode_ver_documentos() from public, anon;
@@ -235,6 +237,16 @@ begin
    order by v.criado_em, v.id
    limit 50;
 end $$;
+
+-- 4b. Colunas sensíveis das verificações ---------------------------------------
+-- A sessão de quem está logado não lê criado_ip nem valor_hash (nenhuma tela usa) nem arquivo_path.
+-- A fila de lojas e de pessoas vê arquivo_presente (se há arquivo) e só pega o caminho pela chave de serviço,
+-- depois que registrar_acesso_documento passou pelo gate. Sem grant de tabela, o revoke de coluna vale.
+alter table public.perfis_verificacoes
+  add column if not exists arquivo_presente boolean generated always as (arquivo_path is not null) stored;
+revoke select on public.perfis_verificacoes from authenticated;
+grant select (id, perfil_id, tipo, status, analisado_por, analisado_em, motivo_recusa, criado_em, arquivo_presente)
+  on public.perfis_verificacoes to authenticated;
 
 -- 5. Contagem real das filas (mesmo gate e mesmo filtro das filas, sem limite) --------
 create or replace function public.admin_contagem_verificacoes()

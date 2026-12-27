@@ -90,7 +90,7 @@ test('falha ao reservar lança erro (a rota responde 503)', async () => {
 
 test('rota: 401 sem segredo, 503 se a reserva falhar e 200 com segredo', async () => {
   let segredoOk = false, rodou = 0, falhar = false;
-  const rota = carregar('src/app/api/interno/verificacao-loja-reconferir/route.ts', {
+  const rota = carregar('src/app/api/interno/verificacao-loja-reconferir/route.ts', { '@/lib/falhas': { registrarFalha: async () => {} },
     'next/server': { NextResponse: { json: (corpo, init) => ({ corpo, status: init?.status ?? 200 }) } },
     '@/lib/moderacao-ia': { segredoModeracaoConfere: () => segredoOk },
     '@/lib/verificacao-loja/reconferir': { reconferirLojas: async () => { rodou++; if (falhar) throw new Error('reservar_falhou'); return { conferidas: 2, removidas: 1, parouPorReceita: false }; } },

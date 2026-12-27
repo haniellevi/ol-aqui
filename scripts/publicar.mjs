@@ -6,6 +6,7 @@
 // dos 7 primeiros caracteres do commit e só então envia a versão, SEM ativar tráfego.
 // Ativar a versão (wrangler versions deploy) é passo separado, feito pelo dono.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { createInterface } from "node:readline";
 
@@ -58,6 +59,20 @@ async function perguntar(texto) {
   });
 }
 
+// Impressão digital das migrações do banco que esta versão espera: nome e conteúdo de cada .sql, em ordem.
+// Fica no resumo e na mensagem do envio, para conferir depois se o banco está na mesma versão do código.
+function hashMigracoes() {
+  const pasta = "supabase/migrations";
+  const hash = createHash("sha256");
+  const nomes = existsSync(pasta) ? readdirSync(pasta).filter((nome) => nome.endsWith(".sql")).sort() : [];
+  for (const nome of nomes) {
+    hash.update(`${nome}\0`);
+    hash.update(readFileSync(`${pasta}/${nome}`));
+    hash.update("\0");
+  }
+  return hash.digest("hex").slice(0, 12);
+}
+
 function contarArquivos(pasta) {
   if (!existsSync(pasta)) return 0;
   return readdirSync(pasta, { recursive: true, withFileTypes: true }).filter((item) => item.isFile()).length;
@@ -72,9 +87,13 @@ async function main() {
     parar(`produção exige --config ${CONFIG.producao}.`);
   }
 
-  // 1. Árvore limpa: só arquivos rastreados (os não rastreados não entram na conta).
+  // 1. Árvore limpa: nada sem commit, nem arquivo rastreado alterado nem arquivo novo. O build lê a pasta
+  // inteira, então um arquivo não rastreado entraria na versão sem estar no commit informado.
   if (!passou("git", ["diff", "--quiet", "HEAD"]) || !passou("git", ["diff", "--cached", "--quiet"])) {
     parar("há mudanças em arquivos rastreados. Faça commit ou desfaça antes de publicar.");
+  }
+  if (capturar("git", ["status", "--porcelain", "--untracked-files=all"]) !== "") {
+    parar("há arquivos não rastreados (ainda não foram enviados ao commit). Faça commit ou tire-os da pasta antes de publicar.");
   }
 
   // 2. Commit: em produção, tem de ser exatamente o que foi pedido e estar no GitHub.
@@ -108,13 +127,14 @@ async function main() {
   // 4. Checagens, na ordem. Qualquer erro para aqui.
   for (const script of CHECAGENS) rodar("npm", ["run", script]);
 
+  const migracoes = hashMigracoes();
   // 5. Build. Em produção, o build recebe a pasta da versão anterior.
   rodar("npm", ["run", "build:cloudflare", "--", "--config", CONFIG[alvo]]);
   // O build de teste não grava a versão (só o de produção, com a pasta anterior). Sem o arquivo, não é erro.
   const arquivoVersao = ".open-next/assets/versao-app.json";
   const versao = existsSync(arquivoVersao) ? JSON.parse(readFileSync(arquivoVersao, "utf8")).versao : "de teste (sem número)";
   const estaticos = contarArquivos(".open-next/assets/_next/static");
-  console.log(`\nVersão do aplicativo: ${versao}. Arquivos estáticos: ${estaticos}. Commit: ${head.slice(0, 7)}.`);
+  console.log(`\nVersão do aplicativo: ${versao}. Arquivos estáticos: ${estaticos}. Commit: ${head.slice(0, 7)}. Migrações: ${migracoes}.`);
 
   if (ensaio) {
     console.log("Ensaio concluído. Parei antes de enviar. Nada foi publicado.");
@@ -124,7 +144,7 @@ async function main() {
   // 6. Envio sem tráfego, depois de confirmar o commit.
   const digitado = await perguntar(`Para enviar esta versão sem ativar o tráfego, digite os 7 primeiros caracteres do commit (${head.slice(0, 7)}): `);
   if (digitado !== head.slice(0, 7)) parar("a confirmação não bate. Nada foi enviado.");
-  rodar("npx", ["wrangler", "versions", "upload", "--config", CONFIG[alvo], "--message", `Versão ${versao} do commit ${head.slice(0, 7)}`]);
+  rodar("npx", ["wrangler", "versions", "upload", "--config", CONFIG[alvo], "--message", `Versão ${versao} do commit ${head.slice(0, 7)} · migrações ${migracoes}`]);
   console.log("Versão enviada sem tráfego. Ativar a versão é passo separado, feito pelo dono.");
 }
 

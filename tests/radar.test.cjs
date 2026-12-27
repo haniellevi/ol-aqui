@@ -24,14 +24,14 @@ test('proposta preserva formato decimal e rejeita referência ambígua ou invál
 });
 function ambiente(resposta,{login=true}={}){
  const chamadas=[];
- const a=carregar('src/app/radar/actions.ts',{
+ const a=carregar('src/app/radar/actions.ts',{ 'next/navigation': {}, 'next/headers': {},
   '@clerk/nextjs/server':{auth:async()=>({userId:login?'user_loja':null}),currentUser:async()=>({id:'user_loja'})},
   'next/cache':{revalidatePath:p=>chamadas.push(['cache',p])},
   '@/lib/perfil':{sincronizarPerfil:async()=>{}},
   '@/lib/dados/conta':{meuPerfilEVitrine:async()=>({perfil:{id:'user_loja',whatsapp:'5589999990001',whatsapp_verificado_em:'2026-11-01'}})},
   '@/lib/dados/radar':{},'@/lib/supabase/admin':{},
   '@/lib/supabase/server':{createClient:async()=>({rpc:(...args)=>{chamadas.push(args);return {single:async()=>resposta,then:resolve=>Promise.resolve(resposta).then(resolve)};}})},
- });return {a,chamadas};
+ }, { opcionais: ['@/lib/dados/radar'] });return {a,chamadas};
 }
 test('ações negam sessão e IDs inválidos sem chamar o banco',async()=>{
  const {a,chamadas}=ambiente({}, {login:false});
@@ -60,7 +60,7 @@ test('encerramento exige retorno confirmado e atualiza as duas visões do pedido
 });
 test('leitura nula ou inválida de propostas não simula caixa vazia',async()=>{
  for(const data of [null,{},'erro']) {
- const d=carregar('src/lib/dados/radar.ts',{'@clerk/nextjs/server':{},'@/lib/dados/config':{},'@/lib/supabase/server':{createClient:async()=>({rpc:async()=>({data,error:null})})}});
+ const d=carregar('src/lib/dados/radar.ts',{ '@supabase/supabase-js': {}, 'next/navigation': {},'@clerk/nextjs/server':{},'@/lib/dados/config':{},'@/lib/supabase/server':{createClient:async()=>({rpc:async()=>({data,error:null})})}});
  await assert.rejects(d.propostasDoPedido(id),/Não foi possível/);await assert.rejects(d.meusPedidos(),/Não foi possível/);
  }
 });
@@ -114,7 +114,7 @@ test('v2: ações novas chamam o banco com os parâmetros certos',async()=>{
 });
 test('v2: leitura de indicações e pedido bloqueado',async()=>{
  const lin={anuncio_id:id,titulo:'Mesa',preco_centavos:100,foto:null,vitrine_nome:'Loja',criado_em:'2026-11-12T00:00:00Z'};
- const mk=(data,error=null)=>carregar('src/lib/dados/radar.ts',{'@clerk/nextjs/server':{},'@/lib/dados/config':{},'@/lib/supabase/server':{createClient:async()=>({rpc:async()=>({data,error})})}});
+ const mk=(data,error=null)=>carregar('src/lib/dados/radar.ts',{ '@supabase/supabase-js': {}, 'next/navigation': {},'@clerk/nextjs/server':{},'@/lib/dados/config':{},'@/lib/supabase/server':{createClient:async()=>({rpc:async()=>({data,error})})}});
  assert.deepEqual(await mk([lin]).indicacoesDoPedido(id),[lin]);
  assert.deepEqual(await mk([lin]).indicacoesDoPedido('x'),[]);
  await assert.rejects(mk(null).indicacoesDoPedido(id),/Não foi possível/);
@@ -227,7 +227,7 @@ test('v2 Eu sei onde tem: busca exige sessão, usa a região do pedido e devolve
   '@/lib/dados/radar':{},'@/lib/supabase/admin':{},'@/lib/supabase/server':{createClient:async()=>({
     rpc:async(...x)=>{leituras.push(x);return {data:pedido?[pedido]:[],error:null};},
     from:t=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{slug:'corrente-pi'}})})})})})},
-  '@/lib/dados/anuncios':{buscarAnuncios:async p=>{buscas.push(p);if(falha)throw new Error('x');return {anuncios:[{id:'a1',titulo:'Geladeira',preco_centavos:100000,capa:null,vitrine_nome:'Loja',slug:'s',cidade:'C',atributos:{}}],total:1};}}});return {a,buscas,leituras};};
+  '@/lib/dados/anuncios':{buscarAnuncios:async p=>{buscas.push(p);if(falha)throw new Error('x');return {anuncios:[{id:'a1',titulo:'Geladeira',preco_centavos:100000,capa:null,vitrine_nome:'Loja',slug:'s',cidade:'C',atributos:{}}],total:1};}}}, { opcionais: ['@/lib/dados/radar', '@/lib/supabase/admin'] });return {a,buscas,leituras};};
  const sem=monta({login:false});assert.equal((await sem.a.buscarParaIndicar(id,'geladeira')).ok,false);assert.equal(sem.buscas.length,0);
  assert.equal((await monta().a.buscarParaIndicar('x','geladeira')).ok,false);
  const curto=monta();assert.deepEqual(await curto.a.buscarParaIndicar(id,' g '),{ok:true,anuncios:[]});assert.equal(curto.buscas.length,0);
@@ -243,7 +243,7 @@ test('v2 Eu sei onde tem: busca exige sessão, usa a região do pedido e devolve
 // Tela /radar/[id]: bloqueado esconde o pedido; quem não atende num pedido "todos" só indica
 async function telaPedido(pedido,acesso,conta){
  const React=require('react');const {renderToStaticMarkup}=require('react-dom/server');
- const pg=carregar('src/app/radar/[id]/page.tsx',{
+ const pg=carregar('src/app/radar/[id]/page.tsx',{ 'next/headers': {}, '@supabase/supabase-js': {}, '@clerk/nextjs/server': {},
   'next/link':{__esModule:true,default:({href,children})=>React.createElement('a',{href:String(href)},children)},
   'next/navigation':{redirect(u){throw new Error('redirect '+u)},useRouter:()=>({push(){},refresh(){}})},
   '@/app/radar/actions':{},

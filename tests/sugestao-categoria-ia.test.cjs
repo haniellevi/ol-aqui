@@ -262,6 +262,33 @@ test('tela: chama só 0,5 s depois de parar de digitar e ignora resposta de text
   assert.equal(salvos.length, 1);
 });
 
+test('sugestão de categoria: preços soltos no título continuam indo à JEV', async () => {
+  const antes = global.fetch; const pedidos = []; const chave = process.env.TYPESAFE_API_KEY;
+  global.fetch = async (url, op) => { pedidos.push(JSON.parse(op.body)); return new Response('x', { status: 500 }); };
+  process.env.TYPESAFE_API_KEY = 'teste';
+  try {
+    await carregar('src/lib/sugestao-categoria-ia.ts').perguntarCategorias(ARVORE, 'racao 800 1000 1200');
+    assert.match(JSON.stringify(pedidos[0]), /racao 800 1000 1200/);
+  } finally {
+    global.fetch = antes;
+    if (chave === undefined) delete process.env.TYPESAFE_API_KEY; else process.env.TYPESAFE_API_KEY = chave;
+  }
+});
+
+test('sugestão de categoria: título que é só telefone não vai à JEV', async () => {
+  const antes = global.fetch; const pedidos = []; const chave = process.env.TYPESAFE_API_KEY;
+  global.fetch = async (url, op) => { pedidos.push(JSON.parse(op.body)); return new Response('x', { status: 500 }); };
+  process.env.TYPESAFE_API_KEY = 'teste';
+  try {
+    const r = await carregar('src/lib/sugestao-categoria-ia.ts').perguntarCategorias(ARVORE, '(86) 99999-9999');
+    assert.equal(r, null);
+    assert.equal(pedidos.length, 0);
+  } finally {
+    global.fetch = antes;
+    if (chave === undefined) delete process.env.TYPESAFE_API_KEY; else process.env.TYPESAFE_API_KEY = chave;
+  }
+});
+
 test('sugestão de categoria: telefone no título não vai à JEV', async () => {
   const antes = global.fetch; const pedidos = []; const chave = process.env.TYPESAFE_API_KEY;
   global.fetch = async (url, op) => { pedidos.push(JSON.parse(op.body)); return new Response('x', { status: 500 }); };

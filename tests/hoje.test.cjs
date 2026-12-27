@@ -40,7 +40,7 @@ function banco({ falha, vencidas = [], testes = [], lojas = [], atendimentos = 0
 }
 
 const agora = new Date('2026-11-10T20:00:00Z');
-const { tarefasDeHoje } = carregar('src/lib/admin/hoje.ts');
+const { tarefasDeHoje } = carregar('src/lib/admin/hoje.ts', { '@/lib/falhas': { registrarFalha: async () => {} } });
 
 test('Hoje carrega com os privilégios reais, sem consultar contatos privados', async () => {
   const db = banco();
@@ -110,7 +110,7 @@ test('Hoje marca como urgente quando há loja atrasada e fala no singular com um
 test('Hoje não cria tarefa de loja com a fila vazia e tem nome para o tipo', async () => {
   const r = await tarefasDeHoje(banco(), agora);
   assert.equal(r.tarefas.some(t => t.tipo === 'verificacao_loja'), false);
-  const { NOME_TIPO } = carregar('src/lib/admin/hoje.ts');
+  const { NOME_TIPO } = carregar('src/lib/admin/hoje.ts', { '@/lib/falhas': { registrarFalha: async () => {} } });
   assert.ok(NOME_TIPO.verificacao_loja);
 });
 

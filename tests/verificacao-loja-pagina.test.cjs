@@ -186,7 +186,7 @@ test('os outros passos (render do formulário) trazem os textos do roteiro', () 
 });
 
 test('os nomes escolhidos e o resumo preservam o arquivo inteiro e agrupam a extensão final', () => {
-  const { PassoVerificacaoLoja } = carregar('src/components/conta/form-verificacao-loja.tsx');
+  const { PassoVerificacaoLoja } = carregar('src/components/conta/form-verificacao-loja.tsx', { 'next/navigation': {} });
   const dados = {
     cnpj: CNPJ_OK,
     comprovante: arquivo('Comprovante de estabelecimento.pdf'),

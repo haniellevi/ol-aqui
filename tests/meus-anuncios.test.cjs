@@ -74,7 +74,7 @@ test('restauração aceita estados preservados e não anuncia reativação autom
 test('restaurar mantém a aba Lixeira e só encaminha ao destino depois do último anúncio', async () => {
   const restaurado = { id, status: 'pausado' };
   const outro = { id: '70000000-0000-4000-a000-000000000002', status: 'excluido', titulo: 'Ainda na lixeira', fotos: [] };
-  const pagina = anuncios => carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', {
+  const pagina = anuncios => carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', { '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } },
     'next/navigation': { redirect: destino => { throw Error(`redirect:${destino}`); } },
     '@/lib/dados/conta': { contaDaLoja: async () => ({ vitrine: { tipo: 'pf' }, podePublicar: true }) },
     '@/lib/dados/anuncios': { anunciosDaLoja: async (status) => anuncios.filter(a=>status.includes(a.status)), contagensDaLoja: async () => new Map([["excluido",anuncios.filter(a=>a.status==="excluido").length]]), statusDaLoja: async (id) => anuncios.find(a=>a.id===id)?.status },
@@ -103,7 +103,7 @@ test('todos exclui lixeira e cada estado possui destino e rótulo', () => {
 
 test('dono vê o aviso das categorias sugeridas (loja ou pessoa física), com ou sem a vitrine nova', async () => {
   const desnecessaria = async () => assert.fail('Lista vazia não consulta destaques ou fixação');
-  const pagina = (ativa, total, tipo = 'loja', lista = [], lixeira = 0) => carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', {
+  const pagina = (ativa, total, tipo = 'loja', lista = [], lixeira = 0) => carregar('src/app/(conta)/minha-conta/anuncios/page.tsx', { '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } },
     'next/navigation': { redirect: destino => { throw Error(`redirect:${destino}`); } },
     '@/lib/dados/conta': { contaDaLoja: async () => ({ perfil: { microrregiao_id: 'regiao-1' }, vitrine: { tipo, id: '70000000-0000-4000-a000-000000000009' }, podePublicar: true }) },
     '@/lib/dados/anuncios': { contagensDaLoja: async () => new Map([['excluido', lixeira]]), statusDaLoja: async () => null, anunciosDaLoja: async () => lista },

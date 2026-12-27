@@ -8,7 +8,7 @@ Publicar só pelo script `scripts/publicar.mjs`. O atalho antigo `deploy:cloudfl
 
 ## Antes de começar
 
-- A pasta de trabalho precisa estar limpa: nenhuma mudança em arquivo que já está no Git. Arquivos novos que o Git não conhece não contam.
+- A pasta de trabalho precisa estar limpa: nenhuma mudança em arquivo que já está no Git e nenhum arquivo novo que o Git ainda não conhece. O script recusa se houver algum (arquivos que o `.gitignore` ignora não contam). Faça commit ou tire o arquivo da pasta antes.
 - O commit precisa estar enviado ao GitHub.
 - Para produção, a pasta da versão anterior precisa existir e estar fora do Git. Ela guarda a chave que mantém os formulários das abas abertas funcionando. Nunca copie essa chave para o repositório, para um registro ou para um log.
 
@@ -33,6 +33,14 @@ MDR_SITE_ANTERIOR="<pasta da versão em produção>" npm run publicar:producao -
 ## 3. Ativar a versão
 
 Ativar a versão que foi enviada é um passo separado, feito pelo dono, depois de conferir o site. Não há comando de ativação neste script.
+
+## Registro da versão
+
+O script grava o hash das migrações do banco (`supabase/migrations`) junto com a versão. Ele aparece no resumo do ensaio e na mensagem do envio, como `migrações <hash>`. Anote esse hash junto com o registro da publicação: ele diz quais migrações o código desta versão espera. O hash não fica no banco; o script só o mostra.
+
+## Ambiente de desenvolvimento local
+
+As travas de cobrança ficam ligadas quando não há `MDR_AMBIENTE` (padrão seguro). Os arquivos `wrangler` de produção já definem `MDR_AMBIENTE=producao`. No seu computador, para testar cobrança, defina `MDR_AMBIENTE=desenvolvimento` no arquivo de ambiente local (nunca no repositório). Sem essa variável, a cobrança mostra "Pagamento em breve" e o webhook do Asaas responde 503 em desenvolvimento.
 
 ## Prévia de teste
 

@@ -45,7 +45,7 @@ async function tela(params, { falha, fila = [], relatorio = false } = {}) {
     'next/navigation': { useRouter: () => ({}) },
     './actions': { abrirConsulta: async () => null, pedirRelatorio: async () => null },
     './retencoes-actions': { registrarRetencao: async () => null },
-  }).default;
+  }, { opcionais: ['./retencoes-actions'] }).default;
   return { chamadas, html: renderToStaticMarkup(await pagina({ params, searchParams: params })) };
 }
 

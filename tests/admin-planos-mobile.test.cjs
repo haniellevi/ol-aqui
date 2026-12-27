@@ -31,7 +31,7 @@ async function renderizar({ aba, master = true, falha, vazio } = {}) {
     },
   };
   const acao = async () => null;
-  const { default: Pagina } = carregar('src/app/admin/planos/page.tsx', {
+  const { default: Pagina } = carregar('src/app/admin/planos/page.tsx', { 'next/cache': {},
     '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase }), eSuperAdmin: async () => master },
     './actions': { salvarPlano: acao, criarPlano: acao, salvarPromocional: acao },
     './voucher-actions': { salvarVoucher: acao },

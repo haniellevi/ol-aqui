@@ -19,6 +19,7 @@ test('Clerk aceita o corpo original assinado e recusa falhas antes de consultar 
   const id = 'user_ensaio';
   const acoes = [];
   let removida = false;
+  const falhas = [];
   const { POST } = carregar('src/app/api/webhooks/clerk/route.ts', {
     '@clerk/nextjs/server': { clerkClient: async () => ({ users: { getUser: async (uid) => {
       acoes.push(['consulta', uid]);
@@ -27,6 +28,7 @@ test('Clerk aceita o corpo original assinado e recusa falhas antes de consultar 
     } } }) },
     '@/lib/perfil': { sincronizarPerfil: async (u) => acoes.push(['sincronizar', u.id]) },
     '@/lib/conta-exclusao': { apagarConta: async (uid) => acoes.push(['apagar', uid]) },
+    '@/lib/falhas': { registrarFalha: async (tipo) => { falhas.push(tipo); } },
   });
 
   const agora = new Date();

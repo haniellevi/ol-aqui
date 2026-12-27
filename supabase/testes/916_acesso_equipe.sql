@@ -41,8 +41,9 @@ select admin_bloquear_usuario('user_acessoOutro',false,'Liberado');
 select pg_temp.recusa(format('select admin_salvar_usuario(%L,%L,%L,%L)','user_acessoMod',admin_usuario('user_acessoMod')->>'atualizado_em','{"whatsapp":"5589999929999"}','Teste de número'),'42501');
 select pg_temp.recusa(format('select admin_salvar_usuario(%L,%L,%L,%L)','user_acessoSuper',admin_usuario('user_acessoSuper')->>'atualizado_em','{"whatsapp":"5589999929998"}','Teste de número'),'42501');
 select pg_temp.recusa($q$update perfis set e_admin=true where id='user_acessoMod'$q$,'42501');
--- Nome de membro, número de conta fora da equipe e número da própria conta continuam como antes
-select admin_salvar_usuario('user_acessoMod',(admin_usuario('user_acessoMod')->>'atualizado_em')::timestamptz,'{"nome":"Moderador de teste renomeado"}','Correção de nome');
+-- Nome de membro é dado da equipe: o administrador comum não muda (só o principal ou a própria pessoa)
+select pg_temp.recusa(format('select admin_salvar_usuario(%L,%L,%L,%L)','user_acessoMod',admin_usuario('user_acessoMod')->>'atualizado_em','{"nome":"Moderador de teste renomeado"}','Correção de nome'),'42501');
+-- Número de conta fora da equipe e número da própria conta continuam como antes
 select admin_salvar_usuario('user_acessoFora',(admin_usuario('user_acessoFora')->>'atualizado_em')::timestamptz,'{"whatsapp":"5589999929997"}','Número de titular fora da equipe');
 select admin_salvar_usuario('user_acessoAdmin',(admin_usuario('user_acessoAdmin')->>'atualizado_em')::timestamptz,'{"whatsapp":"5589999929996"}','Número da própria conta');
 reset role;
@@ -87,12 +88,15 @@ select equipe_salvar('user_acessoMod','financeiro',null,'Troca de papel pelo adm
 reset role;
 select pg_temp.confere((select papel from equipe where usuario_id='user_acessoMod')='financeiro','equipe_salvar segue igual para administrador comum');
 
--- 9. Promoção pelo caminho oficial passa pelo gatilho; o comum não mexe no administrador principal de quem é da equipe
+-- 9. Promover a administrador é só do administrador principal; o comum não cria administrador principal
 set local role authenticated;
 set local request.jwt.claim.sub='user_acessoAdmin';
-select equipe_salvar('user_acessoMod','administrador',null,'Promoção pelo administrador comum');
+select pg_temp.recusa($q$select equipe_salvar('user_acessoMod','administrador',null,'Promoção pelo administrador comum')$q$,'42501');
+set local request.jwt.claim.sub='user_acessoSuper';
+select equipe_salvar('user_acessoMod','administrador',null,'Promoção pelo administrador principal');
+set local request.jwt.claim.sub='user_acessoAdmin';
 update perfis set e_super_admin=true where id='user_acessoMod';
 reset role;
-select pg_temp.confere((select e_admin from perfis where id='user_acessoMod')=true,'equipe_salvar promove membro a administrador pelo caminho oficial');
+select pg_temp.confere((select e_admin from perfis where id='user_acessoMod')=true,'equipe_salvar promove membro a administrador pelo caminho oficial, com o principal');
 select pg_temp.confere((select e_super_admin from perfis where id='user_acessoMod')=false,'administrador comum não se torna administrador principal, nem de quem é da equipe');
 rollback;

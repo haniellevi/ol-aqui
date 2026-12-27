@@ -102,7 +102,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   ]);
   const categorias = enxugarArvore(arvoreComAnuncios(todasCategorias, contagem?.size ? contagem : null));
   // Falha de anúncios vira aviso com "Tentar de novo" (não é "sem anúncios").
-  const falhaAnuncios = normaisLidos === null || destaquesLidos === null;
+  const falhaAnuncios = falhaRegiao || normaisLidos === null || destaquesLidos === null;
   const normais = normaisLidos ?? [];
   const destaques = destaquesLidos ?? [];
   const total = Number(normais[0]?.total ?? 0);

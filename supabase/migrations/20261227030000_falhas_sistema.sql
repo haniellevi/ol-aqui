@@ -1,7 +1,8 @@
 -- Etapa 1 · Tarefa 3: falhas e alarme.
 -- Cria a tabela falhas_sistema (uma linha por tipo e dia, sem texto livre e sem dado de cliente),
 -- a função única de registro (registrar_falha), as leituras só do administrador para a tela Hoje,
--- a checagem de saúde de hora em hora (só SQL, sem HTTP) e a limpeza diária de cron.job_run_details.
+-- a checagem de saúde de hora em hora (só SQL, sem HTTP), a limpeza diária de cron.job_run_details e
+-- uma linha por execução da limpeza de lixeira (limpezas_execucoes), que o cartão da tela Hoje mostra.
 -- Não muda nenhuma regra de negócio. Tudo que depende de pg_cron só é agendado quando ele existe.
 -- Pode rodar de novo: tabela e índice com "if not exists", funções com "create or replace",
 -- semente com "on conflict do nothing" e agendamento só quando o job ainda não existe.
@@ -49,6 +50,18 @@ create table if not exists public.falhas_checagem (
 );
 alter table public.falhas_checagem enable row level security;
 revoke all on public.falhas_checagem from public, anon, authenticated;
+
+-- Uma linha por execução da limpeza diária: quando rodou, quantos itens apagou e quantos falharam.
+-- Sem nome, sem id de pessoa: só números. O cartão da tela Hoje mostra a última.
+create table if not exists public.limpezas_execucoes (
+  id           bigint generated always as identity primary key,
+  executado_em timestamptz not null default now(),
+  quantidade   integer not null default 0 check (quantidade >= 0),
+  falhas       integer not null default 0 check (falhas >= 0)
+);
+create index if not exists limpezas_execucoes_quando_idx on public.limpezas_execucoes (executado_em desc);
+alter table public.limpezas_execucoes enable row level security;
+revoke all on public.limpezas_execucoes from public, anon, authenticated;
 
 -- Chave de configuração (nasce desligada para o público e só o administrador vê).
 insert into public.configuracoes (chave, valor, descricao, grupo, publico)
@@ -142,6 +155,33 @@ begin
   end if;
   update public.falhas_sistema set resolvida_em = now(), resolvida_por = public.usuario_id()
     where tipo = p_tipo and dia = p_dia and resolvida_em is null;
+end $$;
+
+create or replace function public.registrar_limpeza(p_quantidade integer, p_falhas integer)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.limpezas_execucoes (quantidade, falhas)
+    values (greatest(coalesce(p_quantidade, 0), 0), greatest(coalesce(p_falhas, 0), 0));
+end $$;
+
+create or replace function public.admin_ultima_limpeza()
+returns table (executado_em timestamptz, quantidade integer, falhas integer)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if not public.e_admin() then raise exception 'Acesso restrito.' using errcode = '42501'; end if;
+  return query
+    select l.executado_em, l.quantidade, l.falhas
+      from public.limpezas_execucoes l
+     order by l.executado_em desc, l.id desc
+     limit 1;
 end $$;
 
 -- Checagem de saúde (de hora em hora). Cada verificação roda em seu próprio bloco:
@@ -369,6 +409,10 @@ end $$;
 
 revoke all on function public.registrar_falha(text, integer, boolean) from public, anon, authenticated;
 grant execute on function public.registrar_falha(text, integer, boolean) to service_role;
+revoke all on function public.registrar_limpeza(integer, integer) from public, anon, authenticated;
+grant execute on function public.registrar_limpeza(integer, integer) to service_role;
+revoke all on function public.admin_ultima_limpeza() from public, anon;
+grant execute on function public.admin_ultima_limpeza() to authenticated;
 revoke all on function public.falhas_checar_saude() from public, anon, authenticated;
 revoke all on function public.falhas_limpar_diario_cron() from public, anon, authenticated;
 revoke all on function public.admin_falhas_abertas() from public, anon;

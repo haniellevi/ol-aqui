@@ -160,7 +160,7 @@ async function ficha({ status = 'em_analise', dono = false, superAdmin = false, 
       return {data:null};
     },
   };
-  const pagina = carregar('src/app/admin/anuncios/[id]/page.tsx', {
+  const pagina = carregar('src/app/admin/anuncios/[id]/page.tsx', { 'next/navigation': {},
     '@/lib/admin/equipe': {exigirTela: async tela => {
       assert.equal(tela,'anuncios');
       return {supabase: db, userId: dono ? 'vendedor' : 'equipe'};
@@ -218,12 +218,12 @@ test('atendimentos da equipe abrem a conversa pela linha inteira e voltam à pá
     },
     '@/components/atendimento/conversa': { ConversaAtendimento: () => null },
   };
-  const { default: atendimentos } = carregar('src/app/admin/anuncios/conversas/page.tsx', mocks);
+  const { default: atendimentos } = carregar('src/app/admin/anuncios/conversas/page.tsx', { ...mocks, 'next/navigation': {} }, { opcionais: ['@/components/atendimento/conversa'] });
   const html = renderToStaticMarkup(await atendimentos({ searchParams: Promise.resolve({pagina:'2'}) }));
   assert.ok(html.includes(`href="${caminho}/${id}?${origem}#conversa"`));
   assert.ok(html.includes(`href="${lista}/${id}?${origem}"`));
   assert.match(html, /<li [^>]*><a [^>]*min-h-toque[^>]*>.*Mesa.*Gerenciar conversa/);
-  const { default: cadastro } = carregar('src/app/admin/anuncios/conversas/[id]/page.tsx', mocks);
+  const { default: cadastro } = carregar('src/app/admin/anuncios/conversas/[id]/page.tsx', { ...mocks, 'next/navigation': {} });
   const retorno = renderToStaticMarkup(await cadastro({ params: Promise.resolve({id}), searchParams: Promise.resolve({voltar}) }));
   for (const pagina of [retorno, await ficha({voltar})]) {
     assert.ok(pagina.includes(`href="${voltar}"`));

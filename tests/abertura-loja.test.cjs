@@ -8,7 +8,7 @@ const assistente = '450f4bcc-c012-4184-ae13-18a25ff2cb27';
 const perfil = { microrregiao_id: 'regiao', cidade: 'Corrente', whatsapp: '5589990000000' };
 
 async function abrirManual(conta, testeGratis) {
-  const { default: pagina } = carregar(`${rota}/loja/page.tsx`, {
+  const { default: pagina } = carregar(`${rota}/loja/page.tsx`, { 'next/navigation': { unstable_rethrow: () => {} },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => conta },
     '@/lib/dados/regiao': { listarCidades: async () => [{ nome: 'Corrente', uf: 'PI' }] },
     '@/lib/supabase/server': { createClient: async () => ({ rpc: async () => ({ data: true }) }) },
@@ -39,7 +39,7 @@ test('cadastro com plano pago dispensa a consulta do teste grátis', async () =>
 
 test('a data da campanha e o prazo individual aparecem sem confundir o limite do teste com o efetivo', async () => {
   const consultas = [];
-  const { testeGratis } = carregar(`${rota}/_dados.ts`, {
+  const { testeGratis } = carregar(`${rota}/_dados.ts`, { '@supabase/supabase-js': {}, 'next/navigation': { unstable_rethrow: () => {} },
     '@/lib/dados/config': { lerConfigNumero: async () => 7, lerConfig: async () => 'teste' },
     '@/lib/dados/gratuidade': { gratuidadeRegional: async regiao => {
       consultas.push(regiao);
@@ -63,7 +63,7 @@ test('falha de carregamento mantém a escolha manual e a tentativa do assistente
 });
 
 test('falha na consulta do link não confunde rede indisponível com endereço ocupado', async () => {
-  const { verificarSlug } = carregar(`${rota}/actions.ts`, {
+  const { verificarSlug } = carregar(`${rota}/actions.ts`, { '@supabase/supabase-js': {}, 'next/navigation': { unstable_rethrow: () => {} },
     '@/lib/dados/loja-ativa': {},
     '@/lib/supabase/server': { createClient: async () => ({
       rpc: async (_, { slug }) => {

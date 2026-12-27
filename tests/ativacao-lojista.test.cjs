@@ -69,7 +69,7 @@ for (const rota of ["receber-loja", "convite-loja"]) test(`${rota}: login e conf
     "@/lib/supabase/server": {createClient: async()=>({rpc:()=>{consultou++;return {maybeSingle:async()=>({data:convite,error:null})}}})},
     "./form-receber": {FormReceberLoja: ()=>h("p",null,"Aceitar convite")},
     "./form-aceitar": {FormAceitarConvite: ()=>h("p",null,"Aceitar convite")},
-  });
+  }, { opcionais: ['./form-aceitar', './form-receber'] });
   const pagina = codigo => Pagina({searchParams:Promise.resolve({codigo})});
   let html = render(await pagina(token));
   assert.ok(html.includes(encodeURIComponent(`/${rota}?codigo=${token}`)));
@@ -101,7 +101,7 @@ test("Slim vigente/vencido, Full e promoção mantêm cobrança pendente e escol
     const cobranca={id:pagamentoId,tipo:"assinatura",status:"pendente",valor_centavos:100,plano_codigo:"full",criado_em:"2026-11-01"};
     const db={from:tabela=>{const q={select:()=>q,eq:()=>q,order:()=>q,range:()=>q,data:tabela==="pagamentos"?[cobranca]:[plano],count:tabela==="pagamentos"?1:0,error:null};return q;},rpc:async()=>({data:[],error:null})};
     let escolhas=0;
-    const {default:Pagina}=carregar("src/app/(conta)/minha-conta/plano/page.tsx",{
+    const {default:Pagina}=carregar("src/app/(conta)/minha-conta/plano/page.tsx",{ 'next/cache': {}, '@supabase/supabase-js': {},
       "@/lib/dados/gratuidade":{minhaGratuidade:async()=>null},
       "next/navigation": { useRouter: () => ({}) },
       "@/lib/dados/loja-ativa": { lojaEscolhida: async () => null },

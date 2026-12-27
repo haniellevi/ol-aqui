@@ -27,7 +27,7 @@ const dataLonga = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "nume
 export default async function HojePage() {
   const { supabase } = await exigirTela("hoje");
   const agora = new Date();
-  const { tarefas, total, feitas, erro, falhas, max, falhasAbertas, ultimaChecagem, ultimaChecagemErro } = await tarefasDeHoje(supabase, agora);
+  const { tarefas, total, feitas, erro, falhas, max, falhasAbertas, ultimaChecagem, ultimaChecagemErro, ultimaLimpeza, ultimaLimpezaErro } = await tarefasDeHoje(supabase, agora);
   const dia = hojeLocal(agora);
 
   return (
@@ -45,6 +45,11 @@ export default async function HojePage() {
             ? "Não deu para saber quando foi a última checagem"
             : ultimaChecagem ? `Última checagem ${quandoFoi(ultimaChecagem, agora)}` : "Ainda não houve checagem"}
         />
+        <p className="text-sm text-texto-suave">
+          {ultimaLimpeza
+            ? `Última limpeza ${quandoFoi(ultimaLimpeza.executado_em, agora)}: ${ultimaLimpeza.quantidade} ${ultimaLimpeza.quantidade === 1 ? "item apagado" : "itens apagados"}${ultimaLimpeza.falhas > 0 ? `, ${ultimaLimpeza.falhas} ${ultimaLimpeza.falhas === 1 ? "falha" : "falhas"}` : ""}`
+            : ultimaLimpezaErro ? "Não deu para saber a última limpeza" : "Ainda não há limpeza registrada"}
+        </p>
         {falhasAbertas.length > 0 && (
           <ol className="divide-y divide-borda overflow-hidden rounded-card border border-borda bg-cartao">
             {falhasAbertas.map((f) => (

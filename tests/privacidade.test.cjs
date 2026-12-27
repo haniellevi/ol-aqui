@@ -138,6 +138,8 @@ function webhook(op = {}) {
         chamadas.push({ tabela: 'verificacoes_loja', acao: 'delete', usuario: args.p_usuario });
         return { error: op.falha === 'verificacoes_loja' ? { message: 'falha parcial' } : null };
       }
+      // Registro de falha do painel (src/lib/falhas.ts): não é parte da exclusão, só aceita a chamada.
+      if (nome === 'registrar_falha') return { error: null };
       assert.equal(nome, 'revogar_conta_definitivamente');
       chamadas.push({ tabela: 'contas_revogadas', acao: 'revogar', usuario: args.p_id });
       return { error: op.falha === 'contas_revogadas' ? { message: 'falha parcial' } : null };

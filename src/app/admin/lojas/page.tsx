@@ -51,7 +51,8 @@ type Verificacao = {
   tipo: string;
   criado_em: string;
   perfil_id: string;
-  arquivo_path: string | null;
+  // Só se há arquivo. O caminho do arquivo não sai para a sessão: vai pela chave de serviço, depois do registro de acesso.
+  arquivo_presente: boolean;
   perfis: { nome: string | null } | null;
 };
 
@@ -103,7 +104,7 @@ const PRECISA_ARQUIVO = new Set(["documento", "selfie"]);
  */
 async function linksDosArquivos(verificacoes: Verificacao[], supabase: Awaited<ReturnType<typeof createClient>>): Promise<Map<string, string>> {
   const links = new Map<string, string>();
-  const comArquivo = verificacoes.filter((v) => v.arquivo_path);
+  const comArquivo = verificacoes.filter((v) => v.arquivo_presente);
   if (comArquivo.length === 0) return links;
   const gravados = await Promise.all(
     comArquivo.map(async (v) => ({ v, ok: !(await supabase.rpc("registrar_acesso_documento", { p_acao: "link_arquivo", p_pedido: v.id })).error })),
@@ -111,14 +112,18 @@ async function linksDosArquivos(verificacoes: Verificacao[], supabase: Awaited<R
   const liberados = gravados.filter((g) => g.ok).map((g) => g.v);
   if (liberados.length === 0) return links;
   try {
-    const { data } = await supabaseAdmin()
-      .storage.from(BUCKET_VERIFICACOES)
-      .createSignedUrls(
-        liberados.map((v) => v.arquivo_path!),
-        LINK_ARQUIVO_SEGUNDOS,
-      );
+    const admin = supabaseAdmin();
+    // Caminho só depois do registro de acesso (acima), pela chave de serviço, e só dos pedidos liberados.
+    const { data: caminhos } = await admin.from("perfis_verificacoes").select("id, arquivo_path").in("id", liberados.map((v) => v.id));
+    const caminhoDe = new Map((caminhos ?? []).map((c) => [c.id as string, c.arquivo_path as string | null]));
+    const comCaminho = liberados.filter((v) => caminhoDe.get(v.id));
+    if (comCaminho.length === 0) return links;
+    const { data } = await admin.storage.from(BUCKET_VERIFICACOES).createSignedUrls(
+      comCaminho.map((v) => caminhoDe.get(v.id)!),
+      LINK_ARQUIVO_SEGUNDOS,
+    );
     for (const item of data ?? []) {
-      const v = liberados.find((x) => x.arquivo_path === item.path);
+      const v = comCaminho.find((x) => caminhoDe.get(x.id) === item.path);
       if (v && item.signedUrl && !item.error) links.set(v.id, item.signedUrl);
     }
   } catch {
@@ -156,7 +161,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
       ? Promise.resolve({ data: [], error: null })
       : supabase
           .from("perfis_verificacoes")
-          .select("id, tipo, criado_em, perfil_id, arquivo_path, perfis!perfis_verificacoes_perfil_id_fkey(nome)", { count: "exact" })
+          .select("id, tipo, criado_em, perfil_id, arquivo_presente, perfis!perfis_verificacoes_perfil_id_fkey(nome)", { count: "exact" })
           .eq("status", "pendente")
           .order("criado_em")
           .limit(50),
@@ -359,7 +364,12 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
                     </a>
                   ) : PRECISA_ARQUIVO.has(v.tipo) ? (
                     <p className="mb-3 text-sm font-semibold text-aviso">
-                      {v.arquivo_path ? "Não deu para abrir o arquivo agora. Atualize a página." : "Sem arquivo para conferir."} Só dá para recusar.
+                      {!verDocumentos
+                        ? "Só quem pode ver documentos abre este arquivo."
+                        : v.arquivo_presente
+                          ? "Não deu para abrir o arquivo agora. Atualize a página."
+                          : "Sem arquivo para conferir."}{" "}
+                      Só dá para recusar.
                     </p>
                   ) : null}
                   <FormVerificacao id={v.id} podeAprovar={!PRECISA_ARQUIVO.has(v.tipo) || links.has(v.id)} />

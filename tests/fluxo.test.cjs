@@ -9,8 +9,8 @@ const CATEGORIAS = [
   { id: 'c1', slug: 'veiculos', nome: 'Veículos', icone: 'car', filhas: [] },
   { id: 'c2', slug: 'pet', nome: 'Pet', icone: 'paw-print', filhas: [{ id: 'c21', slug: 'racao', nome: 'Ração', icone: 'bone', filhas: [] }] },
 ];
-function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul' }, anuncios = [], total = anuncios.length, destaques = [], blocos, lojas = [], categoriasLojas = new Map(), erro = false } = {}) {
-  return carregar('src/app/(publico)/page.tsx', {
+function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul' }, anuncios = [], total = anuncios.length, destaques = [], blocos, lojas = [], categoriasLojas = new Map(), erro = false, erroRegiao = false } = {}) {
+  return carregar('src/app/(publico)/page.tsx', { '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/cache': { revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (f) => f }, 'next/navigation': { unstable_rethrow: () => {} }, 'next/headers': {},
     './inicio.module.css': { default: { fundo: 'inicio-fundo', categoria: 'inicio-categoria', vazio: 'inicio-vazio' } },
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
     '@/lib/dados/favoritos': { favoritosEntre: async () => new Set() },
@@ -19,7 +19,7 @@ function inicio({ regiao = { id: 'r', cidadeSede: 'Corrente', nome: 'Extremo Sul
     '@/components/anuncio/vistos-recentemente': { VistosRecentemente: () => null },
     '@/components/busca/campo-busca': { CampoBusca: ({ id }) => React.createElement('form', { role: 'search', action: '/busca', method: 'get' }, React.createElement('input', { id, type: 'search', name: 'q' })) },
     '@/components/vitrine/avatar-vitrine': { AvatarVitrine: ({ nome }) => React.createElement('span', null, nome[0]) },
-    '@/lib/dados/regiao': { regiaoAtual: async () => regiao },
+    '@/lib/dados/regiao': { regiaoAtual: async () => { if (erroRegiao) throw new Error('Não foi possível ler a região.'); return regiao; } },
     '@/lib/dados/categorias': { listarCategorias: async () => CATEGORIAS, totaisCategorias: async () => null },
     '@/lib/dados/catalogo': {
       lojasComOferta: async () => lojas.map(l => ({ produtos_ativos: 2, ...l })),
@@ -176,6 +176,12 @@ test('falha ao consultar anúncios não vira página inicial falsamente vazia', 
   assert.match(html, /Tentar de novo/);
   assert.doesNotMatch(html, /Ainda não há anúncios por aqui/);
 });
+test('falha ao ler a região não vira página inicial falsamente vazia', async () => {
+  const html = await htmlInicio({ erroRegiao: true });
+  assert.match(html, /Não foi possível carregar os anúncios agora/);
+  assert.match(html, /Tentar de novo/);
+  assert.doesNotMatch(html, /Ainda não há anúncios por aqui/);
+});
 test('tipo de loja sobe até a categoria de cima e ordena pelos que têm mais lojas', () => {
   const { tiposDasLojas } = carregar('src/lib/tipos-de-loja.ts');
   const { porLoja, tipos } = tiposDasLojas(
@@ -236,7 +242,7 @@ test('erro de leitura não tenta criar ou atualizar perfil',async()=>{
   await assert.rejects(p.sincronizarPerfil(usuario),/consultar o perfil/); assert.equal(p.gravacoes.length,0);
 });
 test('pedido, propostas e cota indisponíveis produzem erro recuperável',async()=>{
-  const radar=carregar('src/lib/dados/radar.ts',{
+  const radar=carregar('src/lib/dados/radar.ts',{ '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
     '@clerk/nextjs/server': {},
     '@/lib/dados/config': {},
     '@/lib/supabase/server': {createClient:async()=>({rpc:async()=>({data:null,error:{message:'offline'}})})},
@@ -245,11 +251,10 @@ test('pedido, propostas e cota indisponíveis produzem erro recuperável',async(
 });
 test('criação recusa confirmação indisponível sem gravar pedido',async()=>{
   let consultas=0;
-  const actions=carregar('src/app/radar/actions.ts',{
+  const actions=carregar('src/app/radar/actions.ts',{ '@/lib/falhas': { registrarFalha: async () => {} }, 'next/headers': { headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, getAll: () => [], set() {} }) }, 'next/navigation': { unstable_rethrow: () => {} },
     '@clerk/nextjs/server': {auth:async()=>({userId:'user_teste'}),currentUser:async()=>{throw Error('indisponível');}},
     'next/cache': {revalidatePath:()=>{}},
-    '@/lib/supabase/server': {createClient:async()=>{consultas++;throw Error('não deveria consultar');}},
-    '@/lib/supabase/admin': {}, '@/lib/perfil': {}, '@/lib/dados/conta': {}, '@/lib/dados/radar': {},
+    '@/lib/supabase/server': {createClient:async()=>{consultas++;throw Error('não deveria consultar');}}, '@/lib/perfil': {}, '@/lib/dados/conta': {},
   });
   const resposta=await actions.criarPedido({chaveEnvio:'10000000-0000-4000-a000-000000000001',titulo:'Procuro bicicleta',cidade:'Corrente',categoriaId:'10000000-0000-4000-a000-000000000002',modo:'propostas_prazo',prazoHoras:24,visibilidade:'lojas'});
   assert.equal(resposta.ok,false); assert.match(resposta.erro,/confirmar seus dados/);assert.equal(consultas,0);
@@ -293,7 +298,7 @@ test('login e cadastro preservam destino passando pela conclusão de perfil',asy
   }
 });
 test('perfil sem sessão mantém o destino original ao pedir login',async()=>{
-  const pagina=carregar('src/app/completar-perfil/page.tsx',{
+  const pagina=carregar('src/app/completar-perfil/page.tsx',{ '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/headers': { headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, getAll: () => [], set() {} }) },
     'next/image':{},'next/link':{},'lucide-react':{},
     'next/navigation':{redirect:(url)=>{throw Error(url);}},
     '@clerk/nextjs/server':{auth:async()=>({userId:null})},
@@ -307,7 +312,7 @@ test('Pedir de novo leva detalhes, categoria, preço, área e quem vê para o fo
   const u=new URL(link,'https://teste.local');
   assert.equal(u.searchParams.get('detalhes').length,1000);assert.equal(u.searchParams.get('categoria_id'),'cat1');
   assert.equal(u.searchParams.get('cidades'),'c1,c2');assert.equal(u.searchParams.get('quem'),'todos');assert.equal(u.searchParams.get('preco_max'),'20');
-  const pagina=carregar('src/app/radar/pedir/page.tsx',{
+  const pagina=carregar('src/app/radar/pedir/page.tsx',{ '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/cache': { revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (f) => f }, 'next/navigation': { unstable_rethrow: () => {} },
     'next/link':{},'lucide-react':{},
     '@clerk/nextjs/server':{auth:async()=>({userId:'user_teste'}),currentUser:async()=>({id:'user_teste'})},
     '@/lib/perfil':{garantirPerfil:async()=>{},sincronizarPerfil:async()=>{}},
@@ -326,7 +331,7 @@ test('Pedir de novo leva detalhes, categoria, preço, área e quem vê para o fo
 });
 test('sem login: escreve o pedido na região do visitante, sem IA, sem WhatsApp e sem retomar',async()=>{
   let perfil=0;
-  const dados=(logado)=>carregar('src/app/radar/pedir/page.tsx',{
+  const dados=(logado)=>carregar('src/app/radar/pedir/page.tsx',{ '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/cache': { revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (f) => f }, 'next/navigation': { unstable_rethrow: () => {} },
     'next/link':{},'lucide-react':{},
     '@clerk/nextjs/server':{auth:async()=>({userId:logado?'user_teste':null}),currentUser:async()=>({id:'user_teste'})},
     '@/lib/perfil':{garantirPerfil:async()=>{perfil++;},sincronizarPerfil:async()=>{}},
@@ -355,7 +360,7 @@ test('sem login: escreve o pedido na região do visitante, sem IA, sem WhatsApp 
 });
 test('pedido preserva a cidade do link direto, usa a região sem filtro e avisa cidade de fora',async()=>{
   for (const [busca,selecionada,avisa] of [['',null,false],['','Bom Jesus',false],['Corrente','Bom Jesus',false],['Outra região',null,true]]) {
-    const pagina=carregar('src/app/radar/pedir/page.tsx',{
+    const pagina=carregar('src/app/radar/pedir/page.tsx',{ '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/cache': { revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (f) => f }, 'next/navigation': { unstable_rethrow: () => {} },
       'next/link':{},'lucide-react':{},
       '@clerk/nextjs/server':{auth:async()=>({userId:'user_teste'}),currentUser:async()=>({id:'user_teste'})},
       '@/lib/perfil':{garantirPerfil:async()=>{},sincronizarPerfil:async()=>{}},
@@ -406,7 +411,7 @@ test('confirmação sem sessão retoma o passo e seu destino sem perder a busca'
 test('após confirmar o WhatsApp, a etapa de termos devolve à ação original', async () => {
   const { default: confirmar } = carregar('src/app/confirmar-celular/page.tsx', {
     'next/image': {},
-    'next/navigation': {},
+    'next/navigation': { unstable_rethrow: () => {} },
     '@clerk/nextjs': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'teste' }) },
     '@/lib/perfil': { garantirPerfil: async () => {} },
@@ -424,7 +429,7 @@ test('após confirmar o WhatsApp, a etapa de termos devolve à ação original',
 });
 
 test('ajuda do Radar explica como pedir para quem já está autenticado', async () => {
-  const { default: pagina } = carregar('src/app/radar/page.tsx', {
+  const { default: pagina } = carregar('src/app/radar/page.tsx', { '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/headers': { headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, getAll: () => [], set() {} }) }, 'next/navigation': { unstable_rethrow: () => {} },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_logado' }) },
     '@/lib/perfil': { garantirPerfil: async () => { throw new Error('A ajuda não precisa consultar o perfil'); } },
   });

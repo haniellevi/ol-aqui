@@ -7,7 +7,7 @@ const regiao = { id: 'regiao', cidade: 'Corrente', cidadeSede: 'Corrente', nome:
 
 test('catálogo: busca por nome vai ao banco antes da paginação e preserva chamada antiga sem busca', async () => {
   const chamadas = [];
-  const { lojasCatalogo } = carregar('src/lib/dados/catalogo.ts', {
+  const { lojasCatalogo } = carregar('src/lib/dados/catalogo.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
     '@/lib/supabase/server': { createClient: async () => ({ rpc: async (nome, args) => {
       chamadas.push({ nome, args });
       return { data: [], error: null };
@@ -29,7 +29,7 @@ async function pagina(params, lojas = [], opcoes = {}) {
     if (dado instanceof Error) throw dado;
     return dado;
   };
-  const { default: Catalogo } = carregar('src/app/(publico)/lojas/page.tsx', {
+  const { default: Catalogo } = carregar('src/app/(publico)/lojas/page.tsx', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
     '@/lib/dados/regiao': { regiaoAtual: async () => ler('local' in opcoes ? opcoes.local : regiao) },
     '@/lib/dados/categorias': { listarCategorias: async () => ler(opcoes.menu ?? [{ id:'moveis',slug:'moveis',nome:'Móveis',filhas:[] }]) },
     '@/lib/dados/catalogo': {

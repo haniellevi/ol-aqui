@@ -10,7 +10,7 @@ import { classesCampo } from "@/components/ui/input";
 import { Campo } from "@/components/ui/campo";
 import { useCampoTelefone } from "@/components/ui/use-campo-telefone";
 import { CampoBusca } from "@/components/admin/campo-busca";
-import { CHAVES_COM_CONFIRMACAO, efeitoDaMudanca, emCentavos, valorParaForm, type Opcao, type TipoValor } from "@/lib/admin/config";
+import { CHAVES_COM_CONFIRMACAO, efeitoDaMudanca, emCentavos, valorGravadoLegivel, valorParaForm, type Opcao, type TipoValor } from "@/lib/admin/config";
 import { criarExcecao, removerExcecao, salvarConfig } from "./actions";
 
 /** Até este tanto de opções, lista simples; acima, campo com filtro digitando. */
@@ -96,7 +96,9 @@ export function FormConfig({ id, chave, tipo, valor, opcoes, rotulo = chave, ver
     ? confirmarAntes(confirmar, () => {
         const campo = formulario.current?.elements.namedItem("valor") as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
         const digitado = campo?.value ?? "";
-        const depois = textoDe(digitado);
+        // Chave em centavos: o "Depois" sai em reais, como o servidor vai gravar. Se ele recusaria, não pergunta: o servidor avisa.
+        const depois = tipo === "centavos" ? valorGravadoLegivel(tipo, digitado) : textoDe(digitado);
+        if (depois === null) return null;
         if (depois === antes) return null;
         // Diz o efeito real quando a chave tem frase própria (ex.: Produção cobra de verdade; zero desliga).
         const efeito = efeitoDaMudanca(chave, tipo, digitado) ?? "A mudança vale para todas as regiões que seguem a regra geral.";

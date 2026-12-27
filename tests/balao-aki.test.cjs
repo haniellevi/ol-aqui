@@ -63,7 +63,7 @@ function renderBalao({ modo = 'balao', estados = {}, caminho = '/', voltarDaAjud
     '@/lib/dados/fotos': { apagarFoto: async () => {}, criarUrlEnvioFoto: async () => ({ ok: false, erro: { mensagem: '' } }) },
     '@/lib/aki/acoes': { adicionarFotoRascunho: async () => ({ ok: true }), apagarMinhasConversas: async () => ({ ok: true, mensagem: '' }) },
     './resposta-aki': { RespostaAki: () => React.createElement('div', { 'data-resposta-mock': true }) },
-  });
+  }, { opcionais: ['@/lib/fotos'] });
   return render(React.createElement(BalaoAki, { modo, voltarDaAjuda }));
 }
 

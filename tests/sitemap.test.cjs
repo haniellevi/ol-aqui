@@ -10,6 +10,8 @@ function preparar(rpc) {
     '@/lib/dados/categorias': { listarCategorias: async () => [{ slug: 'casa', filhas: [{ slug: 'moveis' }] }] },
     '@/lib/dados/regiao': { regiaoAtual: async () => regiao },
     '@/lib/supabase/server': { createClient: async () => ({ rpc }) },
+    'next/navigation': { unstable_rethrow: () => {} },
+    '@/lib/falhas': { registrarFalha: async () => {} },
   };
   return { sitemap: carregar('src/app/sitemap.ts', mocks).default, mocks };
 }
@@ -45,6 +47,10 @@ test('sitemap evita consultar preço e UF, preservando os dados dos cards no cat
   const mapa = await sitemap();
   assert.equal(mapa.find(item => item.url.endsWith('/anuncio/mesa')).lastModified, anuncio.criado_em);
   assert.deepEqual(chamadas.sort(), ['catalogo_anuncios', 'catalogo_lojas']);
-  const { anunciosCatalogo } = carregar('src/lib/dados/catalogo.ts', mocks);
+  const { anunciosCatalogo } = carregar('src/lib/dados/catalogo.ts', {
+    '@/lib/supabase/server': mocks['@/lib/supabase/server'],
+    'next/navigation': mocks['next/navigation'],
+    '@/lib/falhas': mocks['@/lib/falhas'],
+  });
   assert.equal((await anunciosCatalogo(regiao, 'feed', 24))[0].uf, 'PI');
 });

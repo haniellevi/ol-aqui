@@ -127,7 +127,7 @@ test('id inválido: nem consulta o banco', async () => {
 // ---------- ações ----------
 function acoes({ login = true } = {}) {
   const chamadas = []; const agendados = [];
-  const a = carregar('src/app/(conta)/conversas/actions.ts', {
+  const a = carregar('src/app/(conta)/conversas/actions.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
     '@clerk/nextjs/server': { auth: async () => ({ userId: login ? 'user_cli' : null }) },
     'next/cache': { revalidatePath: (p) => chamadas.push(['cache', p]) },
     'next/server': { after: (fn) => agendados.push(fn) },

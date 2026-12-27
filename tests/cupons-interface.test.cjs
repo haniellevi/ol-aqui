@@ -100,7 +100,7 @@ test('edição de cupom falha sem gravar quando a leitura falha ou o código nã
 
 test('painel explica em cada aba quem recebe as mudanças de planos e cupons', async () => {
   const { renderToStaticMarkup } = require('react-dom/server');
-  const { default: PlanosPage } = carregar('src/app/admin/planos/page.tsx', {
+  const { default: PlanosPage } = carregar('src/app/admin/planos/page.tsx', { 'next/cache': {},
     '@/lib/admin/auth': {
       exigirAdmin: async () => ({ supabase: { from: () => ({ select: () => ({ order: async () => respostas(null) }) }) } }),
       eSuperAdmin: async () => true,
@@ -208,7 +208,7 @@ test('Meu plano mostra formulário e benefício antes de a conta criar uma vitri
       } }) };
     },
   };
-  const { default: PaginaMeuPlano } = carregar('src/app/(conta)/minha-conta/plano/page.tsx', {
+  const { default: PaginaMeuPlano } = carregar('src/app/(conta)/minha-conta/plano/page.tsx', { '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } }, 'next/cache': {}, 'next/navigation': { unstable_rethrow: () => {} },
     '@/lib/dados/gratuidade': { minhaGratuidade: async () => null },
       "@/lib/dados/loja-ativa": { lojaEscolhida: async () => null },
     '@clerk/nextjs/server': {},
@@ -269,7 +269,7 @@ test('leitura da conta consulta datas promocionais somente para titular do plano
       return consulta;
     },
   };
-  const { meuPerfilEVitrine, contaDaLoja } = carregar('src/lib/dados/conta.ts', {
+  const { meuPerfilEVitrine, contaDaLoja } = carregar('src/lib/dados/conta.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'dono' }) },
     '@/lib/supabase/server': { createClient: async () => db },
     '@/lib/dados/vitrines': { COLUNAS_VITRINE: 'id' },
@@ -322,7 +322,7 @@ test('Meu plano mostra o prazo já iniciado quando a vitrine está suspensa', as
       return { data: nome === 'meu_promocional' ? [promocional] : [], error: null };
     },
   };
-  const { default: PaginaMeuPlano } = carregar('src/app/(conta)/minha-conta/plano/page.tsx', {
+  const { default: PaginaMeuPlano } = carregar('src/app/(conta)/minha-conta/plano/page.tsx', { '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } }, 'next/cache': {}, 'next/navigation': { unstable_rethrow: () => {} },
     '@/lib/dados/gratuidade': { minhaGratuidade: async () => null },
       "@/lib/dados/loja-ativa": { lojaEscolhida: async () => null },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'dono' }) },
@@ -387,10 +387,10 @@ test('master configura créditos promocionais e admin comum recebe recusa', asyn
   for (const master of [false, true]) {
     let gravado = false;
     const db = { from: () => ({ select: async () => ({ data: [] }), upsert: async () => { gravado = true; return {}; } }) };
-    const { salvarCreditosDestaque } = carregar('src/app/admin/destaques/actions.ts', {
+    const { salvarCreditosDestaque } = carregar('src/app/admin/destaques/actions.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/headers': {}, 'next/navigation': { unstable_rethrow: () => {} }, '@clerk/nextjs/server': {},
       '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: db, userId: 'sintetico' }),
         exigirSuperAdmin: async () => { if (!master) throw new Error('Acesso restrito.'); } },
-      'next/cache': { revalidatePath() {} }, '@/lib/pagamentos/asaas': {},
+      'next/cache': { revalidatePath() {} },
     });
     const resposta = await salvarCreditosDestaque(null, form({ 'c:promocional:subir': '4' }));
     assert.equal(gravado, master);

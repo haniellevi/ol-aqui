@@ -92,7 +92,7 @@ test('favoritos: botão do Radar só com a vitrine nova ligada',async()=>{
  const fora=await pagina({radar:true,data:[{...linha,anuncios:null}]});assert.match(fora,/href="\/radar\/pedir"/);assert.match(fora,/aria-label="Pedir no Radar"/);assert.match(fora,/Peça algo parecido no Radar/);
 });
 test('anúncio: estado desconhecido bloqueia alteração e oferece consulta novamente',()=>{
- const {BarraContato}=carregar('src/app/(anuncio-publico)/anuncio/[idslug]/barra-contato.tsx',{'next/navigation':nav,'./actions':{}});
+ const {BarraContato}=carregar('src/app/(anuncio-publico)/anuncio/[idslug]/barra-contato.tsx',{ '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/cache': { revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (f) => f }, '@clerk/nextjs/server': {},'next/navigation':nav,'./actions':{}});
  const html=render(React.createElement(BarraContato,{anuncioId:id,favoritoInicial:null,podeFavoritar:true,logado:true,whatsappHref:null,caminhoComVolta:'/anuncio/bicicleta'}));
  assert.match(html,/Não conseguimos consultar seu favorito/);assert.match(html,/Tentar novamente/);assert.match(html,/Ver meus favoritos/);assert.match(html,/disabled=""/);assert.doesNotMatch(html,/aria-label="Salvar nos favoritos"/);
 });

@@ -64,7 +64,7 @@ export function ExcluirConta({ temPagamentos }: { temPagamentos: boolean }) {
       <ul className="flex list-disc flex-col gap-1 pl-5 text-base">
         <li>Sua conta, sua loja e seus anúncios saem do ar na hora.</li>
         <li>Tudo fica guardado por 30 dias. Para desistir, é só entrar de novo nesse prazo.</li>
-        <li>Depois de 30 dias, apagamos seus dados, exceto o que a lei manda guardar, como pagamentos e registros de acesso.</li>
+        <li>Depois de 30 dias, apagamos seus dados, exceto o que a lei manda guardar, como pagamentos, e o conteúdo guardado como prova.</li>
         {temPagamentos && <li>Registros de pagamento da sua loja ficam guardados pelo prazo da lei.</li>}
       </ul>
       <div ref={campo}>

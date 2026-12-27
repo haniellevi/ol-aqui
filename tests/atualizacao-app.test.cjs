@@ -108,7 +108,7 @@ test("falha comum de imagem não reinicia o app e falta de armazenamento não fo
 test("a limpeza usa o atributo do formulário mesmo se o campo id ocultar a propriedade id", async () => {
   let acao;
   let limpo;
-  const { useEnvioAnuncio } = carregar("src/components/anunciar/enviar.ts", {
+  const { useEnvioAnuncio } = carregar("src/components/anunciar/enviar.ts", { 'next/navigation': {},
     react: {
       useRef: current => ({ current }), useEffect() {},
       useActionState(fn) { acao = fn; return [null, () => {}, false]; },

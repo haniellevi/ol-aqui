@@ -56,7 +56,7 @@ const passos = {
 };
 
 async function abrirPasso(passo, anuncio, equipe, editar) {
-  const mod = carregar(`src/app/(conta)/anunciar/${passo}/page.tsx`, { ...base(anuncio, equipe, editar), ...passos[passo] });
+  const mod = carregar(`src/app/(conta)/anunciar/${passo}/page.tsx`, { 'next/headers': {}, '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/navigation': {}, ...base(anuncio, equipe, editar), ...passos[passo] });
   return render(await mod.default({ searchParams: Promise.resolve({ rascunho: id }) }));
 }
 
@@ -80,7 +80,7 @@ const revisar = {
   '@/components/anunciar/botao-publicar': { BotaoPublicar: () => null },
 };
 async function abrirRevisar(anuncio, equipe = null) {
-  const mod = carregar('src/app/(conta)/anunciar/revisar/page.tsx', { ...base({ fotos: [], categoria_id: null, publicado_em: null, pago_ate: null, ...anuncio }, equipe, anuncio.status !== 'rascunho'), ...revisar });
+  const mod = carregar('src/app/(conta)/anunciar/revisar/page.tsx', { 'next/headers': {}, '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/navigation': {}, ...base({ fotos: [], categoria_id: null, publicado_em: null, pago_ate: null, ...anuncio }, equipe, anuncio.status !== 'rascunho'), ...revisar });
   return render(await mod.default({ searchParams: Promise.resolve({ rascunho: id }) }));
 }
 

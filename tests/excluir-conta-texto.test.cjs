@@ -27,7 +27,7 @@ function avisos(html) {
 test('tela de exclusão diz só o que o site faz: guarda da lei em vez de apagamento total', () => {
   const sem = avisos(abrirTela(false));
   assert.equal(sem.length, 3);
-  assert.equal(sem[2], 'Depois de 30 dias, apagamos seus dados, exceto o que a lei manda guardar, como pagamentos e registros de acesso.');
+  assert.equal(sem[2], 'Depois de 30 dias, apagamos seus dados, exceto o que a lei manda guardar, como pagamentos, e o conteúdo guardado como prova.');
 
   const com = avisos(abrirTela(true));
   assert.equal(com.length, 4);

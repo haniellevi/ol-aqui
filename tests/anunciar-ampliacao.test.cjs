@@ -25,7 +25,7 @@ const mocks = {
   '../_carregar': { carregarPasso: async () => ({ anuncio, conta, editar: false }) },
 };
 async function pagina(passo = '') {
-  const { default: Page } = carregar('src/app/(conta)/anunciar/' + passo + 'page.tsx', mocks);
+  const { default: Page } = carregar('src/app/(conta)/anunciar/' + passo + 'page.tsx', { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, ...mocks, 'next/cache': {} }, { opcionais: ['@/app/(conta)/pagar/actions', '@/app/(conta)/_loja/actions', '@/lib/dados/conta', '@/lib/dados/loja-ativa', '@/lib/dados/anuncios', '@/lib/dados/categorias', '@/lib/dados/destaques', '@/lib/dados/cobranca', '@/lib/asaas', '@/lib/cobranca-destaque', '@/lib/dados/cards-extra', '@/app/(conta)/minha-conta/anuncios/actions', '../_carregar', '@/lib/dados/fotos', '@supabase/supabase-js', '@clerk/nextjs/server', 'next/cache', '@/lib/dados/config'] });
   return render(await Page({ searchParams: Promise.resolve({ id }) }));
 }
 
@@ -40,7 +40,7 @@ test('fotos ampliadas reservam uma linha para cada cartão e para cada origem da
 });
 
 test('o exemplo de busca e os nomes das categorias continuam legíveis durante a escolha', () => {
-  const { EscolhaCategoria } = carregar('src/components/anunciar/escolha-categoria.tsx', mocks);
+  const { EscolhaCategoria } = carregar('src/components/anunciar/escolha-categoria.tsx', mocks, { opcionais: ['@/app/(conta)/pagar/actions', '@/app/(conta)/minha-conta/anuncios/actions', '@/app/(conta)/_loja/actions', '@/lib/dados/fotos', '@/lib/dados/config', '@/lib/dados/conta', '@/lib/dados/loja-ativa', '@/lib/dados/anuncios', '@/lib/dados/categorias', '@/lib/dados/destaques', '@/lib/dados/cobranca', '@/lib/asaas', '@/lib/cobranca-destaque', '@/lib/dados/cards-extra', '../_carregar'] });
   const html = render(h(EscolhaCategoria, { id, formId: 'categoria', arvore: [
     { id, nome: 'Materiais de construção', slug: 'materiais', filhas: [] },
   ], selecionadaId: id }));
@@ -95,14 +95,14 @@ test('destacar loja reserva espaço para o nome e põe o indicador acima do avis
     '@/app/(conta)/destacar/actions': {},
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ vitrine: { id, nome, tipo: 'loja' } }) },
     '@/lib/dados/destaques': { resultadosDestaques: async () => [], opcoesDestaque: async () => [], meuPedidoDestaque: async () => pedido },
-  });
+  }, { opcionais: ['@/app/(conta)/anunciar/actions', '@/app/(conta)/pagar/actions', '@/app/(conta)/minha-conta/anuncios/actions', '@/app/(conta)/_loja/actions', '@/lib/dados/fotos', '@/lib/dados/config', '@/lib/dados/loja-ativa', '@/lib/dados/anuncios', '@/lib/dados/categorias', '@/lib/dados/cobranca', '@/lib/dados/cards-extra', '../_carregar'] });
   const html = render(await Page({ searchParams: Promise.resolve({ d: id }) }));
   assert.match(html, /<div class="[^"]*@max-3xs\/conta:items-start[^"]*@max-3xs\/conta:px-1[^"]*">.*Móveis e Eletrodomésticos da Região/);
   assert.match(html, /role="status"[^>]*@max-3xs\/conta:flex-col[^>]*>.*Aguardando pagamento de R\$\u00a099,90/);
 });
 
 test('a dica da descrição permanece inteira e associada ao campo mesmo depois de preencher', () => {
-  const { FormDetalhes } = carregar('src/components/anunciar/form-detalhes.tsx', mocks);
+  const { FormDetalhes } = carregar('src/components/anunciar/form-detalhes.tsx', mocks, { opcionais: ['@/app/(conta)/pagar/actions', '@/app/(conta)/minha-conta/anuncios/actions', '@/app/(conta)/_loja/actions', '@/lib/dados/fotos', '@/lib/dados/config', '@/lib/dados/conta', '@/lib/dados/loja-ativa', '@/lib/dados/anuncios', '@/lib/dados/categorias', '@/lib/dados/destaques', '@/lib/dados/cobranca', '@/lib/asaas', '@/lib/cobranca-destaque', '@/lib/dados/cards-extra', '../_carregar'] });
   const html = render(h(FormDetalhes, { id, categoriaId: id, editar: false, formId: 'detalhes',
     tituloInicial: titulo, descricaoInicial: 'Em bom estado', campos: [], atributos: {} }));
   const dica = html.match(/<textarea[^>]*aria-describedby="([^"]+)"/)?.[1];

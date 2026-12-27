@@ -12,12 +12,12 @@ function ambiente(arquivo, op = {}) {
   const chamadas=[];
   const db={async rpc(nome,args) { if(nome==='conta_da_equipe') return op.erroEquipe ? { data: null, error: { message: 'falha' } } : { data: op.equipe===true, error: null }; chamadas.push({nome,args}); return { data: loja, error: op.erro ?? null }; }};
   const provider={users:{async getUser() { chamadas.push({nome:'getUser'}); return { emailAddresses: op.emails ?? [] }; },async updateUser(id,args) { chamadas.push({nome:'updateUser',id,args}); if(op.clerkFalha) throw Error('segredo do provider'); }},emailAddresses:{async createEmailAddress(args){chamadas.push({nome:'createEmailAddress',args});},async updateEmailAddress(id,args){chamadas.push({nome:'updateEmailAddress',id,args});}}};
-  const modulo=carregar(arquivo,{
+  const modulo=carregar(arquivo,{ '@supabase/supabase-js': {},
     '@/lib/admin/auth':{async exigirAdmin(){if(op.semPermissao) throw Error('NEXT_NOT_FOUND');return {supabase:db,userId:'user_admin'};},async eSuperAdmin(){return op.superAdmin===true;}},
     'next/cache':{revalidatePath(path){chamadas.push({nome:'revalidate',path});}},
     'next/navigation':{unstable_rethrow(e){if(e.message?.startsWith('NEXT_')) throw e;},redirect(path){throw Error('NEXT_REDIRECT:'+path);}},
     '@clerk/nextjs/server':{async clerkClient(){chamadas.push({nome:'clerkClient'});return provider;}},
-  });return {modulo,chamadas};
+  }, { opcionais: ['@supabase/supabase-js', '@clerk/nextjs/server', 'next/cache'] });return {modulo,chamadas};
 }
 const usuarios='src/app/admin/usuarios/actions.ts', lojas='src/app/admin/lojas/gestao-actions.ts';
 test('gestão: todas as ações recusam falta de autorização antes de acessar dados ou credenciais', async()=>{

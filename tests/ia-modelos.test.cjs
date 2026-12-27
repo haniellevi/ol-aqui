@@ -105,7 +105,7 @@ test('modeloDoRecurso: lê o banco, guarda por 30 s e cai no padrão se o banco 
 
 test('categorização e melhoria usam o modelo da reserva: Luna sem temperature, DeepSeek com', async () => {
   const cat = carregar('src/lib/categorizacao-ia.ts', { '@/lib/supabase/admin': { supabaseAdmin: () => ({}) } });
-  const mel = carregar('src/lib/melhoria-ia.ts', { '@/lib/supabase/admin': { supabaseAdmin: () => ({}) } });
+  const mel = carregar('src/lib/melhoria-ia.ts', { '@/lib/supabase/admin': { supabaseAdmin: () => ({}) } }, { opcionais: ['@/lib/supabase/admin'] });
   const lote = (modelo) => ({ id: 'l', reserva: 'r', modelo, categorias: [{ slug: 'casa', nome: 'Casa' }], anuncios: [{ id: 'a', titulo: 'Sofá', descricao: null, categoria: 'casa' }] });
   const pedido = (modelo) => ({ id: 'm', reserva: 'r', modelo, titulo: 'Sofá', descricao: 'sofa bom', categoria: 'Casa', atributos: {}, fotos: [] });
   const corpos = await comOpenRouter(async () => {

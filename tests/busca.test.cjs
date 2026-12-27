@@ -46,7 +46,7 @@ test('trocar termo mantém filtros repetidos e remove página e parâmetros estr
   const manter = manterFiltros({ ...sp, debug: '1' });
   assert.equal(manter.pagina, undefined); assert.equal(manter.q, undefined); assert.equal(manter.debug, undefined);
   assert.deepEqual(manter.c_estado, ['Novo', 'Usado']);
-  const { CampoBusca } = carregar('src/components/busca/campo-busca.tsx');
+  const { CampoBusca } = carregar('src/components/busca/campo-busca.tsx', { 'next/navigation': {} });
   const html = render(React.createElement(CampoBusca, { valor: 'outro carro', manter: sp, caminho: '/c/veiculos/carros' }));
   assert.match(html, /action="\/c\/veiculos\/carros"/);
   assert.equal((html.match(/name="c_estado"/g) ?? []).length, 2);
@@ -63,7 +63,7 @@ test('paginação preserva todos os filtros e alterações voltam à página ini
   assert.equal(semCidade.searchParams.get('preco_max'), '30.000');
 });
 test('filtros ativos podem ser removidos individualmente sem apagar os outros', () => {
-  const { ResultadosBusca } = carregar('src/components/busca/resultados-busca.tsx', { '@/components/anuncio/card-anuncio': cards });
+  const { ResultadosBusca } = carregar('src/components/busca/resultados-busca.tsx', { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/headers': {}, '@/components/anuncio/card-anuncio': cards });
   const html = render(React.createElement(ResultadosBusca, { caminho: '/busca', sp, estado: lerEstadoBusca(sp, campos, true), campos, cidades: [], categorias: [pai], nomeCategoria: 'Carros', lugar: 'Corrente e região', anuncios: [{ id: 'a', titulo: 'Carro teste' }], total: 60, vazio: null }));
   const links = html.match(/<a\b[^>]*>/g);
   const cidade = parametrosDoLink(links.find(l => l.includes('aria-label="Remover filtro: Cidade: Corrente"')));
@@ -77,7 +77,7 @@ test('filtros ativos podem ser removidos individualmente sem apagar os outros', 
   assert.match(html, /Página 2 de 3/);
 });
 test('busca ampliada empilha a foto, mantém a moeda com o valor e isola a rolagem dos filtros', () => {
-  const { ResultadosBusca } = carregar('src/components/busca/resultados-busca.tsx');
+  const { ResultadosBusca } = carregar('src/components/busca/resultados-busca.tsx', { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/headers': {} });
   const sp = { preco_min: '12000', preco_max: '75000' };
   const html = render(React.createElement(ResultadosBusca, {
     caminho: '/busca', sp, estado: lerEstadoBusca(sp), campos: [], cidades: [], categorias: [pai],
@@ -90,7 +90,7 @@ test('busca ampliada empilha a foto, mantém a moeda com o valor e isola a rolag
 });
 
 test('lista e grade da categoria mantêm filtros, ordem e página ao alternar', () => {
-  const { ResultadosBusca } = carregar('src/components/busca/resultados-busca.tsx', { '@/components/anuncio/card-anuncio': cards });
+  const { ResultadosBusca } = carregar('src/components/busca/resultados-busca.tsx', { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/headers': {}, '@/components/anuncio/card-anuncio': cards });
   const caminho = '/c/veiculos/carros';
   const parametros = { ...sp, categoria: undefined, visualizacao: 'grade' };
   const html = render(React.createElement(ResultadosBusca, {
@@ -115,7 +115,7 @@ test('lista e grade da categoria mantêm filtros, ordem e página ao alternar', 
 });
 
 test('subcategoria mantém cidade, preço e ordem ao buscar ou trocar de tipo', () => {
-  const { CabecalhoCategoria } = carregar('src/components/busca/cabecalho-categoria.tsx');
+  const { CabecalhoCategoria } = carregar('src/components/busca/cabecalho-categoria.tsx', { 'next/navigation': {} });
   const html = render(React.createElement(CabecalhoCategoria, { achada: encontrada, q: 'fiat', sp }));
   assert.match(html, /action="\/c\/veiculos\/carros"/);
   const tudo = (html.match(/<a\b[^>]*>/g) ?? []).find(l => /href="\/c\/veiculos\?/.test(l));
@@ -125,7 +125,7 @@ test('subcategoria mantém cidade, preço e ordem ao buscar ou trocar de tipo', 
 });
 test('filtros inválidos na URL não consultam o banco nem simulam ausência de anúncios', async () => {
   let chamadas = 0;
-  const { Listagem } = carregar('src/components/busca/listagem.tsx', {
+  const { Listagem } = carregar('src/components/busca/listagem.tsx', { 'next/headers': {}, '@supabase/supabase-js': {}, 'next/navigation': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
     '@/lib/dados/categorias': { listarCategorias: async () => [pai] },
     '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'r', nome: 'Corrente' }), listarCidades: async () => [] },
@@ -141,7 +141,7 @@ test('filtros inválidos na URL não consultam o banco nem simulam ausência de 
 });
 test('listagem envia combinação completa e paginação para a consulta real', async () => {
   const consultas = [];
-  const { Listagem } = carregar('src/components/busca/listagem.tsx', {
+  const { Listagem } = carregar('src/components/busca/listagem.tsx', { 'next/headers': {}, '@supabase/supabase-js': {}, 'next/navigation': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
     '@/lib/dados/categorias': { listarCategorias: async () => [pai] },
     '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'r', nome: 'Corrente' }), listarCidades: async () => [] },
@@ -154,7 +154,7 @@ test('listagem envia combinação completa e paginação para a consulta real', 
 });
 test('listagem regional envia facetas e mantém selecionadas as opções com zero', async () => {
   const consultas = [];
-  const { Listagem } = carregar('src/components/busca/listagem.tsx', {
+  const { Listagem } = carregar('src/components/busca/listagem.tsx', { 'next/headers': {}, '@supabase/supabase-js': {}, 'next/navigation': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
     '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'r', slug: 'corrente-pi', nome: 'Corrente' }), listarCidades: async () => [] },
     '@/lib/dados/anuncios': { buscarAnuncios: async p => {
@@ -189,7 +189,7 @@ test('painel separa catálogo e disponibilidade e mantém o filtro booleano fals
 });
 test('sugestões priorizam a categoria escolhida antes de ampliar para outras', async () => {
   const consultas = [];
-  const { Listagem } = carregar('src/components/busca/listagem.tsx', {
+  const { Listagem } = carregar('src/components/busca/listagem.tsx', { '@supabase/supabase-js': {}, 'next/headers': {}, 'next/navigation': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
     '@/lib/dados/categorias': { listarCategorias: async () => [pai] },
     '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'r', nome: 'Corrente' }), listarCidades: async () => [] },
@@ -213,7 +213,7 @@ test('sugestões priorizam a categoria escolhida antes de ampliar para outras', 
 
 
 test('busca interpretada sem resultados leva o termo original e filtros ao Radar', async () => {
-  const { Listagem } = carregar('src/components/busca/listagem.tsx', {
+  const { Listagem } = carregar('src/components/busca/listagem.tsx', { '@supabase/supabase-js': {}, 'next/headers': {}, 'next/navigation': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
     '@/lib/dados/categorias': { listarCategorias: async () => [] },
     '@/lib/dados/regiao': { regiaoAtual: async () => null },
@@ -239,7 +239,7 @@ test('busca inicia os resultados sem aguardar cidades nem categorias', async () 
   const cidades = Promise.withResolvers();
   const categorias = Promise.withResolvers();
   let consultou = false;
-  const { Listagem } = carregar('src/components/busca/listagem.tsx', {
+  const { Listagem } = carregar('src/components/busca/listagem.tsx', { 'next/headers': {}, '@supabase/supabase-js': {}, 'next/navigation': {}, '@clerk/nextjs/server': {},
     '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'r', nome: 'Corrente' }), listarCidades: () => cidades.promise },
     '@/lib/dados/categorias': { listarCategorias: () => categorias.promise },
     '@/lib/dados/anuncios': { buscarAnuncios: async () => {
@@ -266,11 +266,11 @@ test('Limpar no painel volta às palavras originais sem pedir a interpretação 
 });
 
 test('busca vazia mantém filtros, Radar e Lia, mas só oferece lista e grade se houver anúncios', () => {
-  const { VazioBusca } = carregar('src/components/busca/vazio-busca.tsx', {
+  const { VazioBusca } = carregar('src/components/busca/vazio-busca.tsx', { 'next/headers': {}, '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/navigation': {},
     '@/components/aki/botao-abrir-aki': { BotaoAbrirAki: ({ children }) => React.createElement('button', null, children) },
   });
   const vazio = React.createElement(VazioBusca, { termo: 'moto', limparHref: '/busca?q=moto' });
-  const { ResultadosBusca } = carregar('src/components/busca/resultados-busca.tsx');
+  const { ResultadosBusca } = carregar('src/components/busca/resultados-busca.tsx', { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/headers': {} });
   const props = { caminho: '/busca', sp: {}, estado: lerEstadoBusca({}), campos: [], cidades: [], lugar: 'Corrente e região', anuncios: [], total: 0, vazio };
   const html = render(React.createElement(ResultadosBusca, props));
   assert.match(html, /href="#filtros"/);
@@ -283,7 +283,7 @@ test('busca vazia mantém filtros, Radar e Lia, mas só oferece lista e grade se
 
 test('sem região cadastrada não repete a mesma busca nacional', async () => {
   let consultas = 0;
-  const { Listagem } = carregar('src/components/busca/listagem.tsx', {
+  const { Listagem } = carregar('src/components/busca/listagem.tsx', { 'next/headers': {}, '@supabase/supabase-js': {}, 'next/navigation': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
     '@/lib/dados/regiao': { regiaoAtual: async () => null },
     '@/lib/dados/anuncios': { buscarAnuncios: async () => { consultas++; return { anuncios: [], total: 0 }; } },
@@ -295,7 +295,7 @@ test('sem região cadastrada não repete a mesma busca nacional', async () => {
 
 test('cidade do cabeçalho limita a categoria, a busca sem resultado e todas as alternativas', async () => {
   const consultas = [];
-  const { Listagem } = carregar('src/components/busca/listagem.tsx', {
+  const { Listagem } = carregar('src/components/busca/listagem.tsx', { 'next/headers': {}, '@supabase/supabase-js': {}, 'next/navigation': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
     '@/lib/dados/categorias': { listarCategorias: async () => [pai] },
     '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'r', slug: 'corrente-pi', nome: 'Sul', cidade: 'Bom Jesus' }) },

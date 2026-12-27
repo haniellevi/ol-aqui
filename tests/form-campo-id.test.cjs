@@ -118,7 +118,7 @@ test('agendarPasso (funil): lê o lojista do campo "lojista" e grava a data do b
   const LOJISTA = '7a0593da-15d2-47e6-bbe0-30c5fe4e1f16';
   const gravacoes = [];
   const supabase = { from: (tabela) => ({ update: (dados) => ({ eq: async (col, val) => { gravacoes.push({ tabela, dados, col, val }); return { error: null }; } }) }) };
-  const actions = carregar('src/app/admin/funil/actions.ts', {
+  const actions = carregar('src/app/admin/funil/actions.ts', { '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } },
     'next/cache': { revalidatePath() {} },
     'next/navigation': { redirect() {} },
     '@/lib/admin/equipe': { exigirTela: async () => ({ supabase, userId: 'user_equipe' }) },

@@ -185,7 +185,9 @@ test('rota: erro ao enviar vira incerto (nunca repete) e o resto da rodada segue
 test('rota: sem configuração do Evolution ou com erro no banco, responde 503 sem pegar nem enviar nada', async () => {
   const a = rota({ configurar: false, linhas: [linha(1)] });
   assert.equal((await a.mod.POST(req)).status, 503);
-  assert.equal(a.estado.rpcs.length, 0);
+  // Só a anotação da falha vai ao banco; a fila não é lida.
+  assert.deepEqual(a.estado.rpcs.filter((c) => c[0] !== 'registrar_falha'), []);
+  assert.deepEqual(a.estado.rpcs.filter((c) => c[0] === 'registrar_falha').map((c) => c[1].p_tipo), ['rotina_respondeu_erro']);
   assert.equal(a.estado.envios.length, 0);
   const b = rota({ pegarErro: true });
   assert.equal((await b.mod.POST(req)).status, 503);

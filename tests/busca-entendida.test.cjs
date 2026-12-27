@@ -209,3 +209,17 @@ test('telefone, CPF e CNPJ na busca não viram preço nem perguntas à JEV', asy
     assert.match(questions.numero_0.instructions, /«800»/);
   });
 });
+
+test('busca: telefone com espaços, e-mail e link não saem para a JEV; o preço segue', async () => {
+  const { numerosDoTexto: n, entenderBusca } = lib();
+  assert.deepEqual(n('geladeira usada 86 99999 9999 até 800').map((x) => x.reais), [800]);
+  await comFetch(resp({
+    categoria: prob({ 'geladeiras-e-freezers': 0.9, _nenhuma: 0.1 }),
+    numero_0: prob({ preco_maximo: 0.9, outra_coisa: 0.1 }),
+  }), async (pedidos) => {
+    await entenderBusca(ARVORE, 'geladeira usada 86 9 9999 9999 joao@mail.com loja.com.br/a até 800');
+    const { state } = pedidos[0].corpo;
+    assert.doesNotMatch(state.busca_da_pessoa, /99999|9999|86 9|@|mail\.com|loja\.com/);
+    assert.match(state.busca_da_pessoa, /800/);
+  });
+});

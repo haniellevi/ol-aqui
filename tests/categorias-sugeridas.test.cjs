@@ -228,7 +228,7 @@ test('página mostra o resumo da última decisão', async () => {
 
 test('página de sugestões barra quem não é admin', async () => {
   const banco = bancoAdmin({ admin: false });
-  const { default: pagina } = carregar('src/app/admin/categorias/sugeridas/page.tsx', {
+  const { default: pagina } = carregar('src/app/admin/categorias/sugeridas/page.tsx', { 'next/cache': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_comum' }) },
     '@/lib/perfil': { garantirPerfil: async () => {} },
     '@/lib/supabase/server': { createClient: async () => banco },

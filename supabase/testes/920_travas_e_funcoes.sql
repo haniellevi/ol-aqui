@@ -197,9 +197,12 @@ end $$;
 
 -- ===== S36c · relatório de receita com checagem de administrador =====
 reset role;
+-- Preparação (como o sistema): criar administrador não é coisa de uma sessão de usuário.
+select set_config('request.jwt.claim.role','',false), set_config('request.jwt.claim.sub','',false) \g /dev/null
 insert into perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em,e_admin) values
   ('user_t7adm', :'reg', 'Admin Teste', 'Corrente', '5589999970004', now(), true);
 set role authenticated;
+select set_config('request.jwt.claim.role','authenticated',false) \g /dev/null
 select set_config('request.jwt.claim.sub','user_t7ok',false) \g /dev/null
 \echo '[S36c-1] conta comum não lê o relatório de receita'
 select pg_temp.recusa($q$select * from public.relatorio_receita(null,null,null)$q$, '42501', '%Só a equipe OLAKI%');

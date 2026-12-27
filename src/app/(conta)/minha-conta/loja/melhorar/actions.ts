@@ -38,7 +38,8 @@ export async function pedirMelhoria(anuncioId: string): Promise<Resultado<{ esta
       if (r.erro === "limite") return { ok: false, erro: { mensagem: `Você já usou as ${Number(r.limite) || 0} melhorias com IA deste mês. No mês que vem tem mais.` } };
       return { ok: false, erro: { mensagem: ERROS[r.erro] ?? "Não foi possível pedir agora. Tente de novo." } };
     }
-    const pedido = r as unknown as PedidoMelhoria;
+    // O banco devolve só o produto. O anúncio vem daqui, para que só as fotos da pasta dele sigam à IA.
+    const pedido: PedidoMelhoria = { ...(r as unknown as PedidoMelhoria), anuncio_id: anuncioId };
     const a = await sugerirMelhoriaIA(pedido);
     const c = await db.rpc("melhoria_ia_concluir", {
       p_id: pedido.id, p_reserva: pedido.reserva, p_resultado: a.resultado,

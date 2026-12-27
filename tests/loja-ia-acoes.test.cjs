@@ -6,7 +6,9 @@ const caminho = 'src/app/(conta)/quero-vender/loja/criar-com-ia/actions.ts';
 const entrada = { nome: 'Loja local', cidade: 'Corrente', materiais: [], consultarWhatsapp: false, avisarWhatsapp: false, redesConcluidas: true };
 
 function acoes(rpc) {
-  return carregar(caminho, {
+  return carregar(caminho, { 'next/navigation': { unstable_rethrow: () => {}, redirect: url => {
+      const erro = new Error('NEXT_REDIRECT'); erro.digest = `NEXT_REDIRECT;replace;${url};307;`; throw erro;
+    } },
     '@/lib/supabase/server': { createClient: async () => ({ rpc }) },
     'next/cache': { revalidatePath: () => {} },
     '@/lib/cadastro-loja': {

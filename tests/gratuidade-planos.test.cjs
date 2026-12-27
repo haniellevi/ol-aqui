@@ -16,7 +16,7 @@ const pagamento = { id: 'b30f07db-9c0a-4b66-aefe-880540820b3b', tipo: 'assinatur
   plano_codigo: plano.codigo, plano_nome: plano.nome, valor_centavos: 7600, criado_em: '2026-12-01' };
 
 async function comparar(conta, { oferta = campanha, catalogo = [base, plano], visitas = [] } = {}) {
-  const { default: Planos } = carregar('src/app/(publico)/planos/page.tsx', {
+  const { default: Planos } = carregar('src/app/(publico)/planos/page.tsx', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
     '@clerk/nextjs/server': { auth: async () => ({ userId: conta ? 'titular' : null }) },
     '@/lib/dados/loja-ativa': { lojaEscolhida: async () => null },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => conta },
@@ -70,7 +70,7 @@ async function minhaConta({ oferta = campanha, vitrine = titular, verificacao = 
       return q;
     },
   };
-  const { default: Pagina } = carregar('src/app/(conta)/minha-conta/plano/page.tsx', {
+  const { default: Pagina } = carregar('src/app/(conta)/minha-conta/plano/page.tsx', { '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } }, 'next/cache': { revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (f) => f },
     'next/navigation': { useRouter: () => ({}), unstable_rethrow: () => {} },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'titular' }) },
     '@/lib/supabase/server': { createClient: async () => db },

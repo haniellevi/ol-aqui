@@ -79,7 +79,7 @@ test('categorias IA: fila reserva, chama a IA e guarda; sem lote não chama ning
 
 test('categorias IA: rota exige o segredo interno e não vaza erro', async () => {
   let chamadas = 0;
-  const rota = carregar('src/app/api/interno/categorizacao/route.ts', {
+  const rota = carregar('src/app/api/interno/categorizacao/route.ts', { '@supabase/supabase-js': {},
     '@/lib/moderacao-ia': { segredoModeracaoConfere: (v) => v === 'Bearer permitido' },
     '@/lib/categorizacao-ia': { processarFilaCategorizacao: async () => { chamadas++; throw new Error('segredo interno'); } },
   });

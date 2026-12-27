@@ -76,7 +76,7 @@ test('provedor recebe todas as imagens e somente conteúdo do anúncio; falhas n
 
 test('rota sem autorização não acessa banco nem provedor e erros não vazam detalhes',async()=>{
   let chamadas=0;
-  const rota=carregar('src/app/api/interno/moderacao/route.ts',{'@/lib/moderacao-ia':{
+  const rota=carregar('src/app/api/interno/moderacao/route.ts',{ '@/lib/falhas': { registrarFalha: async () => {} },'@/lib/moderacao-ia':{
     segredoModeracaoConfere:v=>v==='Bearer permitido',processarFilaModeracao:async()=>{chamadas++;throw new Error('segredo interno');}
   }});
   const negado=await rota.POST(new Request('https://teste.local',{method:'POST'}));assert.equal(negado.status,401);assert.equal(chamadas,0);

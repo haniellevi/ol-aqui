@@ -138,7 +138,7 @@ test('terminar de receber: só o dono, e só a loja com fotos pendentes', async 
 function acoesPainel(resposta) {
   const chamadas = [];
   const supabase = { rpc: async (nome, args) => { chamadas.push([nome, args]); return resposta; } };
-  const mod = carregar('src/app/admin/lojas/montagem-actions.ts', {
+  const mod = carregar('src/app/admin/lojas/montagem-actions.ts', { '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } },
     'next/navigation': redirecionar,
     'next/cache': { revalidatePath() {} },
     '@/lib/admin/auth': { exigirSuperAdmin: async () => ({ supabase }) },

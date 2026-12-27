@@ -44,7 +44,7 @@ async function abrir({ ficha = false, busca = {}, usuario = titular, lista, lixe
       return require('react').createElement(require('next/link').default, props);
     } },
     'next/navigation': { redirect: destino => { throw new Error(destino); } },
-  });
+  }, { opcionais: ['@clerk/nextjs/server', '@/lib/admin/gestao-dados', '@/components/admin/historico-gestao', '@/app/admin/imagens-actions', '@/lib/fotos', './actions', '@/lib/dados/equipe'] });
   const html = renderToStaticMarkup(await pagina({ searchParams: Promise.resolve(busca), params: Promise.resolve({ id: usuario.id }) }));
   return { html, chamadas };
 }

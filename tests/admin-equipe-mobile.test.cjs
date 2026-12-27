@@ -12,12 +12,13 @@ const saiu = { ...eu, usuario_id: 'user_saiu', nome: 'Marina', papel: 'financeir
 
 async function renderizar(membros, locais = regioes) {
   const supabase = {};
-  const pagina = carregar('src/app/admin/equipe/page.tsx', {
-    '@/lib/admin/auth': { exigirAdmin: async () => ({ userId: eu.usuario_id, supabase }) },
+  const pagina = carregar('src/app/admin/equipe/page.tsx', { 'next/navigation': {},
+    '@/lib/admin/auth': { exigirAdmin: async () => ({ userId: eu.usuario_id, supabase }), eSuperAdmin: async () => true },
     '@/lib/dados/equipe': {
       listarEquipe: async db => { assert.equal(db, supabase); return membros; },
       listarRegioes: async db => { assert.equal(db, supabase); return locais; },
     },
+    './documentos': { listarPermissaoDocumentos: async () => ({}) },
     './actions': new Proxy({}, { get: () => async () => assert.fail('A consulta não executa ações') }),
   });
   return renderToStaticMarkup(await pagina.default());
@@ -74,7 +75,7 @@ test('a busca privada usa ação de formulário sem termo na URL, preservando GE
   assert.doesNotMatch(busca, /method="get"|action="\/busca"|combobox/);
   assert.match(busca, /name="q"/);
   assert.match(busca, /minLength="3" required=""/);
-  const { CampoBusca } = carregar('src/components/busca/campo-busca.tsx');
+  const { CampoBusca } = carregar('src/components/busca/campo-busca.tsx', { 'next/navigation': {} });
   const acao = async () => {};
   const privado = CampoBusca({ buscaPrivada: { acao, pendente: true, minLength: 3 }, sugestoes: true });
   assert.equal(privado.props.action, acao);

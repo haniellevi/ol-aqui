@@ -57,7 +57,7 @@ test('início lê o preço sem esperar a região e prefere o valor regional ao g
     { chave: 'busca.atalho_centavos', microrregiao_id: null, valor: 12000 },
     { chave: 'busca.atalho_centavos', microrregiao_id: 'b', valor: 34000 },
   ];
-  const { atalhoPrecoInicio } = carregar('src/lib/dados/paginas.ts', {
+  const { atalhoPrecoInicio } = carregar('src/lib/dados/paginas.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': {},
     '@clerk/nextjs/server': {},
     '@/lib/supabase/server': { createClient: async () => ({
       from: () => ({ select: () => ({ in: (_, chaves) => { leituras.push(chaves); return { data: linhas }; } }) }),

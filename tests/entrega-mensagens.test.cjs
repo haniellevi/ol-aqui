@@ -201,7 +201,7 @@ test('troca de sessão descarta o sino anterior e oculta os dados da outra conta
 test('prévia aberta tenta de novo ao reconectar e consulta novidades apenas na aba visível', async t => {
   const tela = aba(t);
   const pedidos = [];
-  const { SinoAvisos } = carregar('src/components/conta/sino-avisos.tsx', {
+  const { SinoAvisos } = carregar('src/components/conta/sino-avisos.tsx', { '@supabase/supabase-js': {}, 'next/cache': {}, '@clerk/nextjs/server': {},
     react: tela.react,
     'next/navigation': { usePathname:()=>'/busca' },
     '@clerk/nextjs': { useClerk:()=>({}) },
@@ -214,7 +214,7 @@ test('prévia aberta tenta de novo ao reconectar e consulta novidades apenas na 
         return Response.json({avisos:[]});
       },
     },
-  });
+  }, { opcionais: ['@/components/conta/botoes-aviso'] });
   function achar(elemento) {
     if (elemento?.type?.name === 'ListaPrevia') return elemento;
     if (!elemento?.props) return;

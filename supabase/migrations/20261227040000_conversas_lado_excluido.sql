@@ -1,4 +1,5 @@
 -- Conversas: quem sai não apaga a conversa do outro lado (Q11), a loja sem plano do Radar
+-- Ordem de subida: depois de 20261224010000 e das migrações 20261227010000 a 20261227020000; não depende das migrações 20261227050000 em diante.
 -- lê mas não responde na conversa que veio de proposta (S13) e a equipe só lê denúncia
 -- decidida dentro de uma janela configurável (S28).
 --

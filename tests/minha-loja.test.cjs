@@ -19,8 +19,11 @@ function ambiente(o={}) {
   '@/lib/dados/fotos':{apagarFoto:async u=>{chamadas.push(['delete',u]);return {ok:true};}},
   '@/lib/dados/vitrine-completa':{minhaVitrineCompleta:async()=>{if(o.falhaLeitura)throw Error('segredo');return o.semLoja?null:v;},meusRecursosVitrine:async()=>{if(o.falhaPlano)throw Error('segredo');return {foto_fachada:!o.semFoto};},opcoesVitrine:async()=>({cores:['#4B1248','#E76824'],formasPagamento:['Pix','Dinheiro']})},
   '@/lib/dados/regiao':{listarCidades:async()=>o.semCidades?[]:[{nome:'Corrente'},{nome:'Cristalândia do Piauí'}]},
+  'next/headers':{headers:async()=>new Headers(),cookies:async()=>({get:()=>undefined,getAll:()=>[]})},
+  '@/lib/supabase/admin':{supabaseAdmin:()=>{throw new Error('banco não usado neste teste');}},
  };
- return {a:carregar('src/app/(conta)/minha-conta/loja/actions.ts',mocks),b:carregar('src/app/(conta)/minha-conta/loja/vitrine-actions.ts',mocks),chamadas};
+ const {'@/lib/dados/regiao':_regiao,...mocksVitrine}=mocks;
+ return {a:carregar('src/app/(conta)/minha-conta/loja/actions.ts',mocks),b:carregar('src/app/(conta)/minha-conta/loja/vitrine-actions.ts',mocksVitrine),chamadas};
 }
 test('Minha loja: salvar dados, capa e informações exige a identidade proprietária',async()=>{
  for(const o of [{semLogin:true},{semLoja:true},{v:{tipo:'pf'}},{falhaLeitura:true}]) {
@@ -102,7 +105,7 @@ test('Informações: recusa sobreposição, horário invertido, dia desconhecido
 });
 test('Minha loja: leitura estrita distingue ausência, erro de serviço e loja alheia',async()=>{
  for(const o of [{data:null,error:null},{data:null,error:{message:'falhou'}},{data:{id,dono_id:'outro'},error:null},{data:{id,dono_id:uid,formas_pagamento:[]},error:null}]){
-  const q={select(){return this;},eq(){return this;},maybeSingle:async()=>o};const {minhaVitrineCompleta}=carregar('src/lib/dados/vitrine-completa.ts',{'@clerk/nextjs/server':{auth:async()=>({userId:uid})},'@/lib/dados/loja-ativa':{lojaEscolhida:async()=>({id,nome:'Loja',dono:true})},'@/lib/supabase/server':{createClient:async()=>({from:()=>q,rpc:()=>({maybeSingle:async()=>({data:null,error:null})})})}});
+  const q={select(){return this;},eq(){return this;},maybeSingle:async()=>o};const {minhaVitrineCompleta}=carregar('src/lib/dados/vitrine-completa.ts',{ '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },'@clerk/nextjs/server':{auth:async()=>({userId:uid})},'@/lib/dados/loja-ativa':{lojaEscolhida:async()=>({id,nome:'Loja',dono:true})},'@/lib/supabase/server':{createClient:async()=>({from:()=>q,rpc:()=>({maybeSingle:async()=>({data:null,error:null})})})}});
   if(o.error||o.data?.dono_id==='outro')await assert.rejects(minhaVitrineCompleta(true));else assert.equal((await minhaVitrineCompleta(true))?.id??null,o.data?.id??null);
  }
 });

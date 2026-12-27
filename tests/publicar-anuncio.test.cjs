@@ -23,13 +23,13 @@ function fronteiras(op = {}) {
     '@/lib/dados/cobranca': { avulsoParaMim: async () => null }, '@/lib/asaas': { asaasConfigurado: () => false },
     'next/navigation': { redirect: url => { throw Error('redirect:' + url); }, unstable_rethrow: err => { if (err.message?.startsWith('redirect:')) throw err; } },
   };
-  return { a: carregar(base + 'actions.ts', mocks), mocks, gravacoes, filtros };
+  return { a: carregar(base + 'actions.ts', mocks, { opcionais: ['@/lib/dados/loja-ativa', '@/components/conta/seletor-loja'] }), mocks, gravacoes, filtros };
 }
 function form(valores = {}) { const f = new FormData(); for (const [k, v] of Object.entries({ id, acao: 'seguir', ...valores })) f.set(k, v); return f; }
 
 test('Continuar com JavaScript espera a gravação e abre o próximo passo sem aguardar o redirecionamento da transição', async () => {
   const { a, gravacoes, mocks } = fronteiras();
-  const { envioRecuperavel } = carregar('src/components/anunciar/enviar.ts', mocks);
+  const { envioRecuperavel } = carregar('src/components/anunciar/enviar.ts', mocks, { opcionais: ['@clerk/nextjs/server', '@/lib/supabase/server', '@/lib/dados/anuncios', '@/lib/dados/conta', '@/lib/dados/loja-ativa', '@/components/conta/seletor-loja', '@/lib/dados/categorias', '@/lib/dados/regiao', '@/lib/dados/config', '@/lib/dados/cobranca', '@/lib/asaas'] });
   const invalido = await envioRecuperavel(a.salvarPreco, null, form({ preco: '' }));
   assert.ok(invalido.erro);
   assert.equal(invalido.irPara, undefined);
@@ -169,7 +169,7 @@ test('marketing com categoria principal abre rascunho e deixa a subcategoria par
   assert.equal(gravacoes[0].categoria_id, undefined);
 });
 test('falha de rede mantém erro recuperável e sinais de redirect continuam funcionando', async () => {
-  const { envioRecuperavel } = carregar('src/components/anunciar/enviar.ts', fronteiras().mocks);
+  const { envioRecuperavel } = carregar('src/components/anunciar/enviar.ts', fronteiras().mocks, { opcionais: ['@clerk/nextjs/server', '@/lib/supabase/server', '@/lib/dados/anuncios', '@/lib/dados/conta', '@/lib/dados/loja-ativa', '@/components/conta/seletor-loja', '@/lib/dados/categorias', '@/lib/dados/regiao', '@/lib/dados/config', '@/lib/dados/cobranca', '@/lib/asaas'] });
   const r = await envioRecuperavel(async () => { throw Error('offline'); }, null, form());
   assert.match(r.erro.mensagem, /dados continuam nesta tela/);
   await assert.rejects(envioRecuperavel(async () => { throw Error('redirect:/destino'); }, null, form()), /redirect:/);
@@ -257,7 +257,7 @@ test('P5c: publicar na loja em montagem deixa o produto pronto e mostra a tela c
   const { a } = fronteiras({ rpc: { data: 'pronto' } });
   await assert.rejects(a.publicarAnuncio(null, form()), /redirect:\/anunciar\/pronto\?id=.*0001&status=pronto$/);
   const { mocks } = fronteiras({ anuncio: { status: 'rascunho', titulo: 'Mesa', pronto_em: '2026-11-12T10:00:00Z' } });
-  const { default: Pagina } = carregar(base + 'pronto/page.tsx', mocks);
+  const { default: Pagina } = carregar(base + 'pronto/page.tsx', mocks, { opcionais: ['@/lib/dados/loja-ativa', '@/components/conta/seletor-loja'] });
   const html = render(await Pagina({ searchParams: Promise.resolve({ id, status: 'pronto' }) }));
   assert.match(html, /Produto pronto/);
   assert.match(html, /vai ao ar quando o dono aceitar a loja/);
@@ -271,7 +271,7 @@ test('confirmação mostra o estado do banco, inclusive quando a URL diz o contr
   const motivo = 'Termo sexual ou violento: exemplo';
   for (const status of ['ativo', 'em_analise']) {
     const { mocks } = fronteiras({ anuncio: { status, titulo: 'Anúncio de teste', motivo_analise: motivo } });
-    const { default: Pagina } = carregar(base + 'pronto/page.tsx', mocks);
+    const { default: Pagina } = carregar(base + 'pronto/page.tsx', mocks, { opcionais: ['@/lib/dados/loja-ativa', '@/components/conta/seletor-loja'] });
     const html = render(await Pagina({ searchParams: Promise.resolve({ id, status: status === 'ativo' ? 'analise' : 'ativo' }) }));
     if (status === 'ativo') {
       assert.match(html, /Seu anúncio está no ar/);
@@ -292,16 +292,16 @@ test('foto vazia ou acima de 20 MB é recusada antes da decodificação', async 
 
 test('formulários renderizam ação segura, preço legível e localização sem entrada livre', () => {
   const mocks = { ...fronteiras().mocks, '@/app/(conta)/anunciar/actions': { salvarPreco: async () => null, salvarLocal: async () => null } };
-  const { FormPreco } = carregar('src/components/anunciar/form-preco.tsx', mocks);
+  const { FormPreco } = carregar('src/components/anunciar/form-preco.tsx', mocks, { opcionais: ['@clerk/nextjs/server', '@/lib/supabase/server', '@/lib/dados/anuncios', '@/lib/dados/conta', '@/lib/dados/loja-ativa', '@/components/conta/seletor-loja', '@/lib/dados/categorias', '@/lib/dados/regiao', '@/lib/dados/config', '@/lib/dados/cobranca', '@/lib/asaas'] });
   const html = render(React.createElement(FormPreco, { id, editar: false, formId: 'preco', precoInicial: 150050, aCombinarInicial: false, aceitaTrocaInicial: false, dicaFaixa: null }));
   assert.match(html, /value="1.500,50"/); assert.match(html, /action="javascript:/); assert.doesNotMatch(html, /method="get"/);
-  const { FormLocal } = carregar('src/components/anunciar/form-local.tsx', mocks);
+  const { FormLocal } = carregar('src/components/anunciar/form-local.tsx', mocks, { opcionais: ['@clerk/nextjs/server', '@/lib/supabase/server', '@/lib/dados/anuncios', '@/lib/dados/conta', '@/lib/dados/loja-ativa', '@/components/conta/seletor-loja', '@/lib/dados/categorias', '@/lib/dados/regiao', '@/lib/dados/config', '@/lib/dados/cobranca', '@/lib/asaas'] });
   const local = render(React.createElement(FormLocal, { id, editar: false, formId: 'local', cidades: [], cidadeInicial: '', bairroInicial: '' }));
   assert.match(local, /Não há cidades disponíveis/); assert.match(local, /type="hidden" name="cidade"/); assert.match(local, /disabled/);
 });
 
 test('Detalhes usa duas colunas no celular e três em telas maiores quando há três opções', () => {
-  const { FormDetalhes } = carregar('src/components/anunciar/form-detalhes.tsx', {
+  const { FormDetalhes } = carregar('src/components/anunciar/form-detalhes.tsx', { 'next/navigation': {},
     '@/app/(conta)/anunciar/actions': { salvarDetalhes: async () => null },
   });
   const campos = [
@@ -337,7 +337,7 @@ test('Carros e Casas mostram e validam seus próprios detalhes', async () => {
   ]) {
     const anuncio = { categoria_id: categoriaId, atributos: { campo_antigo: 'preservado' }, atualizado_em: '2026-11-10T10:00:00Z' };
     const { a, mocks, gravacoes, filtros } = fronteiras({ categorias, anuncio });
-    const { FormDetalhes } = carregar('src/components/anunciar/form-detalhes.tsx', { ...mocks, '@/app/(conta)/anunciar/actions': a });
+    const { FormDetalhes } = carregar('src/components/anunciar/form-detalhes.tsx', { ...mocks, '@/app/(conta)/anunciar/actions': a }, { opcionais: ['@clerk/nextjs/server', '@/lib/supabase/server', '@/lib/dados/anuncios', '@/lib/dados/conta', '@/lib/dados/loja-ativa', '@/components/conta/seletor-loja', '@/lib/dados/categorias', '@/lib/dados/regiao', '@/lib/dados/config', '@/lib/dados/cobranca', '@/lib/asaas'] });
     const html = render(React.createElement(FormDetalhes, {
       id, categoriaId, editar: false, formId: 'detalhes', tituloInicial: '', descricaoInicial: '',
       campos: categorias[categoriaId].categoria.campos, atributos: {},

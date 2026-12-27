@@ -34,7 +34,7 @@ async function abrir({ papel = 'administrador', situacao = 'ativa', voltar, falh
     },
   };
   const acoes = new Proxy({}, { get: () => () => assert.fail('A consulta não deve executar ações') });
-  const { default: ficha } = carregar('src/app/admin/lojas/[id]/page.tsx', {
+  const { default: ficha } = carregar('src/app/admin/lojas/[id]/page.tsx', { 'next/navigation': {},
     '@/lib/admin/equipe': { exigirTela: async tela => { assert.equal(tela, 'lojas'); return { papel, supabase }; } },
     '@/lib/admin/auth': { eSuperAdmin: () => principal },
     '@/lib/admin/cortesia-radar': { cortesiaRadarAtiva: () => ({ cortesia: null, erro: false }) },

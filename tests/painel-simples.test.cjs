@@ -78,7 +78,7 @@ test('os atalhos principais de configurações levam a destinos únicos sem cons
   const { default: pagina } = carregar('src/app/admin/configuracoes/page.tsx', {
     '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: { from: () => assert.fail('Só carregar ao abrir o grupo') } }) },
     './actions': {}, './form-config': {},
-  });
+  }, { opcionais: ['./actions'] });
   const html = renderToStaticMarkup(await pagina({ searchParams: Promise.resolve({}) }));
   const [principal, avancados] = html.split('<details');
   const links = [...principal.matchAll(/href="([^"]+)"/g)].map(m => m[1]).sort();

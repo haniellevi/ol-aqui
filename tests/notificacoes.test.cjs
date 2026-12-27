@@ -62,7 +62,7 @@ function dados(resposta, config = { data: ['proposta_nova', 'proposta_escolhida'
   const chamadas = [];
   const consulta = { then: resolve => Promise.resolve(resposta).then(resolve) };
   for (const k of ['select', 'eq', 'is', 'order', 'range']) consulta[k] = (...args) => { chamadas.push([k, ...args]); return consulta; };
-  const d = carregar('src/lib/dados/radar.ts', {
+  const d = carregar('src/lib/dados/radar.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_comprador' }) },
     '@/lib/dados/config': {},
     '@/lib/supabase/server': { createClient: async () => ({ from: () => consulta, rpc: async () => config }) },

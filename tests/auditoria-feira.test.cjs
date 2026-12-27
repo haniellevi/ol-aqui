@@ -7,12 +7,12 @@ const banco = db => ({ '@/lib/supabase/server': {createClient:async()=>db}, '@cl
 
 test('Conversas diferencia ausência de dados, acesso restrito e falha recuperável',async()=>{
   let modo;
-  const api = carregar('src/lib/dados/conversas.ts', banco({rpc:async nome=>{
+  const api = carregar('src/lib/dados/conversas.ts', { '@supabase/supabase-js': {}, ...banco({rpc:async nome=>{
     if(modo==='rede') throw Error('offline');
     if(modo==='erro') return {error:{}};
     if(modo==='invalido') return {data:[{}]};
     return {data:nome==='conversas_ligadas'?false:[]};
-  }}));
+  }}), 'next/navigation': {} });
   const ler=()=>[api.conversasLigadas(),api.minhasConversas(),api.detalheConversa(id),api.mensagensDaConversa(id)];
   for(modo of ['erro','rede','invalido']){
     assert.ok((await Promise.allSettled(ler())).every(r=>r.status==='rejected'));
@@ -35,10 +35,10 @@ test('Radar só sugere categoria inequívoca e permite filtro sem acento',()=>{
 
 test('busca avançada recebe facetas, UF e preço anterior em uma viagem',async()=>{
   const chamadas=[];
-  const dados=carregar('src/lib/dados/anuncios.ts',banco({rpc:async(nome)=>{
+  const dados=carregar('src/lib/dados/anuncios.ts',{ '@supabase/supabase-js': {}, 'next/navigation': {}, ...banco({rpc:async(nome)=>{
     chamadas.push(nome);
     return {data:{anuncios:[{id,uf:'PI',preco_antes_centavos:100,total:1}],total:1,facetas:{ano:1}}};
-  }}));
+  }}), 'next/headers': {} });
   const r=await dados.buscarAnuncios({regiao:'corrente-pi',categoria:'carros',facetas:true});
   assert.deepEqual(chamadas,['buscar_facetas_cards']);
   assert.equal(r.anuncios[0].uf,'PI');
@@ -54,7 +54,7 @@ test('loja filtra antes de paginar, com desempate e totais independentes',async(
     order(c,v){ordem.push([c,v.ascending]);return this},
     range(a,b){assert.deepEqual([a,b],[480,503]);return {data:[{id,status:'pausado'}]}}
   };
-  const dados=carregar('src/lib/dados/anuncios.ts',{...banco({
+  const dados=carregar('src/lib/dados/anuncios.ts',{ 'next/headers': {}, '@supabase/supabase-js': {}, 'next/navigation': {},...banco({
     from:()=>q,rpc:async(nome,p)=>{assert.equal(nome,'contagens_anuncios_loja');assert.equal(p.p_vitrine,id);return {data:[{situacao:'pausado',quantidade:501}]}}
   }),'@/lib/dados/loja-ativa':{lojaEscolhida:async()=>({id})}});
   assert.equal((await dados.anunciosDaLoja(['pausado','expirado'],21,24))[0].id,id);
@@ -63,7 +63,7 @@ test('loja filtra antes de paginar, com desempate e totais independentes',async(
 });
 
 test('ajudante vê contexto da loja e plano com Radar antes dos demais',async()=>{
-  const pagina=carregar('src/app/(publico)/planos/page.tsx',{
+  const pagina=carregar('src/app/(publico)/planos/page.tsx',{ '@supabase/supabase-js': {}, 'next/navigation': {}, 'next/headers': {},
     ...banco({}),'@/lib/dados/conta':{meuPerfilEVitrine:async()=>({vitrine:null,perfil:{microrregiao_id:id}})},
     '@/lib/dados/gratuidade':{gratuidadeRegional:async()=>null},
     '@/lib/dados/loja-ativa':{lojaEscolhida:async()=>({nome:'Loja teste',dono:false})},
@@ -83,7 +83,7 @@ test('ajudante vê contexto da loja e plano com Radar antes dos demais',async()=
 
 test('documentos com marcadores não chegam à publicação',async()=>{
   let chamadas=0;
-  const a=carregar('src/app/admin/textos/actions.ts',{'@/lib/admin/auth':{exigirAdmin:async()=>({supabase:{rpc:async()=>{chamadas++;}}})}});
+  const a=carregar('src/app/admin/textos/actions.ts',{ 'next/cache': {},'@/lib/admin/auth':{exigirAdmin:async()=>({supabase:{rpc:async()=>{chamadas++;}}})}});
   const form=new FormData();
   form.set('tipo','privacidade');
   for (const marcador of ['[a preencher pela equipe: razão social]','[A PREENCHER: nome e e-mail]']) {

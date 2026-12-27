@@ -94,7 +94,9 @@ export type FalhaAberta = { tipo: string; dia: string; contagem: number; primeir
 export type ResultadoHoje = {
   tarefas: Tarefa[]; total: number; feitas: number; erro: boolean; falhas: string[]; max: number;
   falhasAbertas: FalhaAberta[]; ultimaChecagem: string | null; ultimaChecagemErro: boolean;
+  ultimaLimpeza: UltimaLimpeza | null; ultimaLimpezaErro: boolean;
 };
+export type UltimaLimpeza = { executado_em: string; quantidade: number; falhas: number };
 
 /** "há 5 minutos", "há 3 horas", "há 2 dias" (para o cartão de falhas). */
 export function quandoFoi(instante: string, agora: Date): string {
@@ -103,6 +105,15 @@ export function quandoFoi(instante: string, agora: Date): string {
   const horas = Math.floor(minutos / 60);
   if (horas < 48) return `há ${horas} ${horas === 1 ? "hora" : "horas"}`;
   return `há ${Math.floor(horas / 24)} dias`;
+}
+
+// A função devolve uma linha (ou nenhuma, se a limpeza nunca rodou com registro).
+function ultimaLimpezaDe(dados: unknown): UltimaLimpeza | null {
+  const linha = Array.isArray(dados) ? dados[0] : dados;
+  if (!linha || typeof linha !== "object") return null;
+  const l = linha as Record<string, unknown>;
+  if (typeof l.executado_em !== "string") return null;
+  return { executado_em: l.executado_em, quantidade: Number(l.quantidade) || 0, falhas: Number(l.falhas) || 0 };
 }
 
 /**
@@ -120,7 +131,7 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
   const vencidasDesde = new Date(agora.getTime() - cfg.vencidasDias * 86_400_000).toISOString().slice(0, 10);
   const LIM = 50;
 
-  const [feitasR, [anunciosFila, pedidosFila, denuncias], vencidasR, testesR, funilR, radarR, lojasR, atendimentosR, documentosR, lojasVerifR, falhasR, checagemR] = await Promise.all([
+  const [feitasR, [anunciosFila, pedidosFila, denuncias], vencidasR, testesR, funilR, radarR, lojasR, atendimentosR, documentosR, lojasVerifR, falhasR, checagemR, limpezaR] = await Promise.all([
     supabase.from("hoje_feitas").select("tipo, alvo_id").eq("dia", dia),
     filaModeracao(supabase),
     supabase.from("pagamentos").select("id, valor_centavos, vencimento, vitrine_id, vitrines_lojas(nome), asaas_criacoes!inner(ambiente)")
@@ -143,6 +154,7 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
     supabase.rpc("admin_fila_verificacao_loja"),
     supabase.rpc("admin_falhas_abertas"),
     supabase.rpc("admin_falhas_checagem"),
+    supabase.rpc("admin_ultima_limpeza"),
   ]);
 
   const fontes = [
@@ -271,5 +283,7 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
     })),
     ultimaChecagem: !checagemR.error && typeof checagemR.data === "string" ? checagemR.data : null,
     ultimaChecagemErro: Boolean(checagemR.error),
+    ultimaLimpeza: limpezaR.error ? null : ultimaLimpezaDe(limpezaR.data),
+    ultimaLimpezaErro: Boolean(limpezaR.error),
   };
 }

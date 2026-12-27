@@ -36,7 +36,7 @@ function ambiente(ficha, { regioes = [regiao], lista = cidades, falha, semAcesso
     } },
     'next/navigation': { notFound: () => { throw Error('Não encontrada'); } },
     './actions': new Proxy({}, { get: () => () => { throw Error('A leitura não deve executar alterações'); } }),
-  });
+  }, { opcionais: ['next/navigation'] });
   return async (chave = id) => renderToStaticMarkup(await pagina({ params: Promise.resolve({ id: chave }) }));
 }
 

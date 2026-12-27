@@ -248,7 +248,7 @@ test('sessão encerrada ao enviar ou conferir mostra novo login e não mantém o
 test('novo login volta ao celular com o aviso de vínculo e o destino original, sem incluir o número', async () => {
   const numero = '5589999990000';
   const destino = '/radar/pedir?q=Mesa&cidade=Teste#detalhes';
-  const { default: pagina } = carregar('src/app/confirmar-celular/page.tsx', {
+  const { default: pagina } = carregar('src/app/confirmar-celular/page.tsx', { 'next/navigation': {},
     '@clerk/nextjs': { SignOutButton: 'sair' },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_ficticio' }) },
     '@/lib/perfil': { garantirPerfil: async () => {} },

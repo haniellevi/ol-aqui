@@ -122,7 +122,7 @@ test('fila de lojas: nome completo e nascimento ficam escondidos de quem não po
     '@/components/admin/ui': { Aviso: () => null, Cartao: ({ children }) => children, estiloBotao: () => '' },
     '@/components/ui/badge': { Badge: () => null },
     '@/lib/verificacao-vendedor': { API_VERIFICACAO_LOJA: '/x', API_VERIFICACAO_VENDEDOR: '/y' },
-  });
+  }, { opcionais: ['@/lib/verificacao-vendedor'] });
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
   const pedido = {
@@ -259,7 +259,7 @@ test('fila de lojas: sem dizer quem pode ver, nome e nascimento ficam escondidos
     '@/components/admin/ui': { Aviso: () => null, Cartao: ({ children }) => children, estiloBotao: () => '' },
     '@/components/ui/badge': { Badge: () => null },
     '@/lib/verificacao-vendedor': { API_VERIFICACAO_LOJA: '/x', API_VERIFICACAO_VENDEDOR: '/y' },
-  });
+  }, { opcionais: ['@/lib/verificacao-vendedor'] });
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
   const pedido = {

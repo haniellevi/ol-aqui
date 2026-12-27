@@ -202,3 +202,103 @@ test('chaves que mudam cobrança ou mensagem para todos pedem confirmação, e a
   assert.equal(CHAVES_COM_CONFIRMACAO.has('busca.facetas_ativas'), false);
   assert.ok(Object.keys(CATALOGO).every((c) => typeof CATALOGO[c] === 'string'));
 });
+
+const novas = carregar('src/lib/admin/config.ts');
+const visibilidade = carregar('src/lib/admin/config-visibilidade.ts');
+
+const LISTAS_DE_TEXTO = [
+  'moderacao.palavras_bloqueadas', 'moderacao.termos_sensiveis_anuncios', 'planos.perguntas_frequentes',
+  'radar.avisos_escolha', 'radar.avisos_ligados', 'robo.sugestoes', 'robo.temas_proibidos',
+  'vitrine.banner_cores', 'vitrine.formas_pagamento',
+];
+
+test('lista de textos guardada como objeto abre como lista e pode ser consertada pela tela', async () => {
+  for (const chave of LISTAS_DE_TEXTO) {
+    assert.equal(novas.tipoDaChave(chave, { 0: 'um', 1: 'dois' }), 'lista', chave);
+  }
+  assert.equal(novas.valorParaForm('lista', { 0: 'arma', 1: 'droga' }), 'arma\ndroga');
+  assert.equal(novas.valorParaForm('lista', null), '');
+  const estragada = { chave: 'moderacao.palavras_bloqueadas', valor: { 0: 'arma' }, microrregiao_id: null, atualizado_em: 'v1' };
+  const a = acoes(estragada);
+  const r = await a.salvarConfig(null, formulario({ valor: 'arma\ndroga', versao: 'v1' }));
+  assert.ok(r.ok, r.erro);
+  assert.deepEqual(a.alteracoes[0].valor, ['arma', 'droga']);
+});
+
+test('as sete chaves novas têm o tipo certo e seus grupos têm nome na tela', () => {
+  assert.equal(novas.tipoDaChave('documentos.acesso_restrito', false), 'simnao');
+  assert.equal(novas.tipoDaChave('robo.exigir_sem_retencao', true), 'simnao');
+  assert.equal(novas.tipoDaChave('conversas.radar_exige_plano', false), 'simnao');
+  assert.equal(novas.tipoDaChave('whatsapp.exigir_confirmacao', true), 'simnao');
+  assert.equal(novas.tipoDaChave('conversas.leitura_apos_decisao_dias', 0), 'numero');
+  assert.equal(novas.tipoDaChave('falhas.rotina_sem_rodar_horas', 48), 'numero');
+  assert.equal(novas.tipoDaChave('radar.whatsapp_texto_versao', 'avisos-whatsapp-v1'), 'texto');
+  for (const grupo of ['falhas', 'privacidade', 'whatsapp']) assert.ok(novas.NOMES_GRUPO[grupo], grupo);
+});
+
+test('dias e horas de chaves novas são inteiros: fração e negativo não são gravados', async () => {
+  const dias = { chave: 'conversas.leitura_apos_decisao_dias', valor: 0, microrregiao_id: null, atualizado_em: 'v1' };
+  for (const ruim of ['1,5', '-1', 'abc', '3651']) {
+    const a = acoes(dias);
+    assert.ok((await a.salvarConfig(null, formulario({ valor: ruim, versao: 'v1' }))).erro, ruim);
+    assert.equal(a.alteracoes.length, 0);
+  }
+  assert.ok((await acoes(dias).salvarConfig(null, formulario({ valor: '30', versao: 'v1' }))).ok);
+  const horas = { chave: 'falhas.rotina_sem_rodar_horas', valor: 48, microrregiao_id: null, atualizado_em: 'v1' };
+  // O banco trata 0 como 48 em silêncio: a tela recusa zero para não gravar o que não vale.
+  for (const ruim of ['0', '-2', '2,5']) {
+    const a = acoes(horas);
+    assert.ok((await a.salvarConfig(null, formulario({ valor: ruim, versao: 'v1' }))).erro, ruim);
+    assert.equal(a.alteracoes.length, 0);
+  }
+  assert.ok((await acoes(horas).salvarConfig(null, formulario({ valor: '72', versao: 'v1' }))).ok);
+});
+
+test('texto de versão do aviso de WhatsApp não pode ficar vazio', async () => {
+  const atual = { chave: 'radar.whatsapp_texto_versao', valor: 'avisos-whatsapp-v1', microrregiao_id: null, atualizado_em: 'v1' };
+  const a = acoes(atual);
+  assert.ok((await a.salvarConfig(null, formulario({ valor: '  ', versao: 'v1' }))).erro);
+  assert.equal(a.alteracoes.length, 0);
+  assert.ok((await acoes(atual).salvarConfig(null, formulario({ valor: 'avisos-whatsapp-v2', versao: 'v1' }))).ok);
+});
+
+test('documentos.acesso_restrito só o administrador principal altera; as quatro chaves de regra pedem confirmação', async () => {
+  const atual = { chave: 'documentos.acesso_restrito', valor: false, microrregiao_id: null, atualizado_em: 'v1' };
+  const comum = acoes(atual, { superAdmin: false });
+  assert.ok((await comum.salvarConfig(null, formulario({ valor: 'true', versao: 'v1' }))).erro);
+  assert.equal(comum.alteracoes.length, 0);
+  assert.ok((await acoes(atual).salvarConfig(null, formulario({ valor: 'true', versao: 'v1' }))).ok);
+  for (const chave of ['documentos.acesso_restrito', 'robo.exigir_sem_retencao', 'conversas.radar_exige_plano', 'whatsapp.exigir_confirmacao']) {
+    assert.ok(novas.CHAVES_COM_CONFIRMACAO.has(chave), chave);
+  }
+  assert.ok(novas.CHAVES_SO_ADMIN_PRINCIPAL.has('asaas.ambiente'));
+  assert.ok(novas.CHAVES_SO_ADMIN_PRINCIPAL.has('documentos.acesso_restrito'));
+});
+
+test('chaves que o banco lê só na linha geral não oferecem exceção regional; robo.exigir_sem_retencao aceita', () => {
+  for (const chave of ['documentos.acesso_restrito', 'conversas.radar_exige_plano', 'conversas.leitura_apos_decisao_dias', 'whatsapp.exigir_confirmacao', 'falhas.rotina_sem_rodar_horas', 'radar.whatsapp_texto_versao']) {
+    assert.equal(visibilidade.permiteExcecaoRegional(chave), false, chave);
+  }
+  assert.equal(visibilidade.permiteExcecaoRegional('robo.exigir_sem_retencao'), true);
+});
+
+test('asaas.ambiente diz o efeito: Produção cobra de verdade', () => {
+  assert.equal(novas.efeitoDaMudanca('asaas.ambiente', 'texto', 'producao'), 'Produção cobra de verdade.');
+  assert.equal(novas.efeitoDaMudanca('asaas.ambiente', 'texto', 'sandbox'), 'Teste (sandbox) não cobra de verdade.');
+});
+
+test('valor zero em chave onde zero desliga diz que desliga', () => {
+  assert.equal(novas.efeitoDaMudanca('avulso.preco_centavos', 'centavos', '0,00'), 'Com zero, o anúncio avulso deixa de ser oferecido.');
+  assert.equal(novas.efeitoDaMudanca('robo.max_geracoes_imagem_mes', 'numero', '0'), 'Com zero, a Lia para de gerar imagens.');
+  assert.equal(novas.efeitoDaMudanca('robo.lojista_tentativas_dia', 'numero', '0'), 'Com zero, a Lia fica desligada para a conta.');
+  assert.equal(novas.efeitoDaMudanca('avulso.preco_centavos', 'centavos', '9,90'), undefined);
+});
+
+test('pergunta de confirmação mostra em reais o que o servidor gravaria; valor recusado não vira pergunta', () => {
+  const { valorGravadoLegivel } = carregar('src/lib/admin/config.ts');
+  assert.equal(valorGravadoLegivel('centavos', '1.490'), '1490,00');
+  assert.equal(valorGravadoLegivel('centavos', '9,90'), '9,90');
+  assert.equal(valorGravadoLegivel('centavos', '9.90'), null);
+  assert.equal(valorGravadoLegivel('centavos', ''), null);
+  assert.equal(valorGravadoLegivel('numero', '5'), null);
+});

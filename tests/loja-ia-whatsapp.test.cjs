@@ -5,7 +5,10 @@ const originalFetch = global.fetch;
 afterEach(() => { global.fetch = originalFetch; delete process.env.LOJA_IA_PERFIL_URL; delete process.env.LOJA_IA_PERFIL_SEGREDO; });
 const trabalho = { id: '11111111-1111-4111-8111-111111111111', tentativa: '22222222-2222-4222-8222-222222222222' };
 const db = { rpc: async () => ({ data: '33333333-3333-4333-8333-333333333333', error: null }) };
-const modulo = (mocks = {}) => carregar('src/lib/loja-ia/whatsapp.ts', mocks);
+const modulo = (mocks = {}) => carregar('src/lib/loja-ia/whatsapp.ts', {
+  '@/lib/loja-ia/whatsapp-logo': { importarLogoWhatsapp: async () => { throw new Error('logo não usado neste teste'); } },
+  ...mocks,
+});
 test('perfil desativado ou ticket recusado não consulta serviço', async () => {
   const m = modulo(); let chamadas = 0; global.fetch = async () => { chamadas++; throw Error('não deveria chamar'); };
   assert.equal((await m.consultarPerfilComercial(trabalho, db)).estado, 'indisponivel');

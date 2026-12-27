@@ -3,6 +3,8 @@
 \pset footer off
 -- Equipe e permissões (tela 14) e Compliance jurídico (tela 8) · migração 20261108050000_equipe_compliance.sql
 -- Cada bloco [n] diz o que deve acontecer. "ERRO esperado" = a linha ERROR logo abaixo é o certo.
+-- Desde a migração 20261227120000, criar, mudar ou tirar administrador é só do administrador principal:
+-- nos blocos em que um administrador comum faz isso, agora sai ERRO de permissão (a regra é provada no 930).
 
 -- Preparação (como o sistema)
 reset role; select set_config('request.jwt.claim.role','',false), set_config('request.jwt.claim.sub','',false), set_config('request.headers','',false) \g /dev/null
@@ -324,7 +326,7 @@ reset role; select count(*) as sobrou_loja from vitrines_lojas where id=:'vit_go
 select tabela, count(*) as apagados from logs_atividade where acao='DELETE' and registro_id in ('user_go97', :'vit_go', :'ad_go') group by tabela order by tabela;
 \echo '[16b] admin acha a conta apagada pelo celular dela, pelo nome, pelo nome e celular da loja e pelo titulo; o anuncio apagado leva ao dono'
 set role authenticated; select set_config('request.jwt.claim.role','authenticated',false), set_config('request.jwt.claim.sub','user_ad97',false) \g /dev/null
-select tipo, id, usuario_id, detalhe like 'Conta apagada em %' as diz_apagada from compliance_buscar(:'consulta', '(89) 98888-7797');
+select tipo, id, usuario_id, detalhe like 'Usuário excluído em %' as diz_apagada from compliance_buscar(:'consulta', '(89) 98888-7797');
 select tipo, id from compliance_buscar(:'consulta', 'golpista noventa');
 select tipo, id from compliance_buscar(:'consulta', 'Loja Golpe');
 select tipo, id from compliance_buscar(:'consulta', '89988887798');

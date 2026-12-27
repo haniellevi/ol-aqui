@@ -173,7 +173,7 @@ test('nunca lança: erro ao reservar devolve zero e erro ao concluir é engolido
 
 test('rota: 401 sem segredo e 200 com segredo', async () => {
   let segredoOk = false, rodou = 0;
-  const rota = carregar('src/app/api/interno/verificacao-loja/route.ts', {
+  const rota = carregar('src/app/api/interno/verificacao-loja/route.ts', { '@/lib/falhas': { registrarFalha: async () => {} },
     'next/server': { NextResponse: { json: (corpo, init) => ({ corpo, status: init?.status ?? 200 }) } },
     '@/lib/moderacao-ia': { segredoModeracaoConfere: () => segredoOk },
     '@/lib/verificacao-loja/fila': { processarFilaVerificacao: async () => { rodou++; return { processados: 2 }; } },

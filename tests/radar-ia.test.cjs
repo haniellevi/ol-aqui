@@ -3,9 +3,9 @@ const assert = require('node:assert/strict');
 const { carregar } = require('./carregar.cjs');
 
 // Radar v2, fase 3 (IA): Gemini escreve, JEV julga. Sem rede: fetch falso.
-const gemini = () => carregar('src/lib/radar-ia/gemini.ts');
-const jev = () => carregar('src/lib/radar-ia/jev.ts');
-const escolher = () => carregar('src/lib/radar-ia/escolher.ts');
+const gemini = () => carregar('src/lib/radar-ia/gemini.ts', { '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } } });
+const jev = () => carregar('src/lib/radar-ia/jev.ts', { '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } } });
+const escolher = () => carregar('src/lib/radar-ia/escolher.ts', { '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } } });
 
 async function comFetch(resposta, fn, chaves = { OPENROUTER_API_KEY: 'teste', TYPESAFE_API_KEY: 'teste' }) {
   const antes = global.fetch; const env = { OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY, TYPESAFE_API_KEY: process.env.TYPESAFE_API_KEY };
@@ -154,7 +154,7 @@ test('escolherTres: lista vazia não chama a IA; manda até 20 e devolve só os 
 });
 
 // ---------- Task 3: pedido vago → até 2 perguntas ----------
-const perguntas = () => carregar('src/lib/radar-ia/perguntas.ts');
+const perguntas = () => carregar('src/lib/radar-ia/perguntas.ts', { '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } } });
 const fluxo = () => carregar('src/components/radar/ia/fluxo-ia.ts');
 
 test('perguntas: no máximo 2, cada uma com 2 a 4 opções curtas e sem contato', () => {
@@ -506,6 +506,18 @@ test('selo "Combina com o pedido": texto visível e a frase da IA', () => {
   assert.match(s, /text-facil/, 'selo no tamanho grande do Modo fácil');
   assert.match(s, /Combina com o pedido/);
   assert.match(s, /Mesmo modelo que o cliente pediu/);
+});
+
+test('pedido do Radar: preços soltos continuam indo à IA', async () => {
+  await comFetch(new Response('x', { status: 500 }), async (pedidos) => {
+    await perguntas().pedidoEhVago('moto 800 1000 1200', '');
+    const texto = JSON.stringify(pedidos[0].corpo);
+    assert.match(texto, /moto 800 1000 1200/);
+  });
+  await comFetch(new Response('x', { status: 500 }), async (pedidos) => {
+    await escolher().escolherTres({ titulo: 'moto 800 1000 1200', detalhes: '' }, [{ id: 'a1', titulo: 'Moto 150', preco_centavos: 80000, cidade: 'Corrente' }]);
+    assert.match(JSON.stringify(pedidos[0].corpo), /moto 800 1000 1200/);
+  });
 });
 
 test('pedido do Radar: telefone e CPF do texto não chegam à JEV nem ao Gemini', async () => {

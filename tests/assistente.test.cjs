@@ -38,7 +38,7 @@ test('rascunho com dados já preenchidos volta ao primeiro passo obrigatório fa
 test('o retorno autenticado vincula a tentativa antes de enviar para confirmar perfil', async () => {
   const React = require('react');
   const { renderToStaticMarkup } = require('react-dom/server');
-  const { default: pagina } = carregar('src/app/assistente/page.tsx', {
+  const { default: pagina } = carregar('src/app/assistente/page.tsx', { '@supabase/supabase-js': {}, 'next/headers': {}, 'next/navigation': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_a' }) },
     '@/lib/perfil': { garantirPerfil: async () => 'user_a' },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { whatsapp: null } }) },
@@ -78,7 +78,7 @@ test('o destino do Radar recupera os filtros ou abre o pedido já recebido', () 
 
 test('adiar os termos no assistente volta ao início sem repetir a mesma etapa', async () => {
   const React = require('react');
-  const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', {
+  const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', { 'next/navigation': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_a' }) },
     '@/lib/perfil': { garantirPerfil: async () => 'user_a' },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { whatsapp: 'teste', whatsapp_verificado_em: 'hoje' } }) },
@@ -93,7 +93,7 @@ test('adiar os termos no assistente volta ao início sem repetir a mesma etapa',
 
 test('conta com loja mostra o nome da própria vitrine antes de anunciar um item', async () => {
   const { renderToStaticMarkup } = require('react-dom/server');
-  const { default: pagina } = carregar('src/app/assistente/page.tsx', {
+  const { default: pagina } = carregar('src/app/assistente/page.tsx', { 'next/headers': {}, '@supabase/supabase-js': {}, 'next/navigation': {},
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_a' }) },
     '@/lib/perfil': { garantirPerfil: async () => 'user_a' },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({
@@ -111,7 +111,7 @@ test('conta com loja mostra o nome da própria vitrine antes de anunciar um item
 
 test('confirmar a loja escolhe a própria mesmo que exista loja ajudada', async () => {
   const chamadas = [];
-  const { anunciarPelaVitrinePropria } = carregar('src/app/(conta)/quero-vender/actions.ts', {
+  const { anunciarPelaVitrinePropria } = carregar('src/app/(conta)/quero-vender/actions.ts', { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {},
     'next/navigation': { redirect: (url) => { throw Error(url); } },
     '@/lib/dados/loja-ativa': {
       lojasQueCuido: async () => [{ id: anterior, dono: false }, { id: tentativa, dono: true }],
@@ -128,7 +128,7 @@ test('confirmar a loja escolhe a própria mesmo que exista loja ajudada', async 
 
 test('na venda assistida a pessoa pode escolher entre dois rascunhos ou criar outro', async () => {
   const { renderToStaticMarkup } = require('react-dom/server');
-  const { default: pagina } = carregar('src/app/(conta)/anunciar/page.tsx', {
+  const { default: pagina } = carregar('src/app/(conta)/anunciar/page.tsx', { 'next/cache': {}, 'next/headers': {}, '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, 'next/navigation': {},
     '@/lib/dados/config': { lerConfigNumero: async () => 1 },
     '@/lib/dados/conta': { contaDaLoja: async () => ({ perfil: { id: 'user_a' }, vitrine: { status: 'ativa', tipo: 'loja' }, podePublicar: true }) },
     '@/lib/dados/anuncios': { anunciosDaLoja: async () => [

@@ -83,6 +83,7 @@ function rotaCarregada(dados, foraDoAr = null) {
       notFound: () => { throw Error('404'); },
     },
     '@clerk/nextjs/server': { auth: async () => ({ userId: null }) },
+    '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } },
     '@/lib/dados/favoritos': { ehFavorito: async () => false },
     '@/lib/dados/seguro': { seguro: async (f, d) => { try { return await f(); } catch { return d; } } },
     '@/lib/dados/paginas': { anuncioForaDoAr: async () => foraDoAr },
