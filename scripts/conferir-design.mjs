@@ -21,7 +21,7 @@ const REGISTRAR = process.argv.includes("--registrar");
 
 // Pastas e arquivos que nunca são conferidos, cada um com o motivo.
 const FORA = [
-  ["src/components/demo/", "demonstração animada com CSS próprio"],
+  ["src/components/demo/kit/", "kit de terceiros (Stageshow); só a tela do Radar é conferida"],
 ];
 
 // Exceções por regra, cada uma com o motivo. Não existe "ignorar esta linha".

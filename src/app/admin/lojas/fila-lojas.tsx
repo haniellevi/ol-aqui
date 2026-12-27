@@ -73,10 +73,12 @@ function Parecer({ itens }: { itens: ItemParecer[] }) {
 }
 
 /** O que a pessoa declarou, para comparar com o documento. */
-function DadosPessoaFisica({ pedido: p }: { pedido: PedidoVerificacaoLoja }) {
+const RESTRITO = "Só o administrador principal e quem ele marcar veem";
+
+function DadosPessoaFisica({ pedido: p, verDocumentos }: { pedido: PedidoVerificacaoLoja; verDocumentos: boolean }) {
   const linhas = [
-    ["Nome completo", p.nome_completo ?? "Não informado"],
-    ["Data de nascimento", p.nascimento ? `${p.nascimento.split("-").reverse().join("/")} (${idadeEm(p.nascimento)} anos)` : "Não informada"],
+    ["Nome completo", !verDocumentos ? RESTRITO : (p.nome_completo ?? "Não informado")],
+    ["Data de nascimento", !verDocumentos ? RESTRITO : p.nascimento ? `${p.nascimento.split("-").reverse().join("/")} (${idadeEm(p.nascimento)} anos)` : "Não informada"],
     ["E-mail da conta", "Confirmado no envio"],
     ["WhatsApp da loja", p.whatsapp_da_loja_confirmado ? "É o número confirmado pelo dono" : "Diferente do número confirmado pelo dono"],
   ];
@@ -92,7 +94,7 @@ function DadosPessoaFisica({ pedido: p }: { pedido: PedidoVerificacaoLoja }) {
   );
 }
 
-export function FilaLojas({ pedidos, erro }: { pedidos: PedidoVerificacaoLoja[]; erro: boolean }) {
+export function FilaLojas({ pedidos, erro, faltam = 0, verDocumentos = false }:{ pedidos: PedidoVerificacaoLoja[]; erro: boolean; faltam?: number; verDocumentos?: boolean }) {
   return (
     <section id="fila-lojas" aria-labelledby="fila-lojas-titulo" className="space-y-2">
       <h2 id="fila-lojas-titulo" className="text-sm font-semibold text-beringela">Verificação de lojas</h2>
@@ -127,7 +129,7 @@ export function FilaLojas({ pedidos, erro }: { pedidos: PedidoVerificacaoLoja[];
                       {amostra
                         ? <p className="mt-2 text-sm">A IA aprovou esta loja e o selo já está no ar. Confirme ou tire o selo.</p>
                         : motivos.length > 0 && <p className="mt-2 text-sm">A equipe precisa conferir. {motivos.join(". ")}.</p>}
-                      {pf ? <DadosPessoaFisica pedido={p} /> : <Parecer itens={Array.isArray(p.parecer) ? p.parecer : []} />}
+                      {pf ? <DadosPessoaFisica pedido={p} verDocumentos={verDocumentos} /> : <Parecer itens={Array.isArray(p.parecer) ? p.parecer : []} />}
                       <div className="my-2 flex flex-wrap gap-2">
                         <a href={`${API_VERIFICACAO_LOJA}/${p.id}/comprovante`} download className={classesBotao("secundario", false, "max-w-full px-2 text-sm", "toque")}>{pf ? "Baixar documento" : "Baixar comprovante"}</a>
                         {p.tem_fachada && <a href={`${API_VERIFICACAO_LOJA}/${p.id}/fachada`} download className={classesBotao("secundario", false, "max-w-full px-2 text-sm", "toque")}>{pf ? "Baixar verso" : "Ver fachada"}</a>}
@@ -139,6 +141,7 @@ export function FilaLojas({ pedidos, erro }: { pedidos: PedidoVerificacaoLoja[];
               );
             })}
           </ul>}
+      {!erro && faltam > 0 && <p className="text-sm font-semibold text-texto-suave">e mais {faltam}</p>}
     </section>
   );
 }

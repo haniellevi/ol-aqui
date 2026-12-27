@@ -20,6 +20,7 @@ import {
   trocarForma,
   type AmbienteAsaas,
 } from "@/lib/asaas";
+import { travasDeCobrancaLigadas } from "@/lib/ambiente";
 import { linkPagamentoSeguro } from "@/lib/link-pagamento";
 import type { Cobranca, FormaPagamento } from "@/lib/tipos-destaques";
 import type { MeuPagamento, RespostaCobranca } from "@/lib/tipos-cobranca";
@@ -97,7 +98,7 @@ export async function garantirCobranca(opcoes: {
   naoEncontrado: string;
 }): Promise<"ok" | "precisa_documento"> {
   const { amb, pg, userId, forma, documento, descricao, naoEncontrado } = opcoes;
-  if (process.env.VERCEL_ENV === "production" && amb !== "producao") {
+  if (travasDeCobrancaLigadas() && amb !== "producao") {
     throw new ErroCobranca("Pagamento em breve. Tente novamente mais tarde.");
   }
   const db = supabaseAdmin();
@@ -110,7 +111,7 @@ export async function garantirCobranca(opcoes: {
 
   if (pg.status === "pago") return "ok";
   if (pg.status !== "pendente") throw new ErroCobranca("Esta cobrança não está mais esperando pagamento.");
-  if (process.env.VERCEL_ENV === "production" && pg.asaas_cobranca_id && !(await cobrancaNoAmbiente(pg.id, amb))) {
+  if (travasDeCobrancaLigadas() && pg.asaas_cobranca_id && !(await cobrancaNoAmbiente(pg.id, amb))) {
     throw new ErroCobranca("Esta cobrança precisa ser conferida pela equipe. Fale com o suporte.");
   }
 
@@ -194,8 +195,8 @@ export async function conferirNoAsaas(pagamentoId: string): Promise<boolean> {
     if (!pg?.asaas_cobranca_id || pg.status !== "pendente") return false;
     if (!(await podePerguntarAoAsaas(pg.id))) return false;
     const amb = await ambienteAsaas();
-    if (process.env.VERCEL_ENV === "production" && amb !== "producao") return false;
-    if (process.env.VERCEL_ENV === "production" && !(await cobrancaNoAmbiente(pg.id, amb))) return false;
+    if (travasDeCobrancaLigadas() && amb !== "producao") return false;
+    if (travasDeCobrancaLigadas() && !(await cobrancaNoAmbiente(pg.id, amb))) return false;
     const c = await consultarCobranca(amb, pg.asaas_cobranca_id);
     if (!STATUS_PAGO.has(String(c.status))) return false;
     const confirmado = await supabaseAdmin().rpc("confirmar_pagamento", {
@@ -330,7 +331,7 @@ export async function descartarPedido(id: string, usuario: string) {
   const pg = await lerPagamento(id);
   if (!pg?.asaas_cobranca_id || pg.status !== "pendente") throw new ErroCobranca(indisponivel);
   const amb = await ambienteAsaas();
-  if ((process.env.VERCEL_ENV === "production" && amb !== "producao") || !(await cobrancaNoAmbiente(id, amb))) {
+  if ((travasDeCobrancaLigadas() && amb !== "producao") || !(await cobrancaNoAmbiente(id, amb))) {
     throw new ErroCobranca("Não foi possível confirmar a origem da cobrança.");
   }
   const ref = pg.asaas_cobranca_id;

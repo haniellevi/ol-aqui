@@ -5,7 +5,7 @@ import { Botao, classesBotao } from "@/components/ui/botao";
 import { Titulo } from "@/components/admin/ui";
 import { Estatisticas, type ParametrosEstatisticas } from "./estatisticas";
 import { hojeFortaleza } from "@/lib/admin/relatorios";
-import { lerLancamento, periodoLancamento } from "@/lib/admin/lancamento";
+import { lerLancamento, lerLinhaPartida, periodoLancamento } from "@/lib/admin/lancamento";
 import { PainelLancamento } from "./painel-lancamento";
 
 export const metadata = { title: "Resultados" };
@@ -24,10 +24,18 @@ export default async function ResultadosPage({ searchParams }: { searchParams: P
       return r.error ? null : lerLancamento(r.data);
     } catch { return null; }
   };
+  // Linha de partida: consulta própria. Se falhar, só o bloco novo mostra indisponível.
+  const consultarPartida = async (de: string, ate: string) => {
+    try {
+      const r = await supabase.rpc("admin_linha_partida",{p_de:de,p_ate:ate});
+      return r.error ? null : lerLinhaPartida(r.data);
+    } catch { return null; }
+  };
   // Só comparamos intervalos encerrados. Os três atalhos incluem hoje.
-  const [atual, anterior] = historico ? [null, null] : await Promise.all([
+  const [atual, anterior, partida] = historico ? [null, null, null] : await Promise.all([
     consultar(periodo.de, periodo.ate),
     periodo.ate < hoje ? consultar(periodo.anteriorDe, periodo.anteriorAte) : null,
+    consultarPartida(periodo.de, periodo.ate),
   ]);
   return <>
     <div className="flex flex-wrap items-center justify-between gap-x-2">
@@ -39,6 +47,6 @@ export default async function ResultadosPage({ searchParams }: { searchParams: P
             <a href="/admin?visao=historico" className={classesBotao("texto", false, "px-1 text-sm", "toque")}>Histórico<span className="sr-only"> financeiro</span></a>
           </nav>}
     </div>
-    {historico ? <Estatisticas supabase={supabase} params={params} /> : <PainelLancamento atual={atual} anterior={anterior} periodo={periodo}/>}
+    {historico ? <Estatisticas supabase={supabase} params={params} /> : <PainelLancamento atual={atual} anterior={anterior} periodo={periodo} partida={partida}/>}
   </>;
 }

@@ -1,27 +1,26 @@
-/* Mercado da Região · Radar de Negócios. Tudo aqui pertence a este exemplo.
-   Tokens de docs/DESIGN-SYSTEM.md e src/app/globals.css do projeto. */
+/* Mercado da Região · Radar de Negócios, demonstração ilustrativa (etiqueta Exemplo na página).
+   Cores só por token de src/app/globals.css; letra só na régua (12, 13, 14 ou 16 px). */
 
 /* O look do Mercado da Região sobre o tema claro do kit */
 .look-olaki .ss-stage {
-  --ol-beringela: #4b1248;
-  --ol-laranja: #ff6a13;
-  --ol-laranja-escuro: #c2410c;
-  --ol-selecao: #f0eaf5;
-  --ol-verde: #12a150;
-  --ol-verde-escuro: #0e7a3d;
-  --ol-fundo: #f7f8fa;
-  --ol-cartao: #ffffff;
-  --ol-texto-suave: #5e5266;
-  --ol-borda: #e6e0e9;
+  --ol-beringela: var(--color-beringela);
+  --ol-laranja: var(--color-laranja);
+  --ol-laranja-escuro: var(--color-laranja-escuro);
+  --ol-selecao: var(--color-selecao);
+  --ol-verde: var(--color-verde);
+  --ol-verde-escuro: var(--color-verde-escuro);
+  --ol-fundo: var(--color-fundo);
+  --ol-cartao: var(--color-cartao);
+  --ol-texto-suave: var(--color-texto-suave);
+  --ol-borda: var(--color-borda);
 
   --ss-accent: var(--ol-laranja);
-  --ss-accent-2: #ff8a47;
   --ss-accent-soft: var(--ol-selecao);
   --ss-accent-text: var(--ol-beringela);
   --ss-canvas: var(--ol-fundo);
   --ss-surface: var(--ol-cartao);
   --ss-line: var(--ol-borda);
-  --ss-line-faint: #efeaf1;
+  --ss-line-faint: var(--ol-borda);
   --ss-text-strong: var(--ol-beringela);
   --ss-text: var(--ol-beringela);
   --ss-text-faint: var(--ol-texto-suave);
@@ -29,10 +28,10 @@
   --ss-icon-faint: var(--ol-texto-suave);
   --ss-success: var(--ol-verde);
   --ss-success-text: var(--ol-verde-escuro);
-  --ss-danger: #b91c1c;
-  --ss-warning: #b45309;
-  --ss-warning-soft: #fffbeb;
-  --ss-font: var(--font-poppins), 'Poppins', system-ui, sans-serif;
+  --ss-danger: var(--color-perigo);
+  --ss-warning: var(--color-aviso);
+  --ss-warning-soft: var(--color-aviso-fundo);
+  --ss-font: var(--font-figtree), system-ui, sans-serif;
   --ss-radius-sm: 8px;
   --ss-radius-md: 12px;
   --ss-radius-lg: 12px;
@@ -66,6 +65,7 @@
 
   /* ---- A tela ---- */
 
+  /* A tela é ilustração: não reage ao toque e não é anunciada como botões */
   .ol-app {
     position: relative;
     height: 100%;
@@ -76,6 +76,8 @@
     line-height: 24px;
     letter-spacing: 0;
     -webkit-font-smoothing: antialiased;
+    pointer-events: none;
+    cursor: default;
   }
 
   .ol-head {
@@ -88,9 +90,9 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 22px;
+    font-size: 16px;
     font-weight: 600;
-    line-height: 28px;
+    line-height: 22px;
   }
 
   .ol-head__title svg {
@@ -105,7 +107,7 @@
     color: var(--ol-texto-suave);
   }
 
-  /* Chips de categoria: área de toque de 48, o escolhido em laranja-claro */
+  /* Chips de categoria: área de toque de 44, o escolhido em selecao */
   .ol-chips {
     display: flex;
     gap: 8px;
@@ -123,7 +125,7 @@
     border: 1px solid var(--ol-borda);
     border-radius: 999px;
     background: var(--ol-cartao);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
     line-height: 20px;
     color: var(--ol-beringela);
@@ -151,9 +153,9 @@
        desce como uma figura só, sem pular de pixel em pixel */
     will-change: transform;
     border: 1px solid var(--ol-borda);
-    border-radius: 12px;
+    border-radius: var(--radius-card);
     background: var(--ol-cartao);
-    box-shadow: 0 1px 2px rgb(75 18 72 / 0.08);
+    box-shadow: var(--shadow-1);
   }
 
   .ol-card__body {
@@ -193,9 +195,9 @@
 
   .ol-card__title {
     margin-top: 8px;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
-    line-height: 22px;
+    line-height: 20px;
   }
 
   .ol-card__title--bars {
@@ -214,7 +216,7 @@
   }
 
   .ol-price {
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 700;
     line-height: 24px;
   }
@@ -267,38 +269,52 @@
     flex: none;
   }
 
-  /* O botão principal do Mercado da Região: 52 de altura, laranja com texto beringela
+  /* Botão principal do Mercado da Região: 48 de altura, laranja com texto beringela
      (branco sobre o laranja não passa no contraste). No cartão vai de
      ponta a ponta, rente ao pé; na folha tem os cantos do cartão. */
   .ol-cta {
-    --ss-button-height: 52px;
+    --ss-button-height: 48px;
     --ss-button-icon: 20px;
     --ss-button-gap: 8px;
     display: flex;
     width: 100%;
     border-radius: 0;
     background: var(--ol-laranja);
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--ol-beringela);
   }
 
-  .ol-cta[data-hover] {
-    background: #f5610c;
+  /* Pedido vizinho: botão de apoio (cartão com borda), sem o laranja da tela */
+  .ol-cta--sec {
+    --ss-button-height: 44px;
+    background: var(--ol-cartao);
+    box-shadow: inset 0 0 0 1px var(--color-borda-campo);
+    color: var(--ol-beringela);
   }
 
-  .ol-cta[data-sent] {
-    background: var(--ol-verde-escuro);
-    color: #fff;
+  /* Depois de enviada: faixa de sucesso, no lugar do botão (verde só em ícone e texto de sucesso) */
+  .ol-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 16px;
+    background: var(--color-sucesso-fundo);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--color-verde-escuro);
   }
 
-  .ol-cta[data-sent][data-hover] {
-    background: #0c6b35;
+  .ol-status svg {
+    flex: none;
+    color: var(--color-verde);
   }
 
   .ol-cta--sheet {
     margin-top: 16px;
-    border-radius: 12px;
+    border-radius: var(--radius-campo);
   }
 
   .ol-swap {
@@ -330,7 +346,7 @@
     left: 0;
     top: -48px;
     z-index: 4;
-    background: rgba(30, 16, 32, 0.5);
+    background: color-mix(in srgb, var(--color-beringela) 50%, transparent);
     opacity: 0;
     transition: opacity 0.3s ease;
     pointer-events: none;
@@ -348,9 +364,9 @@
     left: 0;
     z-index: 5;
     padding: 8px 16px 16px;
-    border-radius: 20px 20px 0 0;
+    border-radius: var(--radius-folha) var(--radius-folha) 0 0;
     background: var(--ol-cartao);
-    box-shadow: 0 -2px 12px rgb(75 18 72 / 0.12);
+    box-shadow: var(--shadow-2);
     transform: translateY(100%);
     visibility: hidden;
     transition: transform 0.4s cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 0.4s;
@@ -373,9 +389,9 @@
   }
 
   .ol-sheet__title {
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 600;
-    line-height: 24px;
+    line-height: 22px;
   }
 
   .ol-sheet__sub {
@@ -391,17 +407,17 @@
     margin-top: 16px;
   }
 
-  /* Cada anúncio da vitrine: foto, nome, preço; o escolhido em laranja-claro */
+  /* Cada anúncio da vitrine: foto, nome, preço; o escolhido em selecao */
   .ol-item {
-    --ss-row-title: 16px;
+    --ss-row-title: 14px;
     --ss-row-subtitle: 14px;
     --ss-row-meta: 14px;
-    --ss-row-line: 22px;
+    --ss-row-line: 20px;
     --ss-row-line-2: 20px;
     --ss-row-gap: 0px;
     column-gap: 12px;
     border: 1px solid var(--ol-borda);
-    border-radius: 12px;
+    border-radius: var(--radius-card);
     background: var(--ol-cartao);
     transition: background 0.2s ease, border-color 0.2s ease;
   }
@@ -427,7 +443,7 @@
     margin-right: 2px;
   }
 
-  /* A foto do anúncio: um quadrado 4:3 em cores quentes, no lugar de uma
+  /* A foto do anúncio: um quadrado 4:3 em cores da marca, no lugar de uma
      fotografia que a demo não tem */
   .ol-thumb {
     display: block;
@@ -438,13 +454,13 @@
 
   .ol-thumb--a {
     background:
-      radial-gradient(70% 90% at 80% 15%, #ffb071 0%, transparent 60%),
-      linear-gradient(160deg, #ff7a3d 0%, #d9431c 60%, #8f2a16 100%);
+      radial-gradient(70% 90% at 80% 15%, color-mix(in srgb, var(--color-laranja) 45%, var(--color-cartao)) 0%, transparent 60%),
+      linear-gradient(160deg, var(--color-laranja) 0%, var(--color-laranja-escuro) 60%, var(--color-beringela) 100%);
   }
 
   .ol-thumb--b {
     background:
-      radial-gradient(70% 90% at 80% 10%, #c9c0d1 0%, transparent 60%),
-      linear-gradient(160deg, #8d7f96 0%, #5e5266 60%, #3b2f44 100%);
+      radial-gradient(70% 90% at 80% 10%, color-mix(in srgb, var(--color-texto-suave) 30%, var(--color-cartao)) 0%, transparent 60%),
+      linear-gradient(160deg, var(--color-texto-suave) 0%, var(--color-texto-suave) 60%, var(--color-texto) 100%);
   }
 }

@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { decidir } from "./decidir";
 import { lerComprovante, lerFachada, type ArquivoVerificacao } from "./ia";
 import { consultarCnpj } from "./receita";
-import type { Contexto, Decisao, LeituraComprovante, LeituraFachada } from "./tipos";
+import type { Contexto, Decisao, LeituraComprovante, LeituraFachada, ReceitaResultado } from "./tipos";
 
 // Pedido reservado pelo banco (verificacao_loja_reservar). Os arquivos chegam em base64 e só vivem em memória.
 type Pedido = {
@@ -22,10 +22,13 @@ const DECISAO_FALHA: Decisao = {
 async function analisar(db: SupabaseClient, p: Pedido, uso: Uso): Promise<Decisao> {
   const cadastro = { nome: p.loja_nome, cidade: p.cidade, endereco: p.endereco };
   const receita = await consultarCnpj(p.cnpj);
-  // Receita fora do ar ou CNPJ inexistente: a IA nem é chamada (não gasta orçamento).
-  if (receita.estado !== "ok") {
+  // Receita fora do ar, CNPJ inexistente ou Receita sem situação: a IA nem é chamada (não gasta orçamento).
+  // Situação vazia é falha da Receita, não recusa: vai como fora do ar, repete e, se continuar, vai para a equipe.
+  const semSituacao = receita.estado === "ok" && receita.dados.situacao.trim() === "";
+  if (receita.estado !== "ok" || semSituacao) {
     uso.custo = 0;
-    return decidir({ receita, comprovante: null, pdfSemTexto: false, fachada: null, cadastro, cnpjEmOutraLoja: p.cnpj_em_outra_loja, cidadeNaRegiao: null });
+    const receitaFalha: ReceitaResultado = receita.estado === "ok" ? { estado: "fora_do_ar" } : receita;
+    return decidir({ receita: receitaFalha, comprovante: null, pdfSemTexto: false, fachada: null, cadastro, cnpjEmOutraLoja: p.cnpj_em_outra_loja, cidadeNaRegiao: null });
   }
 
   let cidadeNaRegiao: boolean | null = null;

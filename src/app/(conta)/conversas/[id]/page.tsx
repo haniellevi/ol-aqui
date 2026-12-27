@@ -47,7 +47,7 @@ export default async function PaginaConversa({ params }: { params: Promise<{ id:
       <p>{AVISO_ACOMPANHA}</p>
       <p className="font-semibold text-aviso">{ALERTA_GOLPE}</p>
     </Alert>
-    <ConversaAberta key={d.id} conversaId={d.id} papel={d.papel} mensagensIniciais={mensagens} bloqueada={bloqueada} euBloqueei={d.eu_bloqueei}
+    <ConversaAberta key={d.id} conversaId={d.id} papel={d.papel} mensagensIniciais={mensagens} bloqueada={bloqueada} aviso={d.aviso} euBloqueei={d.eu_bloqueei}
       whatsappLiberado={d.whatsapp_liberado} nomeOutro={d.outro_nome}
       whatsappHref={d.papel === "loja" && !bloqueada && d.whatsapp_liberado ? linkWhatsappCliente(d.whatsapp_cliente, d.outro_nome) : null}
       depoisDasMensagens={jaComprei && lojasDoPedido ? <FaixaJaComprei key={jaComprei.pedido_id} conversaId={d.id} pedidoId={jaComprei.pedido_id}

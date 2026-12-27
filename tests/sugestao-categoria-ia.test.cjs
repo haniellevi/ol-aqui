@@ -261,3 +261,18 @@ test('tela: chama só 0,5 s depois de parar de digitar e ignora resposta de text
   await esvaziar();
   assert.equal(salvos.length, 1);
 });
+
+test('sugestão de categoria: telefone no título não vai à JEV', async () => {
+  const antes = global.fetch; const pedidos = []; const chave = process.env.TYPESAFE_API_KEY;
+  global.fetch = async (url, op) => { pedidos.push(JSON.parse(op.body)); return new Response('x', { status: 500 }); };
+  process.env.TYPESAFE_API_KEY = 'teste';
+  try {
+    await carregar('src/lib/sugestao-categoria-ia.ts').perguntarCategorias(ARVORE, 'racao 86 99999-9999 para cachorro');
+    const texto = JSON.stringify(pedidos[0]);
+    assert.doesNotMatch(texto, /99999/);
+    assert.match(texto, /racao|ração|cachorro/i);
+  } finally {
+    global.fetch = antes;
+    if (chave === undefined) delete process.env.TYPESAFE_API_KEY; else process.env.TYPESAFE_API_KEY = chave;
+  }
+});

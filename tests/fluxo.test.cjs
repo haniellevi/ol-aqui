@@ -171,7 +171,10 @@ test('início sem região mantém busca e não inventa localização', async () 
   assert.equal(metadata.title.absolute, 'Mercado da Região · Compre e venda em sua região');
 });
 test('falha ao consultar anúncios não vira página inicial falsamente vazia', async () => {
-  await assert.rejects(inicio({ erro: true }).default({ searchParams: Promise.resolve({}) }), /Não foi possível consultar os anúncios/);
+  const html = await htmlInicio({ erro: true });
+  assert.match(html, /Não foi possível carregar os anúncios agora/);
+  assert.match(html, /Tentar de novo/);
+  assert.doesNotMatch(html, /Ainda não há anúncios por aqui/);
 });
 test('tipo de loja sobe até a categoria de cima e ordena pelos que têm mais lojas', () => {
   const { tiposDasLojas } = carregar('src/lib/tipos-de-loja.ts');

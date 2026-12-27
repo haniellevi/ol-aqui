@@ -151,7 +151,9 @@ test('motivos: a equipe vê só os do caminho do pedido e a loja lê texto sem f
 test('fila da equipe: pessoa física mostra o que comparar com o documento, sem parecer de IA', () => {
   const { FilaLojas } = carregar('src/app/admin/lojas/fila-lojas.tsx', { './formularios': { FormAvisoVerificacaoLoja: () => null, FormDecidirVerificacaoLoja: ({ titular }) => `decidir:${titular}` } });
   const base = { id: 'p1', vitrine_id: 'v1', loja_nome: 'Loja da Maria', cidade: 'Corrente', cnpj: null, status: 'equipe', motivos_equipe: ['pessoa_fisica'], parecer: [], criado_em: '2026-12-24T12:00:00Z', prazo_em: null, atrasada: false, amostra: false, tem_fachada: true, titular: 'pf', nome_completo: 'Maria Silva', nascimento: '1980-05-10', whatsapp_da_loja_confirmado: false };
-  const html = semTags(render(React.createElement(FilaLojas, { pedidos: [base], erro: false })));
+  const html = semTags(render(React.createElement(FilaLojas, { pedidos: [base], erro: false, verDocumentos: true })));
+  const semPermissao = semTags(render(React.createElement(FilaLojas, { pedidos: [base], erro: false })));
+  assert.doesNotMatch(semPermissao, /Maria Silva|10\/05\/1980/);
   for (const t of [/Pessoa física/, /Nome completo: Maria Silva/, /10\/05\/1980 \(\d+ anos\)/, /Diferente do número confirmado/, /Baixar documento/, /Baixar verso/, /decidir:pf/]) assert.match(html, t);
   assert.doesNotMatch(html, /CNPJ \d|IA não deixou parecer|comprovante|fachada/);
   const empresa = semTags(render(React.createElement(FilaLojas, { pedidos: [{ ...base, cnpj: '11222333000181', titular: 'cnpj', nome_completo: null, nascimento: null }], erro: false })));

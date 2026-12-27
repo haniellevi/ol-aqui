@@ -14,6 +14,8 @@ insert into perfis(id,microrregiao_id,nome,whatsapp,whatsapp_verificado_em,e_adm
  ('user_gestao10102',:'reg','Loja 10102',null,null,false),
  ('user_gestaoSuporte',:'reg','Suporte de teste',null,null,false);
 insert into equipe(usuario_id,papel,ativo) values('user_gestaoSuporte','suporte',true);
+-- Excluir loja de vez é só do administrador principal (Etapa 1, tarefa 2): o gestor de teste é o principal.
+update perfis set e_super_admin=true where id='user_gestaoAdmin';
 set local role authenticated;
 set local request.jwt.claim.role='authenticated';
 set local request.jwt.claim.sub='user_gestaoDono';

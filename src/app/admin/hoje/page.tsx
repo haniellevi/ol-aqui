@@ -1,21 +1,33 @@
 import { CalendarCheck, ExternalLink } from "lucide-react";
 import { exigirTela } from "@/lib/admin/equipe";
-import { hojeLocal, NOME_TIPO, tarefasDeHoje } from "@/lib/admin/hoje";
-import { Aviso, Titulo } from "@/components/admin/ui";
+import { hojeLocal, NOME_TIPO, quandoFoi, tarefasDeHoje } from "@/lib/admin/hoje";
+import { Aviso, Numero, Titulo } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
-import { BotaoDesfazer, BotaoFeito } from "./botoes";
+import { BotaoDesfazer, BotaoFeito, BotaoResolverFalha } from "./botoes";
 
 export const metadata = { title: "Hoje" };
 export const dynamic = "force-dynamic";
+
+// Nome que o administrador entende para cada falha (o banco guarda só o código).
+const NOME_FALHA: Record<string, string> = {
+  cobranca_webhook: "Aviso de cobrança do Asaas", cobranca_criacao: "Criação de cobrança",
+  limpeza_lixeira: "Limpeza da lixeira", limpeza_documento_pf: "Documento de pessoa física guardado além do prazo",
+  whatsapp_travada: "Mensagem de WhatsApp travada", whatsapp_incerta: "Mensagem de WhatsApp sem confirmação",
+  whatsapp_webhook: "Aviso do WhatsApp", rotina_nao_rodou: "Rotina diária que não rodou",
+  rotina_respondeu_erro: "Rotina que respondeu com erro", funil: "Funil de captação",
+  medicao: "Medição de visitas", erro_tela: "Página que não abriu",
+  erro_pagina_global: "Erro geral do site", leitura_banco: "Leitura do banco que falhou",
+  webhook_conta: "Aviso de conta",
+};
 
 const dataLonga = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Fortaleza" });
 
 export default async function HojePage() {
   const { supabase } = await exigirTela("hoje");
   const agora = new Date();
-  const { tarefas, total, feitas, erro, falhas, max } = await tarefasDeHoje(supabase, agora);
+  const { tarefas, total, feitas, erro, falhas, max, falhasAbertas, ultimaChecagem } = await tarefasDeHoje(supabase, agora);
   const dia = hojeLocal(agora);
 
   return (
@@ -24,6 +36,27 @@ export default async function HojePage() {
         <Titulo>Hoje</Titulo>
         <time dateTime={dia} className="mb-2 text-sm text-texto-suave">{dataLonga.format(agora)}</time>
       </div>
+      <section aria-label="Falhas do sistema" className="mb-3 flex flex-col gap-2">
+        <Numero
+          rotulo="Falhas abertas"
+          valor={falhasAbertas.length}
+          alerta={falhasAbertas.length > 0}
+          detalhe={ultimaChecagem ? `Última checagem ${quandoFoi(ultimaChecagem, agora)}` : "Ainda não houve checagem"}
+        />
+        {falhasAbertas.length > 0 && (
+          <ol className="divide-y divide-borda overflow-hidden rounded-card border border-borda bg-cartao">
+            {falhasAbertas.map((f) => (
+              <li key={`${f.tipo}:${f.dia}`} className="flex min-w-0 flex-col gap-2 px-3 py-2">
+                <h2 className="text-base [overflow-wrap:anywhere] text-beringela">{NOME_FALHA[f.tipo] ?? "Falha sem nome"}</h2>
+                <p className="text-sm text-texto-suave">
+                  {f.contagem} {f.contagem === 1 ? "ocorrência" : "ocorrências"} · última {quandoFoi(f.ultima_vez, agora)}
+                </p>
+                <BotaoResolverFalha tipo={f.tipo} dia={f.dia} />
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
       {erro && <div className="mb-3"><Aviso tipo="erro">Não foi possível conferir: {falhas.join(", ")}.{tarefas.length > 0 && " As tarefas carregadas continuam abaixo."} <a href="/admin/hoje" className="inline-flex min-h-toque items-center font-semibold underline">Tentar novamente</a></Aviso></div>}
 
       {tarefas.length === 0 && !erro ? (

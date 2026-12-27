@@ -98,7 +98,7 @@ export default async function PaginaPrivacidade() {
           <section aria-labelledby="copia" className="flex flex-col gap-2">
             <h2 id="copia" className="text-lg font-semibold text-beringela">Seus dados</h2>
             <Card size="sm" className="gap-2 px-3">
-              <p className="text-sm text-texto-suave">Cópia do perfil, loja, anúncios, favoritos, pedidos do Radar e conversas com a Lia.</p>
+              <p className="text-sm text-texto-suave">Cópia do perfil, loja, anúncios, favoritos, pedidos do Radar, conversas com a Lia e conversas com lojas.</p>
               <a href="/minha-conta/privacidade/baixar" download className={classesBotao("secundario", true, "px-2", "toque")}>
                 <Download className="size-5 shrink-0" aria-hidden />
                 <span>Baixar meus dados</span>

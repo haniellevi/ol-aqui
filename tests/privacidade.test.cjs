@@ -60,6 +60,13 @@ function exportacao(op = {}) {
   const a = carregar('src/app/(conta)/minha-conta/privacidade/baixar/route.ts', {
     '@clerk/nextjs/server': { auth: async () => ({ userId: op.semLogin ? null : usuario }) },
     '@/lib/supabase/server': { createClient: async () => db },
+    // Conversas e a leitura da conta na lixeira usam a chave de serviço: aqui, sem dados.
+    '@/lib/supabase/admin': { supabaseAdmin: () => ({ from: () => {
+      const vazio = { select: () => vazio, eq: () => vazio, in: () => vazio, not: () => vazio, order: () => vazio, range: () => vazio, returns: () => vazio,
+        maybeSingle: async () => ({ data: null, error: null }), then: (ok, falha) => Promise.resolve({ data: [], error: null }).then(ok, falha) };
+      return vazio;
+    } }) },
+    '@/lib/conta-exclusao': { contaEmExclusao: async () => false },
     '@/lib/formato': { SITE: 'olaki.test' },
   });
   return { get: a.GET, consultas };

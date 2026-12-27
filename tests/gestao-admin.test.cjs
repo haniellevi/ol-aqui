@@ -10,10 +10,10 @@ const base = { id: 'user_teste', versao: '2026-11-10T10:00:00Z', motivo: 'Corre�
 const dadosLoja = { ...base, id: loja, dono_id: 'user_teste', nome: 'Loja Teste', slug: 'loja-teste', tipo: 'loja', banner_tipo: 'modelo', banner_modelo: 'liso', banner_cor: '#4B1248' };
 function ambiente(arquivo, op = {}) {
   const chamadas=[];
-  const db={async rpc(nome,args) { chamadas.push({nome,args}); return { data: loja, error: op.erro ?? null }; }};
+  const db={async rpc(nome,args) { if(nome==='conta_da_equipe') return op.erroEquipe ? { data: null, error: { message: 'falha' } } : { data: op.equipe===true, error: null }; chamadas.push({nome,args}); return { data: loja, error: op.erro ?? null }; }};
   const provider={users:{async getUser() { chamadas.push({nome:'getUser'}); return { emailAddresses: op.emails ?? [] }; },async updateUser(id,args) { chamadas.push({nome:'updateUser',id,args}); if(op.clerkFalha) throw Error('segredo do provider'); }},emailAddresses:{async createEmailAddress(args){chamadas.push({nome:'createEmailAddress',args});},async updateEmailAddress(id,args){chamadas.push({nome:'updateEmailAddress',id,args});}}};
   const modulo=carregar(arquivo,{
-    '@/lib/admin/auth':{async exigirAdmin(){if(op.semPermissao) throw Error('NEXT_NOT_FOUND');return {supabase:db,userId:'user_admin'};}},
+    '@/lib/admin/auth':{async exigirAdmin(){if(op.semPermissao) throw Error('NEXT_NOT_FOUND');return {supabase:db,userId:'user_admin'};},async eSuperAdmin(){return op.superAdmin===true;}},
     'next/cache':{revalidatePath(path){chamadas.push({nome:'revalidate',path});}},
     'next/navigation':{unstable_rethrow(e){if(e.message?.startsWith('NEXT_')) throw e;},redirect(path){throw Error('NEXT_REDIRECT:'+path);}},
     '@clerk/nextjs/server':{async clerkClient(){chamadas.push({nome:'clerkClient'});return provider;}},
@@ -21,7 +21,7 @@ function ambiente(arquivo, op = {}) {
 }
 const usuarios='src/app/admin/usuarios/actions.ts', lojas='src/app/admin/lojas/gestao-actions.ts';
 test('gestão: todas as ações recusam falta de autorização antes de acessar dados ou credenciais', async()=>{
-  for(const [arquivo,acoes] of [[usuarios,['salvarUsuario','alterarAcesso','bloquearUsuario']],[lojas,['salvarLojaAdmin','excluirLojaAdmin']]]){
+  for(const [arquivo,acoes] of [[usuarios,['salvarUsuario','alterarAcesso','bloquearUsuario']],[lojas,['salvarLojaAdmin']]]){
     const a=ambiente(arquivo,{semPermissao:true});
     for(const nome of acoes) await assert.rejects(a.modulo[nome](null,form(base)),/NEXT_NOT_FOUND/);
     assert.deepEqual(a.chamadas,[]);
@@ -39,9 +39,37 @@ test('usuários: entrada inválida não grava; conflito não é anunciado como s
   const a=ambiente(usuarios,{erro:{code:'P0001',message:'O cadastro mudou. Recarregue.'}});
   assert.match((await a.modulo.salvarUsuario(null,form(base))).erro,/Recarregue/);assert.equal(a.chamadas.length,1);
 });
+test('acesso: senha exige a conferência de identidade do titular antes de qualquer registro ou troca',async()=>{
+  const senha='Senha123456';
+  const a=ambiente(usuarios);assert.ok((await a.modulo.alterarAcesso(null,form({...base,operacao:'senha',senha,repetir_senha:senha}))).erro);assert.deepEqual(a.chamadas,[]);
+});
+test('acesso: alvo da equipe só pelo administrador principal; a própria conta segue como antes',async()=>{
+  const entrada={...base,operacao:'senha',senha:'Senha123456',repetir_senha:'Senha123456',confirmar:'on'};
+  const comum=ambiente(usuarios,{equipe:true});
+  assert.match((await comum.modulo.alterarAcesso(null,form(entrada))).erro,/administrador principal/);
+  assert.equal(comum.chamadas.some(c=>c.nome==='admin_registrar_acesso'||c.nome==='updateUser'||c.nome==='clerkClient'),false);
+  assert.ok((await ambiente(usuarios,{equipe:true,superAdmin:true}).modulo.alterarAcesso(null,form(entrada))).ok);
+  assert.ok((await ambiente(usuarios,{equipe:true}).modulo.alterarAcesso(null,form({...entrada,id:'user_admin'}))).ok);
+});
+test('acesso: sem resposta da conferência da equipe, nada é trocado (falha fechada)',async()=>{
+  const entrada={...base,operacao:'senha',senha:'Senha123456',repetir_senha:'Senha123456',confirmar:'on'};
+  const a=ambiente(usuarios,{erroEquipe:true});
+  assert.match((await a.modulo.alterarAcesso(null,form(entrada))).erro,/Tente de novo/);
+  assert.equal(a.chamadas.some(c=>c.nome==='admin_registrar_acesso'||c.nome==='updateUser'||c.nome==='clerkClient'),false);
+  const b=ambiente(usuarios,{erroEquipe:true});
+  assert.match((await b.modulo.bloquearUsuario(null,form({...base,operacao:'bloquear'}))).erro,/Tente de novo/);
+  assert.equal(b.chamadas.some(c=>c.nome==='admin_bloquear_usuario'),false);
+});
+test('bloqueio: conta da equipe só pelo administrador principal',async()=>{
+  const entrada={...base,operacao:'bloquear'};
+  const comum=ambiente(usuarios,{equipe:true});
+  assert.match((await comum.modulo.bloquearUsuario(null,form(entrada))).erro,/administrador principal/);
+  assert.equal(comum.chamadas.some(c=>c.nome==='admin_bloquear_usuario'),false);
+  assert.ok((await ambiente(usuarios,{equipe:true,superAdmin:true}).modulo.bloquearUsuario(null,form(entrada))).ok);
+});
 test('acesso: audita antes do provedor e preserva espaços da senha sem registrar o segredo',async()=>{
   const a=ambiente(usuarios);const senha='  UmaSenhaNova123  ';
-  assert.ok((await a.modulo.alterarAcesso(null,form({...base,operacao:'senha',senha,repetir_senha:senha}))).ok);
+  assert.ok((await a.modulo.alterarAcesso(null,form({...base,operacao:'senha',senha,repetir_senha:senha,confirmar:'on'}))).ok);
   assert.equal(a.chamadas[0].args.p_acao,'senha_solicitada');
   assert.deepEqual(a.chamadas.find(c=>c.nome==='updateUser').args,{password:senha,signOutOfOtherSessions:true});
   assert.equal(JSON.stringify(a.chamadas.filter(c=>c.nome==='admin_registrar_acesso')).includes(senha),false);
@@ -55,7 +83,7 @@ test('acesso: e-mail exige conferência e reutiliza endereço existente',async()
   assert.equal(a.chamadas.some(c=>c.nome==='createEmailAddress'),false);
 });
 test('acesso: falha na auditoria impede trocar credenciais; falha externa não revela detalhes',async()=>{
-  const entrada={...base,operacao:'senha',senha:'Senha123456',repetir_senha:'Senha123456'};
+  const entrada={...base,operacao:'senha',senha:'Senha123456',repetir_senha:'Senha123456',confirmar:'on'};
   const a=ambiente(usuarios,{erro:{message:'falhou'}});assert.ok((await a.modulo.alterarAcesso(null,form(entrada))).erro);assert.equal(a.chamadas.length,1);
   const b=ambiente(usuarios,{clerkFalha:true});const r=await b.modulo.alterarAcesso(null,form(entrada));assert.ok(r.erro);assert.equal(r.erro.includes('segredo'),false);
   assert.ok(b.chamadas.some(c=>c.args?.p_acao==='acesso_falhou'));
@@ -70,13 +98,9 @@ test('lojas: inválidos são recusados antes de gravar',async()=>{
     const a=ambiente(lojas);assert.ok((await a.modulo.salvarLojaAdmin(null,form({...dadosLoja,...v}))).erro);assert.deepEqual(a.chamadas,[]);
   }
 });
-test('lojas: exclusão exige confirmação e respeita impedimentos financeiros e de retenção',async()=>{
-  const entrada={...dadosLoja,confirmacao:'loja-teste'};
-  const a=ambiente(lojas);assert.ok((await a.modulo.excluirLojaAdmin(null,form(entrada))).erro);assert.deepEqual(a.chamadas,[]);
-  for(const erro of [{code:'55000'},{code:'23503'}]){
-    const b=ambiente(lojas,{erro});assert.ok((await b.modulo.excluirLojaAdmin(null,form({...entrada,confirmar:'on'}))).erro);assert.equal(b.chamadas.length,1);
-  }
-  await assert.rejects(a.modulo.excluirLojaAdmin(null,form({...entrada,confirmar:'on'})),/NEXT_REDIRECT:\/admin\/lojas\?excluida=1/);
+test('lojas: a ação de excluir loja de vez não existe mais no servidor (a exclusão fica na lixeira, só para o administrador principal)',()=>{
+  const fonte=require('node:fs').readFileSync(lojas,'utf8');
+  assert.doesNotMatch(fonte,/excluirLojaAdmin/);
 });
 test('marca: URL legada configurada não volta para os compartilhamentos',()=>{
   const anterior=process.env.NEXT_PUBLIC_SITE_URL;

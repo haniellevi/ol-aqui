@@ -117,6 +117,12 @@ insert into vitrines_lojas(dono_id, microrregiao_id, slug, nome, cidade, tipo, p
 reset role;
 select pg_temp.confere((select plano = 'teste' from vitrines_lojas where slug = 'g2-loja-novo'), 'loja nova nasce com o plano de teste (política e gatilho funcionam)');
 
+\echo '[M-01] cliente logado não chama config (usa config_publica)'
+set role authenticated;
+select set_config('request.jwt.claim.role', 'authenticated', false), set_config('request.jwt.claim.sub', 'user_g2novo', false) \g /dev/null
+select pg_temp.recusa($q$select config('loja.plano_teste', null, '"x"'::jsonb)$q$, '42501');
+reset role;
+
 \echo '[M-01] visitante (anon) não chama config nem a versão nova'
 set role anon;
 select pg_temp.recusa($q$select config('loja.plano_teste')$q$, '42501');

@@ -32,6 +32,9 @@ export async function GET(req: Request) {
   if (!ehPapel(papel) || !podeVerTela(papel, "pagamentos")) return naoAchou();
 
   const filtros = lerFiltros(new URL(req.url).searchParams);
+  // Grava a exportação antes de montar o arquivo: se não gravar, o arquivo não sai.
+  const { error: erroRegistro } = await supabase.rpc("registrar_exportacao", { p_acao: "pagamentos_csv" });
+  if (erroRegistro) return new Response("Não deu para ler os pagamentos agora. Tente de novo.", { status: 503 });
   let linhas;
   let cortado = false;
   try {

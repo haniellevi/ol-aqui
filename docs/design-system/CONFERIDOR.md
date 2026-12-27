@@ -18,10 +18,10 @@ Varre `src/**/*.{ts,tsx,css}` e acusa, com arquivo e linha:
 
 | Regra | O que procura | Exceções permitidas |
 |---|---|---|
-| Cor solta | `#rgb`, `#rrggbb`, `rgb(`, `hsl(` fora de `globals.css` | `src/app/layout.tsx` (tema do Clerk e viewport), rotas de imagem (`opengraph-image`, `icon`, criativos de marketing), `src/components/demo/`, `manifest`, arquivos de logo |
+| Cor solta | `#rgb`, `#rrggbb`, `rgb(`, `hsl(` fora de `globals.css` | `src/app/layout.tsx` (tema do Clerk e viewport), rotas de imagem (`opengraph-image`, `icon`, criativos de marketing), `src/components/demo/kit/` (kit de terceiros), `manifest`, arquivos de logo |
 | Classe de cor arbitrária | `bg-[#`, `text-[#`, `border-[#`, `text-[rgb`, `bg-[color-mix` | nenhuma |
 | Paleta padrão do Tailwind | `(bg|text|border|ring)-(gray|slate|zinc|red|green|blue|purple|orange|yellow)-\d+` | nenhuma |
-| Tamanho à mão | `text-[\d+px]`, `h-[\d+px]`, `min-h-[\d+px]` | `src/components/demo/` |
+| Tamanho à mão | `text-[\d+px]`, `h-[\d+px]`, `min-h-[\d+px]` | `src/components/demo/kit/` |
 | Letra abaixo do piso | qualquer `text-[Npx]` com N < 12; `font-size` menor que `0.75rem` em CSS | nenhuma |
 | Branco sobre laranja | `bg-laranja` e `text-white` na mesma lista de classes | nenhuma |
 | Laranja como letra | `text-laranja` (sem `-escuro`) | nenhuma |

@@ -78,7 +78,7 @@ export function useConfirmar(): Confirmar {
  */
 export function confirmarAntes(
   confirmar: Confirmar,
-  pedido: PedidoConfirmacao | (() => PedidoConfirmacao | null),
+  pedido: PedidoConfirmacao | ((e: FormEvent<HTMLFormElement>) => PedidoConfirmacao | null),
   depois?: (e: FormEvent<HTMLFormElement>) => void,
 ) {
   return (e: FormEvent<HTMLFormElement>) => {
@@ -88,7 +88,8 @@ export function confirmarAntes(
       depois?.(e);
       return;
     }
-    const p = typeof pedido === "function" ? pedido() : pedido;
+    // O pedido recebe o envio: quem tem mais de um botão lê (e.nativeEvent.submitter) qual foi apertado.
+    const p = typeof pedido === "function" ? pedido(e) : pedido;
     if (!p) { depois?.(e); return; }
     e.preventDefault();
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;

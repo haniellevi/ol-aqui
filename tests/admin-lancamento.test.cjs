@@ -78,9 +78,11 @@ test('Resultados preserva acesso por papel, consulta duas janelas e mantém atua
  await assert.rejects(()=>page.default({searchParams:Promise.resolve({dias:'7'})}),/redirect:\/admin\/lojas/);
  assert.equal(calls.length,0);
  papel='administrador';const tree=await page.default({searchParams:Promise.resolve({de:'2025-11-01',ate:'2025-11-07'})});
- assert.equal(calls.length,2);assert.equal(calls[0].name,'admin_lancamento');
+ assert.equal(calls.length,3);assert.equal(calls[0].name,'admin_lancamento');
  assert.deepEqual(calls[1].args,{p_de:'2025-10-25',p_ate:'2025-10-31'});
+ assert.equal(calls[2].name,'admin_linha_partida');assert.deepEqual(calls[2].args,{p_de:'2025-11-01',p_ate:'2025-11-07'});
  assert.ok(tree.props.children[1].props.atual);assert.equal(tree.props.children[1].props.anterior,null);
+ assert.equal(tree.props.children[1].props.partida,null,'linha de partida com falha vira indisponível, sem derrubar o painel');
 });
 test('Resultados pula a comparação enquanto o período estiver aberto e não consulta o resumo no histórico', async () => {
  const chamadas = [];
@@ -94,8 +96,10 @@ test('Resultados pula a comparação enquanto o período estiver aberto e não c
  const hoje = hojeFortaleza();
  for (const dias of ['7', '30', '90']) {
    await pagina({ searchParams: Promise.resolve({dias}) });
-   assert.equal(chamadas.length, 1);
-   assert.equal(chamadas.pop().p_ate, hoje);
+   assert.equal(chamadas.length, 2, 'atual e linha de partida');
+   assert.equal(chamadas[0].p_ate, hoje);
+   assert.equal(chamadas[1].p_ate, hoje);
+   chamadas.length = 0;
  }
  await pagina({ searchParams: Promise.resolve({visao:'historico'}) });
  assert.equal(chamadas.length, 0);
@@ -149,4 +153,41 @@ test('Resultados destaca só o período ativo e preserva as datas quando a consu
   assert.match(erro, /href="\/admin\/hoje"/);
   assert.match(erro, /type="hidden" name="de" value="2026-11-01"/);
   assert.match(erro, /type="hidden" name="ate" value="2026-11-07"/);
+});
+test('linha de partida: leitura rejeita formato errado e aceita zeros e listas vazias',()=>{
+ const a=carregar('src/lib/admin/lancamento.ts');
+ const zero={contas:0,whatsapp:0,primeiro_anuncio_criado:0,primeiro_anuncio_publicado:0,lojas:0};
+ const vazia={de:'2001-01-01',ate:'2001-01-31',gerado_em:'2001-02-01T00:00:00Z',total:zero,regioes:[],dias:[]};
+ assert.deepEqual(a.lerLinhaPartida(vazia),vazia);
+ const boa={...vazia,total:{...zero,contas:1,lojas:1},regioes:[{regiao:'Corrente',...zero,contas:1,lojas:1}],dias:[{dia:'2001-01-10',regiao:'Corrente',...zero,contas:1,lojas:1}]};
+ assert.deepEqual(a.lerLinhaPartida(boa),boa);
+ assert.equal(a.lerLinhaPartida(null),null);
+ assert.equal(a.lerLinhaPartida({...vazia,total:undefined}),null);
+ assert.equal(a.lerLinhaPartida({...vazia,total:{...zero,contas:-1}}),null);
+ assert.equal(a.lerLinhaPartida({...vazia,total:{...zero,contas:1.5}}),null);
+ assert.equal(a.lerLinhaPartida({...vazia,total:{...zero,contas:'3'}}),null);
+ assert.equal(a.lerLinhaPartida({...vazia,de:'nao-data'}),null);
+ assert.equal(a.lerLinhaPartida({...vazia,regioes:[{regiao:'Corrente',...zero,contas:'3'}]}),null);
+ assert.equal(a.lerLinhaPartida({...vazia,regioes:[{...zero}]}),null);
+ assert.equal(a.lerLinhaPartida({...vazia,dias:[{dia:'10/01/2001',regiao:'Corrente',...zero}]}),null);
+ assert.equal(a.lerLinhaPartida({...vazia,dias:'[]'}),null);
+});
+test('painel mostra a linha de partida sem suprimir números pequenos e isola a falha da consulta',()=>{
+ const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+ const {lancamento}=require('./fixtures/lancamento.cjs');
+ const {PainelLancamento}=carregar('src/app/admin/painel-lancamento.tsx',{'./preparacao-ga4':{PreparacaoGa4:()=>null}});
+ const periodo={de:'2001-01-01',ate:'2001-01-31',anteriorDe:'2000-12-02',anteriorAte:'2000-12-31',aviso:null};
+ const zero={contas:0,whatsapp:0,primeiro_anuncio_criado:0,primeiro_anuncio_publicado:0,lojas:0};
+ const partida={de:'2001-01-01',ate:'2001-01-31',gerado_em:'2001-02-01T00:00:00Z',total:{...zero,contas:3,lojas:2},
+  regioes:[{regiao:'Região fictícia',...zero,contas:3,lojas:2}],dias:[{dia:'2001-01-10',regiao:'Região fictícia',...zero,contas:3,lojas:1}]};
+ const html=renderToStaticMarkup(React.createElement(PainelLancamento,{atual:lancamento,anterior:lancamento,periodo,partida}));
+ assert.match(html,/Linha de partida/);
+ assert.match(html,/Região fictícia/);
+ assert.match(html,/Total do período/);
+ assert.match(html,/>3</);
+ assert.doesNotMatch(html,/Linha de partida indisponível/);
+ const falha=renderToStaticMarkup(React.createElement(PainelLancamento,{atual:lancamento,anterior:lancamento,periodo,partida:null}));
+ assert.match(falha,/Linha de partida indisponível/);
+ assert.match(falha,/Lojas e Radar/);
+ assert.match(falha,/Procura sem resultado/);
 });

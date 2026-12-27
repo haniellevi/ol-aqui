@@ -56,23 +56,3 @@ export async function salvarLojaAdmin(_: EstadoForm, form: FormData): Promise<Es
     return { erro: e instanceof Error ? e.message : "Não foi possível salvar a loja." };
   }
 }
-
-export async function excluirLojaAdmin(_: EstadoForm, form: FormData): Promise<EstadoForm> {
-  try {
-    const { supabase } = await exigirAdmin();
-    const id = textoForm(form, "id"), motivo = motivoForm(form);
-    if (!ehUuid(id) || form.get("confirmar") !== "on") return { erro: "Confirme que leu o efeito da exclusão." };
-    const anuncios = Number(textoForm(form, "anuncios_total")), propostas = Number(textoForm(form, "propostas_total"));
-    if (![anuncios, propostas].every(n => Number.isSafeInteger(n) && n >= 0)) return { erro: "Recarregue a ficha para conferir o impacto da exclusão." };
-    const { error } = await supabase.rpc("admin_excluir_loja", {
-      p_id: id, p_versao: textoForm(form, "versao"), p_confirmacao: textoForm(form, "confirmacao"), p_motivo: motivo,
-      p_impacto: { anuncios, propostas },
-    });
-    if (error) return { erro: erroGestao(error) ?? traduzirErro(error).mensagem };
-    revalidatePath("/", "layout");
-    redirect("/admin/lojas?excluida=1");
-  } catch (e) {
-    unstable_rethrow(e);
-    return { erro: e instanceof Error ? e.message : "Não foi possível excluir a loja." };
-  }
-}

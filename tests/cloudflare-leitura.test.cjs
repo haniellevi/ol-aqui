@@ -55,5 +55,6 @@ test('candidato na Cloudflare ativa as proteções de cobrança do ambiente de p
   const fs = require('node:fs');
   const config = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8'));
   assert.equal(config.vars.VERCEL_ENV, 'production');
+  assert.equal(config.vars.MDR_AMBIENTE, 'producao');
   assert.equal(config.vars.CLOUDFLARE_SOMENTE_LEITURA, '1');
 });

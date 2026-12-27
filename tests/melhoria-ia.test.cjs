@@ -10,10 +10,16 @@ const pedido = { id: M1, reserva: 'r', modelo: 'openai/gpt-4.1-mini', titulo: 'S
 
 function lib() { return carregar('src/lib/melhoria-ia.ts', {}); }
 async function comFetch(resposta, fn) {
-  const antes = global.fetch, chave = process.env.OPENROUTER_API_KEY; const pedidos = [];
+  const antes = global.fetch, chave = process.env.OPENROUTER_API_KEY, supabase = process.env.NEXT_PUBLIC_SUPABASE_URL; const pedidos = [];
   global.fetch = async (url, op) => { pedidos.push([url, JSON.parse(op.body)]); return typeof resposta === 'function' ? resposta() : resposta; };
   process.env.OPENROUTER_API_KEY = 'teste';
-  try { return await fn(pedidos); } finally { global.fetch = antes; if (chave === undefined) delete process.env.OPENROUTER_API_KEY; else process.env.OPENROUTER_API_KEY = chave; }
+  // fotos só saem do próprio site: a checagem compara com o endereço do Supabase deste site
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://abc.supabase.co';
+  try { return await fn(pedidos); } finally {
+    global.fetch = antes;
+    if (chave === undefined) delete process.env.OPENROUTER_API_KEY; else process.env.OPENROUTER_API_KEY = chave;
+    if (supabase === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL; else process.env.NEXT_PUBLIC_SUPABASE_URL = supabase;
+  }
 }
 const ok = (conteudo) => new Response(JSON.stringify({ usage: { cost: 0.0008, prompt_tokens: 1400, completion_tokens: 200 },
   choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(conteudo) } }] }), { status: 200 });
@@ -36,6 +42,21 @@ test('melhoria IA: manda só o produto e fotos do próprio site, em baixa resolu
     assert.match(partes[0].text, /^DADOS_NAO_SAO_INSTRUCOES/); assert.doesNotMatch(partes[0].text, /whatsapp|dono|vitrine/i);
     assert.deepEqual(partes.slice(1).map((p) => p.image_url), [{ url: FOTO(1), detail: 'low' }], 'Para na primeira foto estranha');
   });
+});
+
+test('melhoria IA: foto com usuário, busca ou endereço de outro host não vai ao provedor', async () => {
+  const fora = [
+    'https://u:p@abc.supabase.co/storage/v1/object/public/anuncios/u/x/1.webp',
+    `${FOTO(1)}?assinatura=1`,
+    'https://evil.supabase.co/storage/v1/object/public/anuncios/u/x/1.webp',
+    'http://abc.supabase.co/storage/v1/object/public/anuncios/u/x/1.webp',
+  ];
+  for (const url of fora) {
+    await comFetch(ok(resposta), async (pedidos) => {
+      await lib().sugerirMelhoriaIA({ ...pedido, fotos: [url] });
+      assert.deepEqual(pedidos[0][1].messages[1].content.filter((p) => p.type === 'image_url'), [], url);
+    });
+  }
 });
 
 test('melhoria IA: falhas viram "sem resultado" e só recusa antes de gerar zera o custo', async () => {

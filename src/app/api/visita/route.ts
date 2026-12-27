@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { permiteEstatistica } from "@/lib/metricas/gate-servidor";
 import { origemPermitida, rotaNeutra } from "@/lib/metricas/contrato";
 import { ehBot } from "@/lib/metricas/aparicoes";
+import { registrarFalha } from "@/lib/falhas";
 export async function POST(req: Request) {
   if (!(await permiteEstatistica()) || ehBot(req.headers.get("user-agent"))) return NextResponse.json({ ok: false }, { status: 403 });
   const bruto = await req.text();
@@ -17,5 +18,6 @@ export async function POST(req: Request) {
     p_visitante: c.visitante, p_sessao: c.sessao, p_ocorrencia: c.ocorrencia, p_caminho: rota,
     p_origem: origem, p_celular: c.celular === true, p_primeira: c.primeira === true,
   });
+  if (error) await registrarFalha("medicao");
   return NextResponse.json({ ok: !error }, { status: error ? 500 : 200 });
 }

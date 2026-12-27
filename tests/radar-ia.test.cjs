@@ -507,3 +507,19 @@ test('selo "Combina com o pedido": texto visível e a frase da IA', () => {
   assert.match(s, /Combina com o pedido/);
   assert.match(s, /Mesmo modelo que o cliente pediu/);
 });
+
+test('pedido do Radar: telefone e CPF do texto não chegam à JEV nem ao Gemini', async () => {
+  const sujo = { titulo: 'Geladeira 86 99999-9999', detalhes: 'pix 123.456.789-09, me chama' };
+  await comFetch(new Response('x', { status: 500 }), async (pedidos) => {
+    await perguntas().pedidoEhVago(sujo.titulo, sujo.detalhes);
+    const texto = JSON.stringify(pedidos[0].corpo);
+    assert.doesNotMatch(texto, /99999|123\.456/);
+    assert.match(texto, /Geladeira/);
+  });
+  await comFetch(new Response('x', { status: 500 }), async (pedidos) => {
+    await escolher().escolherTres(sujo, [{ id: 'a1', titulo: 'Geladeira usada', preco_centavos: 80000, cidade: 'Corrente' }]);
+    const texto = JSON.stringify(pedidos[0].corpo);
+    assert.doesNotMatch(texto, /99999|123\.456/);
+    assert.match(texto, /Geladeira/);
+  });
+});

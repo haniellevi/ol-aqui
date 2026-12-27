@@ -5,8 +5,9 @@ import { SignOutButton } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { Botao } from "@/components/ui/botao";
+import { Botao, classesBotao } from "@/components/ui/botao";
 import { Aviso } from "@/components/conta/aviso";
+import { Download } from "lucide-react";
 import { cancelarExclusao } from "./actions";
 
 export const metadata: Metadata = { title: "Conta em exclusão", robots: { index: false } };
@@ -44,6 +45,10 @@ export default async function ContaEmExclusao({ searchParams }: { searchParams: 
       ) : (
         <Aviso tipo="atencao">Esta exclusão foi feita pela equipe. Para pedir revisão, fale com o suporte.</Aviso>
       )}
+      <a href="/minha-conta/privacidade/baixar" download className={classesBotao("secundario", true, "px-2", "toque")}>
+        <Download className="size-5 shrink-0" aria-hidden />
+        <span>Baixar meus dados</span>
+      </a>
       <nav aria-label="Opções de saída" className="flex flex-wrap items-center justify-between gap-2">
         <Botao href="/ajuda" variante="texto">Central de ajuda</Botao>
         <SignOutButton redirectUrl="/">

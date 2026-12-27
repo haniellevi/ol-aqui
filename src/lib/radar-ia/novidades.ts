@@ -1,4 +1,5 @@
 import "server-only";
+import { mascararParaIA } from "@/components/conversas/palavras-compra";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { comReserva } from "./uso";
 import { CUSTO_JEV_USD, perguntarJev } from "./jev";
@@ -43,8 +44,9 @@ export async function processarNovidades({ relogio = Date.now }: { relogio?: () 
     const criterios: Record<string, string> = { [NENHUM]: "Nenhum destes é o que a pessoa procura" };
     for (const a of c.anuncios.slice(0, 5)) criterios[a.id] = `${String(a.titulo).slice(0, 90)} — ${reais(a.preco_centavos)}`;
     const julgado = await comReserva(null, "novidades", async () => {
-      const estado: Record<string, string> = { pedido: String(c.titulo).slice(0, 120) };
-      if (c.detalhes) estado.detalhes = String(c.detalhes).slice(0, 300);
+      // telefone, CPF, CNPJ, link e e-mail do pedido saem antes de ir à IA
+      const estado: Record<string, string> = { pedido: mascararParaIA(String(c.titulo)).slice(0, 120) };
+      if (c.detalhes) estado.detalhes = mascararParaIA(String(c.detalhes)).slice(0, 300);
       const chances = await perguntarJev({ estado, instrucao: INSTRUCAO, criterios });
       if (!chances) return { valor: { escolhido: null }, custoUsd: null, tokensEntrada: 0, tokensSaida: 0, falha: "jev_sem_resposta" };
       const [melhor, chance] = Object.entries(chances).sort((a, b) => b[1] - a[1])[0] ?? [NENHUM, 0];

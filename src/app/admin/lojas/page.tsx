@@ -10,6 +10,8 @@ import { redirect } from "next/navigation";
 import { exigirTela } from "@/lib/admin/equipe";
 import { eSuperAdmin } from "@/lib/admin/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import type { createClient } from "@/lib/supabase/server";
+import { quantosFaltam } from "@/lib/admin/quantos-faltam";
 import { inteiro, quando } from "@/lib/admin/formato";
 import { ehUuid, linkLoja, telefone } from "@/lib/formato";
 import { LINK_ADMIN_LOJAS } from "@/lib/rotas";
@@ -95,20 +97,28 @@ const BUCKET_VERIFICACOES = "verificacoes";
 const LINK_ARQUIVO_SEGUNDOS = 120; // o link do arquivo vale só 2 minutos
 const PRECISA_ARQUIVO = new Set(["documento", "selfie"]);
 
-/** Links temporários dos arquivos (bucket privado). Sem chave ou sem bucket: sem link (não quebra a tela). */
-async function linksDosArquivos(verificacoes: Verificacao[]): Promise<Map<string, string>> {
+/**
+ * Links temporários dos arquivos (bucket privado). Sem chave ou sem bucket: sem link (não quebra a tela).
+ * Cada link é um acesso: grava antes de assinar, pela sessão de quem abre. Se não gravar, não há link.
+ */
+async function linksDosArquivos(verificacoes: Verificacao[], supabase: Awaited<ReturnType<typeof createClient>>): Promise<Map<string, string>> {
   const links = new Map<string, string>();
   const comArquivo = verificacoes.filter((v) => v.arquivo_path);
   if (comArquivo.length === 0) return links;
+  const gravados = await Promise.all(
+    comArquivo.map(async (v) => ({ v, ok: !(await supabase.rpc("registrar_acesso_documento", { p_acao: "link_arquivo", p_pedido: v.id })).error })),
+  );
+  const liberados = gravados.filter((g) => g.ok).map((g) => g.v);
+  if (liberados.length === 0) return links;
   try {
     const { data } = await supabaseAdmin()
       .storage.from(BUCKET_VERIFICACOES)
       .createSignedUrls(
-        comArquivo.map((v) => v.arquivo_path!),
+        liberados.map((v) => v.arquivo_path!),
         LINK_ARQUIVO_SEGUNDOS,
       );
     for (const item of data ?? []) {
-      const v = comArquivo.find((x) => x.arquivo_path === item.path);
+      const v = liberados.find((x) => x.arquivo_path === item.path);
       if (v && item.signedUrl && !item.error) links.set(v.id, item.signedUrl);
     }
   } catch {
@@ -146,7 +156,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
       ? Promise.resolve({ data: [], error: null })
       : supabase
           .from("perfis_verificacoes")
-          .select("id, tipo, criado_em, perfil_id, arquivo_path, perfis!perfis_verificacoes_perfil_id_fkey(nome)")
+          .select("id, tipo, criado_em, perfil_id, arquivo_path, perfis!perfis_verificacoes_perfil_id_fkey(nome)", { count: "exact" })
           .eq("status", "pendente")
           .order("criado_em")
           .limit(50),
@@ -179,13 +189,24 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
   };
   if (paginaVazia) redirect(linkPagina(1));
   const idsLojas = lojas.filter((loja) => loja.tipo === "loja").map((loja) => loja.id);
-  const [links, revisoesR] = await Promise.all([
-    linksDosArquivos(verificacoes),
+  const [links, revisoesR, contagemR, podeDocumentosR] = await Promise.all([
+    linksDosArquivos(verificacoes, supabase),
     idsLojas.length
       ? supabase.rpc("admin_verificacoes_lojas", { p_ids: idsLojas })
       : Promise.resolve({ data: [], error: null }),
+    // Contagem real das filas (sem o limite de 50 de cada função). Se falhar, a tela usa o tamanho da lista.
+    franqueado ? Promise.resolve({ data: null, error: null }) : supabase.rpc("admin_contagem_verificacoes"),
+    franqueado ? Promise.resolve({ data: null, error: null }) : supabase.rpc("pode_ver_documentos"),
   ]);
   const revisoes = new Map(((revisoesR.data ?? []) as RevisaoLoja[]).map((revisao) => [revisao.id, revisao]));
+  const contagemDados = contagemR.data as { pessoa_fisica?: unknown; loja?: unknown } | null;
+  const contagem = !contagemR.error && typeof contagemDados?.pessoa_fisica === "number" && typeof contagemDados?.loja === "number"
+    ? { pessoa_fisica: contagemDados.pessoa_fisica, loja: contagemDados.loja }
+    : null;
+  const verDocumentos = podeDocumentosR.data === true;
+  const pfTotal = contagem ? Number(contagem.pessoa_fisica) : (filaPf.data?.length ?? 0);
+  const lojaTotal = contagem ? Number(contagem.loja) : (filaLojas.data?.length ?? 0);
+  const antigasTotal = (verifR as { count?: number | null }).count ?? verificacoes.length;
 
   const temFilaPf = filaPf.error || filaPf.data?.length;
   const temFilaLoja = filaLojas.error || filaLojas.data?.length;
@@ -193,7 +214,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
   const semPendencias = !temFilaPf && !temFilaLoja && !temAvisos && !verifR.error && !verificacoes.length;
   const pedidosLoja = (filaLojas.data ?? []) as PedidoVerificacaoLoja[];
   const atrasadas = pedidosLoja.filter(p => p.atrasada).length;
-  const pendencias = pedidosLoja.length + (filaPf.data?.length ?? 0) + (avisosLojas.data?.length ?? 0);
+  const pendencias = lojaTotal + pfTotal + (avisosLojas.data?.length ?? 0);
   const erroNaFila = !!(filaPf.error || filaLojas.error || avisosLojas.error || verifR.error);
   const filtros = [
     SITUACAO.get(situacao as LojaAdmin["situacao"])?.nome,
@@ -303,9 +324,12 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
                     </li>
                   ))}
                 </ul>}
+              {!filaPf.error && quantosFaltam(pfTotal, filaPf.data?.length ?? 0) > 0 && (
+                <p className="text-sm font-semibold text-texto-suave">e mais {quantosFaltam(pfTotal, filaPf.data?.length ?? 0)}</p>
+              )}
             </section>
           ) : null}
-          {temFilaLoja ? <FilaLojas pedidos={pedidosLoja} erro={!!filaLojas.error} /> : null}
+          {temFilaLoja ? <FilaLojas pedidos={pedidosLoja} erro={!!filaLojas.error} faltam={quantosFaltam(lojaTotal, pedidosLoja.length)} verDocumentos={verDocumentos} /> : null}
           {temAvisos ? <AvisosLojas avisos={(avisosLojas.data ?? []) as AvisoVerificacaoLoja[]} erro={!!avisosLojas.error} /> : null}
           {verifR.error && <Aviso tipo="erro">Não foi possível carregar as demais verificações. Atualize a página.</Aviso>}
         </details>
@@ -314,7 +338,7 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
       {verificacoes.length > 0 && (
         <section aria-labelledby="verificacoes" className="space-y-2">
           <h2 id="verificacoes" className="text-sm font-semibold text-beringela">
-            Verificações pendentes ({verificacoes.length})
+            Verificações pendentes ({antigasTotal})
           </h2>
           <ul className="grid gap-3 md:grid-cols-2">
             {verificacoes.map((v) => (
@@ -343,6 +367,9 @@ export default async function LojasPage({ searchParams }: { searchParams: Params
               </li>
             ))}
           </ul>
+          {quantosFaltam(antigasTotal, verificacoes.length) > 0 && (
+            <p className="text-sm font-semibold text-texto-suave">e mais {quantosFaltam(antigasTotal, verificacoes.length)}</p>
+          )}
         </section>
       )}
 

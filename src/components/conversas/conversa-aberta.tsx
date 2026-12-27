@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { MessageCircle, Phone, Send } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { Textarea } from "@/components/ui/textarea";
 import { useConfirmar } from "@/components/ui/confirmar";
@@ -12,9 +13,14 @@ import { EVENTO_CONVERSAS } from "@/components/conversas/icone-conversas";
 import { MENSAGEM_MAX, validarMensagem } from "@/components/conversas/validacao";
 import { temPalavraDeCompra } from "@/components/conversas/palavras-compra";
 import { enviarMensagem, marcarLida, mensagensDepois, mostrarMeuWhatsapp } from "@/app/(conta)/conversas/actions";
-import type { MensagemConversa, PapelConversa } from "@/lib/tipos-conversas";
+import type { AvisoConversa, MensagemConversa, PapelConversa } from "@/lib/tipos-conversas";
 
 const INTERVALO_MS = 10_000;
+/** Texto do aviso no lugar do envio (conversa acabou, ou loja sem plano do Radar em dia). */
+const TEXTO_AVISO: Record<AvisoConversa, string> = {
+  saiu: "Esta conversa acabou: a outra parte saiu.",
+  plano: "Seu plano do Radar não está em dia. Você pode ler esta conversa, mas não responder agora.",
+};
 /** A cada quantas buscas a página inteira é recarregada (WhatsApp liberado, bloqueio, cartões retirados). */
 const BUSCAS_POR_RECARGA = 6;
 /** "Já comprei": a IA tem até 3 s depois do envio; recarregamos um pouco depois para a pergunta aparecer. */
@@ -23,11 +29,13 @@ const ESPERA_JA_COMPREI_MS = 4_500;
 // Conversa aberta: mensagens, envio e (cliente) "Mostrar meu WhatsApp" / (loja) "Chamar no WhatsApp".
 // Busca mensagens novas a cada 10 s com a aba visível e marca como lida ao abrir e ao chegar mensagem.
 // Recarrega a página (dados da conversa e cartões ao vivo) quando chega mensagem nova e a cada minuto.
-export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada, euBloqueei, whatsappLiberado, whatsappHref, nomeOutro, depoisDasMensagens }: {
+export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada, aviso, euBloqueei, whatsappLiberado, whatsappHref, nomeOutro, depoisDasMensagens }: {
   conversaId: string;
   papel: PapelConversa;
   mensagensIniciais: MensagemConversa[];
   bloqueada: boolean;
+  /** 'saiu' ou 'plano': a conversa fica para ler, sem envio nem WhatsApp. */
+  aviso: AvisoConversa | null;
   euBloqueei: boolean;
   whatsappLiberado: boolean;
   /** Link wa.me montado no servidor (só para a loja, depois que o cliente mostrou o número). */
@@ -157,7 +165,9 @@ export function ConversaAberta({ conversaId, papel, mensagensIniciais, bloqueada
     <div ref={fim} className="flex scroll-mb-reserva-nav flex-col gap-2 md:scroll-mb-0">
       {bloqueada ? <p className="text-base text-texto-suave">
         {euBloqueei ? "Você bloqueou esta conversa." : "Conversa bloqueada."}
-      </p> : <>
+      </p> : aviso ? <Alert role="note" className="text-sm text-texto-suave">
+        <p>{TEXTO_AVISO[aviso]}</p>
+      </Alert> : <>
         <div className="flex flex-col gap-2 @2xs:flex-row @2xs:items-end">
           <label htmlFor="mensagem-conversa" className="sr-only">Sua mensagem</label>
           <Textarea id="mensagem-conversa" value={texto} maxLength={MENSAGEM_MAX} rows={2}

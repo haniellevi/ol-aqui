@@ -69,6 +69,22 @@ test('Receita fora do ar: IA não é chamada e concluir recebe equipe com receit
   assert.equal(c[0].p_custo_usd, 0);
 });
 
+test('Receita sem situação (vazia ou só espaços): tratada como fora do ar, sem IA e com equipe', async () => {
+  for (const situacao of ['', '   ']) {
+    zerar();
+    estado.receita = { estado: 'ok', dados: { ...receitaOk.dados, situacao } };
+    const db = banco([pedido(1)]);
+    await mod.processarFilaVerificacao(db);
+    assert.equal(estado.chamadasIA, 0, `IA não pode ser chamada com situação "${situacao}"`);
+    assert.equal(estado.chamadasFachada, 0);
+    const c = concluidas(db);
+    assert.equal(c.length, 1);
+    assert.equal(c[0].p_decisao, 'equipe');
+    assert.deepEqual(c[0].p_motivos_equipe, ['receita_fora_do_ar']);
+    assert.equal(c[0].p_custo_usd, 0);
+  }
+});
+
 test('CNPJ não encontrado: não chama a IA e pede novo envio', async () => {
   zerar();
   estado.receita = { estado: 'nao_encontrada' };

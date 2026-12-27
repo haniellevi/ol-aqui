@@ -1,3 +1,5 @@
+// Testes de cobrança rodam como desenvolvimento local (travas desligadas), salvo onde o teste liga a produção.
+process.env.MDR_AMBIENTE = 'desenvolvimento';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { carregar } = require('./carregar.cjs');
@@ -125,45 +127,45 @@ test('leituras: indisponibilidade não se apresenta como ausência de assinatura
 
 test('Asaas sandbox não fica disponível para cobrança em produção', async () => {
   const anteriorChave = process.env.ASAAS_API_KEY;
-  const anteriorVercel = process.env.VERCEL_ENV;
+  const anteriorVercel = process.env.MDR_AMBIENTE;
   let ambienteAtual = 'sandbox';
   try {
     process.env.ASAAS_API_KEY = 'chave-de-teste';
     const asaas = carregar('src/lib/asaas.ts', {
       '@/lib/supabase/admin': { supabaseAdmin: () => ({ rpc: async () => ({ data: ambienteAtual, error: null }) }) },
     });
-    process.env.VERCEL_ENV = 'production';
+    process.env.MDR_AMBIENTE = 'producao';
     assert.equal(await asaas.pagamentoDisponivel(), false);
     ambienteAtual = 'producao';
     assert.equal(await asaas.pagamentoDisponivel(), true);
     ambienteAtual = 'sandbox';
-    process.env.VERCEL_ENV = 'preview';
+    process.env.MDR_AMBIENTE = 'desenvolvimento';
     assert.equal(await asaas.pagamentoDisponivel(), true);
     delete process.env.ASAAS_API_KEY;
     assert.equal(await asaas.pagamentoDisponivel(), false);
   } finally {
     if (anteriorChave === undefined) delete process.env.ASAAS_API_KEY; else process.env.ASAAS_API_KEY = anteriorChave;
-    if (anteriorVercel === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = anteriorVercel;
+    if (anteriorVercel === undefined) delete process.env.MDR_AMBIENTE; else process.env.MDR_AMBIENTE = anteriorVercel;
   }
 });
 
 test('produção não confirma pagamentos consultando o sandbox', async () => {
-  const anterior = process.env.VERCEL_ENV;
+  const anterior = process.env.MDR_AMBIENTE;
   try {
-    process.env.VERCEL_ENV = 'production';
+    process.env.MDR_AMBIENTE = 'producao';
     const a = ambiente({pg:{asaas_cobranca_id:'pay_1'}});
     assert.equal(await a.conferirNoAsaas(id), false);
     assert.equal(a.eventos.includes('confirmar_pagamento'), false);
   } finally {
-    if (anterior === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = anterior;
+    if (anterior === undefined) delete process.env.MDR_AMBIENTE; else process.env.MDR_AMBIENTE = anterior;
   }
 });
 
 test('webhook não confirma cobranças sandbox no site de produção', async () => {
-  const anterior = process.env.VERCEL_ENV;
+  const anterior = process.env.MDR_AMBIENTE;
   const chamadas = [];
   try {
-    process.env.VERCEL_ENV = 'production';
+    process.env.MDR_AMBIENTE = 'producao';
     const webhook = carregar('src/app/api/asaas/webhook/route.ts', {
       'next/server': { NextResponse: { json: (body, op = {}) => ({ body, status: op.status ?? 200 }) } },
       '@/lib/asaas': { tokenWebhookConfere: () => true, ambienteAsaas: async () => 'sandbox' },
@@ -173,7 +175,7 @@ test('webhook não confirma cobranças sandbox no site de produção', async () 
     assert.equal(resposta.status, 503);
     assert.deepEqual(chamadas, []);
   } finally {
-    if (anterior === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = anterior;
+    if (anterior === undefined) delete process.env.MDR_AMBIENTE; else process.env.MDR_AMBIENTE = anterior;
   }
 });
 
@@ -190,23 +192,23 @@ test('ambiente da cobrança é conferido com a reserva persistida', async () => 
 
 
 test('produção rejeita retomada e consulta de cobrança de outro ambiente', async () => {
-  const anterior = process.env.VERCEL_ENV;
+  const anterior = process.env.MDR_AMBIENTE;
   try {
-    process.env.VERCEL_ENV = 'production';
+    process.env.MDR_AMBIENTE = 'producao';
     const a = ambiente({ambiente:'producao', origemValida:false, pg:{asaas_cobranca_id:'pay_1',forma:'pix'}});
     await assert.rejects(a.run(), /conferida/);
     assert.equal(await a.conferirNoAsaas(id), false);
     assert.equal(a.eventos.includes('confirmar_pagamento'), false);
   } finally {
-    if (anterior === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = anterior;
+    if (anterior === undefined) delete process.env.MDR_AMBIENTE; else process.env.MDR_AMBIENTE = anterior;
   }
 });
 
 test('webhook rejeita cobrança registrada em outro ambiente após migração', async () => {
-  const anterior = process.env.VERCEL_ENV;
+  const anterior = process.env.MDR_AMBIENTE;
   const chamadas = [];
   try {
-    process.env.VERCEL_ENV = 'production';
+    process.env.MDR_AMBIENTE = 'producao';
     const q = { select() { return q; }, eq() { return q; }, maybeSingle: async () => ({ data: { id }, error: null }) };
     const webhook = carregar('src/app/api/asaas/webhook/route.ts', {
       'next/server': { NextResponse: { json: (body, op = {}) => ({ body, status: op.status ?? 200 }) } },
@@ -217,7 +219,7 @@ test('webhook rejeita cobrança registrada em outro ambiente após migração', 
     assert.equal(resposta.status, 503);
     assert.deepEqual(chamadas, []);
   } finally {
-    if (anterior === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = anterior;
+    if (anterior === undefined) delete process.env.MDR_AMBIENTE; else process.env.MDR_AMBIENTE = anterior;
   }
 });
 

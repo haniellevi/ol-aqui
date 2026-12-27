@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { travasDeCobrancaLigadas } from "@/lib/ambiente";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ambienteAsaas, apagarCobranca, asaasConfigurado, cobrancaNoAmbiente, tokenWebhookConfere } from "@/lib/asaas";
 
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    if (process.env.VERCEL_ENV === "production" && (await ambienteAsaas()) !== "producao") {
+    if (travasDeCobrancaLigadas() && (await ambienteAsaas()) !== "producao") {
       return NextResponse.json({ ok: false }, { status: 503 });
     }
   } catch {
@@ -55,7 +56,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false }, { status: 503 }); // sem chave do banco: o Asaas tenta de novo
   }
 
-  if (process.env.VERCEL_ENV === "production") {
+  if (travasDeCobrancaLigadas()) {
     try {
       const { data, error } = await db.from("pagamentos").select("id").eq("asaas_cobranca_id", cobranca).maybeSingle();
       if (error) return NextResponse.json({ ok: false }, { status: 503 });

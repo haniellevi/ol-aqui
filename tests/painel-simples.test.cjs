@@ -37,12 +37,17 @@ function acoes(atual) {
   const alteracoes = [];
   const db = { from(t) {
     assert.equal(t, 'configuracoes');
-    const q = { select() { return q; }, eq() { return q; }, is() { return q; }, single: async () => ({ data: atual, error: null }),
-      update(v) { alteracoes.push(v); return q; }, then(resolve) { resolve({ data: [], error: null }); } };
+    const q = { filtros: {}, upd: null, select() { return q; }, eq(c, v) { q.filtros[c] = v; return q; }, is() { return q; }, single: async () => ({ data: atual, error: null }),
+      update(v) { q.upd = v; return q; },
+      maybeSingle: async () => {
+        const bate = atual && q.filtros.atualizado_em === atual.atualizado_em;
+        if (bate) alteracoes.push(q.upd);
+        return { data: bate ? { id: 'config' } : null, error: null };
+      } };
     return q;
   } };
   const api = carregar('src/app/admin/configuracoes/actions.ts', {
-    '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: db, userId: 'admin' }) },
+    '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: db, userId: 'admin' }), exigirSuperAdmin: async () => ({ supabase: db, userId: 'admin' }) },
     'next/cache': { revalidatePath() {} },
   });
   return { ...api, alteracoes };
@@ -62,8 +67,8 @@ test('formulário antigo não consegue salvar controle removido nem criar exceç
 });
 
 test('o servidor mantém o tipo do banco, mesmo que o formulário envie outro tipo', async () => {
-  const a = acoes({ chave: 'hoje.max_tarefas', valor: 10, microrregiao_id: null });
-  const f = new FormData(); f.set('id', 'config'); f.set('valor', '12'); f.set('tipo', 'texto');
+  const a = acoes({ chave: 'hoje.max_tarefas', valor: 10, microrregiao_id: null, atualizado_em: 'v1' });
+  const f = new FormData(); f.set('id', 'config'); f.set('valor', '12'); f.set('tipo', 'texto'); f.set('versao', 'v1');
   assert.ok((await a.salvarConfig(null, f)).ok);
   assert.equal(a.alteracoes[0].valor, 12);
 });

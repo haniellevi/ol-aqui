@@ -5,17 +5,15 @@ import { Check as CheckIcon, Clock, Flame, MapPin, Send, Users } from 'lucide-re
 import { Bar, Button, Check, Collapse, Phone, Roll, Row, Spinner, Stage, type Act } from '../kit'
 import './radar-demo.css'
 
-// Mercado da Região · Radar de Negócios, visto pela loja. Um celular Android (o público
-// da região usa Android de entrada), a tela real do Radar: cabeçalho, chips
-// de categoria e os pedidos dos compradores. A história em quatro batidas:
-// um pedido novo chega no topo ("Precisa hoje"), a loja toca em Propor
-// Produto, uma folha sobe com dois anúncios da vitrine, ela escolhe a moto e
-// envia; a folha desce e o pedido mostra "Proposta enviada". Depois de ler, o
-// pedido sai da lista de pedidos abertos (foi para Minhas propostas) e a lista
-// volta ao começo, pronta para o próximo pedido.
+// Mercado da Região · Radar de Negócios, visto pela loja, em ilustração (a página mostra
+// a etiqueta Exemplo). Um celular Android, com cabeçalho, chips de categoria e os
+// pedidos dos compradores. A história em quatro batidas, que toca uma vez e para no
+// resultado: um pedido novo chega no topo ("Precisa hoje"), a loja toca em Mandar
+// oferta, uma folha sobe com dois anúncios da vitrine, ela escolhe a moto e envia; a
+// folha desce e o pedido mostra "Proposta enviada".
 //
-// Palavras de verdade: o título da tela, o pedido novo, o pedido vizinho
-// (geladeira), os dois anúncios da vitrine e os botões. O resto é barra.
+// Palavras de verdade: os textos dos botões do Radar, o título da tela e os dois
+// anúncios da vitrine. Nomes, números e preços são de exemplo.
 
 type S = { novo: boolean; sheet: boolean; pick: number | null; sending: boolean; sent: boolean }
 
@@ -34,7 +32,7 @@ async function script(a: Act<S>) {
   a.put({ novo: true })
   await a.wait(2300)
 
-  // 2. A loja toca em Propor Produto; a folha sobe com a vitrine
+  // 2. A loja toca em Mandar oferta; a folha sobe com a vitrine
   a.mark('propor')
   await a.click({ at: 'propor', x: 0.82, y: 0.5 })
   a.put({ sheet: true })
@@ -54,19 +52,12 @@ async function script(a: Act<S>) {
   a.put({ sheet: false })
   await a.wait(420)
 
-  // Resultado: o pedido mostra a proposta enviada e a contagem rola
+  // Resultado: o pedido mostra a proposta enviada e a contagem rola. A demo para
+  // aqui: o último quadro é o resultado, sem voltar ao começo.
   a.mark('enviada')
   a.put({ sent: true })
   await a.wait(2700)
-
-  // O pedido respondido sai dos pedidos abertos; a lista volta ao começo
-  a.mark('sai')
-  a.put({ novo: false })
-  await a.wait(1000)
-  // Escondido dentro do cartão fechado: volta ao estado inicial sem ninguém ver
-  await a.snap({ pick: null, sending: false, sent: false })
   await a.move(rest)
-  await a.wait(200)
 }
 
 const ICON = { size: 14, strokeWidth: 2 } as const
@@ -92,13 +83,14 @@ export default function OlakiRadar() {
       poster={POSTER}
       script={script}
       cursor={{ at: REST, style: 'touch' }}
+      play="once"
       className="ol look-olaki"
     >
       {(s, _rect, layout) => (
         <>
           <div className="ol-wash" />
           <Phone frame="android" width={layout === 'compact' ? 326 : 340} className="ol-phone">
-            <div className="ol-app">
+            <div className="ol-app" aria-hidden>
               <header className="ol-head">
                 <div className="ol-head__title">Radar de Negócios</div>
                 <div className="ol-head__sub">12 compradores procurando em Corrente e região</div>
@@ -134,15 +126,21 @@ export default function OlakiRadar() {
                           <Roll delay={260}>{s.sent ? '1 de 5 propostas enviadas' : 'Nenhuma proposta ainda. Seja o primeiro!'}</Roll>
                         </div>
                       </div>
-                      <Button
-                        className="ol-cta"
-                        variant="primary"
-                        data-target="propor"
-                        data-sent={s.sent || undefined}
-                        icon={<IconSwap on={s.sent} a={<Send size={20} strokeWidth={2} />} b={<CheckIcon size={20} strokeWidth={2.5} />} />}
-                      >
-                        {s.sent ? 'Proposta enviada' : 'Propor Produto'}
-                      </Button>
+                      {s.sent ? (
+                        <div className="ol-status">
+                          <CheckIcon size={20} strokeWidth={2.5} aria-hidden />
+                          Proposta enviada
+                        </div>
+                      ) : (
+                        <Button
+                          className={s.sheet ? 'ol-cta ol-cta--sec' : 'ol-cta'}
+                          variant={s.sheet ? 'secondary' : 'primary'}
+                          data-target="propor"
+                          icon={<Send size={20} strokeWidth={2} />}
+                        >
+                          Mandar oferta
+                        </Button>
+                      )}
                     </article>
                   </div>
                 </Collapse>
@@ -169,8 +167,8 @@ export default function OlakiRadar() {
                         <span>2 de 5 propostas enviadas</span>
                       </div>
                     </div>
-                    <Button className="ol-cta" variant="primary" icon={<Send size={20} strokeWidth={2} aria-hidden />}>
-                      Propor Produto
+                    <Button className="ol-cta ol-cta--sec" variant="secondary" icon={<Send size={20} strokeWidth={2} aria-hidden />}>
+                      Mandar oferta
                     </Button>
                   </article>
                 </div>
@@ -236,7 +234,7 @@ export default function OlakiRadar() {
                   data-target="enviar"
                   icon={<IconSwap on={s.sending} a={<Send size={20} strokeWidth={2} />} b={<Spinner size={20} />} />}
                 >
-                  {s.sending ? 'Enviando…' : 'Enviar proposta'}
+                  {s.sending ? 'Enviando…' : 'Mandar oferta'}
                 </Button>
               </div>
             </div>

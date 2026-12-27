@@ -71,6 +71,11 @@ function criarAdaptador(nome: ProvedorIA, url: string, variavel: string, extras?
         }));
         corpo.tool_choice = "auto";
       }
+      // OpenRouter: só provedor que não guarda nem usa os dados para treinar (padrão ligado).
+      // O OpenAI direto não recebe este campo.
+      if (nome === "openrouter" && pedido.exigirSemRetencao !== false) {
+        corpo.provider = { require_parameters: true, data_collection: "deny", zdr: true, allow_fallbacks: true };
+      }
 
       // cancelado antes de sair: nada foi mandado, nada é cobrado
       if (pedido.sinal?.aborted) throw new ErroProvedor("tempo", "cancelado antes de enviar");

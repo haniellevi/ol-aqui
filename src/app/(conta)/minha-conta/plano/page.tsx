@@ -28,6 +28,7 @@ import { Badge, type TomSelo } from "@/components/ui/badge";
 
 import { DescartarPagamento } from "@/components/cobranca/descartar-pagamento";
 import { JanelaConfirmar } from "@/components/ui/confirmar";
+import { travasDeCobrancaLigadas } from "@/lib/ambiente";
 
 export const metadata: Metadata = { title: "Meu plano" };
 
@@ -182,7 +183,7 @@ export default async function PaginaMeuPlano({ searchParams }: { searchParams: P
     conta.promocional ?? createClient().then(lerAcessoPromocional),
     minhaCortesiaRadar(),
   ]);
-  const pagamentoLigado = asaasLigado && (process.env.VERCEL_ENV !== "production" || ambiente === "producao");
+  const pagamentoLigado = asaasLigado && (!travasDeCobrancaLigadas() || ambiente === "producao");
   if (!assinatura || assinatura.vitrine_id !== vitrine.id) throw new Error("Não foi possível confirmar sua assinatura.");
   const planoRpc = planos.find((p) => p.codigo === vitrine.plano) ?? await lerPlanoContratado();
   const fim = Date.now();

@@ -7,6 +7,7 @@ test('Worker de produção nasce isolado, com as proteções de cobrança e sem 
   assert.equal(config.workers_dev, false);
   assert.equal(config.preview_urls, false);
   assert.equal(config.vars.VERCEL_ENV, 'production');
+  assert.equal(config.vars.MDR_AMBIENTE, 'producao');
   assert.equal(config.vars.CLOUDFLARE_IMAGENS, '1');
   assert.notEqual(config.vars.CLOUDFLARE_SOMENTE_LEITURA, '1');
   assert.ok(config.services.some((s) => s.binding === 'IMAGENS_TRATAMENTO' && s.service === 'mercado-regiao-imagens'));

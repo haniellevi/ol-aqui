@@ -34,8 +34,8 @@ insert into anuncios (vitrine_id, categoria_id, titulo, cidade, preco_centavos, 
 insert into anuncios (vitrine_id, categoria_id, titulo, cidade, preco_centavos, atributos, fotos, status) values
  (:'vit_t', :'cat_moveis', 'Sofá de 3 lugares novo', 'Corrente', 150000, '{"estado":"novo"}',
   '{https://abc.supabase.co/storage/v1/object/public/anuncios/user_t90/x/1.webp}', 'ativo') returning id as anu_t \gset
--- modo com código (radar.exigir_celular_confirmado = true); o bloco [45] testa o modo sem código e volta
-update configuracoes set valor='true' where chave='radar.exigir_celular_confirmado' and microrregiao_id is null;
+-- modo com a trava ligada (whatsapp.exigir_confirmacao = true); o bloco [45] testa o modo com a trava desligada e volta
+update configuracoes set valor='true' where chave='whatsapp.exigir_confirmacao' and microrregiao_id is null;
 -- limites folgados durante os testes (os blocos de limite mudam e voltam)
 update configuracoes set valor='100' where chave in ('radar.pedidos_por_dia','radar.pedidos_abertos_max') and microrregiao_id is null;
 
@@ -476,9 +476,9 @@ select has_function_privilege('authenticated', 'salvar_preferencia_aviso(text,bo
        relrowsecurity as rls_preferencias
   from pg_class where relname='preferencias_avisos';
 
-\echo '[45] painel nao exige o codigo (radar.exigir_celular_confirmado = false): WhatsApp digitado sem confirmar pede, e a loja recebe esse numero'
+\echo '[45] painel nao exige o codigo (whatsapp.exigir_confirmacao = false): WhatsApp digitado sem confirmar pede, e a loja recebe esse numero'
 reset role; select set_config('request.jwt.claim.role','',false), set_config('request.jwt.claim.sub','',false) \g /dev/null
-update configuracoes set valor='false' where chave='radar.exigir_celular_confirmado' and microrregiao_id is null;
+update configuracoes set valor='false' where chave='whatsapp.exigir_confirmacao' and microrregiao_id is null;
 insert into perfis (id,microrregiao_id,nome,whatsapp,cidade,tipo_pessoa) values
  ('user_w90',:'reg','Wanda Digitou','5589999999045','Corrente','pf');
 insert into perfis (id,microrregiao_id,nome,cidade,tipo_pessoa) values
@@ -506,7 +506,7 @@ set role authenticated; select set_config('request.jwt.claim.role','authenticate
 select whatsapp as numero_digitado_da_pf from escolher_proposta(:'prop_f');
 
 \echo '[46] painel volta a exigir o codigo (true): o mesmo numero digitado nao pede, nao e entregue a loja nem ao comprador (4 ERROS esperados)'
-reset role; update configuracoes set valor='true' where chave='radar.exigir_celular_confirmado' and microrregiao_id is null;
+reset role; update configuracoes set valor='true' where chave='whatsapp.exigir_confirmacao' and microrregiao_id is null;
 set role authenticated; select set_config('request.jwt.claim.sub','user_w90',false) \g /dev/null
 select whatsapp_confirmado() as pode_pedir_com_codigo;
 select criar_pedido_radar('Procuro bicicleta aro 29 usada', 'Corrente');

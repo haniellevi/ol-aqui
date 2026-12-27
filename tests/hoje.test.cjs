@@ -76,8 +76,8 @@ test('Hoje não anuncia ausência de pendências quando a consulta falha', async
   const simples = tag => props => React.createElement(tag, null, props.children);
   const { default: Page } = carregar('src/app/admin/hoje/page.tsx', {
     '@/lib/admin/equipe': { exigirTela: async () => ({ supabase: {} }) },
-    '@/lib/admin/hoje': { hojeLocal: () => '2026-11-10', NOME_TIPO: {}, tarefasDeHoje: async () => ({ tarefas: [], total: 0, feitas: 0, erro: true, falhas: ['Lojas'], max: 10 }) },
-    '@/components/admin/ui': { Aviso: simples('div'), Titulo: simples('h1') },
+    '@/lib/admin/hoje': { hojeLocal: () => '2026-11-10', NOME_TIPO: {}, quandoFoi: () => '', tarefasDeHoje: async () => ({ tarefas: [], total: 0, feitas: 0, erro: true, falhas: ['Lojas'], max: 10, falhasAbertas: [], ultimaChecagem: null }) },
+    '@/components/admin/ui': { Aviso: simples('div'), Titulo: simples('h1'), Numero: simples('div') },
     '@/components/ui/badge': { Badge: simples('span') },
     '@/components/ui/botao': { Botao: simples('button') },
     '@/components/ui/vazio': { Vazio: props => React.createElement('div', null, props.titulo, props.texto, props.children) },

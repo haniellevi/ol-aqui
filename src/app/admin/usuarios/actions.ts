@@ -3,13 +3,26 @@
 import { clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
-import { exigirAdmin } from "@/lib/admin/auth";
+import { eSuperAdmin, exigirAdmin } from "@/lib/admin/auth";
 import { idUsuarioValido, motivoForm, telefoneForm, textoForm } from "@/lib/admin/gestao";
 import { traduzirErro } from "@/lib/erros";
 import { ehUuid } from "@/lib/formato";
 import type { EstadoForm } from "@/lib/admin/estado";
 
 function atualizar() { revalidatePath("/", "layout"); }
+
+const MENSAGEM_EQUIPE = "Só o administrador principal mexe no acesso de quem é da equipe.";
+
+// Espelha a regra do banco (admin_registrar_acesso e admin_bloquear_usuario), que é a que vale.
+// Conta da equipe só para o administrador principal; a própria conta segue como antes.
+async function barrarContaDaEquipe(supabase: Parameters<typeof eSuperAdmin>[0], userId: string, id: string): Promise<string | null> {
+  if (id === userId) return null;
+  const { data, error } = await supabase.rpc("conta_da_equipe", { p_id: id });
+  // Na dúvida, recusa: sem resposta da conferência, nada é trocado.
+  if (error) return "Não foi possível conferir a conta agora. Tente de novo.";
+  if (data !== true) return null;
+  return (await eSuperAdmin(supabase)) ? null : MENSAGEM_EQUIPE;
+}
 
 export async function salvarUsuario(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   try {
@@ -33,7 +46,7 @@ export async function salvarUsuario(_: EstadoForm, form: FormData): Promise<Esta
 }
 
 export async function alterarAcesso(_: EstadoForm, form: FormData): Promise<EstadoForm> {
-  const { supabase } = await exigirAdmin();
+  const { supabase, userId } = await exigirAdmin();
   let id = "", motivo = "", operacao = "";
   try {
     id = textoForm(form, "id"); motivo = motivoForm(form); operacao = textoForm(form, "operacao");
@@ -45,6 +58,10 @@ export async function alterarAcesso(_: EstadoForm, form: FormData): Promise<Esta
       return { erro: "Confira o e-mail e confirme que verificou a identidade do titular e o novo endereço." };
     if (operacao === "senha" && (typeof senha !== "string" || senha.length < 8 || senha.length > 128 || senha !== form.get("repetir_senha")))
       return { erro: "Digite a mesma senha nos dois campos, com 8 a 128 caracteres." };
+    if (operacao === "senha" && form.get("confirmar") !== "on")
+      return { erro: "Confirme que verificou a identidade do titular antes de trocar a senha." };
+    const negado = await barrarContaDaEquipe(supabase, userId, id);
+    if (negado) return { erro: negado };
     const { error } = await supabase.rpc("admin_registrar_acesso", {
       p_id: id, p_acao: operacao === "email" ? "email_solicitado" : "senha_solicitada", p_motivo: motivo,
     });
@@ -76,9 +93,11 @@ export async function alterarAcesso(_: EstadoForm, form: FormData): Promise<Esta
 
 export async function bloquearUsuario(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   try {
-    const { supabase } = await exigirAdmin();
+    const { supabase, userId } = await exigirAdmin();
     const id = textoForm(form, "id"), motivo = motivoForm(form), acao = textoForm(form, "operacao");
     if (!idUsuarioValido(id) || !["bloquear", "desbloquear"].includes(acao)) return { erro: "Operação inválida." };
+    const negado = await barrarContaDaEquipe(supabase, userId, id);
+    if (negado) return { erro: negado };
     // A regra no banco preserva a própria conta e os administradores.
     // O bloqueio é imediato para tokens existentes e novas sessões no site.
     const { error } = await supabase.rpc("admin_bloquear_usuario", { p_id: id, p_bloquear: acao === "bloquear", p_motivo: motivo });

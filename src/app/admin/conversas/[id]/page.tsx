@@ -24,7 +24,7 @@ export default async function ConversaDenunciada({ params }: { params: Promise<{
       <>
         <p className="text-sm text-texto-suave">Esta leitura fica registrada. Leia só o necessário para decidir a denúncia.</p>
         <ol className="flex flex-col gap-2">
-          {r.mensagens.map((m) => <CartaoMensagem key={m.id} m={m} meuLado={null} autorNome={m.lado === "sistema" ? null : `${m.autor_nome ?? "Conta apagada"} (${m.lado === "loja" ? "loja" : "cliente"})`} />)}
+          {r.mensagens.map((m) => <CartaoMensagem key={m.id} m={m} meuLado={null} autorNome={m.lado === "sistema" ? null : `${m.autor_nome ?? "Usuário excluído"} (${m.lado === "loja" ? "loja" : "cliente"})`} />)}
         </ol>
       </>}
   </div>;

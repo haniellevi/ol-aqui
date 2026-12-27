@@ -32,7 +32,7 @@ update vitrines_lojas set verificacao_estado='aprovada', selo_loja_verificada=tr
 update planos set limite_anuncios=1 where codigo='teste';
 
 update configuracoes set valor='"https://abc.supabase.co"' where chave='fotos.origem' and microrregiao_id is null;
-update configuracoes set valor='true' where chave='radar.exigir_celular_confirmado' and microrregiao_id is null;
+update configuracoes set valor='true' where chave='whatsapp.exigir_confirmacao' and microrregiao_id is null;
 update configuracoes set valor='100' where chave in ('radar.pedidos_por_dia','radar.pedidos_abertos_max') and microrregiao_id is null;
 -- Fixtures para as quatro transações independentes de concorrência.
 insert into radar_pedidos(id,comprador_id,microrregiao_id,titulo,cidade) select
@@ -86,13 +86,13 @@ select pg_temp.confere(:'contato'='5589999990001','WhatsApp direto entrega núme
 select whatsapp from propor_radar('20000000-0000-4000-a000-000000000001');
 reset role;
 select pg_temp.confere((select total_propostas=1 from radar_pedidos where id='20000000-0000-4000-a000-000000000001'),'repetir contato não duplica proposta');
--- Sem confirmação: nem a configuração antiga permite negociar.
-update configuracoes set valor='false' where chave='radar.exigir_celular_confirmado' and microrregiao_id is null;
+-- Sem confirmação: a regra de criação do Radar recusa mesmo com a trava desligada.
+update configuracoes set valor='false' where chave='whatsapp.exigir_confirmacao' and microrregiao_id is null;
 set role authenticated;
 set request.jwt.claim.sub='user_semcodigo';
 select pg_temp.recusa($q$select criar_pedido_radar('Procuro bicicleta para trabalhar','Corrente')$q$, '42501');
 reset role;
-update configuracoes set valor='true' where chave='radar.exigir_celular_confirmado' and microrregiao_id is null;
+update configuracoes set valor='true' where chave='whatsapp.exigir_confirmacao' and microrregiao_id is null;
 -- Três anúncios em rascunho para disputar a única vaga de publicação.
 select id as vit_cota from vitrines_lojas where dono_id='user_cota' \gset
 select id as cat from categorias where slug='sofas-e-poltronas' \gset

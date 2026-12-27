@@ -42,6 +42,9 @@ export async function GET(req: Request) {
   const r = sp.get("r") as RelatorioId | null;
   if (!r || !RELATORIOS.includes(r)) return new Response("Escolha um relatório.", { status: 400 });
   const { filtros } = lerFiltrosRelatorio(sp);
+  // Grava a exportação antes de montar o arquivo: se não gravar, o arquivo não sai.
+  const { error: erroRegistro } = await supabase.rpc("registrar_exportacao", { p_acao: "relatorio_csv" });
+  if (erroRegistro) return falhou();
 
   let cabecalho: string[];
   let linhas: (string | number)[][];

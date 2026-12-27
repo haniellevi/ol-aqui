@@ -1,0 +1,27 @@
+# Só confere o código. Não publica, não usa segredo e não envia nada para o Cloudflare.
+name: checagens
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run design:conferir
+      - run: npm run classes:conferir
+      - run: npm test
+      # As provas de foto (npm run test:fotos) entram aqui quando o Playwright for fixado no package.json.

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { LinkArea } from "@/components/admin/link-area";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { exigirAdmin } from "@/lib/admin/auth";
-import { CHAVES_DE_PLANO, emCentavos, NOMES_GRUPO, OPCOES_FIXAS, tipoDe, valorParaForm, type Opcao } from "@/lib/admin/config";
+import { eSuperAdmin, exigirAdmin } from "@/lib/admin/auth";
+import { CHAVES_DE_PLANO, emCentavos, NOMES_GRUPO, OPCOES_FIXAS, tipoDaChave, valorParaForm, type Opcao } from "@/lib/admin/config";
 import { inteiro, quando, reais } from "@/lib/admin/formato";
 import { MODELOS_FIXOS_IA } from "@/lib/ia-modelos";
 import { TextoConfiguracao } from "@/components/admin/texto-configuracao";
@@ -112,8 +112,8 @@ function resumo({ valor, chave }: Config, opcoes?: Opcao[]) {
 }
 
 function valorRegional(c: Config, opcoes?: Opcao[]) {
-  const tipo = tipoDe(c.valor);
-  if (tipo === "simnao" || tipo === "numero") return resumo(c);
+  const tipo = tipoDaChave(c.chave, c.valor);
+  if (tipo === "simnao" || tipo === "numero" || tipo === "centavos") return resumo(c);
   return opcoes?.find(o => o.valor === c.valor)?.nome ?? (valorParaForm(tipo, c.valor).replaceAll("\n", " · ") || "Sem valor");
 }
 
@@ -143,12 +143,14 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
   }
 
   // Os valores pertencem só ao grupo aberto. Os modelos da Lia têm editor próprio.
-  const [ajustes, locais, planos] = await Promise.all([
+  const [ajustes, locais, planos, administradorPrincipal] = await Promise.all([
     supabase.from("configuracoes").select("id, chave, microrregiao_id, valor, descricao, publico, atualizado_em").eq("grupo", grupo).order("chave"),
     supabase.from("microrregioes").select("id, nome").order("nome"),
     grupo === "planos" ? supabase.from("planos").select("codigo, nome").neq("codigo", "promocional").order("nome") : null,
+    eSuperAdmin(supabase),
   ]);
-  const lista = (ajustes.data ?? []) as Config[];
+  // O ambiente de pagamento aparece só para o administrador principal (o banco recusa de qualquer forma).
+  const lista = ((ajustes.data ?? []) as Config[]).filter((c) => administradorPrincipal || c.chave !== "asaas.ambiente");
   const opcoesPlano = planos?.data?.map(p => ({ valor: p.codigo, nome: p.nome }));
   const regioes = locais.data ?? [];
   const nomesRegiao = new Map(regioes.map(r => [r.id, r.nome]));
@@ -163,13 +165,14 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
   }
 
   function linha(c: Config, radar = false) {
-    const tipo = tipoDe(c.valor);
+    const tipo = tipoDaChave(c.chave, c.valor);
     const descricao = c.descricao?.replace(/\b(?:OLAKI|OLAQUI|OL-AQUI|OL-AKI)\b/gi, "Mercado da Região");
     const rotulo = Object.hasOwn(TITULOS, c.chave) ? TITULOS[c.chave] : descricao || c.chave;
     const opcoes = CHAVES_DE_PLANO.has(c.chave) ? opcoesPlano : OPCOES_FIXAS[c.chave];
     const semPlanos = CHAVES_DE_PLANO.has(c.chave) && !opcoes?.length;
     const regional = permiteExcecaoRegional(c.chave);
-    const especiais = regional ? excecoes.get(c.chave) ?? [] : [];
+    // Exceções que já existem continuam visíveis (e removíveis) mesmo quando a chave não aceita exceção nova.
+    const especiais = excecoes.get(c.chave) ?? [];
     const ocupadas = new Set(especiais.map(e => e.microrregiao_id));
     const livres = regional ? regioes.filter(r => !ocupadas.has(r.id)) : [];
     return (
@@ -190,13 +193,13 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
         </summary>
         <div className="space-y-2 py-2">
           {descricao && rotulo !== descricao && <p className="text-sm text-texto-suave"><TextoConfiguracao texto={descricao} /></p>}
-          {!radar && !semPlanos && <FormConfig id={c.id} chave={c.chave} tipo={tipo} valor={c.valor} opcoes={opcoes} rotulo={rotulo} />}
+          {!radar && !semPlanos && <FormConfig id={c.id} chave={c.chave} tipo={tipo} valor={c.valor} opcoes={opcoes} rotulo={rotulo} versao={c.atualizado_em} />}
           {especiais.map(e => {
             const nome = nomesRegiao.get(e.microrregiao_id!) ?? "Região não identificada";
             const identificada = nomesRegiao.has(e.microrregiao_id!);
             return <section key={e.id} className="space-y-2 rounded-campo bg-selecao p-2">
               <h3 className="text-sm font-semibold text-beringela">{nome}</h3>
-              {identificada && radar && <FormConfig id={e.id} chave={e.chave} tipo={tipoDe(e.valor)} valor={e.valor} rotulo={`${rotulo} em ${nome}`} />}
+              {identificada && radar && <FormConfig id={e.id} chave={e.chave} tipo={tipoDaChave(e.chave, e.valor)} valor={e.valor} rotulo={`${rotulo} em ${nome}`} versao={e.atualizado_em} />}
               {!radar && <p className="text-sm">{valorRegional(e, opcoes)}</p>}
               {identificada && <RemoverExcecao id={e.id} regiao={nome} rotulo={rotulo} />}
             </section>;

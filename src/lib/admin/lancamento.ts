@@ -51,3 +51,24 @@ export function lerLancamento(data: unknown): Lancamento | null {
   if (d.ativacao.com_oferta>d.ativacao.maduras || d.radar.com_proposta>d.radar.maduros) return null;
   return d;
 }
+
+// Linha de partida: contagens agregadas do cadastro e do primeiro anúncio (admin_linha_partida). Sem nome nem id.
+const CONTAGENS_PARTIDA = ["contas", "whatsapp", "primeiro_anuncio_criado", "primeiro_anuncio_publicado", "lojas"] as const;
+export type ContagensPartida = { contas: number; whatsapp: number; primeiro_anuncio_criado: number; primeiro_anuncio_publicado: number; lojas: number };
+export type LinhaPartida = {
+  de: string; ate: string; gerado_em: string;
+  total: ContagensPartida;
+  regioes: (ContagensPartida & { regiao: string })[];
+  dias: (ContagensPartida & { dia: string; regiao: string })[];
+};
+const dataIso = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s));
+const contagensPartida = (o: unknown) => !!o && typeof o === "object" && CONTAGENS_PARTIDA.every(k => numero((o as Record<string, unknown>)[k]));
+export function lerLinhaPartida(data: unknown): LinhaPartida | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as LinhaPartida;
+  if (!dataIso(d.de) || !dataIso(d.ate) || typeof d.gerado_em !== "string" || !Number.isFinite(Date.parse(d.gerado_em))) return null;
+  if (!contagensPartida(d.total)) return null;
+  if (!Array.isArray(d.regioes) || !d.regioes.every(r => r && typeof r.regiao === "string" && contagensPartida(r))) return null;
+  if (!Array.isArray(d.dias) || !d.dias.every(r => r && dataIso(r.dia) && typeof r.regiao === "string" && contagensPartida(r))) return null;
+  return d;
+}

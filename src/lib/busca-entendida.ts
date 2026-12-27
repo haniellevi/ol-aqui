@@ -31,15 +31,22 @@ export type BuscaEntendida = {
 };
 
 const RE_NUMERO = /(?<![\p{L}\d.,])(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?(?:\s*(mil|k))?(?![\p{L}\d])/giu;
+// Número de contato ou documento (telefone, CPF, CNPJ, ou 8 a 11 dígitos seguidos): nunca é preço
+// e nunca vai à JEV. "800 1000 1200" não casa: sem traço, parênteses ou 8 dígitos, não é telefone.
+const RE_CONTATO = /(?<![\p{L}\d])(?:\(\d{2}\)\s?|\d{2}\s)?\d{4,5}-\d{4}(?!\d)|(?<![\p{L}\d])\(\d{2}\)\s?\d{4,5}[\s-]?\d{4}(?!\d)|(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)|(?<!\d)\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}(?!\d)|(?<!\d)\d{8,11}(?!\d)/giu;
 
 /** Números do texto que podem ser preço: "800", "1.500", "2 mil", "R$ 1,5 mil". "150cc", "ps5" e "a4" não entram. */
 export function numerosDoTexto(texto: string): NumeroBusca[] {
+  const contatos = [...texto.matchAll(RE_CONTATO)].map((c) => [c.index ?? 0, (c.index ?? 0) + c[0].length] as const);
   const saida: NumeroBusca[] = [];
   for (const m of texto.matchAll(RE_NUMERO)) {
+    const inicio = m.index ?? 0;
+    const fim = inicio + m[0].length;
+    if (contatos.some(([a, b]) => inicio < b && fim > a)) continue;
     const inteiro = m[1].replace(/\./g, "");
     const reais = Math.round(Number(`${inteiro}${m[2] ? `.${m[2]}` : ""}`) * (m[3] ? 1000 : 1) * 100) / 100;
     if (!Number.isFinite(reais) || reais <= 0 || reais > MAX_REAIS) continue;
-    saida.push({ reais, inicio: m.index ?? 0, fim: (m.index ?? 0) + m[0].length });
+    saida.push({ reais, inicio, fim });
     if (saida.length >= MAX_NUMEROS) break;
   }
   return saida;
@@ -163,7 +170,8 @@ export async function entenderBusca(arvore: CategoriaLeve[], texto: unknown): Pr
     const r = await fetch(ENDERECO, {
       method: "POST", signal: AbortSignal.timeout(PRAZO_MS), cache: "no-store", redirect: "error",
       headers: { "content-type": "application/json", authorization: `Bearer ${chave}` },
-      body: JSON.stringify({ model: MODELO_BUSCA, state: { busca_da_pessoa: t }, questions }),
+      // telefone, CPF e CNPJ saem do texto que vai à JEV (a busca em si continua igual)
+      body: JSON.stringify({ model: MODELO_BUSCA, state: { busca_da_pessoa: t.replace(RE_CONTATO, " [numero] ") }, questions }),
     });
     if (!r.ok) return null;
     const corpo = await r.text();

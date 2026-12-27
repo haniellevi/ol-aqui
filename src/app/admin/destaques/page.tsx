@@ -5,7 +5,7 @@ import { LinkArea } from "@/components/admin/link-area";
 import { exigirAdmin, eSuperAdmin } from "@/lib/admin/auth";
 import { inteiro, quando, reais } from "@/lib/admin/formato";
 import { linkSeguro, NOME_AMBIENTE } from "@/lib/admin/pagamentos";
-import { OPCOES_FIXAS, tipoDe } from "@/lib/admin/config";
+import { OPCOES_FIXAS, tipoDaChave } from "@/lib/admin/config";
 import { asaasConfigurado, webhookConfigurado } from "@/lib/asaas";
 import { linkAnuncio } from "@/lib/formato";
 import { Aviso, Cartao, Titulo } from "@/components/admin/ui";
@@ -39,12 +39,11 @@ const CHAVES_CONFIG = [
   "destaque.reservas_max_por_vendedor",
   "cobranca.vencimento_dias",
   "cobranca.consulta_intervalo_segundos",
-  "asaas.ambiente",
 ];
 
 const ORIGEM: Record<string, string> = { pago: "Pago", credito: "Crédito do plano", cortesia: "Cortesia" };
 
-type Config = { id: string; chave: string; valor: unknown; descricao: string | null };
+type Config = { id: string; chave: string; valor: unknown; descricao: string | null; atualizado_em: string };
 type PrecoRegiao = { id: string; tipo: TipoDestaque["slug"]; microrregiao_id: string; preco_centavos: number | null; dias: number | null };
 type Pagamento = {
   id: string;
@@ -110,7 +109,7 @@ export default async function DestaquesAdminPage() {
     supabase.from("destaque_tipos").select("slug, nome, descricao, preco_centavos, dias, vagas_por_regiao, alvo, ativo, ordem, atualizado_em").order("ordem"),
     supabase.from("destaque_creditos_plano").select("plano_codigo, tipo, quantidade_mes"),
     supabase.from("planos").select("codigo, nome, ordem").order("ordem"),
-    supabase.from("configuracoes").select("id, chave, valor, descricao").in("chave", CHAVES_CONFIG).is("microrregiao_id", null),
+    supabase.from("configuracoes").select("id, chave, valor, descricao, atualizado_em").in("chave", [...CHAVES_CONFIG, "asaas.ambiente"]).is("microrregiao_id", null),
     supabase.rpc("resultados_destaques", { p_anuncio_id: null, p_todos: true, p_limite: LIMITE_RESULTADOS }),
     supabase
       .from("pagamentos")
@@ -135,6 +134,7 @@ export default async function DestaquesAdminPage() {
   const nomeTipo = new Map(tipos.map((t) => [t.slug, t.nome]));
   const creditos = Object.fromEntries((creditosRes.data ?? []).map((c) => [`${c.plano_codigo}:${c.tipo}`, c.quantidade_mes as number]));
   const configs = ((configsRes.data ?? []) as Config[]).sort((a, b) => CHAVES_CONFIG.indexOf(a.chave) - CHAVES_CONFIG.indexOf(b.chave));
+  // O ambiente do Asaas só aparece como leitura aqui; quem troca é o administrador principal, na tela de configurações.
   const todos = ((ativosRes.data ?? []) as ResultadoDestaque[]).map((r) => ({
     ...r,
     visualizacoes: Number(r.visualizacoes ?? 0),
@@ -399,10 +399,10 @@ export default async function DestaquesAdminPage() {
               </p>
               {(!temAsaas || !temWebhook) && <p className="text-sm text-texto-suave">Peça à equipe técnica para conferir as chaves do Asaas no servidor.</p>}
               <p className="text-sm text-texto-suave">Destaques pagos recebem a etiqueta Patrocinado. As alterações ficam no histórico.</p>
-              {configs.map((c) => (
+              {configs.filter((c) => c.chave !== "asaas.ambiente").map((c) => (
                 <section key={c.id} className="border-t border-borda pt-2">
                   <h3 className="text-sm font-semibold text-beringela">{c.descricao ?? c.chave}</h3>
-                  <FormConfig id={c.id} chave={c.chave} tipo={tipoDe(c.valor)} valor={c.valor} opcoes={OPCOES_FIXAS[c.chave]} />
+                  <FormConfig id={c.id} chave={c.chave} tipo={tipoDaChave(c.chave, c.valor)} valor={c.valor} opcoes={OPCOES_FIXAS[c.chave]} versao={c.atualizado_em} />
                 </section>
               ))}
               <LinkArea href="/admin/configuracoes?grupo=planos" className={classesBotao("texto", false, "max-w-full", "toque")}>Ver prazos por região</LinkArea>

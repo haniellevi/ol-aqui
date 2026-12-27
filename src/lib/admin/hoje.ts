@@ -88,7 +88,21 @@ export const filaModeracao = cache((supabase: SupabaseClient) => Promise.all([
   supabase.from("denuncias").select("id", { count: "exact", head: true }).eq("status", "aberta"),
 ]));
 
-export type ResultadoHoje = { tarefas: Tarefa[]; total: number; feitas: number; erro: boolean; falhas: string[]; max: number };
+export type FalhaAberta = { tipo: string; dia: string; contagem: number; primeira_vez: string; ultima_vez: string };
+
+export type ResultadoHoje = {
+  tarefas: Tarefa[]; total: number; feitas: number; erro: boolean; falhas: string[]; max: number;
+  falhasAbertas: FalhaAberta[]; ultimaChecagem: string | null;
+};
+
+/** "há 5 minutos", "há 3 horas", "há 2 dias" (para o cartão de falhas). */
+export function quandoFoi(instante: string, agora: Date): string {
+  const minutos = Math.max(0, Math.floor((agora.getTime() - Date.parse(instante)) / 60_000));
+  if (minutos < 60) return minutos < 1 ? "há menos de 1 minuto" : `há ${minutos} ${minutos === 1 ? "minuto" : "minutos"}`;
+  const horas = Math.floor(minutos / 60);
+  if (horas < 48) return `há ${horas} ${horas === 1 ? "hora" : "horas"}`;
+  return `há ${Math.floor(horas / 24)} dias`;
+}
 
 /**
  * Monta as tarefas do dia em ordem de prioridade e tira os acompanhamentos adiados até amanhã.
@@ -105,7 +119,7 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
   const vencidasDesde = new Date(agora.getTime() - cfg.vencidasDias * 86_400_000).toISOString().slice(0, 10);
   const LIM = 50;
 
-  const [feitasR, [anunciosFila, pedidosFila, denuncias], vencidasR, testesR, funilR, radarR, lojasR, atendimentosR, documentosR, lojasVerifR] = await Promise.all([
+  const [feitasR, [anunciosFila, pedidosFila, denuncias], vencidasR, testesR, funilR, radarR, lojasR, atendimentosR, documentosR, lojasVerifR, falhasR, checagemR] = await Promise.all([
     supabase.from("hoje_feitas").select("tipo, alvo_id").eq("dia", dia),
     filaModeracao(supabase),
     supabase.from("pagamentos").select("id, valor_centavos, vencimento, vitrine_id, vitrines_lojas(nome), asaas_criacoes!inner(ambiente)")
@@ -126,6 +140,8 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
     supabase.from("atendimentos_anuncio").select("id", { count: "exact", head: true }).eq("aguarda_equipe", true),
     supabase.rpc("admin_fila_verificacao_pf"),
     supabase.rpc("admin_fila_verificacao_loja"),
+    supabase.rpc("admin_falhas_abertas"),
+    supabase.rpc("admin_falhas_checagem"),
   ]);
 
   const fontes = [
@@ -133,7 +149,7 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
     ["Anúncios em análise", anunciosFila.error], ["Pedidos em análise", pedidosFila.error], ["Denúncias", denuncias.error],
     ["Cobranças", vencidasR.error], ["Testes grátis", testesR.error], ["Captação", funilR.error],
     ["Radar", radarR.error], ["Lojas", lojasR.error], ["Atendimentos", atendimentosR.error], ["Documentos", documentosR.error],
-    ["Lojas em verificação", lojasVerifR.error],
+    ["Lojas em verificação", lojasVerifR.error], ["Falhas", falhasR.error],
   ] as const;
   const falhas = fontes.filter(([, error]) => error).map(([nome]) => nome);
   const feitas = new Set((feitasR.data ?? []).map((f) => `${f.tipo}:${f.alvo_id}`));
@@ -245,5 +261,10 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
   }
 
   const pendentes = tarefas.filter((t) => t.adiavel === false || !feitas.has(`${t.tipo}:${t.alvo}`));
-  return { tarefas: pendentes.slice(0, cfg.max), total: pendentes.length, feitas: tarefas.length - pendentes.length, erro: falhas.length > 0, falhas, max: cfg.max };
+  return {
+    tarefas: pendentes.slice(0, cfg.max), total: pendentes.length, feitas: tarefas.length - pendentes.length,
+    erro: falhas.length > 0, falhas, max: cfg.max,
+    falhasAbertas: falhasR.error ? [] : ((falhasR.data ?? []) as FalhaAberta[]),
+    ultimaChecagem: typeof checagemR.data === "string" ? checagemR.data : null,
+  };
 }

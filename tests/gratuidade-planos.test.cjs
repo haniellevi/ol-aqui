@@ -1,3 +1,5 @@
+// Roda como desenvolvimento local: as travas de cobrança ficam desligadas, como antes da variável MDR_AMBIENTE.
+process.env.MDR_AMBIENTE = 'desenvolvimento';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createElement: h } = require('react');

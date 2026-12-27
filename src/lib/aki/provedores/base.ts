@@ -42,6 +42,8 @@ export type PedidoIA = {
   esforco?: string | null;
   /** Só Anthropic: outro modelo responde se este recusar (beta do servidor). */
   fallbackServidor?: boolean;
+  /** Só OpenRouter: pedir provedor que não guarda nem usa os dados (padrão: ligado). */
+  exigirSemRetencao?: boolean;
   sinal?: AbortSignal;
 };
 

@@ -31,7 +31,7 @@ async function tela(grupo, ajustes, falhas = []) {
       assert.ok(!href.startsWith('/admin/configuracoes'), 'O menu e os grupos devem abrir por navegação direta');
       return require('react').createElement('a', {href}, children);
     }},
-    '@/lib/admin/auth':{exigirAdmin: async()=>({supabase})},
+    '@/lib/admin/auth':{exigirAdmin: async()=>({supabase}), eSuperAdmin: async()=>true},
     './actions': new Proxy({}, { get: () => async () => assert.fail('Consulta sem gravação') }),
   });
   return {html:renderToStaticMarkup(await pagina({ searchParams:Promise.resolve({grupo}) })), lidas};

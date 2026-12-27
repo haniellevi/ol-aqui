@@ -154,7 +154,7 @@ export const FERRAMENTAS: FerramentaIA[] = [
   {
     nome: "pedidos_radar_da_regiao",
     descricao:
-      "Lista os pedidos abertos no Radar da região (o que os compradores estão procurando), para quem vende ver se combina com o estoque. Detalhes e nome do comprador só aparecem para quem tem plano com Radar; contato nunca.",
+      "Lista os pedidos abertos no Radar da região (o que os compradores estão procurando), para quem vende ver se combina com o estoque. Detalhes só aparecem para quem tem plano com Radar; contato e nome de quem pediu nunca.",
     parametros: {
       type: "object",
       properties: {
@@ -522,18 +522,17 @@ type LinhaRadar = {
   total_propostas: number;
   max_propostas: number | null;
   criado_em: string;
-  comprador_primeiro_nome: string | null;
   ja_propus: boolean;
 };
 
 async function pedidosRadar(args: Record<string, unknown>, ctx: ContextoFerramentas): Promise<Resultado> {
   if (!ctx.regiao.id) return falha("A pessoa precisa terminar o cadastro (região) para ver o Radar.");
-  // radar_feed() roda com a sessão da pessoa: detalhes e nome só para quem tem plano com Radar; contato nunca
+  // radar_feed() roda com a sessão da pessoa: detalhes só para quem tem plano com Radar; contato e nome do comprador nunca
   const [{ data, error }, { data: acesso }] = await Promise.all([
     ctx.db
       .rpc("radar_feed")
       .eq("microrregiao_id", ctx.regiao.id)
-      .select("id, categoria, titulo, detalhes, preco_max_centavos, cidade, urgencia, total_propostas, max_propostas, criado_em, comprador_primeiro_nome, ja_propus")
+      .select("id, categoria, titulo, detalhes, preco_max_centavos, cidade, urgencia, total_propostas, max_propostas, criado_em, ja_propus")
       .order("criado_em", { ascending: false })
       .limit(40),
     ctx.db.rpc("tem_plano_pago"),
@@ -561,7 +560,6 @@ async function pedidosRadar(args: Record<string, unknown>, ctx: ContextoFerramen
       urgencia: p.urgencia,
       propostas: `${p.total_propostas}${p.max_propostas ? ` de ${p.max_propostas}` : ""}`,
       ja_mandei_proposta: p.ja_propus,
-      comprador: p.comprador_primeiro_nome,
     })),
   });
 }

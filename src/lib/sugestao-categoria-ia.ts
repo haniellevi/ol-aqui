@@ -1,4 +1,5 @@
 import "server-only";
+import { mascararParaIA } from "@/components/conversas/palavras-compra";
 import { ehFolha, nomeCaminho, percorrerLeve, semAcento, type CategoriaLeve } from "@/lib/categorias-arvore";
 import { PALAVRAS_CATEGORIA } from "@/lib/categorias-palavras";
 
@@ -113,7 +114,8 @@ export async function categoriasMaisProvaveis(arvore: CategoriaLeve[], texto: un
  */
 export async function perguntarCategorias(arvore: CategoriaLeve[], texto: unknown): Promise<SugestaoCategoria[] | null> {
   const chave = process.env.TYPESAFE_API_KEY;
-  const t = limparTextoBusca(texto);
+  // telefone, CPF, CNPJ, link e e-mail do título saem antes de ir à JEV
+  const t = limparTextoBusca(typeof texto === "string" ? mascararParaIA(texto) : texto);
   if (!chave || !t || !Array.isArray(arvore)) return null;
   const { criterios, ids } = criteriosCategorias(arvore);
   // A escolha do JEV aceita até 255 opções; hoje são ~140.

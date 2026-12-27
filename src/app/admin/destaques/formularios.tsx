@@ -1,12 +1,12 @@
 "use client";
 
 import { NativeSelect } from "@/components/ui/native-select";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { estiloCampo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
 import { RetornoGestao, useGestaoForm } from "@/components/admin/form-gestao";
 import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
-import { paraReaisInput } from "@/lib/admin/formato";
+import { centavosDe, paraReaisInput, reais } from "@/lib/admin/formato";
 import type { SlugDestaque, TipoDestaque } from "@/lib/tipos-destaques";
 import {
   cancelarDestaqueAdmin,
@@ -19,9 +19,25 @@ import {
 
 export function FormTipoDestaque({ tipo }: { tipo: TipoDestaque }) {
   const [estado, acao, pendente] = useGestaoForm(salvarTipoDestaque);
+  const confirmar = useConfirmar();
+  const formulario = useRef<HTMLFormElement>(null);
   const subir = tipo.slug === "subir";
+  // Preço de venda: mostra o antigo e o novo antes de salvar. Vale só para os próximos pedidos.
+  const aoEnviar = confirmarAntes(confirmar, () => {
+    const digitado = (formulario.current?.elements.namedItem("preco") as HTMLInputElement | null)?.value ?? "";
+    if (digitado.trim() === paraReaisInput(tipo.preco_centavos)) return null;
+    let novo = digitado.trim() || "vazio";
+    try {
+      const centavos = centavosDe(digitado);
+      if (centavos != null) novo = reais(centavos);
+    } catch {
+      // texto inválido: o servidor recusa ao salvar; aqui mostramos o que foi digitado
+    }
+    const antigo = tipo.preco_centavos == null ? "sem preço" : reais(tipo.preco_centavos);
+    return { titulo: "Confirmar o novo preço?", texto: `Antes ${antigo}, agora ${novo}. Vale para os próximos pedidos.`, acao: "Salvar" };
+  }, acao);
   return (
-    <form onSubmit={acao} className="grid grid-cols-1 items-end gap-2 @3xs/painel:grid-cols-2">
+    <form ref={formulario} onSubmit={aoEnviar} className="grid grid-cols-1 items-end gap-2 @3xs/painel:grid-cols-2">
       <input type="hidden" name="slug" value={tipo.slug} />
       <label className="col-span-full min-w-0 text-sm font-semibold">
         Nome para o vendedor

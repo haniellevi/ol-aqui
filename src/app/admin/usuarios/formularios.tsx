@@ -4,6 +4,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { useState } from "react";
 import { ImagemGestao } from "@/components/admin/imagem-gestao";
 import { Botao } from "@/components/ui/botao";
+import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
 import { useGestaoForm, CampoGestao, LocalidadeGestao, MotivoGestao, RetornoGestao } from "@/components/admin/form-gestao";
 import type { LocalidadesGestao, UsuarioAdmin } from "@/lib/admin/gestao";
 import { alterarAcesso, bloquearUsuario, salvarUsuario } from "./actions";
@@ -46,13 +47,18 @@ export function FormEmailUsuario({ id, email }: { id: string; email: string | nu
 
 export function FormSenhaUsuario({ id }: { id: string }) {
   const [estado, acao, pendente] = useGestaoForm(alterarAcesso);
-  return <form onSubmit={acao} className="space-y-2">
+  const confirmar = useConfirmar();
+  return <form onSubmit={confirmarAntes(confirmar, { titulo: "Trocar a senha desta conta?", texto: "As sessões atuais saem. A pessoa precisa entrar com a nova senha.", acao: "Trocar senha", perigo: true }, acao)} className="space-y-2">
     <input type="hidden" name="id" value={id} /><input type="hidden" name="operacao" value="senha" />
     <div className="grid gap-2 sm:grid-cols-2">
       <CampoGestao rotulo="Nova senha" name="senha" type="password" required minLength={8} maxLength={128} autoComplete="new-password" />
       <CampoGestao rotulo="Repita a nova senha" name="repetir_senha" type="password" required minLength={8} maxLength={128} autoComplete="new-password" />
     </div>
     <p className="text-sm text-texto-suave">Use de 8 a 128 caracteres. Salvar a nova senha encerra as sessões anteriores.</p>
+    <label className="flex min-h-toque items-start gap-2 text-sm">
+      <input type="checkbox" name="confirmar" required className="mt-1 size-5 shrink-0" />
+      Conferi a identidade do titular. Ele vai usar a nova senha para entrar.
+    </label>
     <MotivoGestao /><Botao type="submit" variante="secundario" carregando={pendente}>Atualizar senha</Botao>
     <RetornoGestao estado={estado} />
   </form>;
@@ -60,7 +66,9 @@ export function FormSenhaUsuario({ id }: { id: string }) {
 
 export function FormBloqueioUsuario({ id, bloqueado }: { id: string; bloqueado: boolean }) {
   const [estado, acao, pendente] = useGestaoForm(bloquearUsuario);
-  return <form onSubmit={acao} className="space-y-2">
+  const confirmar = useConfirmar();
+  // Reativar envia direto; suspender pede a janela (o formulário tem id: o terceiro argumento é obrigatório).
+  return <form onSubmit={confirmarAntes(confirmar, () => bloqueado ? null : { titulo: "Suspender esta conta?", texto: "A loja e os anúncios saem do ar agora. Você pode reativar depois.", acao: "Suspender conta", perigo: true }, acao)} className="space-y-2">
     <p className="text-sm text-texto-suave">{bloqueado
       ? "Reativar devolve o acesso, a loja e os anúncios que estavam no ar."
       : "Use em caso de golpe ou quebra de regra. A conta perde acesso, a loja e os anúncios saem do ar. Os dados ficam guardados como prova e o celular continua vinculado à conta."}</p>

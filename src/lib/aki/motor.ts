@@ -217,10 +217,12 @@ export async function responder({ userId, pedido, ajustes, emitir, sinal }: Entr
   const regiao = { id: String(reg?.id ?? perfil?.microrregiao_id ?? ""), slug: (reg?.slug as string | undefined) ?? null, nome: String(reg?.nome ?? "sua região") };
   const cidades = regiao.id ? (await listarCidades(regiao.id)).map((c) => c.nome) : [];
 
-  const [{ data: modeloLinha }, { data: palavras }] = await Promise.all([
+  const [{ data: modeloLinha }, { data: palavras }, { data: semRetencao }] = await Promise.all([
     admin.from("robo_modelos").select("fallback_servidor").eq("provedor", reserva.provedor).eq("modelo", reserva.modelo).maybeSingle(),
     // lista da moderação não é pública: só o servidor lê (nunca vai para o navegador nem para a IA)
     admin.rpc("config", { p_chave: "moderacao.palavras_bloqueadas", p_microrregiao: regiao.id || null, p_padrao: null }),
+    // a conversa só vai a provedor que não guarda os dados (padrão ligado; só desliga se o dono mandar)
+    admin.rpc("config", { p_chave: "robo.exigir_sem_retencao", p_microrregiao: regiao.id || null, p_padrao: null }),
   ]);
 
   // 3) conversa e histórico
@@ -321,6 +323,7 @@ export async function responder({ userId, pedido, ajustes, emitir, sinal }: Entr
           maxTokens,
           esforco,
           fallbackServidor: modeloLinha?.fallback_servidor === true,
+          exigirSemRetencao: semRetencao !== false,
           sinal: controle.signal,
         },
         adicionarTexto,

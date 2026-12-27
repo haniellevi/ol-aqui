@@ -5,6 +5,7 @@ import { permiteEstatistica } from "@/lib/metricas/gate-servidor";
 import { auth } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ehBot, validarAparicoes, type PaginaAparicao } from "@/lib/metricas/aparicoes";
+import { registrarFalha } from "@/lib/falhas";
 
 // Etapa P4: conta as aparições de uma lista de cards. Quem decide o resto é o banco
 // (registrar_aparicoes): só o servidor chama, ignora o dono do anúncio e soma no dia.
@@ -23,8 +24,10 @@ export async function registrarAparicoes(pagina: PaginaAparicao, ids: string[], 
       p_itens: valido.itens,
       p_usuario: userId ?? null,
     });
+    if (error) await registrarFalha("medicao");
     return !error && typeof data === "number";
   } catch {
+    await registrarFalha("medicao");
     return false;
   }
 }

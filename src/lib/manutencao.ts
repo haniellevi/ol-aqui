@@ -8,6 +8,8 @@ export const COOKIE_MANUTENCAO = "mdr_manutencao";
 export const PAGINA_MANUTENCAO = "/manutencao";
 /** O cookie da equipe dura 12 horas. */
 export const DURACAO_LIBERACAO_S = 12 * 60 * 60;
+/** Espera antes de responder a um código errado. Vale por pedido, não por pessoa. */
+export const ATRASO_CODIGO_ERRADO_MS = 1000;
 const MINIMO_CODIGO = 16;
 
 type Env = Record<string, string | undefined>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { NativeSelect } from "@/components/ui/native-select";
-import { useActionState, useId } from "react";
+import { useActionState, useId, useRef } from "react";
 import { estiloCampo } from "@/components/admin/ui";
 import { RetornoGestao, useGestaoForm } from "@/components/admin/form-gestao";
 import { Botao } from "@/components/ui/botao";
@@ -10,7 +10,7 @@ import { classesCampo } from "@/components/ui/input";
 import { Campo } from "@/components/ui/campo";
 import { useCampoTelefone } from "@/components/ui/use-campo-telefone";
 import { CampoBusca } from "@/components/admin/campo-busca";
-import { emCentavos, valorParaForm, type Opcao, type TipoValor } from "@/lib/admin/config";
+import { CHAVES_COM_CONFIRMACAO, emCentavos, valorParaForm, type Opcao, type TipoValor } from "@/lib/admin/config";
 import { criarExcecao, removerExcecao, salvarConfig } from "./actions";
 
 /** Até este tanto de opções, lista simples; acima, campo com filtro digitando. */
@@ -18,6 +18,8 @@ const LISTA_CURTA = 6;
 
 const AJUDA: Record<TipoValor, string> = {
   numero: "",
+  centavos: "",
+  lista_de_numeros: "Um prazo por linha, em horas inteiras. Ex.: 24.",
   texto: "Deixe vazio para não usar.",
   lista: "Um item por linha.",
   mapa: "Um item por linha. Use categoria = valor.",
@@ -34,7 +36,7 @@ function CampoValor({ tipo, valor, chave, opcoes, rotulo }: { tipo: TipoValor; v
   const ajudaId = useId();
   if (chave === "contato.whatsapp_suporte") return <CampoWhatsappSuporte valor={String(valor ?? "")} />;
   const texto = valorParaForm(tipo, valor);
-  const ajuda = [AJUDA[tipo], emCentavos(chave) ? "Valores em centavos (R$\u00a09,90 = 990)." : ""].filter(Boolean).join(" ");
+  const ajuda = [AJUDA[tipo], emCentavos(chave) ? "Digite em reais, com vírgula. Ex.: 9,90." : ""].filter(Boolean).join(" ");
   if (tipo === "simnao") {
     return (
       <NativeSelect name="valor" aria-label={rotulo} defaultValue={texto}>
@@ -63,8 +65,8 @@ function CampoValor({ tipo, valor, chave, opcoes, rotulo }: { tipo: TipoValor; v
   }
   return (
     <>
-      {tipo === "numero" || tipo === "texto" ? (
-        <input name="valor" aria-label={rotulo} aria-describedby={ajuda ? ajudaId : undefined} defaultValue={texto} inputMode={tipo === "numero" ? "decimal" : "text"} className={estiloCampo} />
+      {tipo === "numero" || tipo === "centavos" || tipo === "texto" ? (
+        <input name="valor" aria-label={rotulo} aria-describedby={ajuda ? ajudaId : undefined} defaultValue={texto} inputMode={tipo === "numero" || tipo === "centavos" ? "decimal" : "text"} className={estiloCampo} />
       ) : (
         <textarea
           name="valor"
@@ -80,11 +82,32 @@ function CampoValor({ tipo, valor, chave, opcoes, rotulo }: { tipo: TipoValor; v
   );
 }
 
-export function FormConfig({ id, chave, tipo, valor, opcoes, rotulo = chave }: { id: string; chave: string; tipo: TipoValor; valor: unknown; opcoes?: Opcao[]; rotulo?: string }) {
+export function FormConfig({ id, chave, tipo, valor, opcoes, rotulo = chave, versao }: { id: string; chave: string; tipo: TipoValor; valor: unknown; opcoes?: Opcao[]; rotulo?: string; versao: string }) {
   const [estado, enviar, pendente] = useGestaoForm(salvarConfig);
+  const confirmar = useConfirmar();
+  const formulario = useRef<HTMLFormElement>(null);
+  // Nome que a pessoa entende: Sim/Não e o nome da opção escolhida, não o código guardado (true, pf, sandbox).
+  const nomeDo = (texto: string) => (tipo === "simnao" ? (texto === "true" ? "Sim" : "Não") : (opcoes?.find((o) => o.valor === texto)?.nome ?? texto));
+  const textoDe = (texto: string) => nomeDo(texto.trim()).replaceAll("\n", " · ") || "vazio";
+  const antes = textoDe(valorParaForm(tipo, valor));
+  // Chave que cobra, manda mensagem ou vale para todos: mostra o valor antigo e o novo antes de salvar.
+  const pedeConfirmacao = CHAVES_COM_CONFIRMACAO.has(chave);
+  const aoEnviar = pedeConfirmacao
+    ? confirmarAntes(confirmar, () => {
+        const campo = formulario.current?.elements.namedItem("valor") as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+        const depois = textoDe(campo?.value ?? "");
+        if (depois === antes) return null;
+        return {
+          titulo: "Confirmar a mudança?",
+          texto: `Antes: ${antes}. Depois: ${depois}. A mudança vale para todas as regiões que seguem a regra geral.`,
+          acao: "Salvar",
+        };
+      }, enviar)
+    : enviar;
   return (
-    <form method="post" onSubmit={enviar} aria-label={rotulo} className="space-y-2">
+    <form ref={formulario} method="post" onSubmit={aoEnviar} aria-label={rotulo} className="space-y-2">
       <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="versao" value={versao} />
       <input type="hidden" name="tipo" value={tipo} />
       <CampoValor key={valorParaForm(tipo, valor)} tipo={tipo} valor={valor} chave={chave} opcoes={opcoes} rotulo={rotulo} />
       <div className="flex flex-wrap items-center gap-2">

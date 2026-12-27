@@ -4,7 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import { createClient } from "@/lib/supabase/server";
 import { seguro } from "@/lib/dados/seguro";
 import { ehUuid } from "@/lib/formato";
-import type { DetalheConversa, MensagemConversa, MensagemConversaAdmin, ResumoConversa } from "@/lib/tipos-conversas";
+import type { AvisoConversa, DetalheConversa, MensagemConversa, MensagemConversaAdmin, ResumoConversa } from "@/lib/tipos-conversas";
 
 // Leituras das Conversas. O banco só devolve o que a pessoa pode ver (quem participa da conversa).
 
@@ -30,10 +30,19 @@ export const minhasConversas = cache(async (): Promise<ResumoConversa[]> => {
   return lerLista("minhas_conversas");
 });
 
+/** Aviso do banco (conversa_aviso). Falha aqui não derruba a conversa: o banco continua recusando o envio. */
+async function lerAviso(id: string): Promise<AvisoConversa | null> {
+  const db = await createClient();
+  const { data, error } = await db.rpc("conversa_aviso", { p_conversa: id });
+  return !error && (data === "saiu" || data === "plano") ? data : null;
+}
+
 export const detalheConversa = cache(async (id: string): Promise<DetalheConversa | null> => {
   if (!ehUuid(id) || !(await auth()).userId) return null;
-  const linhas = await lerLista<DetalheConversa>("conversa_detalhe", { p_conversa: id });
-  return linhas[0] ?? null;
+  const linhas = await lerLista<Omit<DetalheConversa, "aviso">>("conversa_detalhe", { p_conversa: id });
+  const linha = linhas[0];
+  if (!linha) return null;
+  return { ...linha, aviso: await lerAviso(id) };
 });
 
 /** O último horário vira o cursor da próxima busca. Não avance se o lote veio incompleto. */
@@ -69,7 +78,7 @@ export async function lerConversaAdmin(id: string): Promise<{ ok: true; mensagen
   if (!ehUuid(id)) return { ok: false, erro: "Conversa não encontrada." };
   const db = await createClient();
   const { data, error } = await db.rpc("admin_ler_conversa", { p_conversa: id });
-  if (error) return { ok: false, erro: error.code === "42501" ? "Só dá para ler conversa denunciada." : "Não foi possível abrir a conversa agora." };
+  if (error) return { ok: false, erro: error.code === "42501" ? "Só dá para ler conversa com denúncia aberta ou decidida dentro do prazo." : "Não foi possível abrir a conversa agora." };
   return { ok: true, mensagens: Array.isArray(data) ? (data as MensagemConversaAdmin[]) : [] };
 }
 

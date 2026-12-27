@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createHash, timingSafeEqual } from "node:crypto";
+import { travasDeCobrancaLigadas } from "@/lib/ambiente";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { soDigitos } from "@/lib/cpf-cnpj";
 
@@ -51,7 +52,7 @@ export const ambienteAsaas = cache(async (): Promise<AmbienteAsaas> => {
 /** Em produção, cobranças de teste não devem ser oferecidas aos clientes. */
 export async function pagamentoDisponivel(): Promise<boolean> {
   if (!asaasConfigurado()) return false;
-  return process.env.VERCEL_ENV !== "production" || (await ambienteAsaas()) === "producao";
+  return !travasDeCobrancaLigadas() || (await ambienteAsaas()) === "producao";
 }
 
 /** Confere a reserva ou, para cobranças antigas, a própria API de produção. */

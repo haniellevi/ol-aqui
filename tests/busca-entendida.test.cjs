@@ -188,3 +188,24 @@ test('tela: cidade e ordem escolhidas seguem; nova busca depois da IA começa se
   assert.deepEqual(manterFiltros({ categoria: 'pet', cidade: 'Corrente' }), { categoria: 'pet', cidade: 'Corrente' });
   assert.deepEqual(manterFiltros({ ia: 'geladeira usada até 800', categoria: 'geladeiras-e-freezers', preco_max: '800' }), {});
 });
+
+test('telefone, CPF e CNPJ na busca não viram preço nem perguntas à JEV', async () => {
+  const { numerosDoTexto: n, entenderBusca } = lib();
+  assert.deepEqual(n('geladeira usada 86 99999-9999 até 800').map((x) => x.reais), [800]);
+  assert.deepEqual(n('geladeira (86) 99999-9999 até 800').map((x) => x.reais), [800]);
+  assert.deepEqual(n('moto 800 1000 1200').map((x) => x.reais), [800, 1000, 1200]);
+  assert.deepEqual(n('tv 123.456.789-09 até 500').map((x) => x.reais), [500]);
+  assert.deepEqual(n('loja 12.345.678/0001-90 até 300').map((x) => x.reais), [300]);
+  assert.deepEqual(n('pix 86999999999 até 900').map((x) => x.reais), [900]);
+  await comFetch(resp({
+    categoria: prob({ 'geladeiras-e-freezers': 0.9, _nenhuma: 0.1 }),
+    numero_0: prob({ preco_maximo: 0.9, outra_coisa: 0.1 }),
+  }), async (pedidos) => {
+    await entenderBusca(ARVORE, 'geladeira usada 86 99999-9999 até 800');
+    const { state, questions } = pedidos[0].corpo;
+    assert.doesNotMatch(state.busca_da_pessoa, /99999|9999|86 9/);
+    assert.match(state.busca_da_pessoa, /800/);
+    assert.deepEqual(Object.keys(questions), ['categoria', 'estado', 'numero_0']);
+    assert.match(questions.numero_0.instructions, /«800»/);
+  });
+});

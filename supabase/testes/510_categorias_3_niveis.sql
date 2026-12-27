@@ -134,13 +134,13 @@ reset role;
 set local request.jwt.claim.role='';
 set local request.jwt.claim.sub='';
 update categorias set ativa = false where slug = 'animais-de-estimacao';
-set local role anon;
-set local request.jwt.claim.role='anon';
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
 do $$
 declare
   racao uuid := (select id from categorias where slug='racao');
 begin
-  assert not categoria_disponivel(racao), 'Filha de categoria desligada não fica disponível para o visitante';
+  assert not categoria_disponivel(racao), 'Filha de categoria desligada não fica disponível para quem anuncia';
   assert categoria_escondida('racao') and categoria_escondida('animais-de-estimacao') and categoria_escondida('eletronicos'), 'Escondida por slug';
   assert not categoria_escondida('veiculos') and not categoria_escondida('slug-que-nao-existe-510'), 'Não escondida';
   assert (select array_agg(slug) from categorias_do_caminho(racao)) = array['animais-de-estimacao','produtos-para-pets','racao'], 'Caminho do topo até a folha';

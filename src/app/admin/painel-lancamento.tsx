@@ -3,12 +3,12 @@ import { hojeFortaleza, somarDias } from "@/lib/admin/relatorios";
 import { Aviso, Cartao, estiloCampo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableRowHead, TableCell } from "@/components/ui/table";
-import { DIAS_RESULTADOS, variacao, type Lancamento, type periodoLancamento } from "@/lib/admin/lancamento";
+import { DIAS_RESULTADOS, variacao, type Lancamento, type LinhaPartida, type periodoLancamento } from "@/lib/admin/lancamento";
 import { PreparacaoGa4 } from "./preparacao-ga4";
 import { AtalhosPeriodo } from "./atalhos-periodo";
 import { AvisoSerieMetrica } from "@/components/metricas/aviso-serie";
 
-type Props = { atual: Lancamento | null; anterior: Lancamento | null; periodo: ReturnType<typeof periodoLancamento> };
+type Props = { atual: Lancamento | null; anterior: Lancamento | null; periodo: ReturnType<typeof periodoLancamento>; partida?: LinhaPartida | null };
 const n = (v: number) => v.toLocaleString("pt-BR");
 const data = (s: string) => new Date(s).toLocaleString("pt-BR", {timeZone:"America/Fortaleza"});
 const dia = (s: string) => s.split("-").reverse().join("/");
@@ -47,7 +47,7 @@ function Tabela({titulo, colunas, linhas, children}: {titulo:string;colunas:stri
     </details>
   </Cartao>;
 }
-export function PainelLancamento({atual:r,anterior,periodo:p}: Props) {
+export function PainelLancamento({atual:r,anterior,periodo:p,partida}: Props) {
   const diaLocal = (s: string) => new Intl.DateTimeFormat("en-CA", {timeZone:"America/Fortaleza"}).format(new Date(s));
   const periodoFechado = !!r && p.ate < diaLocal(r.gerado_em);
   const comparacao = (campo: keyof Lancamento["negocio"]) => {
@@ -162,6 +162,20 @@ export function PainelLancamento({atual:r,anterior,periodo:p}: Props) {
           </details>
         </Cartao>
       </div>
+      {partida !== undefined && (partida ? <>
+        <Tabela titulo="Linha de partida por região" colunas={["Região","Contas","WhatsApp","Primeiro anúncio criado","Primeiro anúncio publicado","Lojas"]}
+          linhas={[["Total do período",partida.total.contas,partida.total.whatsapp,partida.total.primeiro_anuncio_criado,partida.total.primeiro_anuncio_publicado,partida.total.lojas],
+            ...partida.regioes.map(g=>[g.regiao,g.contas,g.whatsapp,g.primeiro_anuncio_criado,g.primeiro_anuncio_publicado,g.lojas])]}>
+          Contas criadas, WhatsApp confirmado, primeiro anúncio criado, primeiro anúncio publicado e lojas criadas no período, por região. Entram só as contas de pessoas que não são da equipe nem administradores. Lojas são as vitrines de loja. Números pequenos aparecem como estão. Datas seguem o fuso de Fortaleza.
+        </Tabela>
+        <Tabela titulo="Linha de partida por dia" colunas={["Dia","Região","Contas","WhatsApp","Primeiro anúncio criado","Primeiro anúncio publicado","Lojas"]}
+          linhas={partida.dias.map(g=>[dia(g.dia),g.regiao,g.contas,g.whatsapp,g.primeiro_anuncio_criado,g.primeiro_anuncio_publicado,g.lojas])}>
+          Mesmas contagens por dia e região. Um dia sem movimento não aparece na lista.
+        </Tabela>
+      </> : <Cartao aria-labelledby="linha-partida">
+        <h2 id="linha-partida" className={tituloSecao}>Linha de partida</h2>
+        <Aviso tipo="erro">Linha de partida indisponível. Tente novamente ou escolha um período menor.</Aviso>
+      </Cartao>)}
       <Tabela titulo="Procura sem resultado" colunas={["Categoria","Região","Buscas","Sem resultado"]} linhas={r.demanda.map(d=>[d.categoria,d.regiao,d.buscas,d.sem_resultado])}>
         Consultas textuais consentidas na busca principal por categoria e região, sem exibir os termos. O servidor precisa reconhecer a origem pública do próprio site (Referer). Filtros sem texto, acessos diretos sem Referer ou vindos de outros sites ficam fora. Até 20 grupos com cinco ou mais buscas sem resultado e cinco ou mais com resultado (ou nenhuma). Ocultamos grupos pequenos. Uma lista vazia pode indicar ausência de dados ou grupos ocultos. Não há cálculo de taxa sobre essa seleção.
       </Tabela>

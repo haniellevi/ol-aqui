@@ -1,16 +1,22 @@
 "use client";
 
 import { NativeSelect } from "@/components/ui/native-select";
-import { useActionState, useState } from "react";
+import { useActionState, useState, type FormEvent } from "react";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
 import { CampoGestao } from "@/components/admin/form-gestao";
 import { Botao } from "@/components/ui/botao";
+import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
 import { acaoLoja, analisarVerificacao, revisarLoja, decidirVerificacaoPf, decidirVerificacaoLoja, resolverAvisoVerificacaoLoja, revogarVendedorPf } from "./actions";
 import { motivosDecisaoVerificacaoLoja, type TitularVerificacaoLoja } from "@/lib/verificacao-loja/constantes";
 import { MOTIVOS_VERIFICACAO_PF } from "@/lib/verificacao-vendedor";
 import type { AcaoLoja, LojaAdmin } from "@/lib/tipos-cobranca";
 
 // Formulários da tela 5. Cada ação pede o motivo (fica no histórico) e mostra "carregando".
+
+/** Valor do botão que enviou o formulário (as decisões são botões com name="decisao"). */
+function botaoApertado(e: FormEvent<HTMLFormElement>): string | null {
+  return ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value ?? null;
+}
 
 function Retorno({ estado }: { estado: { ok?: string; erro?: string } | null }) {
   if (!estado) return null;
@@ -46,9 +52,10 @@ export function FormAcaoLoja({
   ).filter((a) => permitidas === null || permitidas.includes(a));
   const [escolha, setEscolha] = useState<AcaoOperacional>(opcoes[0] ?? "suspender");
   const perigo = escolha === "suspender";
+  const confirmar = useConfirmar();
 
   return (
-    <form action={acao} className="grid grid-cols-2 items-end gap-3 @3xl/painel:grid-cols-4">
+    <form action={acao} onSubmit={confirmarAntes(confirmar, () => escolha === "suspender" ? { titulo: "Suspender a loja?", texto: "A loja e os anúncios ativos saem do ar agora. Você pode reativar depois.", acao: "Suspender", perigo: true } : null)} className="grid grid-cols-2 items-end gap-3 @3xl/painel:grid-cols-4">
       <input type="hidden" name="vitrine" value={loja.id} />
       <label className="col-span-2 text-sm font-semibold">
         O que fazer
@@ -125,6 +132,7 @@ export function FormRevisaoLoja({
   const [decisao, setDecisao] = useState<DecisaoLoja>("aprovar");
   const [motivo, setMotivo] = useState("");
   const [conferido, setConferido] = useState({ dados: false, link: false, whatsapp: false });
+  const confirmar = useConfirmar();
   const itens = [
     ["dados", "Conferi o nome, a titularidade e os dados comerciais cadastrados."],
     ["link", "Abri a vitrine e conferi o site e o Instagram cadastrados."],
@@ -132,7 +140,7 @@ export function FormRevisaoLoja({
   ] as const;
 
   return (
-    <form action={acao} className="mt-4 flex flex-col gap-3">
+    <form action={acao} onSubmit={confirmarAntes(confirmar, (e) => aprovada && botaoApertado(e) === "recusar" ? { titulo: "Revogar a verificação desta loja?", texto: "A loja perde o selo de verificada.", acao: "Revogar", perigo: true } : null)} className="mt-4 flex flex-col gap-3">
       <input type="hidden" name="loja" value={loja} />
       <input type="hidden" name="revisao" value={revisao} />
       {!aprovada && soPelaFila && (
@@ -214,8 +222,9 @@ export function FormVerificacao({ id, podeAprovar = true }: { id: string; podeAp
 
 export function FormRevogarVendedorPf({ vitrine, nome }: { vitrine: string; nome: string }) {
   const [estado, acao, pendente] = useActionState(revogarVendedorPf, null);
+  const confirmar = useConfirmar();
   return (
-    <form action={acao} className="mt-3 space-y-3">
+    <form action={acao} onSubmit={confirmarAntes(confirmar, { titulo: "Revogar a verificação deste vendedor?", texto: "O selo sai dos anúncios dele.", acao: "Revogar", perigo: true })} className="mt-3 space-y-3">
       <input type="hidden" name="vitrine" value={vitrine} />
       <input type="hidden" name="nome" value={nome} />
       <p className="text-sm text-texto-suave">Ao revogar, o selo sai dos anúncios e o vendedor pode enviar os arquivos novamente.</p>
@@ -279,8 +288,9 @@ export function FormDecidirVerificacaoLoja({ id, status, titular = "cnpj" }: { i
   const [conferido, setConferido] = useState(false);
   const amostra = status === "revisao_amostra";
   const botao = (valor: DecisaoPedidoLoja) => ({ name: "decisao", value: valor, onClick: () => setDecisao(valor), carregando: pendente && decisao === valor, textoCarregando: "Salvando..." });
+  const confirmar = useConfirmar();
   return (
-    <form action={acao} className="mt-3 flex flex-col gap-3">
+    <form action={acao} onSubmit={confirmarAntes(confirmar, (e) => amostra && botaoApertado(e) === "tirar_selo" ? { titulo: "Tirar o selo desta loja?", texto: "A loja perde o selo de verificada.", acao: "Tirar o selo", perigo: true } : null)} className="mt-3 flex flex-col gap-3">
       <input type="hidden" name="pedido" value={id} />
       {!amostra && (
         <fieldset className="flex flex-col gap-2">

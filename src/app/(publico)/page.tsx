@@ -12,6 +12,7 @@ import { buscarAnuncios } from "@/lib/dados/anuncios";
 import { favoritosEntre } from "@/lib/dados/favoritos";
 import { escolherCidade } from "./cidades/actions";
 import { regiaoAtual } from "@/lib/dados/regiao";
+import { seguro } from "@/lib/dados/seguro";
 import { EntradaAssistente } from "@/components/assistente/entrada";
 import { CampoBusca } from "@/components/busca/campo-busca";
 import { lugarDaRegiao } from "@/components/busca/parametros";
@@ -53,7 +54,7 @@ function linkFiltros(f: Filtros) {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const lugar = lugarDaRegiao(await regiaoAtual());
+  const lugar = lugarDaRegiao(await seguro(regiaoAtual, null));
   return {
     title: { absolute: `Mercado da Região · Compre e venda em ${lugar}` },
     description: `Classificados e lojas de ${lugar}. Ache carro, moto, casa, gado, móveis e serviços e chame o vendedor no WhatsApp.`,
@@ -62,14 +63,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Inicio({ searchParams }: { searchParams: Promise<Params> }) {
-  const regiaoPendente = regiaoAtual();
-  const [regiao, todasCategorias, blocos, params, { userId }, atalho, contagem] = await Promise.all([
-    regiaoPendente, listarCategorias("menu"), blocosHome(), searchParams, auth(),
+  // Falha de leitura: undefined (região) ou null (categorias). Sem região de verdade é null.
+  const regiaoPendente = seguro(regiaoAtual, undefined);
+  const [regiaoLida, todasLidas, blocos, params, { userId }, atalho, contagem] = await Promise.all([
+    regiaoPendente, seguro(() => listarCategorias("menu"), null), blocosHome(), searchParams, auth(),
     atalhoPrecoInicio(regiaoPendente.then((r) => r?.id ?? null)),
     regiaoPendente.then((r) => r ? totaisCategorias(r.id, r.cidade) : null),
   ]);
   const logado = !!userId;
   const pagina = typeof params.pagina === "string" && /^\d{1,4}$/.test(params.pagina) ? Math.max(1, Number(params.pagina)) : 1;
+  const falhaRegiao = regiaoLida === undefined;
+  const regiao = regiaoLida ?? null;
+  const falhaCategorias = todasLidas === null;
+  const todasCategorias = todasLidas ?? [];
   const lugar = lugarDaRegiao(regiao);
   const cidade = regiao?.cidade ?? null;
   const filtros: Filtros = {
@@ -81,20 +87,24 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
   const ativos = blocos.filter((b) => b.ativo);
   const blocoLojas = ativos.find((b) => b.chave === "lojas_regiao");
   // A contagem das categorias e a faixa de lojas não dependem dos produtos da página.
-  const [normais, destaques, lojas] = await Promise.all([
+  const [normaisLidos, destaquesLidos, lojas] = await Promise.all([
     !regiao ? [] : filtrando
-      ? buscarAnuncios({
+      ? seguro(() => buscarAnuncios({
           cidade,
           precoMax: filtros.ate,
           ordem: filtros.menorPreco ? "menor_preco" : "recentes",
           limite: POR_VEZ,
           deslocamento: (pagina - 1) * POR_VEZ,
-        }).then((r) => r.anuncios)
-      : anunciosCatalogo(regiao, "feed", POR_VEZ, null, (pagina - 1) * POR_VEZ),
-    regiao && ativos.some(b => b.chave === "destaques") ? anunciosCatalogo(regiao, "patrocinados", 12) : [],
+        }).then((r) => r.anuncios), null)
+      : seguro(() => anunciosCatalogo(regiao, "feed", POR_VEZ, null, (pagina - 1) * POR_VEZ), null),
+    regiao && ativos.some(b => b.chave === "destaques") ? seguro(() => anunciosCatalogo(regiao, "patrocinados", 12), null) : [],
     regiao && blocoLojas ? carregarLojasDaRegiao(regiao, enxugarArvore(todasCategorias)) : null,
   ]);
   const categorias = enxugarArvore(arvoreComAnuncios(todasCategorias, contagem?.size ? contagem : null));
+  // Falha de anúncios vira aviso com "Tentar de novo" (não é "sem anúncios").
+  const falhaAnuncios = normaisLidos === null || destaquesLidos === null;
+  const normais = normaisLidos ?? [];
+  const destaques = destaquesLidos ?? [];
   const total = Number(normais[0]?.total ?? 0);
   const salvosLidos = await favoritosEntre([...normais, ...destaques].map((a) => a.id), userId);
   const salvos = salvosLidos ?? new Set<string>(); // falha de leitura: corações vazios, salvar continua funcionando
@@ -129,6 +139,12 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
 
   return (
     <div data-comprador data-inicio className={estilos.fundo}>
+      {(falhaRegiao || falhaCategorias) && (
+        <div role="alert" className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-3 pt-3 text-sm sm:px-4">
+          <p className="min-w-0 flex-1 text-texto">Não foi possível carregar tudo agora. Confira sua internet e tente de novo.</p>
+          <Botao href="/" variante="secundario" tamanho="toque">Tentar de novo</Botao>
+        </div>
+      )}
       <div className="border-b border-borda bg-cartao">
         <div className="barra-busca-inicio mx-auto flex w-full max-w-6xl items-center gap-2 px-3 py-1 sm:gap-3 sm:px-4 sm:py-2">
           <MenuCategoriasInicio categorias={categorias.map(({ id, slug, nome, icone }) => ({ id, slug, nome, icone }))} />
@@ -216,6 +232,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                           ? filtros.menorPreco ? "Menor preço primeiro" : "Anúncios com esses filtros"
                           : textoDe(bloco.titulo, "Mais recentes em {lugar}", lugar)}
                       </h2>
+                      {falhaAnuncios ? (
+                        <Vazio titulo="Não foi possível carregar os anúncios agora" texto="Confira sua internet e tente de novo.">
+                          <Botao href={voltarHref} variante="secundario" tamanho="toque">Tentar de novo</Botao>
+                        </Vazio>
+                      ) : (
                       <GradeAnuncios
                         anuncios={normais}
                         prioridade={destaques.length ? 0 : 2}
@@ -250,6 +271,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
                           )
                         }
                       />
+                      )}
                       <div className="flex flex-wrap justify-center gap-3 empty:hidden">
                         {pagina > 1 && normais.length > 0 && <Botao href={linkPagina(pagina - 1)} variante="secundario">Anterior</Botao>}
                         {total > pagina * POR_VEZ && pagina < 9999 && (

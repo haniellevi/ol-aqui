@@ -10,7 +10,7 @@ import { Cartao } from "@/components/admin/ui";
 import { useGestaoForm, CampoGestao, LocalidadeGestao, MotivoGestao, RetornoGestao, TextoGestao } from "@/components/admin/form-gestao";
 import { DIAS_EM_ORDEM, NOME_DIA } from "@/components/vitrine/regras";
 import type { LocalidadesGestao, LojaGestao } from "@/lib/admin/gestao";
-import { excluirLojaAdmin, salvarLojaAdmin } from "./gestao-actions";
+import { salvarLojaAdmin } from "./gestao-actions";
 
 export function FormGestaoLoja({ loja: l, locais }: { loja: LojaGestao | null; locais: LocalidadesGestao }) {
   const [estado, acao, pendente] = useGestaoForm(salvarLojaAdmin);
@@ -82,20 +82,4 @@ export function FormGestaoLoja({ loja: l, locais }: { loja: LojaGestao | null; l
     </fieldset>
     <RetornoGestao estado={estado} />
   </form>;
-}
-
-export function FormExcluirLoja({ loja: l }: { loja: LojaGestao }) {
-  const [estado, acao, pendente] = useGestaoForm(excluirLojaAdmin);
-  const impedida = l.pagamentos_total > 0 || l.retencoes_total > 0 || l.assinatura_vinculada;
-  return <Cartao className="mt-6 border-perigo"><h2 className="text-lg font-semibold text-perigo">Excluir loja permanentemente</h2>
-    <p className="mt-2 text-sm">Serão removidos a vitrine, {l.anuncios_total} anúncios, {l.propostas_total} propostas, as seções da loja e {l.gerentes_total} vínculos de gerentes ou convites. A conta do titular será mantida. Esta operação não pode ser desfeita.</p>
-    <p className="mt-2 text-sm text-texto-suave">Pagamentos vinculados: {l.pagamentos_total}. Registros sob retenção: {l.retencoes_total}. O servidor confere os vínculos novamente antes de excluir.</p>
-    {impedida ? <p className="mt-3 font-semibold text-perigo">A exclusão está impedida por vínculos financeiros ou retenções. Use a suspensão enquanto esses vínculos são tratados.</p> :
-      <form onSubmit={acao} className="mt-4 space-y-4"><input type="hidden" name="id" value={l.id} /><input type="hidden" name="versao" value={l.atualizado_em} />
-        <input type="hidden" name="anuncios_total" value={l.anuncios_total} /><input type="hidden" name="propostas_total" value={l.propostas_total} />
-        <CampoGestao rotulo={`Digite ${l.slug} para confirmar`} name="confirmacao" required autoComplete="off" />
-        <label className="flex min-h-toque items-start gap-2 text-sm"><input type="checkbox" name="confirmar" required className="mt-1 size-5 shrink-0" />Li o efeito da exclusão e quero remover esta loja e os registros indicados.</label>
-        <MotivoGestao /><Botao type="submit" variante="perigo" carregando={pendente}>Excluir loja permanentemente</Botao><RetornoGestao estado={estado} />
-      </form>}
-  </Cartao>;
 }

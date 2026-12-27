@@ -214,3 +214,70 @@ test('proposta retirada oculta preço e texto antigos e só o cliente tem link d
  assert.doesNotMatch(cliente,/Oferta antiga|360/);
  assert.doesNotMatch(tela('loja'),/Ver meu pedido/);
 });
+
+function paginaDaConversa(detalhe){
+ return carregar('src/app/(conta)/conversas/[id]/page.tsx',{
+  '@clerk/nextjs/server':{auth:async()=>({userId:'user_x'})},'next/link':link,
+  'next/navigation':{useRouter:()=>({}),notFound:()=>{throw new Error('nao encontrada')},redirect:()=>{throw new Error('redirect')}},
+  '@/lib/dados/conversas': {conversasLigadas:async()=>true,detalheConversa:async()=>detalhe,mensagensDaConversa:async()=>[],jaCompreiPendente:async()=>null},
+  '@/lib/dados/radar':{}, '@/app/(conta)/conversas/actions':{}, '@/components/conversas/icone-conversas':{},
+  '@/components/ui/confirmar':{useConfirmar:()=>()=>false,JanelaConfirmar:()=>null},
+  '@/components/conversas/menu-seguranca':{MenuSeguranca:()=>null}, '@/components/conversas/faixa-ja-comprei':{},
+ }).default;
+}
+
+test('lado que saiu: a conversa diz que acabou e não mostra envio nem WhatsApp', async () => {
+ const detalhe={id,papel:'cliente',outro_nome:'Loja excluída',loja_slug:null,whatsapp_liberado:false,whatsapp_cliente:null,fui_bloqueado:false,eu_bloqueei:false,aviso:'saiu'};
+ const html=renderToStaticMarkup(await paginaDaConversa(detalhe)({params:Promise.resolve({id})}));
+ assert.match(html,/Loja excluída/);
+ assert.match(html,/Esta conversa acabou: a outra parte saiu\./);
+ assert.doesNotMatch(html,/<textarea|Enviar|wa\.me/);
+ detalhe.papel='loja';detalhe.outro_nome='Usuário excluído';
+ const pelaLoja=renderToStaticMarkup(await paginaDaConversa(detalhe)({params:Promise.resolve({id})}));
+ assert.match(pelaLoja,/Usuário excluído/);
+ assert.match(pelaLoja,/Esta conversa acabou: a outra parte saiu\./);
+ assert.doesNotMatch(pelaLoja,/<textarea|Enviar|wa\.me/);
+});
+
+test('loja sem plano do Radar em dia lê a conversa, vê o aviso de plano e não vê o número', async () => {
+ const detalhe={id,papel:'loja',outro_nome:'Ana',loja_slug:'loja-ana',whatsapp_liberado:true,whatsapp_cliente:null,fui_bloqueado:false,eu_bloqueei:false,aviso:'plano'};
+ const html=renderToStaticMarkup(await paginaDaConversa(detalhe)({params:Promise.resolve({id})}));
+ assert.match(html,/Seu plano do Radar não está em dia/);
+ assert.match(html,/Sua mensagem|Ana/);
+ assert.doesNotMatch(html,/<textarea|Enviar|wa\.me|Chamar no WhatsApp|O WhatsApp aparece/);
+});
+
+test('detalhe da conversa junta o aviso do banco aos dados da conversa', async () => {
+ const chamadas=[];
+ const dados=carregar('src/lib/dados/conversas.ts',{
+  '@clerk/nextjs/server':{auth:async()=>({userId:'user_x'})},
+  '@/lib/supabase/server':{createClient:async()=>({rpc:async(nome)=>{
+   chamadas.push(nome);
+   if(nome==='conversa_detalhe') return {data:[{id,papel:'loja',outro_nome:'Usuário excluído',loja_slug:null,whatsapp_cliente:null,whatsapp_liberado:true,eu_bloqueei:false,fui_bloqueado:false}],error:null};
+   if(nome==='conversa_aviso') return {data:'plano',error:null};
+   return {data:null,error:null};
+  }})},
+ });
+ const d=await dados.detalheConversa(id);
+ assert.equal(d.outro_nome,'Usuário excluído');
+ assert.equal(d.aviso,'plano');
+ assert.deepEqual(chamadas,['conversa_detalhe','conversa_aviso']);
+});
+
+test('admin vê Usuário excluído no lugar de quem saiu e a recusa de leitura diz o prazo certo', async () => {
+ const mensagem={id,tipo:'texto',lado:'cliente',texto:'Oi',criado_em:'2026-12-16T18:00:00Z',autor_nome:null};
+ const pagina=carregar('src/app/admin/conversas/[id]/page.tsx',{
+  '@/lib/admin/equipe':{exigirTela:async()=>{}},
+  '@/lib/dados/conversas':{lerConversaAdmin:async()=>({ok:true,mensagens:[mensagem]})},
+ }).default;
+ const html=renderToStaticMarkup(await pagina({params:Promise.resolve({id})}));
+ assert.match(html,/Usuário excluído \(cliente\)/);
+ assert.doesNotMatch(html,/Conta apagada/);
+ const recusa=carregar('src/lib/dados/conversas.ts',{
+  '@clerk/nextjs/server':{auth:async()=>({userId:'moderador'})},
+  '@/lib/supabase/server':{createClient:async()=>({rpc:async()=>({data:null,error:{code:'42501'}})})},
+ });
+ const r=await recusa.lerConversaAdmin(id);
+ assert.equal(r.ok,false);
+ assert.equal(r.erro,'Só dá para ler conversa com denúncia aberta ou decidida dentro do prazo.');
+});

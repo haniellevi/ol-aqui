@@ -36,7 +36,7 @@ export default async function Manutencao({ searchParams }: { searchParams: Promi
         </summary>
         <form action={liberarEquipe} className="mt-3 flex flex-col gap-3 rounded-card bg-cartao p-4 shadow-1">
           {!codigoEquipeConfigurado() ? (
-            <Aviso tipo="atencao">O código da equipe não está configurado. Na Vercel, MANUTENCAO_CODIGO precisa ter 16 caracteres ou mais.</Aviso>
+            <Aviso tipo="atencao">O código da equipe não está configurado. Na hospedagem, MANUTENCAO_CODIGO precisa ter 16 caracteres ou mais.</Aviso>
           ) : (
             erro && <Aviso tipo="erro">O código está incorreto. Confira e tente de novo.</Aviso>
           )}

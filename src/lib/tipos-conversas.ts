@@ -16,16 +16,24 @@ export type ResumoConversa = {
   bloqueada: boolean;
 };
 
-/** Linha de conversa_detalhe(). whatsapp_cliente só chega para a loja depois que o cliente mostrou. */
+/**
+ * Aviso da conversa (conversa_aviso()): 'saiu' = a outra parte saiu (a conversa fica só para ler);
+ * 'plano' = a loja não tem plano do Radar em dia nesta conversa (lê, mas não responde).
+ */
+export type AvisoConversa = "saiu" | "plano";
+
+/** Linha de conversa_detalhe(), com o aviso de conversa_aviso(). whatsapp_cliente só chega para a loja depois que o cliente mostrou. */
 export type DetalheConversa = {
   id: string;
   papel: PapelConversa;
   outro_nome: string;
-  loja_slug: string;
+  /** Vazio quando a loja foi apagada. */
+  loja_slug: string | null;
   whatsapp_cliente: string | null;
   whatsapp_liberado: boolean;
   eu_bloqueei: boolean;
   fui_bloqueado: boolean;
+  aviso: AvisoConversa | null;
 };
 
 /** Linha de conversa_mensagens_de(). */

@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { telefoneComercialDigitado } from "@/lib/formato";
-import { exigirAdmin } from "@/lib/admin/auth";
-import { CHAVES_DE_MODELO, CHAVES_DE_PLANO, OPCOES_FIXAS, tipoDe, valorDoForm } from "@/lib/admin/config";
+import { exigirAdmin, exigirSuperAdmin } from "@/lib/admin/auth";
+import { CHAVES_DE_MODELO, CHAVES_DE_PLANO, maximoAkiLojista, OPCOES_FIXAS, tipoDaChave, valorDoForm } from "@/lib/admin/config";
+import { inteiro } from "@/lib/admin/formato";
 import { configGenericaEditavel, permiteExcecaoRegional } from "@/lib/admin/config-visibilidade";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EstadoForm } from "@/lib/admin/estado";
@@ -15,14 +16,29 @@ export async function salvarConfig(_: EstadoForm, form: FormData): Promise<Estad
     const { data: atual, error: erroLeitura } = await supabase.from("configuracoes").select("chave, valor, microrregiao_id").eq("id", id).single();
     if (erroLeitura || !atual) return { erro: "Não foi possível abrir esta configuração." };
     if (!configGenericaEditavel(atual.chave, atual.microrregiao_id !== null)) return { erro: "Este ajuste não é editado aqui. Abra a área correspondente nas configurações." };
+    if (atual.chave === "asaas.ambiente") {
+      // Ambiente de pagamento: só o administrador principal. O gatilho no banco é a proteção de verdade.
+      try {
+        await exigirSuperAdmin();
+      } catch {
+        return { erro: "Só o administrador principal pode trocar o ambiente de pagamento." };
+      }
+    }
+    // Quem lê a versão da tela manda de volta; se outra pessoa salvou antes, nada é gravado.
+    const versao = String(form.get("versao") ?? "");
+    if (!versao) return { erro: "Atualize a página e tente de novo." };
     const valor = valorDaConfig(atual.chave, atual.valor, form);
     const recusa = await valorForaDaLista(supabase, atual.chave, valor);
     if (recusa) return { erro: recusa };
-    const { error } = await supabase
+    const { data: gravado, error } = await supabase
       .from("configuracoes")
       .update({ valor, atualizado_em: new Date().toISOString(), atualizado_por: userId })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("atualizado_em", versao)
+      .select("id")
+      .maybeSingle();
     if (error) return { erro: error.message };
+    if (!gravado) return { erro: "Outra pessoa mudou este ajuste agora há pouco. Atualize a página." };
     revalidatePath("/", "layout");
     return { ok: "Salvo." };
   } catch (e) {
@@ -65,7 +81,7 @@ export async function removerExcecao(_: EstadoForm, form: FormData): Promise<Est
 
 function valorDaConfig(chave: string, atual: unknown, form: FormData): unknown {
   const texto = String(form.get("valor") ?? "");
-  if (chave !== "contato.whatsapp_suporte") return valorDoForm(tipoDe(atual), texto);
+  if (chave !== "contato.whatsapp_suporte") return valorDoForm(tipoDaChave(chave, atual), texto);
   if (!texto.trim()) return null;
   const numero = telefoneComercialDigitado(texto);
   if (!numero) throw new Error("Informe o WhatsApp do suporte com DDD.");
@@ -74,8 +90,11 @@ function valorDaConfig(chave: string, atual: unknown, form: FormData): unknown {
 
 /** Recusa valores fora das opções permitidas (a tela usa lista de escolha, mas o servidor confere de novo). */
 async function valorForaDaLista(supabase: SupabaseClient, chave: string, valor: unknown): Promise<string | null> {
-  if (chave === "busca.atalho_centavos" && (typeof valor !== "number" || !Number.isSafeInteger(valor) || valor < 0)) {
-    return "Informe um valor inteiro em centavos ou zero para ocultar o filtro.";
+  const teto = maximoAkiLojista(chave);
+  if (teto !== undefined) {
+    // O mesmo teto que o banco aplica (aki_limite_configurado): acima dele o valor seria cortado sem aviso.
+    if (typeof valor !== "number" || !Number.isSafeInteger(valor) || valor < 0) return "Informe um número inteiro, zero ou mais.";
+    if (valor > teto) return `Informe um número de zero a ${inteiro(teto)}.`;
   }
   const fixas = OPCOES_FIXAS[chave];
   if (fixas) return fixas.some((o) => o.valor === valor) ? null : "Escolha uma das opções da lista.";

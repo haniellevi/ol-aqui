@@ -65,12 +65,14 @@ export function validarMelhoria(valor: unknown, totalFotos: number): RespostaMel
   return { titulo: v.titulo.trim().slice(0, 120), descricao: v.descricao.trim().slice(0, 2000), fotos };
 }
 
-/** Só fotos do armazenamento do próprio site, em https. */
+/** Só fotos do armazenamento do próprio site, em https, sem usuário, senha, busca ou âncora. */
 function fotoPermitida(url: unknown): url is string {
   if (typeof url !== "string" || url.length > 500) return false;
   try {
     const u = new URL(url);
-    return u.protocol === "https:" && u.pathname.startsWith("/storage/v1/object/public/anuncios/");
+    const base = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    return u.protocol === "https:" && u.origin === base.origin && !u.username && !u.password && !u.search && !u.hash
+      && u.pathname.startsWith("/storage/v1/object/public/anuncios/");
   } catch {
     return false;
   }
