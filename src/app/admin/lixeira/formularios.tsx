@@ -29,7 +29,7 @@ export function FormApagarDeVez({ tipo, id, nome }: { tipo: Tipo | "anuncio"; id
   const [estado, acao, pendente] = useGestaoForm(apagarDeVez);
   return <details className="rounded-card border border-perigo px-3 py-1 [overflow-wrap:anywhere]">
     <summary className="min-h-toque cursor-pointer content-center py-1 text-sm font-semibold text-perigo">Apagar de vez agora</summary>
-    <p className="mt-2 text-sm">Não dá para desfazer. Registros de pagamento e provas congeladas ficam guardados, sem dados pessoais.</p>
+    <p className="mt-2 text-sm">Não dá para desfazer. Pagamentos e conteúdo congelado como prova ficam guardados.</p>
     <form method="post" className="my-2 space-y-2" onSubmit={confirmarAntes(confirmar, {
       titulo: "Apagar de vez agora?", texto: `A exclusão de “${nome}” não pode ser desfeita.`, acao: "Apagar de vez", perigo: true,
     }, acao)}>
@@ -48,8 +48,8 @@ export function FormLixeiraConta({ id, naLixeira, apagarApos }: { id: string; na
   const [estado, acao, pendente] = useGestaoForm(lixeiraConta);
   return <Cartao className="mt-2 md:mt-6"><h2 className="mb-2 text-sm font-semibold md:text-lg">{naLixeira ? "Conta na lixeira" : "Excluir conta"}</h2>
     <p className="mb-2 text-sm text-texto-suave">{naLixeira
-      ? `Esta conta está na lixeira e será apagada de vez em ${apagarApos ? new Date(apagarApos).toLocaleDateString("pt-BR") : "30 dias"}. Restaurar devolve a conta, a loja e os anúncios.`
-      : "A conta, a loja e os anúncios saem do ar e ficam 30 dias na lixeira. Depois são apagados de vez. Use para pedidos de exclusão (LGPD). Para punição, use Suspender."}</p>
+      ? `Esta conta está na lixeira. Os dados serão apagados em ${apagarApos ? new Date(apagarApos).toLocaleDateString("pt-BR") : "30 dias"}, exceto pagamentos e conteúdo congelado como prova. Restaurar devolve a conta, a loja e os anúncios.`
+      : "A conta, a loja e os anúncios saem do ar e ficam 30 dias na lixeira. Depois, apagamos os dados, exceto pagamentos e conteúdo congelado como prova. Use para pedidos de exclusão (LGPD). Para punição, use Suspender."}</p>
     <form method="post" className="mt-2 space-y-2" onSubmit={confirmarAntes(confirmar, {
       titulo: naLixeira ? "Restaurar esta conta?" : "Mover esta conta para a lixeira?",
       texto: "A loja e os anúncios acompanham a conta.", acao: naLixeira ? "Restaurar" : "Mover para a lixeira", perigo: !naLixeira,
@@ -68,7 +68,7 @@ export function FormLixeiraLoja({ id, naLixeira, comConta }: { id: string; naLix
   return <Cartao className="mt-2 border-perigo md:mt-6"><h2 className="text-sm font-semibold text-perigo md:text-lg">{naLixeira ? "Loja na lixeira" : "Excluir loja"}</h2>
     <p className="mt-2 text-sm">{naLixeira
       ? comConta ? "Esta loja saiu junto com a conta do titular. Para devolver, restaure a conta na ficha do titular." : "Esta loja está na lixeira. Restaurar devolve a vitrine e os anúncios."
-      : "A vitrine e os anúncios saem do ar e ficam 30 dias na lixeira. Depois são apagados de vez. A conta do titular continua. Anúncios congelados ficam guardados."}</p>
+      : "A vitrine e os anúncios saem do ar e ficam 30 dias na lixeira. Depois, apagamos de vez a vitrine e os anúncios, exceto os congelados como prova. A conta do titular continua."}</p>
     {!(naLixeira && comConta) && <form method="post" className="mt-2 space-y-2" onSubmit={confirmarAntes(confirmar, {
       titulo: naLixeira ? "Restaurar esta loja?" : "Mover esta loja para a lixeira?",
       texto: "Os anúncios acompanham a loja. A conta do titular não muda.", acao: naLixeira ? "Restaurar" : "Mover para a lixeira", perigo: !naLixeira,

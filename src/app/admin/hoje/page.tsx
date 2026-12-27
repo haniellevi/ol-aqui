@@ -27,7 +27,7 @@ const dataLonga = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "nume
 export default async function HojePage() {
   const { supabase } = await exigirTela("hoje");
   const agora = new Date();
-  const { tarefas, total, feitas, erro, falhas, max, falhasAbertas, ultimaChecagem } = await tarefasDeHoje(supabase, agora);
+  const { tarefas, total, feitas, erro, falhas, max, falhasAbertas, ultimaChecagem, ultimaChecagemErro } = await tarefasDeHoje(supabase, agora);
   const dia = hojeLocal(agora);
 
   return (
@@ -41,7 +41,9 @@ export default async function HojePage() {
           rotulo="Falhas abertas"
           valor={falhasAbertas.length}
           alerta={falhasAbertas.length > 0}
-          detalhe={ultimaChecagem ? `Última checagem ${quandoFoi(ultimaChecagem, agora)}` : "Ainda não houve checagem"}
+          detalhe={ultimaChecagemErro
+            ? "Não deu para saber quando foi a última checagem"
+            : ultimaChecagem ? `Última checagem ${quandoFoi(ultimaChecagem, agora)}` : "Ainda não houve checagem"}
         />
         {falhasAbertas.length > 0 && (
           <ol className="divide-y divide-borda overflow-hidden rounded-card border border-borda bg-cartao">
@@ -51,7 +53,7 @@ export default async function HojePage() {
                 <p className="text-sm text-texto-suave">
                   {f.contagem} {f.contagem === 1 ? "ocorrência" : "ocorrências"} · última {quandoFoi(f.ultima_vez, agora)}
                 </p>
-                <BotaoResolverFalha tipo={f.tipo} dia={f.dia} />
+                <BotaoResolverFalha tipo={f.tipo} dia={f.dia} situacao={f.situacao} />
               </li>
             ))}
           </ol>

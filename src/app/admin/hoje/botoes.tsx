@@ -33,7 +33,7 @@ export function BotaoDesfazer({ dia }: { dia: string }) {
   );
 }
 
-export function BotaoResolverFalha({ tipo, dia }: { tipo: string; dia: string }) {
+export function BotaoResolverFalha({ tipo, dia, situacao = false }: { tipo: string; dia: string; situacao?: boolean }) {
   const [estado, acao, pendente] = useActionState(resolverFalha, null);
   return (
     <form action={acao} className="flex flex-col items-start gap-1">
@@ -42,6 +42,7 @@ export function BotaoResolverFalha({ tipo, dia }: { tipo: string; dia: string })
       <Botao type="submit" variante="secundario" tamanho="toque" className="max-w-full text-sm" carregando={pendente}>
         Marcar como resolvida
       </Botao>
+      {situacao && <p className="text-legenda text-texto-suave">Ela volta sozinha enquanto o problema existir.</p>}
       {estado?.erro && <p role="alert" className="text-legenda text-perigo">{estado.erro}</p>}
       {estado?.ok && <p role="status" className="text-legenda text-texto-suave">{estado.ok}</p>}
     </form>

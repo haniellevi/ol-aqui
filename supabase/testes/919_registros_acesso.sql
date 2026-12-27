@@ -387,4 +387,24 @@ begin
   raise notice 'PASS 15: chave de serviço lê só metadados e o selo sai por função sem bytes';
 end $$;
 
+-- 16. Salvar a pessoa de novo pela equipe (equipe_salvar) não desfaz a permissão de documentos
+reset role;
+select set_config('request.jwt.claim.sub', 'user_s6super', true);
+select public.equipe_definir_documentos('user_s6alvo', true);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'user_s6super', true);
+select public.equipe_salvar('user_s6alvo', 'suporte', null, 'Troca de papel no teste');
+select public.equipe_salvar('user_s6alvo', 'moderador', null, null);
+reset role;
+do $$
+begin
+  if (select papel from public.equipe where usuario_id = 'user_s6alvo' and ativo) is distinct from 'moderador' then
+    raise exception 'FALHOU 16a: equipe_salvar não gravou o novo papel (o teste ficaria sem sentido)';
+  end if;
+  if (select ver_documentos from public.perfis where id = 'user_s6alvo') is distinct from true then
+    raise exception 'FALHOU 16b: salvar a pessoa pela equipe desfez a permissão de documentos';
+  end if;
+  raise notice 'PASS 16: salvar a pessoa de novo pela equipe não desfaz a permissão de documentos';
+end $$;
+
 rollback;

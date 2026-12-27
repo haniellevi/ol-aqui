@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { segredoModeracaoConfere } from "@/lib/moderacao-ia";
 import { processarNovidades } from "@/lib/radar-ia/novidades";
+import { registrarFalha } from "@/lib/falhas";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -11,6 +12,7 @@ export async function POST(req: Request) {
   try {
     return NextResponse.json({ ok: true, ...await processarNovidades() });
   } catch {
+    await registrarFalha("rotina_respondeu_erro");
     return NextResponse.json({ ok: false }, { status: 503 });
   }
 }

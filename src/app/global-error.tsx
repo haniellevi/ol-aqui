@@ -19,7 +19,7 @@ export default function ErroGlobal({ error, reset }: { error: Error & { digest?:
           <h1 style={{ fontSize: "1.25rem", fontWeight: 600 }}>Algo deu errado. Tente de novo.</h1>
           <p>O site não conseguiu abrir agora. Tente novamente em instantes.</p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-            <button type="button" onClick={() => reset()} style={estiloBotao}>Tentar novamente</button>
+            <button type="button" onClick={() => reset()} style={estiloBotao}>Tentar de novo</button>
             <Link href="/" style={{ ...estiloBotao, display: "inline-flex", alignItems: "center", textDecoration: "underline" }}>Voltar ao início</Link>
           </div>
         </main>

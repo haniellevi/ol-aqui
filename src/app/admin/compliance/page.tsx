@@ -30,7 +30,7 @@ const USUARIO = /^user_[A-Za-z0-9]+$/;
 
 const NOME_TIPO: Record<ResultadoCompliance["tipo"], string> = {
   conta: "Conta",
-  conta_apagada: "Conta apagada",
+  conta_apagada: "Usuário excluído",
   anuncio: "Anúncio",
   anuncio_apagado: "Anúncio apagado",
 };

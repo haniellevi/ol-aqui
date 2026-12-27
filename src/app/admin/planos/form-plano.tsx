@@ -8,8 +8,10 @@ import { LinkArea } from "@/components/admin/link-area";
 import { ChevronDown } from "lucide-react";
 import { Botao } from "@/components/ui/botao";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
+import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
 import { paraReaisInput } from "@/lib/admin/formato";
 import { criarPlano, salvarPlano } from "./actions";
+import { pedidoPrecoPlano } from "./preco-confirmacao";
 
 export type Plano = {
   codigo: string;
@@ -40,8 +42,17 @@ export function FormPlano({ plano }: { plano?: Plano }) {
     if (novo && estado?.ok) form.current?.reset();
   }, [estado, novo]);
 
+  // Plano existente: preço mudado pede confirmação com o antes e o depois (como o preço de destaque).
+  const confirmar = useConfirmar();
+  const aoEnviar = novo
+    ? enviarSemLimpar(acao)
+    : confirmarAntes(confirmar, () => {
+        const digitado = (form.current?.elements.namedItem("preco") as HTMLInputElement | null)?.value ?? "";
+        return pedidoPrecoPlano(plano?.preco_centavos ?? 0, digitado);
+      }, enviarSemLimpar(acao));
+
   return (
-    <form ref={form} action={acao} onSubmit={enviarSemLimpar(acao)} className="grid min-w-0 items-end gap-2 text-sm [overflow-wrap:anywhere] @2xs/painel:grid-cols-2 @3xl/painel:grid-cols-4">
+    <form ref={form} action={acao} onSubmit={aoEnviar} className="grid min-w-0 items-end gap-2 text-sm [overflow-wrap:anywhere] @2xs/painel:grid-cols-2 @3xl/painel:grid-cols-4">
       {novo ? (
         <label className="col-span-full font-medium @3xl/painel:col-span-1">
           Código

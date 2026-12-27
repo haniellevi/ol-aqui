@@ -4,6 +4,7 @@ import { SITE } from "@/lib/formato";
 import { segredoModeracaoConfere } from "@/lib/moderacao-ia";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { configuracaoEnvio, enviarTexto } from "@/lib/whatsapp/envio";
+import { registrarFalha } from "@/lib/falhas";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -26,7 +27,10 @@ export async function POST(req: Request) {
     const config = configuracaoEnvio(); // antes de pegar a fila: sem configuração, nada fica "enviando"
     const db = supabaseAdmin();
     const { data, error } = await db.rpc("whatsapp_radar_fila_pegar", { p_limite: POR_RODADA });
-    if (error || !Array.isArray(data)) return NextResponse.json({ ok: false }, { status: 503 });
+    if (error || !Array.isArray(data)) {
+      await registrarFalha("rotina_respondeu_erro");
+      return NextResponse.json({ ok: false }, { status: 503 });
+    }
     const linhas = (data as Linha[]).slice(0, POR_RODADA);
     const total = { enviadas: 0, falhas: 0, incertas: 0, erros_resultado: 0, devolvidas: 0, canceladas: 0 };
 
@@ -97,6 +101,7 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ ok: true, ...total });
   } catch {
+    await registrarFalha("rotina_respondeu_erro");
     return NextResponse.json({ ok: false }, { status: 503 });
   }
 }

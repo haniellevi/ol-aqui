@@ -61,7 +61,7 @@ export async function apagarDeVez(_: EstadoForm, form: FormData): Promise<Estado
     const r = await executarLimpeza().catch(() => null);
     atualizar();
     if (!r || r.falhas) return { erro: "A exclusão foi marcada, mas não terminou agora. A limpeza da madrugada tenta de novo." };
-    return { ok: "Apagado de vez. Ficaram só os registros de pagamento e as provas congeladas, sem dados pessoais." };
+    return { ok: "Apagado de vez. Ficaram guardados só os registros de pagamento e o que está congelado como prova." };
   } catch (e) {
     unstable_rethrow(e);
     return { erro: e instanceof Error ? e.message : "Não foi possível apagar." };

@@ -21,6 +21,7 @@ import {
   type AmbienteAsaas,
 } from "@/lib/asaas";
 import { travasDeCobrancaLigadas } from "@/lib/ambiente";
+import { registrarFalha } from "@/lib/falhas";
 import { linkPagamentoSeguro } from "@/lib/link-pagamento";
 import type { Cobranca, FormaPagamento } from "@/lib/tipos-destaques";
 import type { MeuPagamento, RespostaCobranca } from "@/lib/tipos-cobranca";
@@ -174,6 +175,10 @@ export async function garantirCobranca(opcoes: {
     if (reservou && (!enviouCriacao || (e instanceof ErroAsaas && e.status === 400))) {
       await db.from("asaas_criacoes").delete().eq("pagamento_id", pg.id).eq("ambiente", amb);
     }
+    // Alarme do painel: recusa do Asaas (400) e regra de negócio antes do POST não são falha do sistema.
+    const recusa = e instanceof ErroAsaas && e.status === 400;
+    const regraDeNegocio = e instanceof ErroCobranca && !enviouCriacao;
+    if (!recusa && !regraDeNegocio) await registrarFalha("cobranca_criacao");
     if (e instanceof ErroAsaas) {
       throw new ErroCobranca(
         e.status === 400 ? `O pagamento não foi aceito: ${e.message}` : "O sistema de pagamento não respondeu. Tente de novo em instantes.",

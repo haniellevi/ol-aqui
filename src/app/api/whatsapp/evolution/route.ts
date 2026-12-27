@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { cabecalhoEvolutionConfere, pedidoDeMensagem, saidaSemNumeroLegivel, segredoEvolution } from "@/lib/whatsapp/evolution";
+import { registrarFalha } from "@/lib/falhas";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 // IDs e texto bruto não são registrados. O banco decide quando uma mensagem autoriza a reativação.
 export async function POST(req: Request) {
   const segredo = segredoEvolution();
-  if (!segredo) return NextResponse.json({ ok: false }, { status: 503 });
+  if (!segredo) return recusaDeFalha();
   if (!cabecalhoEvolutionConfere(req.headers.get("authorization"), segredo)) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
   try {
     db = supabaseAdmin();
   } catch {
-    return NextResponse.json({ ok: false }, { status: 503 });
+    return recusaDeFalha();
   }
   const horaSaida = pedido.intencao === "sair" ? pedido.ocorreuEm : undefined;
   const { error } = pedido.intencao !== "outra" && (pedido.evento || horaSaida)
@@ -51,7 +52,13 @@ export async function POST(req: Request) {
     : await db.rpc("whatsapp_mensagem_recebida", { p_numero: pedido.numero, p_intencao: pedido.intencao, p_hash: pedido.hash });
   if (error) {
     console.error("whatsapp evolution: falha ao registrar a mensagem", error.code);
-    return NextResponse.json({ ok: false }, { status: 503 });
+    return recusaDeFalha();
   }
   return NextResponse.json({ ok: true });
+}
+
+// Falha do banco: a resposta é a mesma de antes. Aqui só fica anotada no painel.
+async function recusaDeFalha() {
+  await registrarFalha("whatsapp_webhook");
+  return NextResponse.json({ ok: false }, { status: 503 });
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { segredoModeracaoConfere } from "@/lib/moderacao-ia";
 import { reconferirLojas } from "@/lib/verificacao-loja/reconferir";
+import { registrarFalha } from "@/lib/falhas";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -11,6 +12,7 @@ export async function POST(req: Request) {
   try {
     return NextResponse.json({ ok: true, ...await reconferirLojas() });
   } catch {
+    await registrarFalha("rotina_respondeu_erro");
     return NextResponse.json({ ok: false }, { status: 503 });
   }
 }

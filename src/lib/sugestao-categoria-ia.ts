@@ -1,7 +1,7 @@
 import "server-only";
-import { mascararParaIA } from "@/components/conversas/palavras-compra";
 import { ehFolha, nomeCaminho, percorrerLeve, semAcento, type CategoriaLeve } from "@/lib/categorias-arvore";
 import { PALAVRAS_CATEGORIA } from "@/lib/categorias-palavras";
+import { mascararPedidoIA, soMarcas } from "@/lib/mascara-contato";
 
 // Etapa 2 das categorias: enquanto a pessoa escreve "O que você está anunciando?", o JEV (TypeSafe)
 // escolhe entre as categorias finais e devolve a chance de cada uma. As 3 mais prováveis vão para o
@@ -115,8 +115,10 @@ export async function categoriasMaisProvaveis(arvore: CategoriaLeve[], texto: un
 export async function perguntarCategorias(arvore: CategoriaLeve[], texto: unknown): Promise<SugestaoCategoria[] | null> {
   const chave = process.env.TYPESAFE_API_KEY;
   // telefone, CPF, CNPJ, link e e-mail do título saem antes de ir à JEV
-  const t = limparTextoBusca(typeof texto === "string" ? mascararParaIA(texto) : texto);
-  if (!chave || !t || !Array.isArray(arvore)) return null;
+  const mascarado = typeof texto === "string" ? mascararPedidoIA(texto) : null;
+  // título que ficou só com a marca da máscara não tem o que sugerir: não vai à JEV
+  const t = limparTextoBusca(typeof texto === "string" ? mascarado : texto);
+  if (!chave || !t || (mascarado !== null && soMarcas(mascarado)) || !Array.isArray(arvore)) return null;
   const { criterios, ids } = criteriosCategorias(arvore);
   // A escolha do JEV aceita até 255 opções; hoje são ~140.
   if (ids.size < 2 || ids.size > 255) return null;

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { travasDeCobrancaLigadas } from "@/lib/ambiente";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ambienteAsaas, apagarCobranca, asaasConfigurado, cobrancaNoAmbiente, tokenWebhookConfere } from "@/lib/asaas";
+import { registrarFalha } from "@/lib/falhas";
 
 // Avisos do Asaas (Configurações > Integrações > Webhooks, com o mesmo token de ASAAS_WEBHOOK_TOKEN).
 // Confere o token em tempo constante e repassa ao banco, que é idempotente:
@@ -24,6 +25,12 @@ const CANCELA: Record<string, "vencido" | "cancelado" | "estornado"> = {
 
 type Aviso = { id?: string; event?: string; payment?: { id?: string } };
 
+// Falha do banco ou do Asaas: a resposta é a mesma de antes (o Asaas reenvia o aviso). Aqui só fica anotada no painel.
+async function falha(status: 500 | 503) {
+  await registrarFalha("cobranca_webhook");
+  return NextResponse.json({ ok: false }, { status });
+}
+
 export async function POST(req: Request) {
   if (!tokenWebhookConfere(req.headers.get("asaas-access-token"))) {
     return NextResponse.json({ ok: false }, { status: 401 });
@@ -43,27 +50,27 @@ export async function POST(req: Request) {
 
   try {
     if (travasDeCobrancaLigadas() && (await ambienteAsaas()) !== "producao") {
-      return NextResponse.json({ ok: false }, { status: 503 });
+      return falha(503);
     }
   } catch {
-    return NextResponse.json({ ok: false }, { status: 503 });
+    return falha(503);
   }
 
   let db;
   try {
     db = supabaseAdmin();
   } catch {
-    return NextResponse.json({ ok: false }, { status: 503 }); // sem chave do banco: o Asaas tenta de novo
+    return falha(503); // sem chave do banco: o Asaas tenta de novo
   }
 
   if (travasDeCobrancaLigadas()) {
     try {
       const { data, error } = await db.from("pagamentos").select("id").eq("asaas_cobranca_id", cobranca).maybeSingle();
-      if (error) return NextResponse.json({ ok: false }, { status: 503 });
+      if (error) return falha(503);
       if (!data) return NextResponse.json({ ok: true, ignorado: "cobrança desconhecida" });
-      if (!(await cobrancaNoAmbiente(data.id, "producao"))) return NextResponse.json({ ok: false }, { status: 503 });
+      if (!(await cobrancaNoAmbiente(data.id, "producao"))) return falha(503);
     } catch {
-      return NextResponse.json({ ok: false }, { status: 503 });
+      return falha(503);
     }
   }
 
@@ -72,7 +79,7 @@ export async function POST(req: Request) {
     : await db.rpc("cancelar_pagamento", { p_asaas_cobranca_id: cobranca, p_status: CANCELA[evento], p_payload: aviso });
 
   // Falha do banco: 500 para o Asaas reenviar (seguro, porque o banco ignora o que já processou)
-  if (error) return NextResponse.json({ ok: false }, { status: 500 });
+  if (error) return falha(500);
 
   // Cobrança de destaque vencida: o pedido foi cancelado, então apaga a cobrança no Asaas
   // para o Pix antigo não ser pago depois por engano.
@@ -82,7 +89,14 @@ export async function POST(req: Request) {
       .select("tipo, status")
       .eq("asaas_cobranca_id", cobranca)
       .maybeSingle<{ tipo: string; status: string }>();
-    if (pg?.tipo === "destaque" && pg.status === "vencido") await apagarCobranca(await ambienteAsaas(), cobranca);
+    if (pg?.tipo === "destaque" && pg.status === "vencido") {
+      try {
+        await apagarCobranca(await ambienteAsaas(), cobranca);
+      } catch (e) {
+        await registrarFalha("cobranca_webhook");
+        throw e; // a resposta continua a mesma de antes
+      }
+    }
   }
   return NextResponse.json({ ok: true });
 }

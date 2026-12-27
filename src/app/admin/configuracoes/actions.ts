@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { telefoneComercialDigitado } from "@/lib/formato";
 import { exigirAdmin, exigirSuperAdmin } from "@/lib/admin/auth";
-import { CHAVES_DE_MODELO, CHAVES_DE_PLANO, maximoAkiLojista, OPCOES_FIXAS, tipoDaChave, valorDoForm } from "@/lib/admin/config";
+import { CHAVES_DE_MODELO, CHAVES_DE_PLANO, CHAVES_SO_ADMIN_PRINCIPAL, INTEIROS_DA_CHAVE, maximoAkiLojista, OPCOES_FIXAS, TEXTOS_OBRIGATORIOS, tipoDaChave, valorDoForm } from "@/lib/admin/config";
 import { inteiro } from "@/lib/admin/formato";
 import { configGenericaEditavel, permiteExcecaoRegional } from "@/lib/admin/config-visibilidade";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -16,12 +16,12 @@ export async function salvarConfig(_: EstadoForm, form: FormData): Promise<Estad
     const { data: atual, error: erroLeitura } = await supabase.from("configuracoes").select("chave, valor, microrregiao_id").eq("id", id).single();
     if (erroLeitura || !atual) return { erro: "Não foi possível abrir esta configuração." };
     if (!configGenericaEditavel(atual.chave, atual.microrregiao_id !== null)) return { erro: "Este ajuste não é editado aqui. Abra a área correspondente nas configurações." };
-    if (atual.chave === "asaas.ambiente") {
-      // Ambiente de pagamento: só o administrador principal. O gatilho no banco é a proteção de verdade.
+    if (CHAVES_SO_ADMIN_PRINCIPAL.has(atual.chave)) {
+      // Ambiente de pagamento e acesso a documentos: só o administrador principal. O gatilho no banco é a proteção de verdade.
       try {
         await exigirSuperAdmin();
       } catch {
-        return { erro: "Só o administrador principal pode trocar o ambiente de pagamento." };
+        return { erro: "Só o administrador principal pode alterar este ajuste." };
       }
     }
     // Quem lê a versão da tela manda de volta; se outra pessoa salvou antes, nada é gravado.
@@ -96,6 +96,12 @@ async function valorForaDaLista(supabase: SupabaseClient, chave: string, valor: 
     if (typeof valor !== "number" || !Number.isSafeInteger(valor) || valor < 0) return "Informe um número inteiro, zero ou mais.";
     if (valor > teto) return `Informe um número de zero a ${inteiro(teto)}.`;
   }
+  const regra = INTEIROS_DA_CHAVE[chave];
+  if (regra) {
+    if (typeof valor !== "number" || !Number.isSafeInteger(valor) || valor < regra.minimo) return regra.minimo === 0 ? "Informe um número inteiro, zero ou mais." : `Informe um número inteiro, ${regra.minimo} ou mais.`;
+    if (regra.maximo !== undefined && valor > regra.maximo) return `Informe um número de ${regra.minimo} a ${inteiro(regra.maximo)}.`;
+  }
+  if (TEXTOS_OBRIGATORIOS.has(chave) && (typeof valor !== "string" || valor === "")) return "Este campo não pode ficar vazio.";
   const fixas = OPCOES_FIXAS[chave];
   if (fixas) return fixas.some((o) => o.valor === valor) ? null : "Escolha uma das opções da lista.";
   if (CHAVES_DE_PLANO.has(chave)) {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LinkArea } from "@/components/admin/link-area";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { eSuperAdmin, exigirAdmin } from "@/lib/admin/auth";
-import { CHAVES_DE_PLANO, emCentavos, NOMES_GRUPO, OPCOES_FIXAS, tipoDaChave, valorParaForm, type Opcao } from "@/lib/admin/config";
+import { CHAVES_DE_PLANO, CHAVES_SO_ADMIN_PRINCIPAL, emCentavos, NOMES_GRUPO, OPCOES_FIXAS, tipoDaChave, valorParaForm, type Opcao } from "@/lib/admin/config";
 import { inteiro, quando, reais } from "@/lib/admin/formato";
 import { MODELOS_FIXOS_IA } from "@/lib/ia-modelos";
 import { TextoConfiguracao } from "@/components/admin/texto-configuracao";
@@ -149,8 +149,8 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
     grupo === "planos" ? supabase.from("planos").select("codigo, nome").neq("codigo", "promocional").order("nome") : null,
     eSuperAdmin(supabase),
   ]);
-  // O ambiente de pagamento aparece só para o administrador principal (o banco recusa de qualquer forma).
-  const lista = ((ajustes.data ?? []) as Config[]).filter((c) => administradorPrincipal || c.chave !== "asaas.ambiente");
+  // Ambiente de pagamento e acesso a documentos aparecem só para o administrador principal (o servidor e o banco recusam de qualquer forma).
+  const lista = ((ajustes.data ?? []) as Config[]).filter((c) => administradorPrincipal || !CHAVES_SO_ADMIN_PRINCIPAL.has(c.chave));
   const opcoesPlano = planos?.data?.map(p => ({ valor: p.codigo, nome: p.nome }));
   const regioes = locais.data ?? [];
   const nomesRegiao = new Map(regioes.map(r => [r.id, r.nome]));

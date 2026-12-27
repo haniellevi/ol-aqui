@@ -32,7 +32,7 @@ export default async function ContaEmExclusao({ searchParams }: { searchParams: 
       <header>
         <h1 className="text-titulo font-semibold text-beringela">Sua conta está para ser excluída</h1>
         <p className="mt-2 text-texto-suave">
-          Sua conta, sua loja e seus anúncios estão fora do ar. Eles serão apagados de vez em <strong>{data_}</strong>.
+          Sua conta, sua loja e seus anúncios estão fora do ar. Seus dados serão apagados em <strong>{data_}</strong>, exceto o que a lei manda guardar.
         </p>
       </header>
       {erro && <Aviso tipo="atencao">Não deu para cancelar agora. Tente de novo em alguns minutos.</Aviso>}

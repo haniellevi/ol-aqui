@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { reais } from "@/lib/admin/formato";
+import { TIPOS_SITUACAO } from "@/lib/falhas";
 
 // Tela "Hoje": as tarefas do dia, montadas na hora a partir do banco.
 // Os limites (dias, horas, quantas tarefas) vêm de Configurações (grupo "hoje").
@@ -88,11 +89,11 @@ export const filaModeracao = cache((supabase: SupabaseClient) => Promise.all([
   supabase.from("denuncias").select("id", { count: "exact", head: true }).eq("status", "aberta"),
 ]));
 
-export type FalhaAberta = { tipo: string; dia: string; contagem: number; primeira_vez: string; ultima_vez: string };
+export type FalhaAberta = { tipo: string; dia: string; contagem: number; primeira_vez: string; ultima_vez: string; situacao: boolean };
 
 export type ResultadoHoje = {
   tarefas: Tarefa[]; total: number; feitas: number; erro: boolean; falhas: string[]; max: number;
-  falhasAbertas: FalhaAberta[]; ultimaChecagem: string | null;
+  falhasAbertas: FalhaAberta[]; ultimaChecagem: string | null; ultimaChecagemErro: boolean;
 };
 
 /** "há 5 minutos", "há 3 horas", "há 2 dias" (para o cartão de falhas). */
@@ -264,7 +265,11 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
   return {
     tarefas: pendentes.slice(0, cfg.max), total: pendentes.length, feitas: tarefas.length - pendentes.length,
     erro: falhas.length > 0, falhas, max: cfg.max,
-    falhasAbertas: falhasR.error ? [] : ((falhasR.data ?? []) as FalhaAberta[]),
-    ultimaChecagem: typeof checagemR.data === "string" ? checagemR.data : null,
+    falhasAbertas: falhasR.error ? [] : ((falhasR.data ?? []) as Omit<FalhaAberta, "situacao">[]).map((f) => ({
+      ...f,
+      situacao: (TIPOS_SITUACAO as readonly string[]).includes(f.tipo),
+    })),
+    ultimaChecagem: !checagemR.error && typeof checagemR.data === "string" ? checagemR.data : null,
+    ultimaChecagemErro: Boolean(checagemR.error),
   };
 }

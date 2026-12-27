@@ -104,10 +104,10 @@ export function DadosConta({ d, relatorio = false, emails }: { d: DadosComplianc
   return (
     <div className="min-w-0 [overflow-wrap:anywhere]">
       <AvisoIp />
-      <Secao relatorio={relatorio} titulo={!d.perfil && d.perfil_apagado ? "Cadastro da conta apagada" : "Cadastro"}>
+      <Secao relatorio={relatorio} titulo={!d.perfil && d.perfil_apagado ? "Cadastro do usuário excluído" : "Cadastro"}>
         {!d.perfil && d.perfil_apagado && (
           <p className="mb-2 text-base font-semibold text-perigo">
-            Conta apagada em {quando(d.perfil_apagado.apagado_em)}
+            Usuário excluído em {quando(d.perfil_apagado.apagado_em)}
             {d.perfil_apagado.apagado_por ? ` (por ${d.perfil_apagado.apagado_por === d.usuario_id ? "a própria pessoa" : d.perfil_apagado.apagado_por})` : ""}.
             Abaixo, o último cadastro guardado.
           </p>

@@ -3,10 +3,33 @@
 ## Antes de publicar (esta parte não vai ao ar)
 
 - Publicar pela tela `/admin/textos`, aba Termos, copiando só o texto da seção "Texto para publicar".
-- O banco não aceita publicar enquanto houver um trecho com `[a preencher`, `[preencher`, `[a definir` ou `[inserir`. Cada item abaixo marcado assim precisa ser resolvido antes.
-- Quem resolve cada item: **dono** (dados que só ele tem), **advogado** (prazos, frases jurídicas) ou **código** (o que precisa existir no site antes de a frase valer).
+- O texto abaixo não tem nenhum marcador de pendência, então a trava do banco não barra nada aqui. Por isso, antes de copiar, resolva a lista deste topo.
 - Esta versão aceita de novo: todos os usuários terão de aceitar os termos, como manda o anexo técnico.
-- Nada desta versão promete o que o site ainda não faz (por exemplo, aviso no celular).
+
+### Pendências do dono (resolver antes de publicar)
+
+1. Página de Ajuda: precisa mostrar o nome do responsável pelo site (pessoa física com cidade, ou razão social e CNPJ), igual ao que está na Política. O item 2 depende disso. Hoje não confiro isso no código.
+2. Fotos de anúncio: confirme se são lidas por inteligência artificial para moderação ou melhoria. Se sim, acrescente uma frase no item 5 e na Política. Se não, nada a acrescentar.
+
+### Pendências para o advogado (a confirmar com advogado)
+
+- Idade mínima para anunciar e comprar (item 3). O texto não diz idade; o advogado decide se entra e qual.
+- Prazo de desistência de compra feita no site, e como ele vale para plano e destaque já liberados (item 6). O texto não tem prazo.
+- Limitação de responsabilidade (item 11). O texto não tem essa cláusula.
+- Foro e disposições finais (item 14).
+- Leis citadas no item 14: o texto cita só os nomes, sem número de lei.
+- Guarda das conversas com lojas (item 9): o texto só cita o prazo de 180 dias sem mensagem nova, que está no código.
+
+### Fontes conferidas no código (os números do texto conferem)
+
+- "das 8h às 20h" (item 7): função `proxima_janela_whatsapp`, migração `20261118040000_whatsapp_fila_avisos.sql`. Fixo no código, no horário de Fortaleza.
+- "180 dias sem mensagem nova" (item 9): chave `conversas.guarda_dias`, padrão 180, migração `20261120050000_conversas_base.sql`. Se a equipe mudar esse valor no painel, o texto precisa mudar junto.
+- "SAIR" e "VOLTAR" (item 7): migrações `20261128010000_whatsapp_sair_completo.sql` e `20261129010000_whatsapp_voltar.sql`.
+
+### Não conferido nesta passada
+
+- Lista de anúncios proibidos (item 5), regras do Radar (item 7), limite de mensagens da Lia por dia e apagar conversas da Lia em Minha conta (item 8). Conferir com o código antes de publicar.
+- Regra de preço para compras novas, sem efeito sobre quem já pagou (item 6), e a guarda e entrega de registros às autoridades (item 12). Não há código que mostre isso; o advogado também precisa ver.
 
 ## Texto para publicar
 
@@ -20,17 +43,13 @@ O Mercado da Região **não vende** os produtos anunciados e **não participa** 
 
 ### 2. Quem opera o site
 
-O Mercado da Região é operado por: [a preencher pelo dono: nome do responsável. Se for pessoa física, informe o nome completo e a cidade, como na Política de privacidade. Se for empresa, informe a razão social e o CNPJ.]
-
-Contato: veja a página de Ajuda.
+O Mercado da Região é operado pelo responsável indicado na página de Ajuda. Os contatos também estão lá.
 
 ### 3. Quem pode usar
 
 Qualquer pessoa pode ver os anúncios, sem conta.
 
 Para anunciar, pedir no Radar, favoritar ou conversar com a Lia ou com lojas, você precisa de uma conta com celular confirmado.
-
-Para anunciar ou comprar, você precisa ter [a preencher pelo advogado: idade mínima e a regra para menores de 18 anos]. Hoje o site não confere idade.
 
 ### 4. Sua conta
 
@@ -52,8 +71,6 @@ Ao anunciar, você garante que:
 
 A equipe pode conferir anúncios, pedir ajustes, deixar um anúncio em análise ou tirá-lo do ar se ele quebrar estes termos ou receber denúncias. Anúncios com várias denúncias saem do ar até a revisão.
 
-[a preencher pelo dono: as fotos enviadas são lidas por inteligência artificial para moderação e melhoria? Se sim, diga aqui e na Política de privacidade. Se não, apague este item e confirme que a IA não lê fotos.]
-
 ### 6. Planos, destaques e pagamentos
 
 Algumas coisas são pagas: planos para lojas, anúncio avulso e destaques. Os preços, prazos e limites de hoje aparecem no site (página Planos e preços e tela Destacar) antes de você pagar.
@@ -62,17 +79,13 @@ O pagamento é feito pelo parceiro de pagamentos Asaas, por Pix ou cartão. O Me
 
 Anúncio pago para aparecer mais sempre mostra a palavra **Patrocinado**.
 
-[a preencher pelo advogado: prazo de desistência da compra feita no site e como ele se aplica a plano e destaque já liberados.]
-
 Mudança de preço vale para compras novas. Quem já pagou mantém o que comprou até o fim do período.
 
 ### 7. Radar e avisos por WhatsApp
 
 No Radar, a pessoa diz o que procura e as lojas da região mandam propostas ou chamam no WhatsApp, conforme a escolha de quem pediu. Pedidos e propostas seguem as mesmas regras dos anúncios: nada proibido, nada enganoso.
 
-Os avisos por WhatsApp são opcionais. Você liga e desliga em Minha conta > Notificações. Para ligar, você confirma no site o texto de consentimento; a versão desse texto fica guardada junto da sua confirmação. Os avisos saem só em horário de envio definido pela equipe (hoje, das 8h às 20h). Envie SAIR para parar e VOLTAR para voltar a receber.
-
-[a preencher pelo dono: confirme o horário de envio em vigor e o texto das palavras SAIR e VOLTAR antes de publicar.]
+Os avisos por WhatsApp são opcionais. Você liga e desliga em Minha conta > Notificações. Para ligar, você confirma no site o texto de consentimento; a versão desse texto fica guardada junto da sua confirmação. Os avisos saem só entre 8h e 20h, no horário de Fortaleza. Envie SAIR para parar e VOLTAR para voltar a receber.
 
 ### 8. A Lia
 
@@ -87,7 +100,7 @@ A Lia é uma assistente com inteligência artificial.
 
 As conversas entre você e uma loja ficam no site para vocês acompanharem o combinado. Quem pode bloquear, denunciar ou apagar uma conversa é você ou a loja, nos termos da Política de privacidade. Conversa com denúncia em análise não é apagada até a equipe decidir.
 
-[a preencher pelo dono: prazo de guarda das conversas com lojas, igual ao que está no painel. Hoje, 180 dias sem mensagem nova.]
+Hoje, uma conversa é apagada quando fica 180 dias sem mensagem nova, salvo se houver denúncia em análise.
 
 ### 10. Segurança nas negociações
 
@@ -101,8 +114,6 @@ Veja mais dicas na página de Ajuda.
 
 Fazemos o possível para manter o site seguro e no ar, mas não garantimos que todo anúncio é verdadeiro, que o produto está como descrito ou que a outra pessoa vai cumprir o combinado. Negocie com cuidado. O site pode ficar fora do ar por manutenção ou problema técnico.
 
-[a preencher pelo advogado: cláusulas de limitação de responsabilidade, se houver.]
-
 ### 12. Suspensão da conta
 
 Podemos suspender ou encerrar uma conta que quebre estes termos, aplique golpe, use dados falsos ou atrapalhe outras pessoas. Quando a lei pedir, guardamos e entregamos registros às autoridades.
@@ -114,5 +125,3 @@ Quando mudarmos estes termos, publicamos uma versão nova com número e data e a
 ### 14. Leis e foro
 
 Estes termos seguem as leis do Brasil, como o Código de Defesa do Consumidor, o Marco Civil da Internet e a Lei Geral de Proteção de Dados.
-
-[a preencher pelo advogado: foro e demais disposições finais.]

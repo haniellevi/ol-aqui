@@ -53,7 +53,7 @@ revoke all on public.falhas_checagem from public, anon, authenticated;
 -- Chave de configuração (nasce desligada para o público e só o administrador vê).
 insert into public.configuracoes (chave, valor, descricao, grupo, publico)
 values ('falhas.rotina_sem_rodar_horas', '48'::jsonb,
-  'Horas sem execução com sucesso para avisar que uma rotina diária do banco parou.', 'Falhas', false)
+  'Horas sem execução com sucesso para avisar que uma rotina diária do banco parou.', 'falhas', false)
 on conflict do nothing;
 
 -- Único ponto de escrita. Evento (p_estado = false) soma e reabre o registro do dia.
@@ -195,6 +195,14 @@ begin
     end;
   end if;
 
+  -- Fila de WhatsApp travada: envio que está "enviando" há mais de 10 minutos (o banco o marca como incerto na próxima rodada).
+  begin
+    select count(*) into n from public.whatsapp_fila f
+     where f.estado = 'enviando' and f.enviar_apos < now() - interval '10 minutes';
+    perform public.registrar_falha('whatsapp_travada', n, true);
+  exception when others then raise warning 'Checagem de WhatsApp travado falhou: %', sqlerrm;
+  end;
+
   begin
     select count(*) into n from public.whatsapp_fila f where f.estado = 'incerta';
     perform public.registrar_falha('whatsapp_incerta', n, true);
@@ -221,6 +229,115 @@ begin
 
   insert into public.falhas_checagem (id, checado_em) values (1, now())
     on conflict (id) do update set checado_em = excluded.checado_em;
+end $$;
+
+-- Funções que engoliam erro e só deixavam aviso no log. Recriadas a partir da definição atual (corpo igual, com
+-- um registro no bloco de exceção). Recriar com "create or replace" mantém o dono e os grants. O registro tem
+-- o próprio bloco: se ele também falhar, a ação segue como antes.
+create or replace function public.funil_loja_cadastrada()
+returns trigger language plpgsql security definer
+set search_path = public, extensions
+as $$
+declare
+  v_etapa text := public.funil_etapa_config('funil.etapa_ao_cadastrar');
+  v_id uuid;
+begin
+  begin
+    if v_etapa is null then return null; end if;
+    if new.whatsapp is not null then
+      select id into v_id from public.funil_lojistas
+       where whatsapp = new.whatsapp and vitrine_id is null order by criado_em limit 1;
+    end if;
+    if v_id is not null then
+      update public.funil_lojistas f
+         set vitrine_id = new.id,
+             etapa = case when (select tipo from funil_etapas where codigo = f.etapa) = 'aberta'
+                           and (select ordem from funil_etapas where codigo = f.etapa) < (select ordem from funil_etapas where codigo = v_etapa)
+                          then v_etapa else f.etapa end
+       where id = v_id;
+    else
+      insert into public.funil_lojistas (microrregiao_id, nome_loja, whatsapp, etapa, vitrine_id,
+                                         cidade_id, origem)
+      values (new.microrregiao_id, new.nome, new.whatsapp, v_etapa, new.id,
+              (select c.id from cidades c where c.microrregiao_id = new.microrregiao_id and c.nome = new.cidade limit 1),
+              (select origem_cadastro from perfis where id = new.dono_id));
+    end if;
+  exception when others then
+    -- o funil nunca pode impedir o cadastro da loja
+    raise warning 'funil_loja_cadastrada: %', sqlerrm;
+    begin perform public.registrar_falha('funil'); exception when others then null; end;
+  end;
+  return null;
+end $$;
+
+create or replace function public.funil_loja_pagou()
+returns trigger language plpgsql security definer
+set search_path = public, extensions
+as $$
+declare
+  v_etapa text := public.funil_etapa_config('funil.etapa_ao_pagar');
+begin
+  begin
+    if v_etapa is null or current_setting('olaki.voucher', true) = '1' then return null; end if;
+    if new.plano_expira_em is not null and new.plano_expira_em > now()
+       and (old.plano is distinct from new.plano or old.plano_expira_em is distinct from new.plano_expira_em)
+       and exists (select 1 from planos p where p.codigo = new.plano and not p.e_teste and p.preco_centavos > 0)
+       and exists (select 1 from public.pagamentos pg where pg.vitrine_id=new.id and pg.tipo='assinatura'
+         and pg.status='pago' and pg.valor_centavos>0 and pg.plano_codigo=new.plano
+         and (pg.concedido_ate>now() or pg.pago_em=now())) then
+      update public.funil_lojistas set etapa = v_etapa where vitrine_id = new.id and etapa <> v_etapa;
+    end if;
+  exception when others then
+    raise warning 'funil_loja_pagou: %', sqlerrm;
+    begin perform public.registrar_falha('funil'); exception when others then null; end;
+  end;
+  return null;
+end $$;
+
+create or replace function public.verificacao_loja_expirar_pf()
+returns integer
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  r record;
+  l public.vitrines_lojas;
+  v public.verificacoes_loja;
+  espera boolean;
+  n integer := 0;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' and session_user not in ('postgres', 'supabase_admin') then
+    raise exception 'Acesso restrito.' using errcode = '42501';
+  end if;
+  for r in
+    select x.id, x.vitrine_id from public.verificacoes_loja x
+     where x.titular = 'pf' and x.status = 'equipe' and x.criado_em < now() - interval '6 days 23 hours'
+     order by x.criado_em
+  loop
+    begin
+      -- Loja primeiro, pedido depois, como na decisão da equipe.
+      select * into l from public.vitrines_lojas x where x.id = r.vitrine_id for update;
+      select * into v from public.verificacoes_loja x where x.id = r.id and x.status = 'equipe' for update;
+      if not found then continue; end if;
+      -- Só pede novo envio à loja que ainda espera esta conferência.
+      espera := l.status = 'ativa' and l.tipo = 'loja' and not l.selo_loja_verificada and l.verificacao_estado = 'pendente';
+      update public.verificacoes_loja
+         set status = case when espera then 'correcao' else 'obsoleta' end, motivo = 'prazo_esgotado', decidido_em = now(), reserva = null,
+             comprovante = null, tipo_comprovante = null, fachada = null, tipo_fachada = null
+       where id = v.id;
+      if espera then
+        perform public.verificacao_loja_definir(l.id, 'correcao', 'prazo_esgotado', 'verificacao_correcao', null,
+          jsonb_build_object('pedido', v.id, 'origem', 'prazo'));
+      end if;
+      n := n + 1;
+    exception when others then
+      -- Um pedido com problema não pode segurar o documento dos outros.
+      raise warning 'Documento vencido não foi apagado (pedido %): %', r.id, sqlerrm;
+      begin perform public.registrar_falha('limpeza_documento_pf'); exception when others then null; end;
+    end;
+  end loop;
+  return n;
 end $$;
 
 -- Apaga do diário do pg_cron o que passou de 7 dias, em lotes (no máximo 20 lotes de 5 mil por dia).

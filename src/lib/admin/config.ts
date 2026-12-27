@@ -12,7 +12,35 @@ export const CATALOGO: Record<string, TipoValor> = {
   "busca.atalho_centavos": "centavos",
   "robo.orcamento_mensal_centavos": "centavos",
   "radar_ia.orcamento_mensal_centavos": "centavos",
+  "conversas.leitura_apos_decisao_dias": "numero",
+  "falhas.rotina_sem_rodar_horas": "numero",
+  "documentos.acesso_restrito": "simnao",
+  "robo.exigir_sem_retencao": "simnao",
+  "conversas.radar_exige_plano": "simnao",
+  "whatsapp.exigir_confirmacao": "simnao",
+  "radar.whatsapp_texto_versao": "texto",
+  // Listas de texto: um item por linha. Se o valor guardado vier estragado (objeto), a tela abre como lista.
+  "moderacao.palavras_bloqueadas": "lista",
+  "moderacao.termos_sensiveis_anuncios": "lista",
+  "planos.perguntas_frequentes": "lista",
+  "radar.avisos_escolha": "lista",
+  "radar.avisos_ligados": "lista",
+  "robo.sugestoes": "lista",
+  "robo.temas_proibidos": "lista",
+  "vitrine.banner_cores": "lista",
+  "vitrine.formas_pagamento": "lista",
 };
+
+/** Inteiros que o banco usa como dias ou horas. Fração e negativo são recusados; o teto segue o que o banco aplica. */
+export const INTEIROS_DA_CHAVE: Record<string, { minimo: number; maximo?: number }> = {
+  // O banco limita a 0..3650 (config_inteiro): acima disso cortaria em silêncio.
+  "conversas.leitura_apos_decisao_dias": { minimo: 0, maximo: 3650 },
+  // O banco trata valor menor que 1 como 48 em silêncio: zero não é gravado.
+  "falhas.rotina_sem_rodar_horas": { minimo: 1 },
+};
+
+/** Textos que não podem ficar vazios (o nome da versão vai junto de cada confirmação). */
+export const TEXTOS_OBRIGATORIOS = new Set<string>(["radar.whatsapp_texto_versao"]);
 
 /** Tipo que vale para o formulário e para a gravação: o do catálogo, senão o do valor atual. */
 export function tipoDaChave(chave: string, valor: unknown): TipoValor {
@@ -115,7 +143,8 @@ export function valorParaForm(tipo: TipoValor, valor: unknown): string {
     case "texto":
       return (valor as string | null) ?? "";
     case "lista":
-      return (valor as string[]).join("\n");
+      // Valor estragado (objeto) ou vazio abre como lista dos seus itens, sem quebrar a tela.
+      return (Array.isArray(valor) ? valor : valor && typeof valor === "object" ? Object.values(valor) : []).join("\n");
     case "lista_de_numeros":
       // Valor estragado no banco (mapa, por exemplo) abre como lista dos seus números, sem quebrar a tela.
       return (Array.isArray(valor) ? valor : valor && typeof valor === "object" ? Object.values(valor) : []).join("\n");
@@ -145,6 +174,9 @@ export const NOMES_GRUPO: Record<string, string> = {
   aki_lojistas: "Lia para lojistas",
   conversas: "Conversas",
   geral: "Geral",
+  falhas: "Falhas",
+  privacidade: "Privacidade",
+  whatsapp: "WhatsApp",
 };
 
 /** Dica exibida embaixo de campos em centavos. */
@@ -162,7 +194,7 @@ export const CHAVES_DE_MODELO = new Set(["robo.modelo_conversa", "robo.modelo_fo
  * mostrando o valor antigo e o novo. Lista candidata do mapa, a confirmar com o dono.
  */
 export const CHAVES_COM_CONFIRMACAO = new Set<string>([
-  "anuncio.fotos_minimo", "asaas.ambiente", "assinatura.aviso_vencimento_dias",
+  "anuncio.fotos_minimo", "asaas.ambiente", "assinatura.aviso_vencimento_dias", "conversas.radar_exige_plano",
   "assinatura.periodos", "avulso.dias", "avulso.preco_centavos", "avulso.publico",
   "cobranca.cancelar_pendente_horas", "cobranca.pendentes_max", "cobranca.vencimento_dias",
   "compliance.email", "compliance.meses_historico", "conversas.ativa", "conversas.guarda_dias",
@@ -189,7 +221,7 @@ export const CHAVES_COM_CONFIRMACAO = new Set<string>([
   "radar_ia.ativa", "radar_ia.ja_comprei_ativa", "radar_ia.novidades_ativa",
   "radar_ia.novidades_por_rodada", "radar_ia.orcamento_mensal_centavos", "radar_ia.parecidos_ativa",
   "radar_ia.perguntas_ativa", "radar_ia.usos_por_dia", "radar_ia.vitrine_ativa",
-  "robo.anthropic_esforco", "robo.ativo", "robo.aviso_ia", "robo.boas_vindas", "robo.cotacao_dolar",
+  "documentos.acesso_restrito", "robo.anthropic_esforco", "robo.ativo", "robo.aviso_ia", "robo.boas_vindas", "robo.cotacao_dolar", "robo.exigir_sem_retencao",
   "robo.limite_diario_pessoa", "robo.lojista_creditos_full", "robo.lojista_creditos_gratis",
   "robo.lojista_creditos_promocional", "robo.lojista_creditos_slim", "robo.lojista_modelo_imagem",
   "robo.lojista_modelo_texto", "robo.lojista_tentativas_dia", "robo.max_geracoes_imagem_mes",
@@ -200,7 +232,11 @@ export const CHAVES_COM_CONFIRMACAO = new Set<string>([
   "verificacao.prazo_equipe_horas", "verificacao.reconferencia_ativa", "verificacao.whatsapp_equipe",
   "verificacao.whatsapp_loja", "vitrine_ia.ativa", "vitrine_ia.categorizacao_ativa",
   "vitrine_ia.categorizacao_por_dia", "vitrine_ia.melhoria_ativa", "vitrine_ia.melhorias_mes",
+  "whatsapp.exigir_confirmacao",
 ]);
+
+/** Só o administrador principal altera: a regra de quem pode trocar fica também no banco (gatilho). */
+export const CHAVES_SO_ADMIN_PRINCIPAL = new Set<string>(["asaas.ambiente", "documentos.acesso_restrito"]);
 
 /** Configurações que só aceitam valores fixos: aparecem como lista de escolha. */
 export const OPCOES_FIXAS: Record<string, Opcao[]> = {
@@ -247,4 +283,28 @@ export function maximoAkiLojista(chave: string): number | undefined {
 
 export function akiLojistaGlobal(chave: string): boolean {
   return maximoAkiLojista(chave) !== undefined || Object.hasOwn(MODELOS_LOJISTA, chave);
+}
+
+/** Chaves em que zero desliga o recurso: a confirmação diz isso com clareza. */
+const ZERO_DESLIGA: Record<string, string> = {
+  "avulso.preco_centavos": "Com zero, o anúncio avulso deixa de ser oferecido.",
+  "busca.atalho_centavos": "Com zero, o filtro rápido some do início.",
+  "robo.lojista_tentativas_dia": "Com zero, a Lia fica desligada para a conta.",
+  "robo.max_geracoes_imagem_mes": "Com zero, a Lia para de gerar imagens.",
+};
+
+/**
+ * Frase com o efeito real da mudança, para a janela de confirmação. Sem frase, o texto padrão vale.
+ * `digitado` é o texto do formulário; `tipo` é o tipo da chave.
+ */
+export function efeitoDaMudanca(chave: string, tipo: TipoValor, digitado: string): string | undefined {
+  if (chave === "asaas.ambiente") {
+    return digitado.trim() === "producao" ? "Produção cobra de verdade." : "Teste (sandbox) não cobra de verdade.";
+  }
+  if (!Object.hasOwn(ZERO_DESLIGA, chave)) return undefined;
+  try {
+    return valorDoForm(tipo, digitado) === 0 ? ZERO_DESLIGA[chave] : undefined;
+  } catch {
+    return undefined;
+  }
 }

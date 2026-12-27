@@ -203,8 +203,8 @@ select pg_temp.confere((select whatsapp_cliente is null and whatsapp_liberado fr
   'loja vencida: número liberado pelo cliente continua escondido');
 reset role;
 
--- loja com plano em dia responde e vê o número
-update vitrines_lojas set plano_expira_em = now() + interval '10 days' where id = :'vit';
+-- loja com plano em dia e selo verificado responde e vê o número (a oferta exige o selo, e a conversa também)
+update vitrines_lojas set plano_expira_em = now() + interval '10 days', verificacao_estado = 'aprovada', selo_loja_verificada = true where id = :'vit';
 set local role authenticated;
 set local request.jwt.claim.sub='user_q918dono';
 select pg_temp.confere(enviar_mensagem(:'c_radar', 'agora sim') is not null, 'loja em dia responde na conversa do Radar');
@@ -220,6 +220,31 @@ set local request.jwt.claim.sub='user_q918dono';
 select pg_temp.confere(enviar_mensagem(:'c_radar', 'com cortesia') is not null, 'cortesia do Radar: loja responde');
 reset role;
 delete from radar_cortesias where vitrine_id = :'vit';
+
+-- oferta do Radar (pode_atender_radar) e conversa de proposta (conversa_loja_pode_responder) dizem o mesmo,
+-- nos casos: plano em dia com selo, plano em dia sem selo, cortesia sem selo e plano vencido
+create function pg_temp.regra_igual(dono text, conv uuid, esperado boolean, caso text) returns void language plpgsql as $$
+begin
+  if public.pode_atender_radar(dono) is distinct from esperado then raise exception 'FALHOU: % (oferta do Radar)', caso; end if;
+  if public.conversa_loja_pode_responder(conv) is distinct from esperado then raise exception 'FALHOU: % (conversa de proposta)', caso; end if;
+end $$;
+update vitrines_lojas set plano_expira_em = now() + interval '10 days', verificacao_estado = 'aprovada', selo_loja_verificada = true where id = :'vit';
+select pg_temp.regra_igual('user_q918dono', :'c_radar', true, 'plano em dia com selo');
+update vitrines_lojas set selo_loja_verificada = false where id = :'vit';
+select pg_temp.regra_igual('user_q918dono', :'c_radar', false, 'plano em dia sem selo');
+set local role authenticated;
+set local request.jwt.claim.sub='user_q918dono';
+select pg_temp.confere(pg_temp.mensagem_sem_id(format('select enviar_mensagem(%L, %L)', :'c_radar', 'sem selo')) like '%plano do Radar%',
+  'plano em dia sem selo: loja não envia na conversa do Radar');
+reset role;
+update vitrines_lojas set plano_expira_em = now() - interval '1 day' where id = :'vit';
+insert into radar_cortesias(vitrine_id, ate, motivo, criado_por) values (:'vit', now() + interval '1 day', 'teste 918 matriz', 'user_q918adm');
+select pg_temp.regra_igual('user_q918dono', :'c_radar', true, 'cortesia sem selo, plano vencido');
+delete from radar_cortesias where vitrine_id = :'vit';
+select pg_temp.regra_igual('user_q918dono', :'c_radar', false, 'plano vencido, sem cortesia, sem selo');
+update vitrines_lojas set verificacao_estado = 'aprovada', selo_loja_verificada = true where id = :'vit';
+select pg_temp.regra_igual('user_q918dono', :'c_radar', false, 'plano vencido, sem cortesia, com selo');
+update vitrines_lojas set selo_loja_verificada = false where id = :'vit';
 
 -- conversa que começou no anúncio (sem proposta do Radar) não muda com o plano vencido
 insert into conversas(cliente_id, vitrine_id, origem) values ('user_q918cli8', :'vit', 'anuncio');
@@ -249,6 +274,7 @@ set local request.jwt.claim.sub='';
 insert into vitrines_lojas(dono_id, microrregiao_id, slug, nome, cidade, tipo, plano, plano_expira_em, teste_expira_em) values
   ('user_q918dono3', :'regiao', 'q918-troca2', 'Loja Troca2 918', 'Corrente', 'loja', 'full', now() + interval '10 days', now() - interval '1 day');
 select id as troca2 from vitrines_lojas where slug = 'q918-troca2' \gset
+update vitrines_lojas set verificacao_estado = 'aprovada', selo_loja_verificada = true where id = :'troca2';
 insert into radar_pedidos(id, comprador_id, microrregiao_id, titulo, cidade, modo_contato, visibilidade, categoria_id) values
   ('91800000-0000-4000-a000-000000000004', 'user_q918cli5', :'regiao', 'Procuro cadeira 918', 'Corrente', 'whatsapp_direto', 'lojas', :'moveis');
 insert into radar_propostas(id, pedido_id, vitrine_id, mensagem, preco_centavos) values

@@ -43,3 +43,21 @@ Gerador existente de link/QR usa `linkComOrigem` com HTTPS, destinos fechados e 
 Propriedade/stream e domínio reais, IDs de marketing, consentimento e política ativa, retenção/rotina de limpeza, catálogo de campanhas e eventual integração externa exigem decisão/homologação posterior. Nenhum evento ou script externo foi habilitado. Banco permanece a fonte dos fatos independentemente de GA4/Meta. Validação de sessão Next/Clerk real, Android/TalkBack e piloto continuam fora do ensaio sintético.
 
 Séries diárias de contatos/Produtos/Meu Marketing podem reunir regimes de coleta diferentes; dia da migração e janela da implantação real são potencialmente mistos. Exclusão de anúncio pode apagar agregados por cascata existente, portanto não há histórico exaustivo. A cobertura textual/Referer e a origem congelada no início do fluxo são mostradas no painel/gerador. Sem reclassificar linhas antigas ou recuperar dados não observados.
+
+## Linha de partida
+
+Bloco "Linha de partida" do painel de lançamento. Função `admin_linha_partida(p_de, p_ate)`, migração `20261227070000_linha_de_partida.sql`. Só administrador, só leitura: não grava nada e não cria tabela. As datas são dias civis de Fortaleza, de e até inclusive, com no máximo 367 dias. Cada número é uma contagem das linhas que existem hoje: conta, anúncio ou loja apagados saem da contagem. Não há supressão de números pequenos.
+
+| Indicador | O que conta | De onde vem |
+|---|---|---|
+| Contas criadas (`contas`) | Contas criadas no período. Ficam de fora o administrador e a conta da equipe ativa. | `perfis.criado_em`, dia de Fortaleza |
+| WhatsApp confirmado (`whatsapp`) | Contas com WhatsApp confirmado no período, pela data gravada na confirmação. Ficam de fora o administrador e a equipe ativa. | `perfis.whatsapp_verificado_em` |
+| Primeiro anúncio criado (`primeiro_anuncio_criado`) | Lojas cujo primeiro anúncio foi criado no período. Entra qualquer linha de anúncio, rascunho inclusive. | menor `anuncios.criado_em` de cada loja |
+| Primeiro anúncio publicado (`primeiro_anuncio_publicado`) | Lojas cujo primeiro anúncio foi publicado no período. | menor `anuncios.publicado_em` de cada loja |
+| Lojas criadas (`lojas`) | Lojas criadas no período. Conta de vendedor pessoa física não entra. | `vitrines_lojas.criado_em`, só tipo `loja` |
+
+Observações:
+
+- Primeiro rascunho: não tem número próprio. O rascunho entra em "primeiro anúncio criado", porque é uma linha de anúncio. Não conferi nesta passada se o rascunho criado pela Lia vira essa mesma linha.
+- Anúncio apagado some da contagem. Se o primeiro anúncio de uma loja for apagado, o "primeiro" passa a ser o seguinte, e a data muda.
+- A equipe e o administrador ficam de fora só de contas e WhatsApp. Lojas e anúncios não filtram a equipe.

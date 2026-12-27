@@ -2,7 +2,7 @@
 
 import { unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { exigirAdmin } from "@/lib/admin/auth";
+import { exigirAdmin, exigirSuperAdmin } from "@/lib/admin/auth";
 import { buscarContas } from "@/lib/dados/equipe";
 import { traduzirErro } from "@/lib/erros";
 import { ehUuid } from "@/lib/formato";
@@ -74,6 +74,24 @@ export async function desativarMembro(_: EstadoEquipe, form: FormData): Promise<
     return { ok: "Pessoa tirada da equipe. Ela perde o acesso ao painel na hora." };
   } catch (e) {
     unstable_rethrow(e); // sessão vencida (redirect) ou quem saiu da equipe (404) não viram texto de erro
+    return { erro: e instanceof Error ? e.message : "Não deu para salvar." };
+  }
+}
+
+// Só o administrador principal marca quem pode abrir documentos. A função do banco confere de novo.
+export async function salvarDocumentos(_: EstadoEquipe, form: FormData): Promise<EstadoEquipe> {
+  try {
+    const { supabase } = await exigirSuperAdmin();
+    const usuario = String(form.get("usuario") ?? "");
+    const ver = String(form.get("ver") ?? "");
+    if (!USUARIO.test(usuario)) return { erro: "Conta não encontrada." };
+    if (ver !== "sim" && ver !== "nao") return { erro: "Escolha Sim ou Não." };
+    const { error } = await supabase.rpc("equipe_definir_documentos", { p_usuario: usuario, p_ver: ver === "sim" });
+    if (error) return { erro: traduzirErro(error).mensagem };
+    revalidatePath(LINK_ADMIN_EQUIPE);
+    return { ok: ver === "sim" ? "Pronto. Ela já pode abrir documentos, quando a chave estiver ligada em Configurações." : "Pronto. Ela deixou de poder abrir documentos." };
+  } catch (e) {
+    unstable_rethrow(e); // sessão vencida (redirect) ou quem não é o principal (404) não viram texto de erro
     return { erro: e instanceof Error ? e.message : "Não deu para salvar." };
   }
 }

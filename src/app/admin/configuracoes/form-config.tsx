@@ -10,7 +10,7 @@ import { classesCampo } from "@/components/ui/input";
 import { Campo } from "@/components/ui/campo";
 import { useCampoTelefone } from "@/components/ui/use-campo-telefone";
 import { CampoBusca } from "@/components/admin/campo-busca";
-import { CHAVES_COM_CONFIRMACAO, emCentavos, valorParaForm, type Opcao, type TipoValor } from "@/lib/admin/config";
+import { CHAVES_COM_CONFIRMACAO, efeitoDaMudanca, emCentavos, valorParaForm, type Opcao, type TipoValor } from "@/lib/admin/config";
 import { criarExcecao, removerExcecao, salvarConfig } from "./actions";
 
 /** Até este tanto de opções, lista simples; acima, campo com filtro digitando. */
@@ -95,11 +95,14 @@ export function FormConfig({ id, chave, tipo, valor, opcoes, rotulo = chave, ver
   const aoEnviar = pedeConfirmacao
     ? confirmarAntes(confirmar, () => {
         const campo = formulario.current?.elements.namedItem("valor") as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
-        const depois = textoDe(campo?.value ?? "");
+        const digitado = campo?.value ?? "";
+        const depois = textoDe(digitado);
         if (depois === antes) return null;
+        // Diz o efeito real quando a chave tem frase própria (ex.: Produção cobra de verdade; zero desliga).
+        const efeito = efeitoDaMudanca(chave, tipo, digitado) ?? "A mudança vale para todas as regiões que seguem a regra geral.";
         return {
           titulo: "Confirmar a mudança?",
-          texto: `Antes: ${antes}. Depois: ${depois}. A mudança vale para todas as regiões que seguem a regra geral.`,
+          texto: `Antes: ${antes}. Depois: ${depois}. ${efeito}`,
           acao: "Salvar",
         };
       }, enviar)

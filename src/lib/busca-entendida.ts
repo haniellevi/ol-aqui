@@ -2,6 +2,7 @@ import "server-only";
 import { ehFolha, nomeCaminho, percorrerLeve, semAcento, type CategoriaLeve } from "@/lib/categorias-arvore";
 import { PALAVRAS_CATEGORIA } from "@/lib/categorias-palavras";
 import { limparTextoBusca } from "@/lib/sugestao-categoria-ia";
+import { mascararContato, RE_CONTATO } from "@/lib/mascara-contato";
 
 // Etapa 3 das categorias: "busca que entende". Ao ENVIAR a busca (nunca a cada tecla), a JEV (TypeSafe)
 // lê frases como "geladeira usada até 800" e responde 3 coisas: a categoria, o estado (novo/seminovo/usado)
@@ -31,9 +32,7 @@ export type BuscaEntendida = {
 };
 
 const RE_NUMERO = /(?<![\p{L}\d.,])(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?(?:\s*(mil|k))?(?![\p{L}\d])/giu;
-// Número de contato ou documento (telefone, CPF, CNPJ, ou 8 a 11 dígitos seguidos): nunca é preço
-// e nunca vai à JEV. "800 1000 1200" não casa: sem traço, parênteses ou 8 dígitos, não é telefone.
-const RE_CONTATO = /(?<![\p{L}\d])(?:\(\d{2}\)\s?|\d{2}\s)?\d{4,5}-\d{4}(?!\d)|(?<![\p{L}\d])\(\d{2}\)\s?\d{4,5}[\s-]?\d{4}(?!\d)|(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)|(?<!\d)\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}(?!\d)|(?<!\d)\d{8,11}(?!\d)/giu;
+// Contato (RE_CONTATO, em mascara-contato.ts) nunca é preço e nunca vai à JEV.
 
 /** Números do texto que podem ser preço: "800", "1.500", "2 mil", "R$ 1,5 mil". "150cc", "ps5" e "a4" não entram. */
 export function numerosDoTexto(texto: string): NumeroBusca[] {
@@ -171,7 +170,7 @@ export async function entenderBusca(arvore: CategoriaLeve[], texto: unknown): Pr
       method: "POST", signal: AbortSignal.timeout(PRAZO_MS), cache: "no-store", redirect: "error",
       headers: { "content-type": "application/json", authorization: `Bearer ${chave}` },
       // telefone, CPF e CNPJ saem do texto que vai à JEV (a busca em si continua igual)
-      body: JSON.stringify({ model: MODELO_BUSCA, state: { busca_da_pessoa: t.replace(RE_CONTATO, " [numero] ") }, questions }),
+      body: JSON.stringify({ model: MODELO_BUSCA, state: { busca_da_pessoa: mascararContato(t) }, questions }),
     });
     if (!r.ok) return null;
     const corpo = await r.text();

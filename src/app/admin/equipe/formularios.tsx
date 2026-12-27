@@ -13,7 +13,7 @@ import { Vazio } from "@/components/ui/vazio";
 import { telefone } from "@/lib/formato";
 import { LINK_ADMIN_EQUIPE } from "@/lib/rotas";
 import { ehPapel, NOME_PAPEL, O_QUE_FAZ, PAPEIS, type Papel, type Regiao } from "@/lib/tipos-equipe";
-import { buscarConta, desativarMembro, salvarMembro } from "./actions";
+import { buscarConta, desativarMembro, salvarDocumentos, salvarMembro } from "./actions";
 
 const seletor = "mt-1 max-[19rem]:[&_select]:pr-6 max-[19rem]:[&_select]:pl-1 max-[19rem]:[&_svg]:right-1";
 
@@ -102,6 +102,27 @@ export function FormDesativar({ usuarioId, nome }: { usuarioId: string; nome: st
         <RetornoGestao estado={estado} />
       </form>
     </details>
+  );
+}
+
+export function FormDocumentos({ usuarioId, nome, permitido }: { usuarioId: string; nome: string; permitido: boolean }) {
+  const [estado, enviar, pendente] = useGestaoForm(salvarDocumentos);
+  const confirmar = useConfirmar();
+  const proximo = !permitido;
+  return (
+    <form method="post" className="space-y-2" onSubmit={confirmarAntes(confirmar, () => proximo ? {
+      titulo: "Permitir abrir documentos?",
+      texto: `${nome} passa a ver documentos e comprovantes enviados para verificação de loja e de vendedor, e o nome completo e a data de nascimento na fila de verificação. Cada abertura fica registrada.`,
+      acao: "Permitir",
+    } : null, enviar)}>
+      <input type="hidden" name="usuario" value={usuarioId} />
+      <input type="hidden" name="ver" value={proximo ? "sim" : "nao"} />
+      <Botao tamanho="toque" type="submit" variante="secundario" className="max-w-full justify-self-start px-2" carregando={pendente}
+        textoCarregando="Salvando...">
+        {proximo ? "Permitir abrir documentos" : "Tirar permissão de documentos"}
+      </Botao>
+      <RetornoGestao estado={estado} />
+    </form>
   );
 }
 

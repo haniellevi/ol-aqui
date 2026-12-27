@@ -10,6 +10,12 @@ export const TIPOS_FALHA = [
 ] as const;
 export type TipoFalha = (typeof TIPOS_FALHA)[number];
 
+// Falhas de situação: a checagem de hora em hora as grava enquanto o problema existir, então somem sozinhas.
+// (limpeza_lixeira também entra como evento quando um item da limpeza falha; a checagem o mantém enquanto a lixeira estiver vencida.)
+export const TIPOS_SITUACAO: readonly TipoFalha[] = [
+  "rotina_nao_rodou", "whatsapp_incerta", "whatsapp_travada", "limpeza_documento_pf", "limpeza_lixeira",
+];
+
 const ESPERA_MAXIMA_MS = 2000;
 const INTERVALO_EVENTO_MS = 60_000;
 const ultimoEvento = new Map<TipoFalha, number>();

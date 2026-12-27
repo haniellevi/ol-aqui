@@ -2,6 +2,7 @@ import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { apagarConta, limparFilaArquivos } from "@/lib/conta-exclusao";
+import { registrarFalha } from "@/lib/falhas";
 
 export type ResultadoLimpeza = { contas: number; lojas: number; anuncios: number; falhas: number };
 
@@ -62,5 +63,7 @@ export async function executarLimpeza(): Promise<ResultadoLimpeza> {
     resultado.falhas++;
     console.error("limpeza arquivos", e);
   }
+  // Anota no painel quantos itens falharam; o resultado devolvido não muda.
+  if (resultado.falhas > 0) await registrarFalha("limpeza_lixeira", resultado.falhas);
   return resultado;
 }

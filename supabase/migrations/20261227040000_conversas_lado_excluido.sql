@@ -5,8 +5,9 @@
 -- O que muda:
 --  - conversas.cliente_id e vitrine_id aceitam vazio; ao apagar conta ou loja o vínculo vira vazio.
 --    As funções mostram "Usuário excluído" / "Loja excluída" e recusam envio para o lado que saiu.
---  - Chave conversas.radar_exige_plano (padrão desligada): loja sem plano em dia não responde na
---    conversa que tem proposta do Radar. Cliente não é barrado. Mesma conferência de plano da oferta.
+--  - Chave conversas.radar_exige_plano (padrão desligada): loja que não pode atender pelo Radar (selo,
+--    plano em dia ou cortesia, a mesma regra da oferta) não responde na conversa que tem proposta do Radar.
+--    Cliente não é barrado.
 --  - Chave conversas.leitura_apos_decisao_dias (padrão 0): a equipe lê denúncia decidida só se a
 --    janela for maior que zero e a decisão estiver dentro dela.
 --  - A limpeza também apaga conversa com os dois lados vazios e sem denúncia aberta, e guarda a
@@ -51,8 +52,9 @@ insert into public.configuracoes (chave, valor, grupo, publico, descricao) value
    'Dias depois da decisão em que a equipe ainda lê uma conversa denunciada. 0 = só enquanto a denúncia estiver aberta.')
 on conflict do nothing;
 
--- 3) plano do Radar em dia: a mesma conferência da oferta (pode_atender_radar), sem selo nem cortesia
-create or replace function public.plano_radar_em_dia(v public.vitrines_lojas)
+-- 3) regra única do Radar para a loja: quem pode propor é exatamente quem pode responder na conversa.
+--    Status ativa, cortesia (vale sem selo e sem plano), selo verificado e plano em dia com acesso ao Radar.
+create or replace function public.radar_loja_pode_atender(v public.vitrines_lojas)
 returns boolean
 language plpgsql
 stable
@@ -60,17 +62,28 @@ security definer
 set search_path = public, extensions
 as $function$
 declare
-  p public.planos;
+  p          public.planos;
+  verificada boolean;
 begin
   if v.id is null or v.status <> 'ativa' or v.arquivada_em is not null or v.excluida_em is not null then return false; end if;
+  if public.radar_cortesia_ativa(v.id) then return true; end if;
+
+  if v.tipo = 'loja' then
+    verificada := v.selo_loja_verificada;
+  else
+    select coalesce(pf.selo_negociador_certificado and pf.verificacao_pf_em is not null, false)
+      into verificada from public.perfis pf where pf.id = v.dono_id;
+  end if;
+  if not coalesce(verificada, false) then return false; end if;
+
   p := public.plano_efetivo(v);
   return p.codigo is not null and p.acesso_radar and not p.e_teste and (p.preco_centavos > 0 or p.codigo = 'promocional');
 end
 $function$;
 
-revoke all on function public.plano_radar_em_dia(public.vitrines_lojas) from public, anon, authenticated, service_role;
+revoke all on function public.radar_loja_pode_atender(public.vitrines_lojas) from public, anon, authenticated, service_role;
 
--- 4) pode_atender_radar usa a função única (mesmo comportamento)
+-- 4) a oferta do Radar (pode_atender_radar) usa a mesma regra; o comportamento não muda
 create or replace function public.pode_atender_radar(uid text default usuario_id())
 returns boolean
 language plpgsql
@@ -79,22 +92,10 @@ security definer
 set search_path = public, extensions
 as $function$
 declare
-  v         public.vitrines_lojas;
-  verificada boolean;
+  v public.vitrines_lojas;
 begin
   select * into v from public.vitrines_lojas where dono_id = uid;
-  if v.id is null or v.status <> 'ativa' or v.arquivada_em is not null or v.excluida_em is not null then return false; end if;
-  if public.radar_cortesia_ativa(v.id) then return true; end if;
-
-  if v.tipo = 'loja' then
-    verificada := v.selo_loja_verificada;
-  else
-    select coalesce(pf.selo_negociador_certificado and pf.verificacao_pf_em is not null, false)
-      into verificada from public.perfis pf where pf.id = uid;
-  end if;
-  if not coalesce(verificada, false) then return false; end if;
-
-  return public.plano_radar_em_dia(v);
+  return public.radar_loja_pode_atender(v);
 end
 $function$;
 
@@ -121,7 +122,7 @@ begin
   end if;
   if c.vitrine_id is null then return false; end if;
   select * into v from public.vitrines_lojas x where x.id = c.vitrine_id;
-  if not (public.radar_cortesia_ativa(v.id) or public.plano_radar_em_dia(v)) then return false; end if;
+  if not public.radar_loja_pode_atender(v) then return false; end if;
   -- a região é a do pedido da proposta: pedido de outra região não libera a loja
   return not exists (
     select 1 from public.conversa_mensagens m

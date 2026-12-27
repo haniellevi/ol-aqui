@@ -106,6 +106,54 @@ do $$ begin
            where tipo = 'medicao' and dia = (now() at time zone 'America/Fortaleza')::date), 'resolução não gravou quem resolveu';
 end $$;
 
+-- Chave de horas no grupo "falhas" (minúsculo, como os outros grupos).
+do $$ begin
+  assert (select grupo = 'falhas' from public.configuracoes where chave = 'falhas.rotina_sem_rodar_horas' and microrregiao_id is null), 'grupo da chave de horas não é falhas';
+end $$;
+
+-- As funções recriadas mantêm o dono e as permissões de antes (só postgres e service_role).
+do $$ begin
+  assert (select proacl::text from pg_proc where proname = 'funil_loja_cadastrada' and pronamespace = 'public'::regnamespace) = '{postgres=X/postgres,service_role=X/postgres}', 'permissões do funil mudaram';
+  assert (select proacl::text from pg_proc where proname = 'funil_loja_pagou' and pronamespace = 'public'::regnamespace) = '{postgres=X/postgres,service_role=X/postgres}', 'permissões do funil de pagamento mudaram';
+  assert (select proacl::text from pg_proc where proname = 'verificacao_loja_expirar_pf' and pronamespace = 'public'::regnamespace) = '{postgres=X/postgres,service_role=X/postgres}', 'permissões da expiração PF mudaram';
+end $$;
+
+-- Funil: se gravar a loja no funil falha, o cadastro da loja segue e a falha entra no painel como "funil".
+alter table public.funil_lojistas add constraint teste917_funil check (nome_loja <> 'Loja que falha 917');
+do $$ declare antes integer; depois integer; loja uuid; begin
+  select coalesce((select contagem from public.falhas_sistema where tipo = 'funil' and dia = (now() at time zone 'America/Fortaleza')::date), 0) into antes;
+  insert into public.vitrines_lojas (dono_id, microrregiao_id, slug, nome, cidade, whatsapp, tipo, plano, plano_expira_em)
+    values ('user_falha917', (select id from public.microrregioes where slug = 'corrente-pi'), 'loja-falha-917', 'Loja que falha 917', 'Corrente', '5589999990919', 'loja', 'full', now() + interval '30 days')
+    returning id into loja;
+  select coalesce((select contagem from public.falhas_sistema where tipo = 'funil' and dia = (now() at time zone 'America/Fortaleza')::date), 0) into depois;
+  assert loja is not null, 'a loja não foi cadastrada';
+  assert depois = antes + 1, 'o funil que falhou não entrou no painel';
+end $$;
+alter table public.funil_lojistas drop constraint teste917_funil;
+
+-- Documento de pessoa física que não pode ser apagado: o pedido fica como está e a falha entra como "limpeza_documento_pf".
+alter table public.verificacoes_loja add constraint teste917_pf check (motivo is distinct from 'prazo_esgotado');
+insert into public.verificacoes_loja (vitrine_id, perfil_id, identidade, revisao_loja, titular, status, criado_em, nome_completo, nascimento, comprovante, tipo_comprovante)
+  values ((select id from public.vitrines_lojas where slug = 'loja-falha-917'), 'user_falha917', 'pendente', 1, 'pf', 'equipe', now() - interval '7 days', 'Teste 917', '1990-01-01', '\x00'::bytea, 'image/jpeg');
+do $$ declare antes integer; feitos integer; begin
+  select coalesce((select contagem from public.falhas_sistema where tipo = 'limpeza_documento_pf' and dia = (now() at time zone 'America/Fortaleza')::date), 0) into antes;
+  feitos := public.verificacao_loja_expirar_pf();
+  assert feitos = 0, 'documento que não podia ser apagado contou como apagado';
+  assert (select status = 'equipe' from public.verificacoes_loja where perfil_id = 'user_falha917' and titular = 'pf' and nome_completo = 'Teste 917'), 'o pedido mudou mesmo com a falha';
+  assert (select contagem from public.falhas_sistema where tipo = 'limpeza_documento_pf' and dia = (now() at time zone 'America/Fortaleza')::date) = antes + 1, 'a falha do documento não entrou no painel';
+end $$;
+delete from public.verificacoes_loja where perfil_id = 'user_falha917' and titular = 'pf' and nome_completo = 'Teste 917';
+alter table public.verificacoes_loja drop constraint teste917_pf;
+
+-- Fila de WhatsApp travada: envio "enviando" há mais de 10 minutos entra como whatsapp_travada na checagem de hora em hora.
+insert into public.whatsapp_fila (usuario_id, numero, texto, estado, tentativas, enviar_apos)
+  values ('user_falha917', '5589999990917', 'Travada 917', 'enviando', 1, now() - interval '20 minutes');
+do $$ begin
+  perform public.falhas_checar_saude();
+  assert (select contagem = 1 and resolvida_em is null from public.falhas_sistema
+           where tipo = 'whatsapp_travada' and dia = (now() at time zone 'America/Fortaleza')::date), 'fila travada não foi anotada';
+end $$;
+
 -- Checagem de saúde: roda sem pg_cron (não inventa rotina parada), grava a hora e zera o que não existe.
 reset role;
 select public.falhas_checar_saude();

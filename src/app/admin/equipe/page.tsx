@@ -3,13 +3,14 @@ import { Aviso, Cartao, Titulo } from "@/components/admin/ui";
 import { Badge, type TomSelo } from "@/components/ui/badge";
 import { classesBotao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
-import { exigirAdmin } from "@/lib/admin/auth";
+import { eSuperAdmin, exigirAdmin } from "@/lib/admin/auth";
 import { inteiro, quando } from "@/lib/admin/formato";
 import { listarEquipe, listarRegioes } from "@/lib/dados/equipe";
 import { telefone } from "@/lib/formato";
 import { LINK_ADMIN_EQUIPE } from "@/lib/rotas";
 import { NOME_PAPEL, O_QUE_FAZ, PAPEIS, type MembroEquipe, type Papel, type Regiao } from "@/lib/tipos-equipe";
-import { BuscaConta, FormDesativar, FormPapel } from "./formularios";
+import { listarPermissaoDocumentos } from "./documentos";
+import { BuscaConta, FormDesativar, FormDocumentos, FormPapel } from "./formularios";
 
 export const metadata = { title: "Equipe e permissões" };
 
@@ -25,7 +26,7 @@ const abrir = "flex min-h-toque cursor-pointer list-none items-center gap-2 roun
 const seta = <ChevronDown aria-hidden className="size-4 shrink-0 group-open:rotate-180" />;
 const atualizar = <a href={LINK_ADMIN_EQUIPE} className={classesBotao("texto", false, "max-w-full px-1 text-sm", "toque")}>Tentar novamente</a>;
 
-function Membro({ m, eu, regioes }: { m: MembroEquipe; eu: boolean; regioes: Regiao[] }) {
+function Membro({ m, eu, regioes, documentos, principal }: { m: MembroEquipe; eu: boolean; regioes: Regiao[]; documentos: boolean | null; principal: boolean }) {
   const regiao = m.papel === "franqueado" ? m.regiao_nome || "Região não informada" : null;
   return (
     <li className="py-1">
@@ -53,6 +54,11 @@ function Membro({ m, eu, regioes }: { m: MembroEquipe; eu: boolean; regioes: Reg
               : ` · Removido por ${m.desativado_por_nome ?? "sistema"}`}
             {m.observacao && ` · ${m.observacao}`}
           </p>
+          {m.ativo && (
+            <p>
+              Pode abrir documentos: <strong>{documentos === null ? "não deu para ver agora" : documentos ? "Sim" : "Não"}</strong>
+            </p>
+          )}
           {eu ? (
             <p>Peça a outro administrador para alterar seu acesso.</p>
           ) : (
@@ -65,6 +71,7 @@ function Membro({ m, eu, regioes }: { m: MembroEquipe; eu: boolean; regioes: Reg
                 regioes={regioes}
                 rotulo={m.ativo ? "Salvar papel" : "Reativar acesso"}
               />
+              {m.ativo && principal && documentos !== null && <FormDocumentos usuarioId={m.usuario_id} nome={m.nome} permitido={documentos} />}
               {m.ativo && <FormDesativar usuarioId={m.usuario_id} nome={m.nome} />}
             </>
           )}
@@ -76,12 +83,16 @@ function Membro({ m, eu, regioes }: { m: MembroEquipe; eu: boolean; regioes: Reg
 
 export default async function EquipePage() {
   const { supabase, userId } = await exigirAdmin();
-  const [membros, regioes] = await Promise.all([listarEquipe(supabase), listarRegioes(supabase)]);
+  const [membros, regioes, principal] = await Promise.all([listarEquipe(supabase), listarRegioes(supabase), eSuperAdmin(supabase)]);
   const ativos = (membros ?? []).filter((m) => m.ativo);
   const sairam = (membros ?? []).filter((m) => !m.ativo);
+  const permissoes = await listarPermissaoDocumentos(supabase, ativos.map((m) => m.usuario_id));
   const lista = (pessoas: MembroEquipe[]) => (
     <ul className="divide-y divide-borda">
-      {pessoas.map((m) => <Membro key={m.usuario_id} m={m} eu={m.usuario_id === userId} regioes={regioes} />)}
+      {pessoas.map((m) => (
+        <Membro key={m.usuario_id} m={m} eu={m.usuario_id === userId} regioes={regioes} principal={principal}
+          documentos={permissoes === null ? null : permissoes[m.usuario_id] === true} />
+      ))}
     </ul>
   );
 
@@ -126,6 +137,9 @@ export default async function EquipePage() {
               <h2 id="na-equipe" className="border-b border-borda py-2 text-lg font-semibold text-beringela">
                 Com acesso ({inteiro(ativos.length)})
               </h2>
+              {ativos.length > 0 && (
+                <p className="pt-2 text-legenda text-texto-suave">Pode abrir documentos só vale quando a chave documentos.acesso_restrito estiver ligada em Configurações.</p>
+              )}
               {ativos.length ? lista(ativos) : (
                 <Vazio titulo="Nenhum membro ativo" icone={<Users />} className="p-2">{atualizar}</Vazio>
               )}

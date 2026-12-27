@@ -3,6 +3,7 @@ import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import type { NextRequest } from "next/server";
 import { sincronizarPerfil } from "@/lib/perfil";
 import { apagarConta } from "@/lib/conta-exclusao";
+import { registrarFalha } from "@/lib/falhas";
 
 /**
  * Webhook do Clerk (configure no painel do Clerk: user.created, user.updated, user.deleted).
@@ -37,6 +38,7 @@ export async function POST(req: NextRequest) {
     }
   } catch (e) {
     console.error("webhook clerk", e);
+    await registrarFalha("webhook_conta");
     return new Response("Erro ao processar", { status: 500 }); // o Clerk tenta de novo
   }
   return new Response("ok");
