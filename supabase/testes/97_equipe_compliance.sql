@@ -3,8 +3,8 @@
 \pset footer off
 -- Equipe e permissões (tela 14) e Compliance jurídico (tela 8) · migração 20261108050000_equipe_compliance.sql
 -- Cada bloco [n] diz o que deve acontecer. "ERRO esperado" = a linha ERROR logo abaixo é o certo.
--- Desde a migração 20261227120000, criar, mudar ou tirar administrador é só do administrador principal:
--- nos blocos em que um administrador comum faz isso, agora sai ERRO de permissão (a regra é provada no 930).
+-- Desde a migração 20261227120000, mudar ou tirar quem é da equipe (e criar administrador) é só do administrador
+-- principal: nos blocos em que um administrador comum faz isso, agora sai ERRO de permissão (a regra é provada no 930).
 
 -- Preparação (como o sistema)
 reset role; select set_config('request.jwt.claim.role','',false), set_config('request.jwt.claim.sub','',false), set_config('request.headers','',false) \g /dev/null

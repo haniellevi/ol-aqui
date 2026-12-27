@@ -81,12 +81,14 @@ select pg_temp.confere(not has_function_privilege('anon','public.conta_da_equipe
 select pg_temp.confere(not has_function_privilege('public','public.conta_da_equipe(text)','execute'),'public não usa conta_da_equipe');
 select pg_temp.confere(has_function_privilege('authenticated','public.conta_da_equipe(text)','execute'),'administrador consegue checar a equipe pelo servidor');
 
--- 8. Equipe: o caminho oficial (equipe_salvar) continua igual para o administrador comum (fora desta etapa)
+-- 8. Equipe: mudar o papel de quem já é da equipe é só do administrador principal
 set local role authenticated;
 set local request.jwt.claim.sub='user_acessoAdmin';
-select equipe_salvar('user_acessoMod','financeiro',null,'Troca de papel pelo administrador comum');
+select pg_temp.recusa($q$select equipe_salvar('user_acessoMod','financeiro',null,'Troca de papel pelo administrador comum')$q$,'42501');
+set local request.jwt.claim.sub='user_acessoSuper';
+select equipe_salvar('user_acessoMod','financeiro',null,'Troca de papel pelo administrador principal');
 reset role;
-select pg_temp.confere((select papel from equipe where usuario_id='user_acessoMod')='financeiro','equipe_salvar segue igual para administrador comum');
+select pg_temp.confere((select papel from equipe where usuario_id='user_acessoMod')='financeiro','quem muda o papel de alguém da equipe é o administrador principal');
 
 -- 9. Promover a administrador é só do administrador principal; o comum não cria administrador principal
 set local role authenticated;

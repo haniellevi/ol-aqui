@@ -654,8 +654,8 @@ try:
     print('PASS: revisão do banco: chave de documentos, conta da equipe na lixeira, cadastro e colunas das verificações', flush=True)
     checked(sql((root/'supabase/testes/927_equipe_loja_guarda.sql').read_text()))
     print('PASS: loja de membro da equipe só pelo administrador principal nas ações do painel; loja de cliente segue', flush=True)
-    checked(sql((root/'supabase/testes/930_administrador_so_principal.sql').read_text()))
-    print('PASS: só o administrador principal cria, muda ou tira um administrador', flush=True)
+    checked(sql((root/'supabase/testes/930_equipe_so_principal.sql').read_text()))
+    print('PASS: só o administrador principal muda ou tira quem é da equipe e cria administrador', flush=True)
 
 finally:
     run('docker','stop',container)

@@ -60,9 +60,9 @@ function Membro({ m, eu, regioes, documentos, principal }: { m: MembroEquipe; eu
             </p>
           )}
           {eu ? (
-            <p>Peça a outro administrador para alterar seu acesso.</p>
-          ) : !principal && m.ativo && m.papel === "administrador" ? (
-            <p>Só o administrador principal muda ou tira um administrador.</p>
+            <p>{principal ? "Ninguém muda o próprio acesso pelo painel." : "Peça ao administrador principal para alterar seu acesso."}</p>
+          ) : !principal && m.ativo ? (
+            <p>Só o administrador principal muda ou tira quem já é da equipe.</p>
           ) : (
             <>
               <FormPapel
@@ -118,7 +118,7 @@ export default async function EquipePage() {
                 </div>
               ))}
             </dl>
-            <p className="pb-2 text-legenda text-texto-suave">Só o administrador principal cria, muda ou tira um administrador. A equipe precisa manter pelo menos um. Toda mudança fica no histórico.</p>
+            <p className="pb-2 text-legenda text-texto-suave">Só o administrador principal muda ou tira quem é da equipe e cria administrador. A equipe precisa manter pelo menos um administrador. Toda mudança fica no histórico.</p>
           </details>
           {membros && (
             <details id="adicionar" className="group py-1">

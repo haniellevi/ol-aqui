@@ -28,13 +28,14 @@ Programada e testada só no computador, com dados fictícios. **Nada foi publica
 
 | Checagem | Resultado |
 |---|---|
-| Testes do site | 1.655 de 1.655 |
+| Testes do site | 1.656 de 1.656 |
 | Banco | 128 passam, 1 pulada (precisa do `pg_cron`) |
 | Tipos, lint, conferência de tela e de classes | sem erro |
 
 ## O que muda para a equipe
 
-- Só o administrador principal cria, muda ou tira um administrador.
+- Só o administrador principal muda ou tira quem é da equipe, em qualquer papel, e só ele cria administrador.
+- Administrador comum ainda pode adicionar alguém novo (ou reativar quem saiu) em outro papel.
 - Conta e loja de quem é da equipe: só o administrador principal mexe (a própria pessoa continua editando o próprio cadastro).
 - O identificador de uma conta só é trocado pelo sistema.
 - Quem não tem permissão de documentos vê a fila de verificação, mas não abre os arquivos.

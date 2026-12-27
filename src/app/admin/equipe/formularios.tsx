@@ -169,7 +169,7 @@ export function BuscaConta({ regioes, euId, ativos, principal }: { regioes: Regi
                   <ChevronDown aria-hidden className="size-4 shrink-0" />
                 </summary>
                 {c.usuario_id === euId ? (
-                  <p className="text-sm text-texto-suave">Peça a outro administrador para alterar seu acesso.</p>
+                  <p className="text-sm text-texto-suave">{principal ? "Ninguém muda o próprio acesso pelo painel." : "Peça ao administrador principal para alterar seu acesso."}</p>
                 ) : ativos[c.usuario_id] ? (
                   <Botao variante="texto" tamanho="toque" className="mt-2 max-w-full px-1" onClick={() => abrirMembro(c.usuario_id)}>Ver na equipe</Botao>
                 ) : (

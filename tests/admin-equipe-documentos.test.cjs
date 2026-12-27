@@ -126,36 +126,45 @@ test('a ação de documentos só roda para o administrador principal e envia a p
   assert.doesNotMatch(recusado.erro, /42501|rpc|postgres/i);
 });
 
-// Só o administrador principal cria, muda ou tira um administrador: a tela não oferece o que o banco recusa.
+// Só o administrador principal muda ou tira quem é da equipe (e cria administrador): a tela não oferece o que o banco recusa.
 const chefe = { ...membro, usuario_id: 'user_chefe', nome: 'Rita', papel: 'administrador' };
 const fichaDoChefe = html => html.slice(html.indexOf('id="membro-user_chefe"'), html.indexOf('</li>', html.indexOf('id="membro-user_chefe"')));
+const fichaDoMembro = html => html.slice(html.indexOf('id="membro-user_outro"'), html.indexOf('</li>', html.indexOf('id="membro-user_outro"')));
 
-test('administrador comum não recebe formulário para mudar nem tirar um administrador', async () => {
-  const html = await renderizar({ membros: [eu, chefe, membro], principal: false, permissoes: {} , });
-  const ficha = fichaDoChefe(html);
-  assert.match(ficha, /Só o administrador principal muda ou tira um administrador\./);
-  assert.doesNotMatch(ficha, /<form|name="papel"|name="confirmar"/);
-});
-
-test('administrador comum não vê "Administrador" na lista de papéis das outras pessoas', async () => {
+test('administrador comum não recebe formulário para mudar nem tirar ninguém da equipe, em qualquer papel', async () => {
   const html = await renderizar({ membros: [eu, chefe, membro], principal: false, permissoes: {} });
-  assert.match(html, /<option value="suporte"/);
-  assert.doesNotMatch(html, /<option value="administrador"/);
+  for (const ficha of [fichaDoChefe(html), fichaDoMembro(html)]) {
+    assert.match(ficha, /Só o administrador principal muda ou tira quem já é da equipe\./);
+    assert.doesNotMatch(ficha, /<form|name="papel"|name="confirmar"/);
+  }
 });
 
-test('o administrador principal continua criando, mudando e tirando administradores', async () => {
+test('o administrador principal continua criando, mudando e tirando qualquer pessoa', async () => {
   const html = await renderizar({ membros: [eu, chefe, membro], principal: true, permissoes: {} });
-  const ficha = fichaDoChefe(html);
-  assert.match(ficha, /<option value="administrador"/);
-  assert.match(ficha, /name="confirmar"/);
+  assert.match(fichaDoChefe(html), /<option value="administrador"/);
+  assert.match(fichaDoChefe(html), /name="confirmar"/);
+  assert.match(fichaDoMembro(html), /name="papel"/);
+  assert.match(fichaDoMembro(html), /name="confirmar"/);
 });
 
-test('quem já foi administrador e saiu pode voltar em outro papel pelo administrador comum', async () => {
+test('quem saiu da equipe pode ser reativado pelo administrador comum, sem a opção de administrador', async () => {
   const saiu = { ...chefe, ativo: false, desativado_em: eu.criado_em };
   const html = await renderizar({ membros: [eu, membro, saiu], principal: false, permissoes: {} });
   const ficha = fichaDoChefe(html);
   assert.match(ficha, /Reativar acesso/);
+  assert.match(ficha, /<option value="suporte"/);
   assert.doesNotMatch(ficha, /<option value="administrador"/);
+});
+
+test('no próprio cadastro, o administrador comum é mandado ao principal', async () => {
+  const html = await renderizar({ membros: [eu, membro], principal: false, permissoes: {} });
+  assert.match(html, /Peça ao administrador principal para alterar seu acesso\./);
+  assert.doesNotMatch(await renderizar({ membros: [eu, membro], permissoes: {} }), /Peça ao administrador principal/);
+});
+
+test('a tela explica a regra para quem não é o principal', async () => {
+  const html = await renderizar({ membros: [eu, membro], principal: false, permissoes: {} });
+  assert.match(html, /Só o administrador principal muda ou tira quem é da equipe e cria administrador\./);
 });
 
 test('a busca para adicionar à equipe segue a mesma regra dos papéis', () => {
