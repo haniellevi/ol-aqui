@@ -238,15 +238,12 @@ begin
    limit 50;
 end $$;
 
--- 4b. Colunas sensíveis das verificações ---------------------------------------
--- A sessão de quem está logado não lê criado_ip nem valor_hash (nenhuma tela usa) nem arquivo_path.
--- A fila de lojas e de pessoas vê arquivo_presente (se há arquivo) e só pega o caminho pela chave de serviço,
--- depois que registrar_acesso_documento passou pelo gate. Sem grant de tabela, o revoke de coluna vale.
+-- 4b. Verificações: aviso de "há arquivo" sem expor o caminho ----------------------
+-- A tela nova vê arquivo_presente e só pega o caminho pela chave de serviço, depois do registro de acesso.
+-- A leitura direta das colunas sensíveis é fechada em 20261227140000, que só entra DEPOIS de o site novo
+-- estar no ar: o site atual ainda lê o caminho pela sessão do administrador.
 alter table public.perfis_verificacoes
   add column if not exists arquivo_presente boolean generated always as (arquivo_path is not null) stored;
-revoke select on public.perfis_verificacoes from authenticated;
-grant select (id, perfil_id, tipo, status, analisado_por, analisado_em, motivo_recusa, criado_em, arquivo_presente)
-  on public.perfis_verificacoes to authenticated;
 
 -- 5. Contagem real das filas (mesmo gate e mesmo filtro das filas, sem limite) --------
 create or replace function public.admin_contagem_verificacoes()

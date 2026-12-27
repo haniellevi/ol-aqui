@@ -4,13 +4,25 @@ Programada e testada só no computador, com dados fictícios. **Nada foi publica
 
 ## Ordem para publicar (cada passo com o "sim" do Raniel)
 
-1. Cópia nova do banco.
-2. Confirmar que existe um administrador principal (`perfis.e_super_admin`). Sem ele, ninguém cria nem tira administrador pelo painel.
-3. Conferir se o agendador do banco (`pg_cron`) está ligado.
-4. Textos legais revisados.
-5. Migrações, uma por uma, na ordem do nome: de `20261227010000` a `20261227130000`. Antes da `060000`, conferir no banco do site as funções que ela recria e a lista de palavras bloqueadas.
-6. Site, pelo `scripts/publicar.mjs` (ver [`docs/runbooks/publicar.md`](../runbooks/publicar.md)).
-7. Só depois, ligar as chaves que o dono quiser.
+1. Cópia nova do banco, se houver mudança depois da cópia de 27/12, 14h47.
+2. Textos legais revisados. Há 1 texto no ar com campo "[a preencher]", e o sistema novo recusa publicar texto assim.
+3. Migrações de `20261227010000` a `20261227130000`, uma por uma, na ordem do nome. Cole cada arquivo entre `begin;` e `commit;`: se der erro, nada daquele arquivo fica pela metade.
+4. Site, pelo `scripts/publicar.mjs` (ver [`docs/runbooks/publicar.md`](../runbooks/publicar.md)).
+5. Só depois do site no ar: migração `20261227140000` (fecha a leitura do caminho dos arquivos de verificação). Aplicada antes, a tela Lojas do site antigo dá erro. Em seguida, abrir a tela Lojas e conferir.
+6. Ligar as chaves que o dono quiser.
+
+Já conferido em 27/12: existe 1 administrador principal, válido e em uso, e o agendador do banco está ligado.
+
+## Ensaio da publicação (27/12, só no computador)
+
+Sobre a cópia do banco, num banco descartável em memória, apagado no fim.
+
+- As 14 migrações aplicam sem erro, e aplicar tudo de novo não muda nada.
+- Nenhum dado antigo é alterado ou apagado: entram 7 chaves novas e seus 7 registros, 4 tabelas vazias e 4 colunas.
+- Com o site atual, o visitante e o usuário logado só perdem chamadas que o site não usa (funções de categoria e `config`).
+- O administrador principal continua adicionando, mudando e tirando a equipe.
+- As 10 palavras bloqueadas continuam barrando.
+- Não coberto pelo ensaio: o editor SQL do Supabase, o agendador de verdade e as permissões exatas do usuário do banco no ar.
 
 ## Chaves novas no painel
 
@@ -28,7 +40,7 @@ Programada e testada só no computador, com dados fictícios. **Nada foi publica
 
 | Checagem | Resultado |
 |---|---|
-| Testes do site | 1.656 de 1.656 |
+| Testes do site | 1.658 de 1.658 |
 | Banco | 128 passam, 1 pulada (precisa do `pg_cron`) |
 | Tipos, lint, conferência de tela e de classes | sem erro |
 
@@ -42,5 +54,5 @@ Programada e testada só no computador, com dados fictícios. **Nada foi publica
 
 ## Não testado
 
-- Nada foi testado no site no ar nem no banco do site.
+- Nada foi testado no site no ar. No banco do site só houve leitura (a cópia).
 - Tarefas agendadas (`pg_cron`): o banco de teste não tem a extensão.
