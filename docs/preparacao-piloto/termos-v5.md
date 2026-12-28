@@ -1,20 +1,21 @@
-# Termos de uso v4 (rascunho, não publicado)
+# Termos de uso v5 (rascunho, não publicado)
 
 ## Antes de publicar (esta parte não vai ao ar)
 
-- Base: a **versão 3 que está no ar**, copiada da página pública em 27/12/2026. Só mudou o que o sistema provou estar errado ou faltando.
+- Base: a **versão 4 que está no ar** desde 28/12/2026 (é a versão 3 com o item 13 preenchido). Só muda o que o sistema provou estar errado ou faltando.
 - Publicar em `/admin/textos`, aba Termos, copiando só a seção "Texto para publicar", **sem o título dela**. Publicar **depois** do site novo.
 - Trocar o marcador do e-mail (item 13) pelo e-mail que está no ar. Se esquecer, o sistema novo recusa publicar.
 - Versão nova pede aceite de novo.
 
 ### O que mudou em relação ao que está no ar
 
-1. Item 13: saiu o campo "[a preencher...]" que aparece hoje no site; entrou o mesmo responsável que a Política já mostra.
-2. Favoritar e conversar com a Lia não exigem celular confirmado (o texto no ar diz que exigem). Se o dono quiser exigir na Lia, é mudança no sistema.
-3. Entrada por e-mail ou Google, com o celular confirmado depois.
-4. Radar: não existe mais a escolha "chamar no WhatsApp"; são propostas com prazo.
-5. Entraram os avisos por WhatsApp: consentimento, 8h às 20h, SAIR, VOLTAR (até 7 dias) e os avisos da loja.
-6. O Merc passou a se chamar Lia.
+O item 13 (quem opera o site) já está no ar desde a versão 4.
+
+1. Favoritar e conversar com a Lia não exigem celular confirmado (o texto no ar diz que exigem). Se o dono quiser exigir na Lia, é mudança no sistema.
+2. Entrada por e-mail ou Google, com o celular confirmado depois.
+3. Radar: não existe mais a escolha "chamar no WhatsApp"; são propostas com prazo.
+4. Entraram os avisos por WhatsApp: consentimento, 8h às 20h, SAIR, VOLTAR (até 7 dias) e os avisos da loja.
+5. O Merc passou a se chamar Lia.
 
 ### Perguntas para o advogado
 
