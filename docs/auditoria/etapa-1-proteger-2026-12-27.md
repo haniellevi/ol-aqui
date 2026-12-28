@@ -33,7 +33,16 @@ Publicado à parte, em 28/12, com o "sim" do Raniel: **Termos versão 4**, que s
 - **Para voltar:** versão anterior `557cd6a9-c3b8-49a2-8260-e2a0dcf667b3`. O site antigo funciona com o banco novo (foi o que ficou no ar entre os passos 2 e 3).
 - A chave antiga dos formulários se perdeu: quem estava com o site aberto na troca precisa atualizar a página.
 - Aviso aberto "rotina não rodou": é a `olaki-limpar-diario-cron`, nova; deve sumir depois da primeira execução (05h30 UTC de 29/12).
-- Faltam os passos 4 a 6: migração `20261227140000`, textos legais e chaves.
+- Faltavam os passos 4 a 6: migração `20261227140000`, textos legais e chaves.
+
+## Passo 4 feito (28/12, 09h04, com o "sim" do Raniel)
+
+- Cópia nova antes (`2026-12-28-antes-de-fechar-colunas`, também no SSD), devolvida num banco local: 110 tabelas idênticas, 185 ligações sem linha solta.
+- **Migração `20261227140000` aplicada** (165 → 166). Quem está logado não lê mais `arquivo_path`, `valor_hash` e `criado_ip` das verificações.
+- Depois: tela Lojas e outras 8 telas sem aviso de erro. Não havia nenhuma linha em `perfis_verificacoes`.
+- **Voltar ao site antigo agora deixa a tela Lojas com erro nas verificações.** Se precisar voltar, antes: `grant select on public.perfis_verificacoes to authenticated;`.
+- Uma falha `leitura_banco` foi anotada às 08h54 (antes desta migração), origem ainda não identificada.
+- Faltam os passos 5 e 6: textos legais e chaves.
 
 Já conferido em 27/12: existe 1 administrador principal, válido e em uso, e o agendador do banco está ligado.
 
