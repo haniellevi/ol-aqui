@@ -10,7 +10,7 @@ const anuncio = { id, titulo, fotos: ['/1.jpg', '/2.jpg', '/3.jpg'], status: 'ra
   preco_centavos: 14598450, atualizado_em: '2026-12-21T15:41:00Z', vitrine_id: id };
 const conta = { perfil: { id: 'user_teste' }, vitrine: { id, nome: 'Móveis do Centro', tipo: 'pf' }, podePublicar: true };
 const mocks = {
-  'next/navigation': { useRouter: () => ({}) },
+  'next/navigation': { useRouter: () => ({}), redirect: (destino) => { throw Error('redirect:' + destino); } },
   '@/app/(conta)/anunciar/actions': {}, '@/app/(conta)/pagar/actions': {},
   '@/app/(conta)/minha-conta/anuncios/actions': {}, '@/app/(conta)/_loja/actions': {},
   '@/lib/dados/fotos': {}, '@/lib/dados/config': { lerConfigNumero: async () => 1 },
@@ -24,9 +24,9 @@ const mocks = {
   '@/lib/dados/cards-extra': { completarCards: async () => [{ uf: 'PI' }] },
   '../_carregar': { carregarPasso: async () => ({ anuncio, conta, editar: false }) },
 };
-async function pagina(passo = '') {
-  const { default: Page } = carregar('src/app/(conta)/anunciar/' + passo + 'page.tsx', { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, ...mocks, 'next/cache': {} }, { opcionais: ['@/app/(conta)/pagar/actions', '@/app/(conta)/_loja/actions', '@/lib/dados/conta', '@/lib/dados/loja-ativa', '@/lib/dados/anuncios', '@/lib/dados/categorias', '@/lib/dados/destaques', '@/lib/dados/cobranca', '@/lib/asaas', '@/lib/cobranca-destaque', '@/lib/dados/cards-extra', '@/app/(conta)/minha-conta/anuncios/actions', '../_carregar', '@/lib/dados/fotos', '@supabase/supabase-js', '@clerk/nextjs/server', 'next/cache', '@/lib/dados/config'] });
-  return render(await Page({ searchParams: Promise.resolve({ id }) }));
+async function pagina(passo = '', extras = {}, busca = {}) {
+  const { default: Page } = carregar('src/app/(conta)/anunciar/' + passo + 'page.tsx', { '@supabase/supabase-js': {}, '@clerk/nextjs/server': {}, ...mocks, ...extras, 'next/cache': {} }, { opcionais: ['@/app/(conta)/pagar/actions', '@/app/(conta)/_loja/actions', '@/lib/dados/conta', '@/lib/dados/loja-ativa', '@/lib/dados/anuncios', '@/lib/dados/categorias', '@/lib/dados/destaques', '@/lib/dados/cobranca', '@/lib/asaas', '@/lib/cobranca-destaque', '@/lib/dados/cards-extra', '@/app/(conta)/minha-conta/anuncios/actions', '../_carregar', '@/lib/dados/fotos', '@supabase/supabase-js', '@clerk/nextjs/server', 'next/cache', '@/lib/dados/config'] });
+  return render(await Page({ searchParams: Promise.resolve({ id, ...busca }) }));
 }
 
 test('fotos ampliadas reservam uma linha para cada cartão e para cada origem da foto', async () => {
@@ -37,6 +37,16 @@ test('fotos ampliadas reservam uma linha para cada cartão e para cada origem da
   assert.equal(html.match(/> Remover<\/button>/g).length, 3);
   assert.match(html, /<dialog[^>]*@max-3xs\/comprador:p-2/);
   assert.match(html, /<div class="fixed [^"]*@max-3xs\/anunciar:static/);
+});
+
+test('com um só rascunho, /anunciar abre direto no passo onde a pessoa parou', async () => {
+  await assert.rejects(pagina(), new RegExp(`redirect:/anunciar/categoria\\?rascunho=${id}$`));
+});
+
+test('quem volta do passo ou pede anúncio novo vê a lista, com o botão de começar outro', async () => {
+  const html = await pagina('', {}, { lista: '1' });
+  assert.match(html, /Seus rascunhos/);
+  assert.match(html, /Novo anúncio/);
 });
 
 test('o exemplo de busca e os nomes das categorias continuam legíveis durante a escolha', () => {
@@ -51,7 +61,8 @@ test('o exemplo de busca e os nomes das categorias continuam legíveis durante a
 });
 
 test('rascunhos e conferência deixam a foto, a descrição e a ação Alterar em linhas próprias', async () => {
-  const lista = await pagina();
+  const outro = { ...anuncio, id: '50000000-0000-4000-a000-000000000008', titulo: 'Outro rascunho' };
+  const lista = await pagina('', { '@/lib/dados/anuncios': { ...mocks['@/lib/dados/anuncios'], anunciosDaLoja: async () => [anuncio, outro] } });
   assert.match(lista, /@max-3xs\/anunciar:basis-full/);
   assert.match(lista, /@max-3xs\/anunciar:line-clamp-none/);
   const revisao = await pagina('revisar/');

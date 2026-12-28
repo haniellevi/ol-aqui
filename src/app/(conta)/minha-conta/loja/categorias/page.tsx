@@ -25,7 +25,7 @@ export default async function PaginaCategoriasLoja() {
       <PaginaConta>
         <TopoConta titulo="Revise suas categorias" />
         <Vazio titulo="Você ainda não tem anúncios" texto="Publique um anúncio para ver as categorias sugeridas aqui.">
-          <Botao href="/anunciar" larguraTotal>Anunciar</Botao>
+          <Botao href="/anunciar?lista=1" larguraTotal>Anunciar</Botao>
         </Vazio>
       </PaginaConta>
     );

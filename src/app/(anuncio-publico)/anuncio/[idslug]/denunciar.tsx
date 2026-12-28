@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Flag } from "lucide-react";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { Alert } from "@/components/ui/alert";
 import { Folha, FolhaContent, FolhaDescription, FolhaHeader, FolhaTitle, FolhaTrigger } from "@/components/ui/folha";
 import { denunciarAnuncio, type EstadoDenuncia } from "./actions";
 import { Textarea } from "@/components/ui/textarea";
+import { useRouter } from "next/navigation";
+import { tirarAcaoDaPagina } from "@/lib/voltar-depois-de-entrar";
 
 // F9 · Denunciar: motivos prontos em botões. Com várias denúncias o anúncio sai do ar
 // até a revisão (regra do banco). Precisa estar logado (guardamos quem denunciou).
+// Volta do login: a folha abre, mas nada é enviado sem a pessoa tocar em "Enviar denúncia".
 
 const MOTIVOS = [
   { valor: "pagamento", rotulo: "Pediu pagamento antecipado" },
@@ -27,14 +30,30 @@ const OPCAO =
   "has-checked:border-beringela has-checked:bg-selecao has-checked:font-semibold " +
   "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-laranja-escuro";
 
-export function Denunciar({ anuncioId, logado, entrarHref }: { anuncioId: string; logado: boolean; entrarHref: string }) {
+export function Denunciar({ anuncioId, logado, entrarHref, celularHref, abrirAgora = false }: {
+  anuncioId: string;
+  logado: boolean;
+  entrarHref: string;
+  /** Confirmar o WhatsApp e voltar para a denúncia (quando a regra exige). */
+  celularHref: string;
+  /** Volta do login com "denunciar" pedido: só abre a folha. */
+  abrirAgora?: boolean;
+}) {
+  const router = useRouter();
+  const [aberta, setAberta] = useState(false);
   const [estado, enviar, enviando] = useActionState<EstadoDenuncia, FormData>(async (anterior, form) => {
     try { return await denunciarAnuncio(anterior, form); }
     catch { return { ok: false, mensagem: "Não foi possível enviar a denúncia. Tente novamente." }; }
   }, null);
 
+  useEffect(() => {
+    if (!abrirAgora) return;
+    setAberta(true);
+    tirarAcaoDaPagina((endereco) => router.replace(endereco, { scroll: false }));
+  }, [abrirAgora, router]);
+
   return (
-    <Folha>
+    <Folha open={aberta} onOpenChange={setAberta}>
       <FolhaTrigger
         id="denunciar"
         className="olaki-toque inline-flex min-h-controle w-fit cursor-pointer items-center gap-2 rounded-campo px-2 text-sm text-perigo underline-offset-4 hover:underline focus-visible:outline-3 focus-visible:outline-laranja-escuro"
@@ -84,6 +103,11 @@ export function Denunciar({ anuncioId, logado, entrarHref }: { anuncioId: string
                 {estado.precisaEntrar && (
                   <Link href={entrarHref} className="underline">
                     Entrar
+                  </Link>
+                )}
+                {estado.precisaCelular && (
+                  <Link href={celularHref} className="underline">
+                    Confirmar WhatsApp
                   </Link>
                 )}
               </Alert>

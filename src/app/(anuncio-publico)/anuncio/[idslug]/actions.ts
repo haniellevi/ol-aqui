@@ -60,7 +60,7 @@ const MOTIVOS: Record<string, { motivo: string; detalhe?: string }> = {
   outro: { motivo: "outro" },
 };
 
-export type EstadoDenuncia = { ok: boolean; mensagem: string; precisaEntrar?: boolean } | null;
+export type EstadoDenuncia = { ok: boolean; mensagem: string; precisaEntrar?: boolean; precisaCelular?: boolean } | null;
 
 /** Formulário "Denunciar" (useActionState). Exige login: a regra do banco guarda quem denunciou. */
 export async function denunciarAnuncio(_anterior: EstadoDenuncia, form: FormData): Promise<EstadoDenuncia> {
@@ -82,6 +82,10 @@ export async function denunciarAnuncio(_anterior: EstadoDenuncia, form: FormData
       .from("denuncias")
       .insert({ alvo_tipo: "anuncio", alvo_id: anuncioId, denunciante_id: userId, motivo: m.motivo, detalhes });
     if (error?.code === "23505") return { ok: true, mensagem: "Você já denunciou este anúncio. Obrigado, vamos olhar." };
+    // Regra da conta (chave do painel): denunciar exige WhatsApp confirmado.
+    if (error?.details === "campo:celular") {
+      return { ok: false, mensagem: "Para denunciar, confirme seu WhatsApp. Depois você volta para cá.", precisaCelular: true };
+    }
     if (error) return { ok: false, mensagem: traduzirErro(error).mensagem };
     return { ok: true, mensagem: "Denúncia enviada. Obrigado! A equipe do Mercado da Região vai olhar." };
   } catch {

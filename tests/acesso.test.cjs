@@ -31,9 +31,9 @@ test('atalho de cadastro conserva o destino com filtros e não repete o login', 
   }
 });
 
-test('recuperação orienta antes do envio e mantém as instruções do código', async () => {
+test('a entrada não fala em senha e mantém as instruções do código', async () => {
   const { html, parametros } = await abrir();
-  assert.match(html, /<details[^>]*>.*Esqueci a senha.*Redefinir senha.*<\/details>/);
+  assert.doesNotMatch(html, /senha/i);
   assert.doesNotMatch(html, /href="[^"]*forgot-password|<form/);
   assert.notEqual(parametros.appearance.elements.headerSubtitle.display, 'none');
   assert.equal(parametros.appearance.elements.formResendCodeLink.minHeight, 'var(--spacing-toque)');

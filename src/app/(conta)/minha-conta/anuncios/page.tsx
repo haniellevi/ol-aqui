@@ -11,7 +11,7 @@ import { ultimasMudancas } from "@/lib/dados/historico";
 import { fraseHistorico, type LinhaHistorico } from "@/lib/historico";
 import { fraseResultado, resultadosDestaques } from "@/lib/dados/destaques";
 import type { ResultadoDestaque } from "@/lib/tipos-destaques";
-import { LINK_LOJA_CATEGORIAS, LINK_PLANOS, linkAdminAnuncio, linkDestacar, linkHistoricoAnuncio } from "@/lib/rotas";
+import { LINK_ATENDIMENTO, LINK_LOJA_CATEGORIAS, LINK_PLANOS, linkAdminAnuncio, linkDestacar, linkHistoricoAnuncio } from "@/lib/rotas";
 import { edicaoAdmin } from "@/lib/dados/edicao-admin";
 import { ehUuid, inteiro, linkAnuncio, preco, tempoRelativo } from "@/lib/formato";
 import type { MeuAnuncio } from "@/lib/tipos";
@@ -111,7 +111,7 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
   return (
     <PaginaConta larga>
       <TopoConta comLia titulo="Meus anúncios" texto={plano && !ajudante ? plano.uso : undefined}
-        acao={!primeiroAnuncio ? <Botao href="/anunciar" icone={<Plus />} tamanho="acao">Novo anúncio</Botao> : undefined} />
+        acao={!primeiroAnuncio ? <Botao href="/anunciar?lista=1" icone={<Plus />} tamanho="acao">Novo anúncio</Botao> : undefined} />
 
       <SeletorLoja lojas={lojas} atual={lojaAtual} voltar="/minha-conta/anuncios" />
 
@@ -160,7 +160,7 @@ export default async function PaginaMeusAnuncios({ searchParams }: { searchParam
       <p className="sr-only" aria-live="polite">{lista.length} {lista.length === 1 ? "anúncio" : "anúncios"} em {aba.nome.toLowerCase()}</p>
       {primeiroAnuncio ? (
         <Vazio titulo="Seus anúncios começam aqui" texto="Adicione fotos, preço e localização para vender na região.">
-          <Botao href="/anunciar" tamanho="acao" larguraTotal icone={<Plus />}>Criar anúncio</Botao>
+          <Botao href="/anunciar?lista=1" tamanho="acao" larguraTotal icone={<Plus />}>Criar anúncio</Botao>
         </Vazio>
       ) : soLixeira ? (
         <Vazio titulo="Seus anúncios estão na lixeira" texto="Abra a lixeira para escolher o que deseja restaurar.">
@@ -272,7 +272,10 @@ function LinhaAnuncio({
         <Alert variant="warning" role="note">Motivo: {a.motivo_analise}</Alert>
       )}
       {a.status === "congelado" && (
-        <Alert variant="destructive" role="note">Este anúncio foi bloqueado pela equipe. Fale com o suporte.</Alert>
+        <Alert variant="destructive" role="note" className="flex flex-col gap-2">
+          <p>Este anúncio foi bloqueado pela equipe.{a.motivo_analise ? ` Motivo: ${a.motivo_analise}` : ""}</p>
+          <Botao href={LINK_ATENDIMENTO} variante="secundario" tamanho="toque" larguraTotal>Falar com a equipe</Botao>
+        </Alert>
       )}
 
       {a.status !== "rascunho" && (

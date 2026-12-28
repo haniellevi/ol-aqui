@@ -12,8 +12,9 @@ import { anuncioForaDoAr } from "@/lib/dados/paginas";
 import { AnuncioForaDoAr } from "@/components/paginas/anuncio-fora-do-ar";
 import { ConteudoAnuncio } from "./conteudo-anuncio";
 import { conversasLigadas } from "@/lib/dados/conversas";
+import { acaoVolta } from "@/lib/voltar-depois-de-entrar";
 
-type Props = { params: Promise<{ idslug: string }>; searchParams?: Promise<{ voltar?: string | string[] }> };
+type Props = { params: Promise<{ idslug: string }>; searchParams?: Promise<{ voltar?: string | string[]; acao?: string | string[] }> };
 
 /**
  * Acha o anúncio pelo endereço da URL: link curto (/anuncio/<slug>) ou antigo (/anuncio/<id>-<titulo>).
@@ -119,5 +120,7 @@ export default async function PaginaAnuncio({ params, searchParams }: Props) {
   ]);
   // O atalho "Ver parecidos" de um vendido só existe se houver outras ofertas.
   const parecidos = a.status === "vendido" ? await recomendacoes : recomendacoes;
-  return <ConteudoAnuncio voltarHref={voltarHref} key={a.id} a={a} favorito={favorito} logado={!!userId} parecidos={parecidos} extra={extra} conversas={conversas} />;
+  // Ação que ficou pendente antes do login (lista fechada); quem não é da lista não faz nada.
+  const acao = acaoVolta(busca?.acao);
+  return <ConteudoAnuncio voltarHref={voltarHref} key={a.id} a={a} favorito={favorito} logado={!!userId} parecidos={parecidos} extra={extra} conversas={conversas} acao={acao} />;
 }

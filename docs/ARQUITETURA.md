@@ -125,6 +125,7 @@ A conversa de produto propõe as próximas: `categorias` (com campos em JSON), t
 ## 5. Login (decidido em 07/11: Clerk)
 
 - **Clerk** cuida de entrar, sair, aparelhos conectados e proteção contra robôs. Formas de entrar: **Google** e **celular com código**. O código por SMS só funciona no plano pago do Clerk (Pro US$ 25/mês + preço por SMS); nos testes pode ficar só Google.
+- **Senha:** ligar ou desligar é uma chave no painel do Clerk. A tela de entrada funciona dos dois jeitos e não explica senha (o próprio formulário do Clerk mostra "Esqueceu a senha?" enquanto ela existir). Antes de desligar no site de verdade, testar no ambiente de teste do Clerk; depois, tirar os textos de senha que sobrarem em `src/app/layout.tsx`.
 - O Supabase reconhece o login do Clerk pela integração "Third-Party Auth": as regras de segurança do banco leem o id da pessoa do token do Clerk (`auth.jwt()->>'sub'`, um texto tipo `user_2ab...`), então os ids de usuário no banco são texto.
 - O perfil (`perfis`) é criado no primeiro acesso ou pelo aviso `user.created` do Clerk.
 - Sessão longa; "sair de todos os aparelhos" já vem pronto no Clerk.

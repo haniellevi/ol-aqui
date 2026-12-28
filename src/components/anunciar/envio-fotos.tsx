@@ -88,7 +88,8 @@ export function EnvioFotos({
 
   const prontas = itens.filter((i) => i.estado === "pronta");
   const falhou = itens.some((i) => i.estado === "erro");
-  const ocupado = itens.some((i) => i.estado === "enviando" || (!falhou && i.estado === "fila"));
+  // Uma foto com erro fica parada na tela; as outras seguem na fila.
+  const ocupado = itens.some((i) => i.estado === "enviando" || i.estado === "fila");
   const travado = ocupado || salvando || restaurando;
   const vagas = maximo - itens.length;
 
@@ -154,7 +155,7 @@ export function EnvioFotos({
   }, [mudar]);
 
   useEffect(() => {
-    if (operacao.current || restaurando || falhou) return;
+    if (operacao.current || restaurando) return;
     const proxima = itensRef.current.find((i) => i.estado === "fila");
     if (!proxima?.local) return;
     operacao.current = true;
@@ -185,7 +186,7 @@ export function EnvioFotos({
         operacao.current = false;
         setSalvando(false);
       });
-  }, [itens, salvando, restaurando, falhou, mudar]);
+  }, [itens, salvando, restaurando, mudar]);
 
   // Evita sair sem perceber que ainda há arquivos sem confirmação de salvamento.
   const pendente = travado || falhou;
@@ -319,6 +320,11 @@ export function EnvioFotos({
     const sair = acao === "sair";
     if (operacao.current || !id) return;
     setErro(null);
+    const comErro = itensRef.current.findIndex((i) => i.estado === "erro");
+    if (comErro >= 0) {
+      setErro(`A foto ${comErro + 1} não foi enviada. Toque em Tentar de novo ou tire a foto antes de continuar.`);
+      return;
+    }
     if (itensRef.current.some((i) => i.estado !== "pronta")) {
       setErro("Espere o envio terminar. Tente novamente ou remova as fotos com erro antes de continuar.");
       return;

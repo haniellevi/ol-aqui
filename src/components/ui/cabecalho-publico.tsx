@@ -13,6 +13,7 @@ import { classesBotao } from "@/components/ui/botao";
 import { atalhoLoja } from "@/lib/dados/navegacao-lojista";
 import { escolherLoja } from "@/app/(conta)/_loja/actions";
 import { MenuCidades } from "./menu-cidades";
+import { LinkEntrar } from "./link-entrar";
 
 // Cabeçalho das páginas públicas e da conta: logo, cidade ("Corrente ▾") e Entrar/Conta.
 // No computador mostra também a busca sempre à vista, Radar e Anunciar (a barra de baixo some).
@@ -89,11 +90,7 @@ export async function CabecalhoPublico({ destacarAtalho = true }: { destacarAtal
         <div className="conta-cabecalho ml-auto flex shrink-0 items-center md:ml-1">
           <SessaoCabecalho
             usuario={usuario}
-            visitante={
-              <Link href="/entrar" prefetch={false} aria-label="Entrar" className={LINK}>
-                <UserRound className="size-5 shrink-0" aria-hidden /> <span className="hidden min-[360px]:inline">Entrar</span>
-              </Link>
-            }
+            visitante={<LinkEntrar className={LINK} />}
           >
             <AvisosConta comConversas={comConversas} />
             {/* Retorno direto mesmo quando a navegação do Next aguarda a renovação da sessão. */}

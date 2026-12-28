@@ -7,6 +7,7 @@ import { Heart, MessageCircle } from "lucide-react";
 import { classesBotao } from "@/components/ui/botao";
 import { alternarFavorito, registrarEvento } from "./actions";
 import { BotaoConversar } from "@/components/conversas/botao-conversar";
+import { enderecoDeVolta, guardarMarcaAcao, limparMarcaAcao, marcaDaAcao, tirarAcaoDaPagina, type AcaoVolta } from "@/lib/voltar-depois-de-entrar";
 
 // No celular, a barra fixa tem apenas o WhatsApp: um botão de 48px sobre fundo translúcido (`olaki-material`),
 // como o cabeçalho e a barra de baixo (DESIGN.md, seções 4, 5 e 9).
@@ -24,6 +25,7 @@ export function BarraContato({
   favoritoInicial,
   logado,
   caminhoComVolta,
+  acaoPedida = null,
   conversar = false,
   vendedor,
 }: {
@@ -35,12 +37,15 @@ export function BarraContato({
   logado: boolean;
   /** Anúncio com a origem, para voltar após o login ou a confirmação do celular. */
   caminhoComVolta: string;
+  /** Ação que a pessoa pediu antes de entrar; só continua se a marca estiver neste aparelho. */
+  acaoPedida?: AcaoVolta | null;
   /** Botão "Conversar" (conversas ligadas e a barra só aparece para quem não é o dono). */
   conversar?: boolean;
   vendedor: ReactNode;
 }) {
   const router = useRouter();
-  const entrarHref = `/entrar?redirect_url=${encodeURIComponent(caminhoComVolta)}`;
+  // Entrar volta a este anúncio e leva a ação pedida (salvar ou conversar) na lista fechada.
+  const entrarPara = (acao: AcaoVolta) => `/entrar?redirect_url=${encodeURIComponent(enderecoDeVolta(caminhoComVolta, acao))}`;
   const [favorito, setFavorito] = useState(favoritoInicial);
   const [aviso, setAviso] = useState<{ texto: string; erro: boolean } | null>(null);
   const [pendente, iniciar] = useTransition();
@@ -56,7 +61,7 @@ export function BarraContato({
     if (!erro) timer.current = setTimeout(() => setAviso(null), 6000);
   }
 
-  function alternar() {
+  function alternar(sozinho = false) {
     if (trava.current || favorito === null) return;
     trava.current = true;
     const novo = !favorito;
@@ -69,7 +74,11 @@ export function BarraContato({
           return;
         }
         setFavorito(!novo);
-        if (!r.ok && r.erro.codigo === "28000") router.push(entrarHref);
+        // na volta do login não manda entrar de novo: sem sessão, só avisa
+        if (!r.ok && r.erro.codigo === "28000" && !sozinho) {
+          guardarMarcaAcao("salvar", anuncioId);
+          router.push(entrarPara("salvar"));
+        }
         else mostrar(!r.ok ? r.erro.mensagem : "Não conseguimos confirmar a alteração. Atualize a página.", true);
       } catch {
         setFavorito(!novo);
@@ -77,6 +86,18 @@ export function BarraContato({
       } finally { trava.current = false; }
     });
   }
+
+  // Volta do login com "salvar" pedido: salva uma vez, se a marca estiver neste aparelho, e tira a ação do endereço.
+  // Recarregar não repete: a marca some e o endereço já não tem a ação.
+  const salvouAoVoltar = useRef(false);
+  useEffect(() => {
+    if (acaoPedida !== "salvar" || salvouAoVoltar.current) return;
+    salvouAoVoltar.current = true;
+    tirarAcaoDaPagina((endereco) => router.replace(endereco, { scroll: false }));
+    if (!logado || !podeFavoritar || favorito !== false || !marcaDaAcao("salvar", anuncioId)) return;
+    limparMarcaAcao();
+    alternar(true);
+  });
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -86,7 +107,7 @@ export function BarraContato({
           (logado ? (
             <button
               type="button"
-              onClick={alternar}
+              onClick={() => alternar()}
               disabled={pendente || favorito === null}
               aria-busy={pendente}
               aria-pressed={favorito ?? undefined}
@@ -96,7 +117,7 @@ export function BarraContato({
               <Heart className={`size-5 ${favorito ? "fill-coracao text-coracao" : ""}`} aria-hidden />
             </button>
           ) : (
-            <Link prefetch={false} href={entrarHref} aria-label="Entre para salvar nos favoritos" className={CORACAO}>
+            <Link prefetch={false} href={entrarPara("salvar")} onClick={() => guardarMarcaAcao("salvar", anuncioId)} aria-label="Entre para salvar nos favoritos" className={CORACAO}>
               <Heart className="size-5" aria-hidden />
             </Link>
           ))}
@@ -118,7 +139,8 @@ export function BarraContato({
       ) : (
         !conversar && <p className="flex min-h-controle min-w-0 flex-1 items-center text-sm text-texto-suave">Contato por WhatsApp indisponível neste anúncio.</p>
       )}
-      {conversar && <BotaoConversar anuncioId={anuncioId} logado={logado} entrarHref={entrarHref} caminhoComVolta={caminhoComVolta} onErro={(m) => mostrar(m, true)} />}
+      {conversar && <BotaoConversar anuncioId={anuncioId} logado={logado} entrarHref={entrarPara("conversar")} caminhoComVolta={caminhoComVolta}
+        iniciarSozinho={acaoPedida === "conversar"} onErro={(m) => mostrar(m, true)} />}
       {podeFavoritar && logado && <div className={`mx-auto max-w-6xl flex-wrap items-center gap-x-3 text-sm ${favorito === null ? "flex" : "hidden md:flex"}`}>
         {favorito === null && <><span role="alert" className="text-perigo">Não conseguimos consultar seu favorito.</span><button type="button" onClick={() => router.refresh()} className="min-h-controle rounded-campo font-semibold text-laranja-escuro underline focus-visible:outline-3 focus-visible:outline-laranja-escuro">Tentar novamente</button></>}
         <Link href="/minha-conta/favoritos" className="hidden min-h-toque items-center rounded-campo font-semibold text-laranja-escuro underline focus-visible:outline-3 focus-visible:outline-laranja-escuro md:inline-flex">Ver meus favoritos</Link>

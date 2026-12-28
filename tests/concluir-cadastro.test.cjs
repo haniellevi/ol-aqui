@@ -54,7 +54,7 @@ test('adiar o aviso dos termos não esconde o lembrete de outra conta na mesma a
 });
 
 test('adiar o aceite sai dos convites sem voltar aos termos e preserva o destino de quem aceita', async () => {
-  const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', { '@supabase/supabase-js': {}, 'next/cache': {}, 'next/navigation': {},
+  const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', { '@supabase/supabase-js': {}, 'next/cache': {}, 'next/navigation': {}, '@/lib/conta-exclusao': { contaEmExclusao: async () => false },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_teste' }) },
     '@/lib/perfil': { garantirPerfil: async () => {} },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { whatsapp: 'teste', whatsapp_verificado_em: 'hoje' } }) },
@@ -90,6 +90,7 @@ test('se a sessão termina no aceite, o cadastro oferece novo login sem repetir 
 test('conclusão do cadastro abre exatamente as versões pendentes sem registrar aceite', async () => {
   for (const documentos of [pendentes, pendentes.slice(1)]) {
     const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', {
+      '@/lib/conta-exclusao': { contaEmExclusao: async () => false },
       '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_teste' }) },
       '@/lib/perfil': { garantirPerfil: async () => {} },
       '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { whatsapp: 'teste', whatsapp_verificado_em: 'hoje' } }) },

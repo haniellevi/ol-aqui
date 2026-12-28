@@ -31,6 +31,8 @@ export const lojasQueCuido = cache(async (): Promise<LojaOpcao[]> => {
     db.from("vitrines_lojas").select("id, nome").eq("dono_id", userId).maybeSingle<{ id: string; nome: string }>(),
     minhasLojas(),
   ]);
+  // Falha de leitura não é "sem loja": sobe o erro para a tela oferecer tentar de novo.
+  if (propria.error) throw new Error("Não foi possível carregar suas lojas. Tente novamente.");
   const lista: LojaOpcao[] = propria.data ? [{ id: propria.data.id, nome: propria.data.nome, dono: true }] : [];
   for (const l of (Array.isArray(ajudo.data) ? ajudo.data : []) as LojaOpcao[]) {
     if (!l.dono && ehUuid(l.id) && !lista.some((x) => x.id === l.id)) lista.push({ id: l.id, nome: l.nome, dono: false });

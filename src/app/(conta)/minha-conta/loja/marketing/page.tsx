@@ -55,7 +55,7 @@ export default async function PaginaMarketing() {
           </div>
           {dados.criativos.length === 0 ? (
             <Vazio titulo="Publique um anúncio com foto" texto="Depois, baixe artes para divulgar o produto." icone={<Megaphone />}>
-              <Botao href="/anunciar" variante={nicho?.sugerido_id ? "secundario" : "primario"} tamanho="acao">Criar anúncio</Botao>
+              <Botao href="/anunciar?lista=1" variante={nicho?.sugerido_id ? "secundario" : "primario"} tamanho="acao">Criar anúncio</Botao>
             </Vazio>
           ) : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {dados.criativos.map((anuncio) => {

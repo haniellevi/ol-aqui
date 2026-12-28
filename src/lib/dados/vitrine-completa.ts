@@ -97,7 +97,8 @@ export const minhaVitrineCompleta = cache(async (exigirLeitura = false): Promise
       formas_pagamento: v.formas_pagamento ?? [],
     };
   };
-  return exigirLeitura ? ler() : seguro(ler, null);
+  // Falha de leitura sobe como erro (tela com "Tentar de novo"), nunca vira "ainda não tem loja".
+  return ler();
 });
 
 const SEM_RECURSOS: RecursosVitrine = {

@@ -162,7 +162,8 @@ test('texto curto não consulta nada; parte que falha fica vazia e as outras apa
 test('rota devolve JSON privado (depende da cidade do visitante)', async () => {
   const pedidos = [];
   const { GET } = carregar('src/app/api/busca/sugestoes/route.ts', {
-    '@/lib/dados/sugestoes-busca': { sugestoesBusca: async (q) => { pedidos.push(q); return s.SEM_SUGESTOES; } },
+    '@/lib/dados/sugestoes-busca': { sugestoesBusca: async (q) => { pedidos.push(q); return s.SEM_SUGESTOES; }, dentroDoLimiteSugestoes: () => true },
+    '@/components/busca/entender': { quemPergunta: async () => 'visitante-teste' },
   });
   const r = await GET(new Request('https://teste.local/api/busca/sugestoes?q=gel'));
   assert.equal(r.status, 200);
@@ -183,4 +184,25 @@ test('campo do topo vira combobox; sem a opção continua o campo simples', () =
   assert.match(com, /<form role="search"[^>]*action="\/busca" method="get"/);
   const sem = render(React.createElement(CampoBusca, { id: 'busca-inicio' }));
   assert.doesNotMatch(sem, /combobox|listbox/);
+});
+
+test('rota responde vazio quando o visitante passa do limite por minuto (a busca normal segue)', async () => {
+  const pedidos = [];
+  const { GET } = carregar('src/app/api/busca/sugestoes/route.ts', {
+    '@/lib/dados/sugestoes-busca': { sugestoesBusca: async (q) => { pedidos.push(q); return s.SEM_SUGESTOES; }, dentroDoLimiteSugestoes: () => false },
+    '@/components/busca/entender': { quemPergunta: async () => 'visitante-teste' },
+  });
+  const r = await GET(new Request('https://teste.local/api/busca/sugestoes?q=gel'));
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), s.SEM_SUGESTOES);
+  assert.deepEqual(pedidos, []);
+});
+
+test('o limite de sugestões é por visitante e não trava quem está abaixo do teto', () => {
+  const m = carregar('src/lib/dados/sugestoes-busca.ts', { 'server-only': {}, '@/lib/dados/seguro': { seguro: async (f, d) => d }, '@/lib/dados/regiao': { regiaoAtual: async () => null }, '@/lib/dados/categorias': {}, '@/lib/dados/anuncios': {}, '@/lib/dados/catalogo': {}, '@/lib/formato': {} });
+  const t0 = 1_000_000;
+  for (let i = 0; i < 120; i++) assert.equal(m.dentroDoLimiteSugestoes('a', t0 + i), true);
+  assert.equal(m.dentroDoLimiteSugestoes('a', t0 + 121), false);
+  assert.equal(m.dentroDoLimiteSugestoes('b', t0 + 121), true);
+  assert.equal(m.dentroDoLimiteSugestoes('a', t0 + 61_000 + 200), true);
 });

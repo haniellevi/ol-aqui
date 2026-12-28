@@ -8,6 +8,7 @@ import { CabecalhoPublico } from "@/components/ui/cabecalho-publico";
 import { BarraInferior } from "@/components/ui/barra-inferior";
 import { BalaoAki } from "@/components/aki/balao-aki";
 import { AvisoTermos } from "@/components/paginas/aviso-termos";
+import { caminhoPedido } from "@/lib/caminho-pedido";
 
 // Área da conta (anunciar, quero vender, minha conta, destacar): exige login.
 // O middleware já manda para /entrar?redirect_url=...; aqui é a segunda barreira.
@@ -24,7 +25,11 @@ export default async function LayoutConta({ children }: { children: React.ReactN
   const [conta, loja] = await Promise.all([meuPerfilEVitrine(true), atalhoLoja()]);
   const fim = Date.now();
   if (fim - inicio >= 700) console.info("tempo-conta", "layout", { acessoMs: acesso - inicio, dadosMs: fim - acesso });
-  if (!conta?.perfil.whatsapp || !conta.perfil.whatsapp_verificado_em) redirect("/confirmar-celular");
+  if (!conta?.perfil.whatsapp || !conta.perfil.whatsapp_verificado_em) {
+    // Depois de confirmar o celular, a pessoa volta à página que pediu.
+    const pedido = await caminhoPedido();
+    redirect(pedido ? `/confirmar-celular?destino=${encodeURIComponent(pedido)}` : "/confirmar-celular");
+  }
   return (
     <>
       <CabecalhoPublico destacarAtalho={false} />

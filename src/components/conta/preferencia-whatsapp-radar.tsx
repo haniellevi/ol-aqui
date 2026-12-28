@@ -53,7 +53,7 @@ export function PreferenciaWhatsappRadarBotao({ inicial }: { inicial: Preferenci
   return (
     <div className="space-y-2">
       <p className="text-sm text-texto-suave">
-        Os avisos chegam das 8h às 20h. Mantenha o mesmo aviso ligado no site. Para parar todos pelo WhatsApp, responda SAIR.
+        Os avisos chegam das 8h às 20h. Mantenha o mesmo aviso ligado no site. Para parar os avisos do Radar pelo WhatsApp, responda SAIR.
       </p>
       {indisponivel && <p className="text-base text-texto">{indisponivel}</p>}
       <ul className="divide-y divide-borda rounded-card border border-borda bg-cartao">

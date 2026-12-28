@@ -231,8 +231,19 @@ test('busca interpretada sem resultados leva o termo original e filtros ao Radar
   assert.equal(vazio.termo, termoDigitado);
   assert.equal(vazio.filtros.precoMax, '500');
   const voltar = new URL(vazio.limparHref, 'https://teste.local');
-  assert.equal(voltar.searchParams.get('q'), termoDigitado);
+  // Limpar deixa no campo só o que sobrou: sem preço e estado (que já viraram filtro)
+  assert.equal(voltar.searchParams.get('q'), 'inox');
   assert.equal(voltar.searchParams.get('sem_ia'), '1');
+});
+
+test('Limpar usa as palavras que sobraram da frase, sem preço nem estado', async () => {
+  const { lerEstadoBusca, limparFiltros } = carregar('src/components/busca/parametros.ts');
+  const ia = 'moto até 10 mil';
+  const estado = lerEstadoBusca({ q: 'moto', ia, limpo: 'moto', preco_max: '10000' });
+  const voltar = new URL(limparFiltros('/busca', estado, ia, false), 'https://teste.local');
+  assert.equal(voltar.searchParams.get('q'), 'moto');
+  assert.equal(voltar.searchParams.get('sem_ia'), '1');
+  assert.equal(voltar.searchParams.get('preco_max'), null);
 });
 
 test('busca inicia os resultados sem aguardar cidades nem categorias', async () => {
@@ -256,13 +267,13 @@ test('busca inicia os resultados sem aguardar cidades nem categorias', async () 
   assert.ok(emParalelo);
 });
 
-test('Limpar no painel volta às palavras originais sem pedir a interpretação outra vez', () => {
+test('Limpar no painel deixa as palavras que sobraram, sem pedir a interpretação outra vez', () => {
   const { FolhaFiltros } = carregar('src/components/busca/folha-filtros.tsx');
   const ia = 'geladeira inox até 500';
   const estado = lerEstadoBusca({ q: 'inox', ia, preco_max: '500', cidade: 'Corrente', visualizacao: 'grade', pagina: '3' });
   const html = render(React.createElement(FolhaFiltros, { caminho: '/busca', estado, campos: [], cidades: [], ia }));
   const limpar = (html.match(/<a\b[^>]*>Limpar<\/a>/g) ?? [])[0];
-  assert.deepEqual(Object.fromEntries(parametrosDoLink(limpar)), { q: ia, visualizacao: 'grade', sem_ia: '1' });
+  assert.deepEqual(Object.fromEntries(parametrosDoLink(limpar)), { q: 'inox', visualizacao: 'grade', sem_ia: '1' });
 });
 
 test('busca vazia mantém filtros, Radar e Lia, mas só oferece lista e grade se houver anúncios', () => {

@@ -4,6 +4,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sincronizarPerfil } from "@/lib/perfil";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { buscarAnuncios } from "@/lib/dados/anuncios";
@@ -40,6 +41,24 @@ function linkWa(numero: unknown, texto: unknown): string | null {
   if (typeof numero !== "string" || typeof texto !== "string") return null;
   const digitos = numero.replace(/\D/g, "");
   return /^55[1-9][0-9][0-9]{8,9}$/.test(digitos) ? `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}` : null;
+}
+
+/**
+ * Jeito antigo do Radar (a loja chama o comprador direto no WhatsApp) aposentado pela chave do painel
+ * "radar.contato_direto_aposentado". Nasce desligada. Com a chave ligada, pedido antigo não recebe proposta nova.
+ * Falha de leitura conta como desligada: a ação da pessoa nunca cai por causa disso.
+ */
+async function pedidoDoJeitoAntigoAposentado(pedidoId: string): Promise<boolean> {
+  if (!ehUuid(pedidoId)) return false;
+  try {
+    const admin = supabaseAdmin();
+    const { data: chave } = await admin.rpc("config", { p_chave: "radar.contato_direto_aposentado", p_microrregiao: null, p_padrao: false });
+    if (chave !== true) return false;
+    const { data: pedido } = await admin.from("radar_pedidos").select("modo_contato").eq("id", pedidoId).maybeSingle<{ modo_contato: ModoContato }>();
+    return pedido?.modo_contato === "whatsapp_direto";
+  } catch {
+    return false;
+  }
 }
 
 /** Celular confirmado: a fonte é o Clerk. Atualiza o perfil antes de o banco conferir. */
@@ -112,6 +131,9 @@ export async function enviarProposta(entrada: EntradaProposta): Promise<Resposta
   if (!userId) return { ok: false, erro: SEM_LOGIN };
   const invalida = validarProposta(entrada);
   if (invalida) return { ok: false, ...invalida };
+  if (await pedidoDoJeitoAntigoAposentado(entrada.pedidoId)) {
+    return { ok: false, erro: "Este pedido é do jeito antigo e não aceita mais propostas. O comprador pode fazer um pedido novo." };
+  }
   const db = await createClient();
   const { data, error } = await db
     .rpc("propor_radar", {

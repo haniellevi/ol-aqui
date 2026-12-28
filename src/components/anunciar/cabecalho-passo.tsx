@@ -50,7 +50,7 @@ export function CabecalhoPasso({
   const anterior = daRevisao ? "revisar" : passoAnterior(passo);
   // P5b-2a: a equipe volta para a ficha do anúncio no painel.
   const sair = equipe ? linkAdminAnuncio(id) : DESTINO_SAIR;
-  const voltar = anterior ? urlPasso(anterior, id, editar, false, assistente) : editar ? sair : comAssistente("/anunciar", assistente);
+  const voltar = anterior ? urlPasso(anterior, id, editar, false, assistente) : editar ? sair : comAssistente("/anunciar?lista=1", assistente);
   // Fotos salvam sozinhas ao enviar e a revisão não tem campos: lá a etapa é só um link.
   const salvaAoIr = Boolean(formId) && passo !== "fotos" && passo !== "revisar";
 

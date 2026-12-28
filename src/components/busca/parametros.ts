@@ -25,6 +25,10 @@ export type ValoresCampos = Record<string, string | string[]>;
 
 export type EstadoBusca = {
   q: string;
+  /** Palavras que sobraram da frase que a busca que entende leu, sem preço e estado (Limpar usa esse texto). */
+  limpo: string;
+  /** Palavra que a busca que entende não achou (ela saiu da busca e aparece como aviso). */
+  naoAchei: string;
   visualizacao?: "grade";
   categoria: string; // slug (só na /busca; nas páginas /c vem do endereço)
   cidade: string;
@@ -153,6 +157,8 @@ export function lerEstadoBusca(sp: ParametrosUrl, campos: CampoCategoria[] = [],
 
   return {
     q: um(sp.q),
+    limpo: um(sp.limpo),
+    naoAchei: um(sp.nao_achei),
     ...(um(sp.visualizacao) === "grade" ? { visualizacao: "grade" as const } : {}),
     categoria,
     cidade,
@@ -169,10 +175,13 @@ export function lerEstadoBusca(sp: ParametrosUrl, campos: CampoCategoria[] = [],
   };
 }
 
-/** Restaurar as palavras originais impede que a busca reaplique os filtros automáticos ao limpar. */
+/**
+ * Limpar deixa no campo só as palavras que sobraram (sem preço e estado, que já viraram filtro) e não
+ * reaplica a busca que entende (sem_ia). Sem a busca que entende, volta ao texto que está no campo.
+ */
 export function limparFiltros(caminho: string, estado: EstadoBusca, ia?: string, semIa = false) {
   const original = um(ia);
-  return comParametros(caminho, { q: original || estado.q, visualizacao: estado.visualizacao, sem_ia: original || semIa ? "1" : undefined });
+  return comParametros(caminho, { q: estado.limpo || estado.q, visualizacao: estado.visualizacao, sem_ia: original || semIa ? "1" : undefined });
 }
 
 /** Texto curto da faixa de preço para o chip: "Até R$ 60 mil", "De R$ 1 mil a R$ 5 mil". */

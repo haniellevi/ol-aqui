@@ -1,6 +1,7 @@
 import "server-only";
 import { seguro } from "@/lib/dados/seguro";
 import { regiaoAtual } from "@/lib/dados/regiao";
+import type { Regiao } from "@/lib/tipos";
 import { listarCategorias, totaisCategorias } from "@/lib/dados/categorias";
 import { buscarAnuncios } from "@/lib/dados/anuncios";
 import { lojasCatalogo } from "@/lib/dados/catalogo";
@@ -23,6 +24,28 @@ const PAGINAS_LOJAS = 4;
 /** Anúncios pedidos ao banco antes de ficar só com os 5 cujo título combina (o banco também acha pela descrição). */
 const ANUNCIOS_CANDIDATOS = 15;
 
+/** Mesmo texto na mesma região: a resposta fica guardada por pouco tempo (o banco não é consultado de novo). */
+const TEMPO_GUARDADO_MS = 60_000;
+const MAX_GUARDADAS = 500;
+const guardadas = new Map<string, { ate: number; dados: SugestoesBusca }>();
+
+/** Por visitante, por minuto. Passou do limite: a tela segue sem sugestões (Enter faz a busca normal). */
+const PEDIDOS_POR_MINUTO = 120;
+const MAX_VISITANTES = 5000;
+const pedidos = new Map<string, number[]>();
+export function dentroDoLimiteSugestoes(visitante: string, agora = Date.now()): boolean {
+  const recentes = (pedidos.get(visitante) ?? []).filter((t) => agora - t < 60_000);
+  const cabe = recentes.length < PEDIDOS_POR_MINUTO;
+  if (cabe) recentes.push(agora);
+  pedidos.delete(visitante);
+  pedidos.set(visitante, recentes);
+  for (const quem of pedidos.keys()) {
+    if (pedidos.size <= MAX_VISITANTES) break;
+    pedidos.delete(quem);
+  }
+  return cabe;
+}
+
 /**
  * Sugestões para o que a pessoa está digitando, só da região escolhida: categorias com anúncio,
  * lojas e anúncios. Cada parte que falhar fica vazia; as outras aparecem.
@@ -32,7 +55,20 @@ export async function sugestoesBusca(texto: string): Promise<SugestoesBusca> {
   if (!q) return SEM_SUGESTOES;
   const regiao = await seguro(regiaoAtual, null);
   if (!regiao) return SEM_SUGESTOES;
+  const chave = `${regiao.id}|${regiao.cidade ?? ""}|${q.toLowerCase().replace(/\s+/g, " ")}`;
+  const ja = guardadas.get(chave);
+  if (ja && ja.ate > Date.now()) return ja.dados;
+  const dados = await buscarSugestoes(q, regiao);
+  guardadas.delete(chave);
+  guardadas.set(chave, { ate: Date.now() + TEMPO_GUARDADO_MS, dados });
+  for (const quem of guardadas.keys()) {
+    if (guardadas.size <= MAX_GUARDADAS) break;
+    guardadas.delete(quem);
+  }
+  return dados;
+}
 
+async function buscarSugestoes(q: string, regiao: Regiao): Promise<SugestoesBusca> {
   const consultas = consultasAnuncios(q);
   const [categorias, lojas, anuncios] = await Promise.all([
     seguro(async () => {

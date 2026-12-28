@@ -130,14 +130,15 @@ test('Conversar preserva o anúncio e os filtros ao confirmar o celular ou renov
  const {a}=ambiente(resposta);
  const destinos=[],avisos=[];
  const {BotaoConversar}=carregar('src/components/conversas/botao-conversar.tsx',{
-  react:{...React,useTransition:()=>[false,f=>f()],useState:v=>[v,()=>{}]},
+  react:{...React,useTransition:()=>[false,f=>f()],useState:v=>[v,()=>{}],useRef:v=>({current:v}),useEffect:()=>{}},
   'next/navigation':{useRouter:()=>({push:url=>destinos.push(url)})},
   '@/app/(conta)/conversas/actions':a,
  });
  const clicar=()=>BotaoConversar({anuncioId:id,logado:true,entrarHref,caminhoComVolta:caminho,onErro:m=>avisos.push(m)}).props.onClick();
  resposta.error={code:'42501',message:'Confirme seu celular para conversar.'};
  await clicar();
- assert.deepEqual(destinos,['/confirmar-celular?destino='+encodeURIComponent(caminho)]);
+ // Depois de confirmar o celular, a conversa continua sozinha (ação "conversar" na volta).
+ assert.deepEqual(destinos,['/confirmar-celular?destino='+encodeURIComponent(caminho+'&acao=conversar')]);
  resposta.error={code:'42501',message:'Não é possível conversar com esta loja.'};
  await clicar();
  assert.deepEqual(avisos,[resposta.error.message]);

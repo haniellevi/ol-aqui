@@ -175,6 +175,7 @@ test('painel: convite do dono devolve o link completo e o número para o WhatsAp
 
 function paginaReceber({ userId = 'user_dono1', convite = null, erro = null }) {
   return carregar('src/app/receber-loja/page.tsx', {
+    '@/lib/conta-exclusao': { contaEmExclusao: async () => false },
     '@clerk/nextjs/server': { auth: async () => ({ userId }) },
     '@clerk/nextjs': { SignOutButton: ({ children }) => children },
     'next/navigation': redirecionar,

@@ -57,7 +57,7 @@ test('o login assistido vincula o objetivo antes da tela obrigatória de perfil'
   });
   const destino = linkAssistente('procurar', tentativa) + '&radar=1';
   const tela = await entrar({ searchParams: Promise.resolve({ redirect_url: destino }) });
-  const login = tela.props.children.find(e => e.type === 'ClerkSignIn');
+  const login = tela.props.children.find(e => e && e.type === 'ClerkSignIn');
   assert.equal(login.props.forceRedirectUrl, destino);
   assert.equal(login.props.signUpForceRedirectUrl, destino);
 });
@@ -78,7 +78,7 @@ test('o destino do Radar recupera os filtros ou abre o pedido já recebido', () 
 
 test('adiar os termos no assistente volta ao início sem repetir a mesma etapa', async () => {
   const React = require('react');
-  const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', { 'next/navigation': {},
+  const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', { 'next/navigation': {}, '@/lib/conta-exclusao': { contaEmExclusao: async () => false },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_a' }) },
     '@/lib/perfil': { garantirPerfil: async () => 'user_a' },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { whatsapp: 'teste', whatsapp_verificado_em: 'hoje' } }) },

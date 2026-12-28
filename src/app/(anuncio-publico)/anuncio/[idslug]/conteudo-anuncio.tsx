@@ -17,6 +17,7 @@ import { DescricaoAnuncio } from "./descricao";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { ehTelefoneGuardado } from "@/lib/telefone";
+import { enderecoDeVolta, type AcaoVolta } from "@/lib/voltar-depois-de-entrar";
 
 const STATUS_PREVIA: Partial<Record<StatusAnuncio, string>> = {
   rascunho: "Rascunho: ainda não foi publicado.",
@@ -28,13 +29,15 @@ const STATUS_PREVIA: Partial<Record<StatusAnuncio, string>> = {
 
 const publico = (a: AnuncioPublico) => a.status === "ativo" || a.status === "vendido";
 
-export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, conversas = false, voltarHref = "/busca" }: {
+export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, conversas = false, voltarHref = "/busca", acao = null }: {
   a: AnuncioPublico; favorito: boolean | null; logado: boolean; parecidos: AnuncioCard[] | Promise<AnuncioCard[]>;
   /** Preço antes e UF (card de "Você viu há pouco"); sem eles o card mostra só cidade e preço. */
   extra?: { preco_antes_centavos?: number | null; uf?: string | null };
   /** Conversas ligadas no painel: mostra o botão "Conversar". */
   conversas?: boolean;
   voltarHref?: string;
+  /** Ação que a pessoa pediu antes de entrar (salvar, conversar ou denunciar). */
+  acao?: AcaoVolta | null;
 }) {
   const caminho = linkAnuncio(a.id, a.titulo, a.slug);
   const titulo = formatarNome(a.titulo) || "Anúncio sem título";
@@ -192,6 +195,7 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
               favoritoInicial={favorito}
               logado={logado}
               caminhoComVolta={caminhoComVolta}
+              acaoPedida={acao}
               conversar={conversas}
               vendedor={vendedor}
             />
@@ -237,7 +241,11 @@ export function ConteudoAnuncio({ a, favorito, logado, parecidos, extra, convers
             </p>
           </Alert>
 
-          {publico(a) && !a.e_dono && <Denunciar anuncioId={a.id} logado={logado} entrarHref={`/entrar?redirect_url=${encodeURIComponent(`${caminhoComVolta}#denunciar`)}`} />}
+          {publico(a) && !a.e_dono && (() => {
+            const volta = enderecoDeVolta(`${caminhoComVolta}#denunciar`, "denunciar");
+            return <Denunciar anuncioId={a.id} logado={logado} entrarHref={`/entrar?redirect_url=${encodeURIComponent(volta)}`}
+              celularHref={`/confirmar-celular?destino=${encodeURIComponent(volta)}`} abrirAgora={acao === "denunciar"} />;
+          })()}
         </div>
         <Suspense fallback={null}>
           <Parecidos anuncios={parecidos} categoria={a} voltarHref={voltarHref} />

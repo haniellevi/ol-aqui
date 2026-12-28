@@ -7,6 +7,7 @@ import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { termosPendentes } from "@/lib/dados/paginas";
 import { createClient } from "@/lib/supabase/server";
 import { ehUuid } from "@/lib/formato";
+import { contaEmExclusao } from "@/lib/conta-exclusao";
 import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
 import { Aviso } from "@/components/conta/aviso";
 import { Botao, classesBotao } from "@/components/ui/botao";
@@ -43,6 +44,7 @@ export default async function ReceberLoja({ searchParams }: { searchParams: Prom
     );
   }
 
+  if (await contaEmExclusao(userId)) redirect("/conta-em-exclusao");
   await garantirPerfil();
   const [conta, pendentes] = await Promise.all([meuPerfilEVitrine(true), termosPendentes()]);
   if (!conta?.perfil.whatsapp || !conta.perfil.whatsapp_verificado_em || pendentes.length) redirect(`/completar-perfil${retorno}`);

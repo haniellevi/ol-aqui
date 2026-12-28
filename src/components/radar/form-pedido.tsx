@@ -17,7 +17,7 @@ import { iaDoPedido } from "@/app/radar/ia-actions";
 import { comPrazo } from "@/lib/radar-ia/prazo";
 import type { ParecidoIA, PerguntaIA } from "@/lib/radar-ia/tipos";
 import { linkMeuPedidoRadar, LINK_RADAR } from "@/lib/rotas";
-import { guardarRascunho, lerRascunho, limparRascunho, LINK_RETOMAR_PEDIDO } from "@/lib/rascunho-radar";
+import { guardarRascunho, lerRascunho, limparRascunho, LINK_RETOMAR_PEDIDO, rascunhoServe } from "@/lib/rascunho-radar";
 import { centavosDoTexto } from "@/lib/formato";
 import { useCampoTelefone } from "@/components/ui/use-campo-telefone";
 import type { ModoContato, RegrasRadar, Visibilidade } from "@/lib/tipos-radar";
@@ -136,9 +136,12 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
   const temPrazos = regras.prazosHoras.length > 0;
   const fimPrazo = agora && prazo ? dataHoraCurta(new Date(agora + prazo * 3600_000)) : null;
   const idsValidos = cidades.map((c) => c.id);
+  // O link que abriu o formulário. Fica fixo enquanto a tela está aberta.
+  const [origem] = useState(() => (textoInicial || categoriaInicial ? `${textoInicial ?? ""}|${categoriaInicial ?? ""}` : ""));
 
   useEffect(() => {
-    const r = lerRascunho();
+    const guardado = lerRascunho();
+    const r = guardado && rascunhoServe(guardado, origem, retomar) ? guardado : null;
     // O ?retomar=1 sai do endereço: recarregar ou voltar depois de publicar não mostra "não achamos".
     if (retomar) window.history.replaceState(null, "", window.location.pathname);
     const area = r ? cidadesDoRascunho(r.cidadesIds, cidades.map((c) => c.id)) : null;
@@ -158,6 +161,13 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
     // Só na montagem: o rascunho é lido uma vez (e só sai do aparelho ao publicar).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Guarda a cada mudança (com ou sem conta): recarregar, voltar ou abrir um anúncio não perde o que foi escrito.
+  // O rascunho some quando o pedido é publicado (limparRascunho) e vence em 2 horas.
+  useEffect(() => {
+    if (enviando || !titulo.trim()) return;
+    guardarRascunho({ titulo, detalhes, categoriaId, precoMin, precoMax, cidadesIds: cidadesParaEnvio(area), visibilidade, modo, prazoHoras: prazo, origem });
+  }, [titulo, detalhes, categoriaId, precoMin, precoMax, area, visibilidade, prazo, enviando, modo, origem]);
 
   // Ao trocar de passo, o foco vai para a pergunta (leitor de tela lê a tela nova).
   useEffect(() => {
@@ -278,7 +288,7 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
     trava.current = true;
     if (anonimo) {
       // Só o pedido: sem chave de envio nem telefone.
-      guardarRascunho({ titulo, detalhes, categoriaId, precoMin, precoMax, cidadesIds: dados.cidadesIds ?? [], visibilidade, modo, prazoHoras: prazo });
+      guardarRascunho({ titulo, detalhes, categoriaId, precoMin, precoMax, cidadesIds: dados.cidadesIds ?? [], visibilidade, modo, prazoHoras: prazo, origem });
       router.push(`/entrar?redirect_url=${encodeURIComponent(LINK_RETOMAR_PEDIDO)}`);
       return;
     }

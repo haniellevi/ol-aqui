@@ -255,6 +255,7 @@ test('criação recusa confirmação indisponível sem gravar pedido',async()=>{
     '@clerk/nextjs/server': {auth:async()=>({userId:'user_teste'}),currentUser:async()=>{throw Error('indisponível');}},
     'next/cache': {revalidatePath:()=>{}},
     '@/lib/supabase/server': {createClient:async()=>{consultas++;throw Error('não deveria consultar');}}, '@/lib/perfil': {}, '@/lib/dados/conta': {},
+    '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } },
   });
   const resposta=await actions.criarPedido({chaveEnvio:'10000000-0000-4000-a000-000000000001',titulo:'Procuro bicicleta',cidade:'Corrente',categoriaId:'10000000-0000-4000-a000-000000000002',modo:'propostas_prazo',prazoHoras:24,visibilidade:'lojas'});
   assert.equal(resposta.ok,false); assert.match(resposta.erro,/confirmar seus dados/);assert.equal(consultas,0);
@@ -290,7 +291,7 @@ test('login e cadastro preservam destino passando pela conclusão de perfil',asy
   });
   for (const valor of ['/radar/pedir?q=Bicicleta&preco_max=1500','https://mercadodaregiao.com.br/radar/pedir?q=Bicicleta']) {
     const tela=await pagina.default({searchParams:Promise.resolve({redirect_url:valor})});
-    const login=tela.props.children.find(e=>e.type==='ClerkSignIn');
+    const login=tela.props.children.find(e=>e?.type==='ClerkSignIn');
     const destino=new URL(login.props.forceRedirectUrl,'https://teste.local');
     assert.equal(destino.pathname,'/completar-perfil');
     assert.equal(destino.searchParams.get('redirect_url'),new URL(valor,'https://teste.local').pathname+new URL(valor,'https://teste.local').search);
@@ -298,7 +299,7 @@ test('login e cadastro preservam destino passando pela conclusão de perfil',asy
   }
 });
 test('perfil sem sessão mantém o destino original ao pedir login',async()=>{
-  const pagina=carregar('src/app/completar-perfil/page.tsx',{ '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/headers': { headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, getAll: () => [], set() {} }) },
+  const pagina=carregar('src/app/completar-perfil/page.tsx',{ '@/lib/conta-exclusao': { contaEmExclusao: async () => false }, '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/headers': { headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, getAll: () => [], set() {} }) },
     'next/image':{},'next/link':{},'lucide-react':{},
     'next/navigation':{redirect:(url)=>{throw Error(url);}},
     '@clerk/nextjs/server':{auth:async()=>({userId:null})},
@@ -382,6 +383,7 @@ test('pedido preserva a cidade do link direto, usa a região sem filtro e avisa 
 
 test('confirmação sem sessão retoma o passo e seu destino sem perder a busca', async () => {
   const { default: confirmar } = carregar('src/app/confirmar-celular/page.tsx', {
+    '@/lib/conta-exclusao': { contaEmExclusao: async () => false },
     'next/image': {},
     'next/navigation': { redirect: (url) => { throw Error(url); } },
     '@clerk/nextjs': {},
@@ -389,6 +391,8 @@ test('confirmação sem sessão retoma o passo e seu destino sem perder a busca'
     '@/lib/perfil': {},
     '@/lib/dados/conta': {},
     '@/lib/whatsapp/servico': {},
+    '@/lib/telefone-regiao': { dddDoPerfil: async () => null },
+    '@/lib/dados/paginas': { contatoEquipe: async () => ({ whatsapp: null, email: null, texto: null }) },
     '@/components/conta/confirmar-whatsapp': {},
   });
   const destino = '/radar/pedir?q=Mesa&preco_max=500';
@@ -403,13 +407,14 @@ test('confirmação sem sessão retoma o passo e seu destino sem perder a busca'
     'next/image': {}, 'next/link': {}, '@clerk/nextjs': { SignIn: 'ClerkSignIn' },
   });
   const tela = await abrirLogin({ searchParams: Promise.resolve({ redirect_url: retorno }) });
-  const login = tela.props.children.find(e => e.type === 'ClerkSignIn');
+  const login = tela.props.children.find(e => e?.type === 'ClerkSignIn');
   assert.equal(login.props.forceRedirectUrl, retorno);
   assert.equal(login.props.signUpForceRedirectUrl, retorno);
 });
 
 test('após confirmar o WhatsApp, a etapa de termos devolve à ação original', async () => {
   const { default: confirmar } = carregar('src/app/confirmar-celular/page.tsx', {
+    '@/lib/conta-exclusao': { contaEmExclusao: async () => false },
     'next/image': {},
     'next/navigation': { unstable_rethrow: () => {} },
     '@clerk/nextjs': {},
@@ -417,6 +422,8 @@ test('após confirmar o WhatsApp, a etapa de termos devolve à ação original',
     '@/lib/perfil': { garantirPerfil: async () => {} },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => null },
     '@/lib/whatsapp/servico': { configuracaoWhatsapp: () => ({ siteKey: 'teste' }) },
+    '@/lib/telefone-regiao': { dddDoPerfil: async () => null },
+    '@/lib/dados/paginas': { contatoEquipe: async () => ({ whatsapp: null, email: null, texto: null }) },
     '@/components/conta/confirmar-whatsapp': { ConfirmarWhatsapp: 'ConfirmarWhatsapp' },
   });
   const destino = '/radar/pedir?q=Mesa&preco_max=500';

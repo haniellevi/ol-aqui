@@ -124,7 +124,7 @@ test('webhook Evolution: encaminha SAIR e VOLTAR de comprador ou lojista (inclus
 
 test('actions Radar: escolherProposta e fecharPedido chamam as RPCs corretas e revalidam caminhos do pedido', async () => {
   const chamadas = [];
-  const actions = carregar('src/app/radar/actions.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/headers': { headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, getAll: () => [], set() {} }) }, 'next/navigation': { unstable_rethrow: () => {} },
+  const actions = carregar('src/app/radar/actions.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('sem chave de servidor neste teste'); } }, 'next/headers': { headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, getAll: () => [], set() {} }) }, 'next/navigation': { unstable_rethrow: () => {} },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_comprador' }), currentUser: async () => ({ id: 'user_comprador' }) },
     'next/cache': { revalidatePath: (...args) => chamadas.push(['cache', ...args]) },
     '@/lib/perfil': { sincronizarPerfil: async () => {} },

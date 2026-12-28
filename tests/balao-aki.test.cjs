@@ -37,6 +37,8 @@ function renderBalao({ modo = 'balao', estados = {}, caminho = '/', voltarDaAjud
     false,
     false,
     false,
+    false,
+    false,
     estados.dica ?? null,
     caminho,
   ];

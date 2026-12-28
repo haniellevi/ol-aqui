@@ -25,7 +25,7 @@ export function ParecidosIA({ parecidos, onContinuar }: { parecidos: ParecidoIA[
               </div>
             </div>
             <p className="text-facil text-texto">{a.motivo}</p>
-            <Botao href={a.link} variante="secundario" tamanho="grande" larguraTotal className="sm:max-w-none">
+            <Botao href={a.link} target="_blank" rel="noopener noreferrer" variante="secundario" tamanho="grande" larguraTotal className="sm:max-w-none">
               Ver anúncio
             </Botao>
           </li>

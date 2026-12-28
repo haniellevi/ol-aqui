@@ -656,6 +656,16 @@ try:
     print('PASS: loja de membro da equipe só pelo administrador principal nas ações do painel; loja de cliente segue', flush=True)
     checked(sql((root/'supabase/testes/930_equipe_so_principal.sql').read_text()))
     print('PASS: só o administrador principal muda ou tira quem é da equipe e cria administrador', flush=True)
+    # Etapa 2 (28/12/2026): tirar as pedras do caminho.
+    checked(sql((root/'supabase/testes/931_codigo_whatsapp.sql').read_text()))
+    print('PASS: código do WhatsApp: número de outra conta, tetos diários desligados por padrão e DDD da região', flush=True)
+    checked(sql((root/'supabase/testes/932_denuncias.sql').read_text()))
+    print('PASS: denúncias: não do próprio anúncio; WhatsApp confirmado só com a chave ligada', flush=True)
+    # A suíte aplica a medição consentida (20261203035000) só lá no fim, o que desfaz a leitura do
+    # administrador dada depois. No ar a ordem é a certa; aqui ela é reposta antes de conferir.
+    checked(sql((root/'supabase/migrations/20261228040000_busca_radar.sql').read_text()))
+    checked(sql((root/'supabase/testes/934_busca_radar.sql').read_text()))
+    print('PASS: buscas sem resultado só pelo administrador e chave do contato direto do Radar desligada', flush=True)
 
 finally:
     run('docker','stop',container)

@@ -12,6 +12,7 @@ import { termosPendentes } from "@/lib/dados/paginas";
 import { linkDocumentoLegal, LINK_ENTRAR_PERFIL } from "@/lib/rotas";
 import { NOME_DOCUMENTO } from "@/lib/tipos-paginas";
 import { caminhoInterno } from "@/lib/caminho-seguro";
+import { contaEmExclusao } from "@/lib/conta-exclusao";
 import { BotaoAceitarTermos } from "./botao-aceitar";
 
 // T13 (parte dos termos) · Conta nova cai aqui depois de criar a conta (Clerk: signUpForceRedirectUrl,
@@ -32,6 +33,8 @@ export default async function CompletarPerfil({ searchParams }: { searchParams: 
   const destino = destinoSeguro((await searchParams).redirect_url);
   const { userId } = await auth();
   if (!userId) redirect(`/entrar?redirect_url=${encodeURIComponent(destino)}`);
+  // Conta na lixeira não volta para cá: sem essa checagem, o celular e o aceite girariam em círculo.
+  if (await contaEmExclusao(userId)) redirect("/conta-em-exclusao");
   await garantirPerfil(); // 1º acesso: cria o perfil se o webhook do Clerk ainda não chegou
   const conta = await meuPerfilEVitrine(true);
   if (!conta?.perfil.whatsapp || !conta.perfil.whatsapp_verificado_em) redirect(`/confirmar-celular?destino=${encodeURIComponent(`/completar-perfil?redirect_url=${encodeURIComponent(destino)}`)}`);

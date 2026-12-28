@@ -16,7 +16,9 @@ const GLOBAIS = new Set([
 const SO_LINHA_GERAL = [
   "busca.similaridade_minima", "categorias.campos_max", "categorias.opcoes_max", "conversas.ativa", "conversas.leitura_apos_decisao_dias",
   "conversas.radar_exige_plano", "documentos.acesso_restrito", "falhas.rotina_sem_rodar_horas", "radar.avisos_escolha",
-  "radar.whatsapp_ativo", "radar.whatsapp_texto_versao", "whatsapp.exigir_confirmacao", "radar_ia.ativa", "radar_ia.ja_comprei_ativa", "radar_ia.novidades_ativa",
+  "radar.whatsapp_ativo", "radar.whatsapp_texto_versao", "whatsapp.exigir_confirmacao",
+  "whatsapp.codigos_por_numero_dia", "whatsapp.codigos_por_conta_dia", "denuncia.exigir_whatsapp", "radar.contato_direto_aposentado",
+  "radar_ia.ativa", "radar_ia.ja_comprei_ativa", "radar_ia.novidades_ativa",
   "radar_ia.novidades_por_rodada", "radar_ia.orcamento_mensal_centavos", "radar_ia.parecidos_ativa",
   "radar_ia.perguntas_ativa", "radar_ia.usos_por_dia", "radar_ia.vitrine_ativa",
   "robo.lojista_creditos_full", "robo.lojista_creditos_gratis", "robo.lojista_creditos_promocional",

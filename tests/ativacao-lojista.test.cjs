@@ -60,6 +60,7 @@ for (const rota of ["receber-loja", "convite-loja"]) test(`${rota}: login e conf
   let userId = null, consultou = 0, perfilCompleto = true, convite = null;
   const token = "86000000-0000-4000-a000-000000000001";
   const { default: Pagina } = carregar(`src/app/${rota}/page.tsx`, {
+    '@/lib/conta-exclusao': { contaEmExclusao: async () => false },
     ...mocks, "@clerk/nextjs/server": {auth: async () => ({userId})},
     "@clerk/nextjs": {SignOutButton: ({children}) => children},
     "next/navigation": {redirect: url => {throw Error(url)}},

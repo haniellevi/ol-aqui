@@ -55,7 +55,7 @@ export default async function PaginaPlanos({ searchParams }: Props) {
   const [sp, { userId }] = await Promise.all([searchParams, auth()]);
   const origem = lerOrigem(sp.origem);
   const [planos, perguntas, conta, escolhida, regiao] = await Promise.all([
-    planosPublicos(), perguntasDosPlanos(), userId ? meuPerfilEVitrine() : null, userId ? lojaEscolhida() : null,
+    planosPublicos(), perguntasDosPlanos(), userId ? meuPerfilEVitrine() : null, userId ? lojaEscolhida().catch(() => null) : null,
     !userId ? seguro(regiaoAtual, null) : null,
   ]);
   const ajudada = escolhida && !escolhida.dono ? escolhida : null;

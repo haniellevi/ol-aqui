@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { marca } from "@/lib/marca";
 import Link from "next/link";
-import { ChevronDown, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Vazio } from "@/components/ui/vazio";
@@ -9,11 +9,18 @@ import { ClerkFailed, ClerkLoading, SignIn } from "@clerk/nextjs";
 import { LINK_AJUDA, LINK_ENTRAR_PERFIL, LINK_PRIVACIDADE, LINK_TERMOS } from "@/lib/rotas";
 import { objetivoAssistente, tentativaAssistente } from "@/lib/assistente";
 import { caminhoInterno } from "@/lib/caminho-seguro";
+import { acaoVolta, type AcaoVolta } from "@/lib/voltar-depois-de-entrar";
 import { AreaDeAcesso } from "./area-de-acesso";
+
+const MOTIVO_ENTRADA: Partial<Record<AcaoVolta | "", string>> = {
+  salvar: "Entre para salvar o anúncio nos seus favoritos. Depois você volta para ele.",
+  conversar: "Entre para conversar com o vendedor. Depois você volta para o anúncio.",
+  denunciar: "Entre para denunciar este anúncio. Depois você volta para ele.",
+};
 
 export const metadata = { title: "Entrar ou criar conta", robots: { index: false } };
 
-// O Clerk controla a identificação, o cadastro, o código e a nova senha.
+// O Clerk controla a identificação, o cadastro e o código (e a senha, enquanto estiver ligada no painel dele).
 // Só o início repete a orientação dos botões. As demais etapas precisam do subtítulo.
 const toque = { minHeight: "var(--spacing-toque)", minWidth: "var(--spacing-toque)" };
 const link = {
@@ -112,6 +119,8 @@ export default async function EntrarPage({ params, searchParams }: {
   const depoisDeCriar = (assistido || retorno.pathname === "/confirmar-celular") ? destino
     : destino === "/" ? LINK_ENTRAR_PERFIL : `${LINK_ENTRAR_PERFIL}?redirect_url=${encodeURIComponent(destino)}`;
   const consulta = destino === "/" ? "" : `?${new URLSearchParams({ redirect_url: destino })}`;
+  // Diz o motivo quando a pessoa veio de uma ação do anúncio (salvar, conversar, denunciar).
+  const motivo = MOTIVO_ENTRADA[acaoVolta(retorno.searchParams.get("acao")) ?? ""];
   // Uma falha pode ocorrer no cadastro. Não repita callbacks nem etapas de código.
   const cadastro = (await params)?.entrar?.[0] === "create";
   return (
@@ -125,6 +134,7 @@ export default async function EntrarPage({ params, searchParams }: {
           Ajuda<span className="sr-only"> (nova aba)</span>
         </Botao>
       </header>
+      {motivo && <p className="text-base">{motivo}</p>}
       <ClerkLoading>
         <div role="status" aria-label="Abrindo acesso" className="flex flex-col gap-3 rounded-card border border-borda bg-cartao p-4">
           <Skeleton className="h-6 w-2/3 self-center" />
@@ -147,17 +157,8 @@ export default async function EntrarPage({ params, searchParams }: {
         signUpForceRedirectUrl={depoisDeCriar}
         appearance={APARENCIA_LOGIN}
       />
-      <div className="hidden flex-wrap items-center gap-2 group-has-[.cl-signIn-start_input[name=identifier]]/acesso:flex">
+      <div className="hidden flex-wrap items-center justify-center gap-2 group-has-[.cl-signIn-start_input[name=identifier]]/acesso:flex">
         <Botao href={`/entrar/create${consulta}`} prefetch={false} variante="texto" tamanho="toque" className="px-1 text-sm">Criar conta</Botao>
-        <details className="group/senha contents">
-          <summary className={classesBotao("texto", false, "ml-auto max-w-full cursor-pointer list-none px-1 text-sm [&::-webkit-details-marker]:hidden", "toque")}>
-            Esqueci a senha
-            <ChevronDown className="group-open/senha:rotate-180" aria-hidden />
-          </summary>
-          <p className="basis-full px-1 text-sm text-texto-suave">
-            Digite seu e-mail e toque em <strong>Continuar</strong>. Escolha <strong>Esqueceu a senha?</strong> e depois <strong>Redefinir senha</strong>. Confira o código no e-mail e crie uma nova senha. Se usa o Google, escolha <strong>Continuar com Google</strong>.
-          </p>
-        </details>
       </div>
       <nav aria-label="Documentos do cadastro" className="flex flex-wrap items-center justify-center gap-2 border-t border-borda">
         <Link href={LINK_TERMOS} prefetch={false} target="_blank" rel="noopener" className={classesBotao("texto", false, "px-1 text-legenda text-texto-suave", "toque")}>

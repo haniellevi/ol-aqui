@@ -57,8 +57,10 @@ test('sem WhatsApp confirmado: botão "Confirmar meu celular" com o destino codi
 test('loja sem CNPJ: volta ao próprio caminho, pede e-mail confirmado e fala do documento', async () => {
   const envio = (extra) => ({ status: 'nao_enviada', motivo: null, whatsapp_ok: true, titular: null, tem_cnpj: false, ...extra });
   const inicio = await pagina({ envio: envio() }).abrir();
-  assert.match(inicio, /Qual é o CNPJ da loja\?/);
-  assert.match(inicio, /Não tenho CNPJ/);
+  assert.match(inicio, /Sua loja tem CNPJ\?/);
+  assert.doesNotMatch(inicio, /Qual é o CNPJ da loja\?/);
+  assert.match(inicio, />Sim</);
+  assert.match(inicio, />Não</);
   assert.match(await pagina({ envio: envio(), caminho: 'sem-cnpj' }).abrir(), /Qual é o seu nome completo\?/);
   assert.match(await pagina({ envio: envio({ status: 'correcao', motivo: 'arquivo_ilegivel', titular: 'pf' }) }).abrir(), /Não conseguimos ler o documento[^]*Qual é o seu nome completo\?/);
   const semEmail = await pagina({ envio: envio(), caminho: 'sem-cnpj', email: async () => false }).abrir();
@@ -87,13 +89,13 @@ test('consulta que falha avisa em role="alert" e não mostra o assistente', asyn
 });
 
 test('correção, recusada e obsoleta mostram o assistente no passo 1; o motivo aparece acima', async () => {
-  const novo = await pagina().abrir();
+  const novo = await pagina({ envio: { status: 'nao_enviada', motivo: null, whatsapp_ok: true, tem_cnpj: true } }).abrir();
   assert.match(novo, /Qual é o CNPJ da loja\?/);
   assert.match(novo, /Passo 1 de 4/);
   assert.match(novo, /<h2[^>]*tabindex="-1"/);
   assert.doesNotMatch(novo, /Não conseguimos ler o arquivo/);
 
-  const correcao = await pagina({ envio: { status: 'correcao', motivo: 'arquivo_ilegivel', whatsapp_ok: true } }).abrir();
+  const correcao = await pagina({ envio: { status: 'correcao', motivo: 'arquivo_ilegivel', whatsapp_ok: true, tem_cnpj: true } }).abrir();
   assert.match(correcao, /Não conseguimos ler o arquivo\. Mande uma foto mais clara/);
   assert.match(correcao, /Qual é o CNPJ da loja\?/);
   const recusada = await pagina({ envio: { status: 'recusada', motivo: 'cnpj_inativo', whatsapp_ok: true } }).abrir();
@@ -149,11 +151,18 @@ test('textos dos passos do assistente', () => {
   ]);
 });
 
-test('o assistente (render do servidor) começa no passo 1 com campo de CNPJ, "Não tenho CNPJ" e botão grande', async () => {
+test('sem CNPJ guardado, a primeira tela pergunta "Sua loja tem CNPJ?" com Sim e Não', async () => {
   const html = await pagina().abrir();
+  assert.match(html, /Sua loja tem CNPJ\?/);
+  assert.doesNotMatch(html, /name="cnpj"/);
+  assert.doesNotMatch(html, /Passo 1 de 4/);
+});
+
+test('o assistente (render do servidor) começa no passo 1 com campo de CNPJ e botão grande', async () => {
+  const html = await pagina({ envio: { status: 'nao_enviada', motivo: null, whatsapp_ok: true, tem_cnpj: true } }).abrir();
   assert.match(html, /name="cnpj"/);
   assert.match(html, /inputMode="numeric"|inputmode="numeric"/);
-  assert.match(html, /Não tenho CNPJ/);
+  assert.doesNotMatch(html, /Não tenho CNPJ/);
   assert.match(html, /min-h-12/);
   assert.match(html, /text-facil/);
   assert.doesNotMatch(html, /Mande um comprovante de endereço/);
@@ -165,11 +174,10 @@ test('os outros passos (render do formulário) trazem os textos do roteiro', () 
     'next/navigation': { useRouter: () => ({ refresh() {} }) },
   });
   const dados = { cnpj: CNPJ_OK, comprovante: arquivo('luz.pdf'), fachada: null };
-  const props = { dados, erro: null, aoMudar() {}, aoEscolher() {}, aoRemover() {}, aoNaoTerCnpj() {}, irPara() {} };
+  const props = { dados, erro: null, aoMudar() {}, aoEscolher() {}, aoRemover() {}, irPara() {} };
   const p1 = render(React.createElement(PassoVerificacaoLoja, { ...props, passo: 1 }));
-  assert.match(p1, />Não tenho CNPJ</);
+  assert.doesNotMatch(p1, /Não tenho CNPJ/, 'a escolha Sim ou Não fica na primeira tela, antes do CNPJ');
   assert.doesNotMatch(p1, /href="\/minha-conta\/verificacao"/, 'aquela página não atende loja: era um beco sem saída');
-  assert.doesNotMatch(render(React.createElement(PassoVerificacaoLoja, { ...props, aoNaoTerCnpj: undefined, passo: 1 })), /Não tenho CNPJ/);
   const p2 = render(React.createElement(PassoVerificacaoLoja, { ...props, passo: 2 }));
   assert.match(p2, /Conta de luz, água ou internet, no nome da empresa ou de um sócio\./);
   assert.match(p2.replace(/<[^>]*>/g, ''), /Escolhido: luz\.pdf/);

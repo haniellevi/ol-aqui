@@ -25,12 +25,12 @@ export type DadosVerificacaoLoja = {
   fachada?: ArquivoEscolhido | null;
 };
 
-const ERRO_TIPO = "Envie o arquivo em PDF, JPG ou PNG.";
+export const ERRO_TIPO_ARQUIVO = "Envie o arquivo em PDF, JPG ou PNG.";
 const ERRO_TAMANHO = "Cada arquivo pode ter até 2 MB.";
 
 /** Mensagem do arquivo escolhido (tipo e tamanho), ou null se está bom. */
 export function erroArquivo(a: ArquivoEscolhido): string | null {
-  if (!TIPOS.includes(a.type)) return ERRO_TIPO;
+  if (!TIPOS.includes(a.type)) return ERRO_TIPO_ARQUIVO;
   if (a.size < 1 || a.size > MAX_ARQUIVO_VERIFICACAO_LOJA) return ERRO_TAMANHO;
   return null;
 }

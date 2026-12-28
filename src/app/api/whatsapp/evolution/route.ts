@@ -24,8 +24,12 @@ export async function POST(req: Request) {
   }
   const pedido = pedidoDeMensagem(corpo);
   if (!pedido) {
-    // Frase de saída cujo número não se lê (conversa @lid sem campo de número): só o fato, sem número nem texto.
-    if (saidaSemNumeroLegivel(corpo)) console.warn("whatsapp evolution: saida sem numero legivel (conversa sem campo de numero)");
+    // Frase de saída cujo número não se lê (conversa @lid sem campo de número): não dá para desligar ninguém,
+    // então a saída fica só contada no painel (sem número nem texto). Falha ao contar não muda a resposta.
+    if (saidaSemNumeroLegivel(corpo)) {
+      console.warn("whatsapp evolution: saida sem numero legivel (conversa sem campo de numero)");
+      await registrarFalha("whatsapp_webhook").catch(() => undefined);
+    }
     return NextResponse.json({ ok: true, ignorado: "sem pedido" });
   }
 

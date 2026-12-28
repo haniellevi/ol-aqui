@@ -11,6 +11,7 @@ function ambiente(data, error = null, login = true) {
     'next/cache': { revalidatePath: p => calls.push(p) },
     '@/lib/supabase/server': { createClient: async () => ({ rpc: async (...args) => { calls.push(args); return { data, error }; } }) },
     '@/lib/perfil': {}, '@/lib/dados/conta': {}, '@/lib/dados/anuncios': {},
+    '@/lib/supabase/admin': { supabaseAdmin: () => { throw new Error('banco não usado neste teste'); } },
   });
   return { a, calls };
 }

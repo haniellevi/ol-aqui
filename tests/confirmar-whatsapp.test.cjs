@@ -249,11 +249,14 @@ test('novo login volta ao celular com o aviso de vínculo e o destino original, 
   const numero = '5589999990000';
   const destino = '/radar/pedir?q=Mesa&cidade=Teste#detalhes';
   const { default: pagina } = carregar('src/app/confirmar-celular/page.tsx', { 'next/navigation': {},
+    '@/lib/conta-exclusao': { contaEmExclusao: async () => false },
     '@clerk/nextjs': { SignOutButton: 'sair' },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_ficticio' }) },
     '@/lib/perfil': { garantirPerfil: async () => {} },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { whatsapp: numero } }) },
     '@/lib/whatsapp/servico': { configuracaoWhatsapp: () => ({ siteKey: 'teste' }) },
+    '@/lib/telefone-regiao': { dddDoPerfil: async () => null },
+    '@/lib/dados/paginas': { contatoEquipe: async () => ({ whatsapp: null, email: null, texto: null }) },
     '@/components/conta/confirmar-whatsapp': { ConfirmarWhatsapp: 'confirmar' },
   });
   const tela = await pagina({ searchParams: Promise.resolve({ destino, aviso: 'numero_vinculado' }) });

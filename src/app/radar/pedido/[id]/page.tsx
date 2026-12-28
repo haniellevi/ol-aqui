@@ -42,6 +42,8 @@ export default async function MeuPedidoPage({
     cidadesDoMeuPedido(id).catch((): string[] => []),
   ]);
   const s = rotuloSituacao(pedido.situacao, pedido.fechado_motivo);
+  // Prazo acabou sem nenhuma proposta: o rótulo e o cartão falam de "ninguém respondeu", não de escolha.
+  const semPropostas = pedido.situacao === "prazo_acabou" && propostas.length === 0;
   const tentativa = novo === "1" && ["aberto", "em_analise"].includes(pedido.situacao) ? tentativaAssistente(assistente) : undefined;
   const { userId } = tentativa ? await auth() : { userId: null };
   const fechado = pedido.situacao === "fechado";
@@ -107,7 +109,7 @@ export default async function MeuPedidoPage({
 
       <section aria-labelledby="titulo-pedido" className="flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-cartao p-3 sm:p-4">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texto-suave">
-          <Badge variant={CLASSE_TOM[s.tom]}>{s.texto}</Badge>
+          <Badge variant={CLASSE_TOM[s.tom]}>{semPropostas ? "Sem propostas" : s.texto}</Badge>
           {arquivado && <Badge variant="secondary">Arquivado</Badge>}
           <span className="inline-flex min-w-0 items-center gap-1">
             <MapPin className="size-4 shrink-0" aria-hidden />
@@ -172,11 +174,21 @@ export default async function MeuPedidoPage({
         </section>
       )}
 
-      {pedido.situacao === "prazo_acabou" && (
+      {semPropostas && (
+        <section aria-labelledby="titulo-sem-resposta" className="flex flex-col gap-2 rounded-card bg-fundo px-3 py-2">
+          <h2 id="titulo-sem-resposta" className="text-lg font-semibold text-beringela">Ninguém respondeu ainda</h2>
+          <p className="text-base text-texto">Nenhuma loja mandou proposta desta vez. Você pode pedir de novo e, se quiser, escolher uma área maior.</p>
+          <Botao href={linkDeNovo} variante="primario" icone={<RotateCcw />} tamanho="acao" className="max-w-full self-start">
+            Pedir de novo
+          </Botao>
+        </section>
+      )}
+
+      {pedido.situacao === "prazo_acabou" && !semPropostas && (
         <section className="flex flex-col gap-1 rounded-card bg-fundo px-3 py-2 text-beringela">
           <p className="text-base font-semibold">O prazo acabou</p>
           <p className="text-base">
-            {propostas.length > 0 ? `${resumoPropostas(propostas.length, menor)}. Escolha uma e chame no WhatsApp.` : "Nenhuma loja mandou proposta desta vez."}
+            {propostas.length > 0 ? `${resumoPropostas(propostas.length, menor)}. ${modoPrazo ? "Escolha uma oferta." : "Escolha uma e chame no WhatsApp."}` : "Nenhuma loja mandou proposta desta vez."}
           </p>
         </section>
       )}

@@ -3,6 +3,7 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
 import { chavesDaInstancia, chavesConfiguradas } from "@/lib/chaves-clerk";
 import { COOKIE_MANUTENCAO, PAGINA_MANUTENCAO, decidirManutencao, liberacaoValida, manutencaoLigada } from "@/lib/manutencao";
 import { permitePrevia } from "@/lib/supabase/leitura";
+import { caminhoInterno } from "@/lib/caminho-seguro";
 
 // Login pelo Clerk. Áreas que exigem conta: painel, Radar (menos a página que explica e o
 // "Estou procurando…", que se escreve antes de entrar; publicar continua exigindo conta)
@@ -19,9 +20,23 @@ const exigeLogin = createRouteMatcher([
 ]);
 const pedidoAberto = createRouteMatcher(["/radar/pedir"]);
 
+// O caminho pedido vai como cabeçalho da requisição (x-caminho-pedido): o login e a confirmação do
+// celular levam a pessoa de volta ao mesmo endereço. Quem lê passa por caminhoInterno.
+function cabecalhosComCaminho(req: NextRequest): Headers {
+  const cabecalhos = new Headers(req.headers);
+  const caminho = caminhoInterno(req.nextUrl.pathname + req.nextUrl.search);
+  if (caminho) cabecalhos.set("x-caminho-pedido", caminho);
+  else cabecalhos.delete("x-caminho-pedido");
+  return cabecalhos;
+}
+
 const verificarComClerk = (jwtKey?: string[]) => clerkMiddleware(
   async (auth, req) => {
     if (exigeLogin(req) && !pedidoAberto(req)) await auth.protect();
+    // Só em abertura de página: API e envio de formulário seguem como o Clerk os entrega.
+    if (req.method === "GET" && !req.nextUrl.pathname.startsWith("/api/")) {
+      return NextResponse.next({ request: { headers: cabecalhosComCaminho(req) } });
+    }
   },
   // padrão no código: a integração do Clerk não cria NEXT_PUBLIC_CLERK_SIGN_IN_URL
   { signInUrl: "/entrar", signUpUrl: "/entrar", ...(jwtKey && { jwtKey }) },

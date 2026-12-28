@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { Aviso, estiloCampo } from "@/components/admin/ui";
 import { Botao } from "@/components/ui/botao";
+import { Alert } from "@/components/ui/alert";
 import type { EstadoForm } from "@/lib/admin/estado";
 import { UFS } from "@/lib/admin/regras-cadastros";
 import type { CidadeAdmin, RegiaoAdmin } from "@/lib/tipos-cadastros";
@@ -55,6 +56,13 @@ export function FormNovaRegiao() {
           Estado
         </label>
         <SeletorUf id="nova-regiao-uf" padrao="BA" />
+      </div>
+      <div>
+        <label htmlFor="nova-regiao-ddd" className={rotulo}>
+          DDD da região
+        </label>
+        <input id="nova-regiao-ddd" name="ddd" required inputMode="numeric" maxLength={2} pattern="[0-9]{2}" placeholder="Ex.: 89" className={estiloCampo} />
+        <p className="mt-1 text-legenda text-texto-suave">Os números de WhatsApp sem DDD recebem este.</p>
       </div>
       <div className="col-span-full">
         <Botao type="submit" tamanho="acao" carregando={pendente} textoCarregando="Criando..." icone={<Plus />} larguraTotal className="px-2 md:w-auto md:px-4">
@@ -131,6 +139,12 @@ export function FormAdicionarCidade({ regiaoId, ufPadrao }: { regiaoId: string; 
         </label>
         <SeletorUf id="cidade-nova-uf" padrao={ufPadrao} />
       </div>
+      <div>
+        <label htmlFor="cidade-nova-ddd" className={rotulo}>
+          DDD (se for outro da região)
+        </label>
+        <input id="cidade-nova-ddd" name="ddd" inputMode="numeric" maxLength={2} pattern="[0-9]{2}" placeholder="Vazio = o da região" className={estiloCampo} />
+      </div>
       <div className="col-span-full">
         <Botao type="submit" variante="secundario" carregando={pendente} textoCarregando="Adicionando..." icone={<Plus />} larguraTotal className="px-2 md:w-auto md:px-4">
           Adicionar cidade
@@ -139,6 +153,11 @@ export function FormAdicionarCidade({ regiaoId, ufPadrao }: { regiaoId: string; 
       <div className="col-span-full empty:hidden">
         <Retorno estado={estado} />
       </div>
+      {estado?.aviso && (
+        <div className="col-span-full">
+          <Alert variant="warning">{estado.aviso}</Alert>
+        </div>
+      )}
     </form>
   );
 }

@@ -21,6 +21,8 @@ export type RascunhoPedido = {
   visibilidade: Visibilidade;
   modo: ModoContato;
   prazoHoras: number | null;
+  /** Com o que o formulário foi aberto (busca e categoria do link); vazio = aberto em branco. */
+  origem?: string;
 };
 
 const texto = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -46,7 +48,13 @@ export function rascunhoValido(v: unknown, agora: number): RascunhoPedido | null
     visibilidade: d.visibilidade === "todos" ? "todos" : "lojas",
     modo: "propostas_prazo",
     prazoHoras: typeof d.prazoHoras === "number" && Number.isInteger(d.prazoHoras) ? d.prazoHoras : null,
+    ...(typeof d.origem === "string" && d.origem ? { origem: d.origem.slice(0, 200) } : {}),
   };
+}
+
+/** Quem chega com outra busca ("Pedir no Radar", "Pedir de novo") não recebe o rascunho antigo. */
+export function rascunhoServe(r: RascunhoPedido, origem: string, retomar: boolean): boolean {
+  return retomar || !origem || r.origem === origem;
 }
 
 export function guardarRascunho(dados: RascunhoPedido) {

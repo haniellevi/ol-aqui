@@ -10,32 +10,50 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { WHATSAPP_JA_VINCULADO } from "@/lib/erros";
 import { useCampoTelefone } from "@/components/ui/use-campo-telefone";
 import { solicitarCodigo, confirmarCodigo, type EstadoCodigo } from "@/app/confirmar-celular/actions";
+import type { ContatoEquipe } from "@/lib/tipos-paginas";
 
 type Turnstile = { render: (el: HTMLElement, options: Record<string, unknown>) => string; remove: (id: string) => void };
 declare global { interface Window { turnstile?: Turnstile } }
+/** Saída em toda tela de erro de entrada: o WhatsApp da equipe (vem do painel); sem ele, a Ajuda. */
+export function PrecisoAjuda({ contato }: { contato: ContatoEquipe }) {
+  if (contato.whatsapp) return <Botao href={`https://wa.me/${contato.whatsapp}?text=${encodeURIComponent("Olá! Preciso de ajuda para confirmar meu WhatsApp no Mercado da Região.")}`}
+    target="_blank" rel="noopener noreferrer" variante="texto" tamanho="toque" className="self-center">Preciso de ajuda</Botao>;
+  return <Botao href="/ajuda" variante="texto" tamanho="toque" className="self-center">Preciso de ajuda</Botao>;
+}
+
 function DesafioSeguranca({ siteKey, onToken }: { siteKey: string; onToken: (token: string) => void }) {
-  const elemento = useRef<HTMLDivElement>(null);
-  const [pronto, setPronto] = useState(false), [falhou, setFalhou] = useState(false);
+  const elemento = useRef<HTMLDivElement>(null), recebeu = useRef(false);
+  const [pronto, setPronto] = useState(false), [falhou, setFalhou] = useState(false), [demora, setDemora] = useState(false), [rodada, setRodada] = useState(0);
   useEffect(() => {
     if (!pronto || !elemento.current || !window.turnstile) return;
     const api = window.turnstile;
+    recebeu.current = false;
+    // Sem resposta em 15 segundos, a tela avisa e oferece tentar de novo, sem recarregar a página.
+    const espera = setTimeout(() => { if (!recebeu.current) setDemora(true); }, 15000);
     const id = api.render(elemento.current, { sitekey: siteKey, action: "confirmar-whatsapp", size: "compact", language: "pt-br",
-      callback: (token: string) => { setFalhou(false); onToken(token); },
+      callback: (token: string) => { recebeu.current = true; setFalhou(false); setDemora(false); onToken(token); },
       "expired-callback": () => onToken(""), "error-callback": () => { onToken(""); setFalhou(true); } });
-    return () => { api.remove(id); };
-  }, [pronto, siteKey, onToken]);
+    return () => { clearTimeout(espera); api.remove(id); };
+  }, [pronto, siteKey, onToken, rodada]);
+  function tentarDeNovo() { setFalhou(false); setDemora(false); setRodada(r => r + 1); }
   return <div className="flex flex-col items-center gap-2">
-    <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" onReady={() => setPronto(true)} onError={() => setFalhou(true)} />
+    <Script key={rodada} src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" onReady={() => setPronto(true)} onError={() => setFalhou(true)} />
     {!pronto && !falhou && <Skeleton className="h-36 w-36" aria-hidden />}
     <div ref={elemento} role="group" aria-label="Verificação de segurança" className={pronto && !falhou ? "grid min-h-36 place-items-center" : "empty:hidden"} />
-    {falhou && <p role="alert" className="text-sm text-perigo">A verificação falhou. Atualize a página para tentar de novo.</p>}
+    {(falhou || demora) && <>
+      <p role="alert" className="text-center text-sm text-perigo">
+        {falhou ? "A verificação de segurança falhou." : "A verificação está demorando. Confira sua internet."}
+      </p>
+      <Botao type="button" variante="secundario" tamanho="toque" onClick={tentarDeNovo}>Tentar de novo</Botao>
+    </>}
   </div>;
 }
 
-export function ConfirmarWhatsapp({ conta, siteKey, destino, entrar, numero = "", vinculado = false }: { conta: string; siteKey: string; destino: string; entrar: string; numero?: string; vinculado?: boolean }) {
+export function ConfirmarWhatsapp({ conta, siteKey, destino, entrar, numero = "", vinculado = false, ddd = null, contato }: { conta: string; siteKey: string; destino: string; entrar: string; numero?: string; vinculado?: boolean; ddd?: string | null; contato: ContatoEquipe }) {
   const trava = useRef(false), estavaNoCodigo = useRef(false);
   const campo = useRef<HTMLInputElement>(null), continuar = useRef<HTMLAnchorElement>(null);
-  const fone = useCampoTelefone(numero, { obrigatorio: true });
+  // Sem número guardado, o campo já vem com o DDD da região (ou da cidade) da pessoa.
+  const fone = useCampoTelefone(numero || (ddd ?? ""), { obrigatorio: true, ddd });
   const [codigo, setCodigo] = useState(""), [desafio, setDesafio] = useState("");
   const [token, setToken] = useState(""), [captcha, setCaptcha] = useState(0), [restante, setRestante] = useState(0);
   const [estado, setEstado] = useState<EstadoCodigo>({});
@@ -81,6 +99,7 @@ export function ConfirmarWhatsapp({ conta, siteKey, destino, entrar, numero = ""
     <h1 className="text-titulo font-semibold text-beringela">Confirme seu WhatsApp</h1>
     <Alert variant="warning">{estado.erro}</Alert>
     <Botao href={entrar} prefetch={false} tamanho="acao" larguraTotal className="self-center">Entrar novamente</Botao>
+    <PrecisoAjuda contato={contato} />
   </>;
   if (estado.confirmado) return <section className="flex flex-col gap-3" role="status">
     <h1 className="flex items-center gap-2 text-titulo font-semibold text-beringela">
@@ -91,9 +110,9 @@ export function ConfirmarWhatsapp({ conta, siteKey, destino, entrar, numero = ""
 
   return <>
     <h1 className="text-titulo font-semibold text-beringela">Confirme seu WhatsApp</h1>
-    {vinculado && !desafio && !estado.erro && <Alert variant="warning">{WHATSAPP_JA_VINCULADO} Use outro número ou procure o suporte.</Alert>}
+    {vinculado && !desafio && !estado.erro && <><Alert variant="warning">{WHATSAPP_JA_VINCULADO} Use outro número ou procure o suporte.</Alert><PrecisoAjuda contato={contato} /></>}
     <Card size="sm" className="gap-2 overflow-visible px-3 max-[19rem]:px-1">
-      {estado.erro && <Alert variant="destructive">{estado.erro}</Alert>}
+      {estado.erro && <><Alert variant="destructive">{estado.erro}</Alert><PrecisoAjuda contato={contato} /></>}
       {desafio && <>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-base font-semibold tabular-nums">+55 {fone.campo.value}</span>

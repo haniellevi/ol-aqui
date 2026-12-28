@@ -30,7 +30,7 @@ export function ConcluirDadosClerk({ destino = "/minha-conta/dados", texto = "Co
           const antes = inicio.current;
           const r = await atualizarPerfilClerk(!!antes && antes.id === user?.id && antes.foto !== foto);
           if (!r?.ok) { setErro(r?.erro ?? "Não conseguimos atualizar seus dados. Tente novamente."); return; }
-          router.push(r.whatsappVinculado ? "/confirmar-celular?aviso=numero_vinculado" : destino);
+          router.push(r.whatsappVinculado ? `/confirmar-celular?aviso=numero_vinculado&destino=${encodeURIComponent(destino)}` : destino);
         } catch { setErro("A conexão falhou. Tente concluir novamente para atualizar o Mercado da Região."); }
         finally { trava.current = false; }
       });

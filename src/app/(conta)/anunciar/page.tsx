@@ -22,13 +22,15 @@ import { EnvioFotos } from "@/components/anunciar/envio-fotos";
 import { CorpoPasso } from "@/components/anunciar/barra-continuar";
 import { BotaoNovoRascunho } from "@/components/anunciar/botao-novo-rascunho";
 import { numeroPasso, PASSOS, TOTAL_PASSOS, urlPasso } from "@/components/anunciar/passos";
+import { BotaoAbrirAki } from "@/components/aki/botao-abrir-aki";
 
 export const metadata: Metadata = { title: "Anunciar" };
 
 // /anunciar: confere se a pessoa já vende e o limite do plano (T16) e então
 // oferece retomar ou começar. Abrir/pré-carregar a página nunca grava no banco.
-export default async function PaginaAnunciar({ searchParams }: { searchParams: Promise<{ assistente?: string }> }) {
-  const assistente = tentativaAssistente((await searchParams).assistente);
+export default async function PaginaAnunciar({ searchParams }: { searchParams: Promise<{ assistente?: string; lista?: string }> }) {
+  const params = await searchParams;
+  const assistente = tentativaAssistente(params.assistente);
   const conta = await contaDaLoja();
   if (!conta) {
     return (
@@ -111,6 +113,9 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
           <p className="text-sm text-texto-suave">A primeira foto é a capa. Cada envio salva o rascunho.</p>
         </TopoConta>
         {retomar}
+        {!conta.ajudante && (
+          <BotaoAbrirAki tamanho="toque" pedido={{ foto: true }}>Cadastrar com a Lia pela foto</BotaoAbrirAki>
+        )}
         <EnvioFotos usuario={conta.perfil.id} vitrine={conta.vitrine.id} rascunho id="" inicio={{ vitrine: conta.vitrine.id, assistente }} editar={false} fotosIniciais={[]}
           minimo={minimo ?? 0} maximo={Math.min(maximo ?? 12, 12)} podeEditarComAki={conta.vitrine.tipo === "loja" && !conta.ajudante} />
       </CorpoPasso>
@@ -122,6 +127,13 @@ export default async function PaginaAnunciar({ searchParams }: { searchParams: P
     lerConfigNumero("anuncio.fotos_minimo", conta.vitrine.microrregiao_id),
     Promise.all(exibidos.map((r) => r.categoria_id ? categoriaPorId(r.categoria_id).catch(() => null) : null)),
   ]);
+
+  // Com um só rascunho, abre direto no passo em que a pessoa parou. `lista=1` é o caminho de quem
+  // voltou do passo ou pediu um anúncio novo: aí a lista aparece, com o botão de começar outro.
+  if (rascunhos.length === 1 && !assistente && params.lista !== "1") {
+    const unico = rascunhos[0];
+    redirect(urlPasso(etapaAnuncio(unico, minimoFotos ?? 0, categorias[0]?.categoria.campos, categorias[0]?.filhas.length === 0), unico.id, false, false, assistente));
+  }
 
   return (
     <main className="@container/anunciar mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7">

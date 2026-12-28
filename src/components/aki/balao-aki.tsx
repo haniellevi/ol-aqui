@@ -52,6 +52,8 @@ async function guardarFotoNoAnuncio(foto: FotoPronta, anuncioId: string): Promis
 }
 
 const API = "/api/aki";
+// um pouco acima do limite do servidor (60 s): depois disso a conexão é dada como perdida
+const TEMPO_RESPOSTA_AKI_MS = 65_000;
 
 function paraBase64(blob: Blob): Promise<string> {
   return new Promise((ok, erro) => {
@@ -83,6 +85,10 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
   const [confirmarApagar, setConfirmarApagar] = useState(false);
   const [apagando, setApagando] = useState(false);
   const [usarNoAnuncio, setUsarNoAnuncio] = useState(false);
+  // a foto já foi guardada no anúncio nesta conversa: uma nova tentativa não guarda de novo
+  const [fotoNoAnuncio, setFotoNoAnuncio] = useState(false);
+  // a última mensagem não chegou: o texto e a foto ficam no campo e o botão vira "Tentar de novo"
+  const [falhou, setFalhou] = useState(false);
   const [dica, setDica] = useState<DicaAki | null>(null);
   // mudou de tela (card, "Ver planos", "Revisar e publicar"...): a folha fecha para a pessoa ver a tela nova
   const [caminhoAtual, setCaminhoAtual] = useState(caminho);
@@ -106,10 +112,12 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
     fetch(API, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((e: EstadoAki | null) => {
-        if (!vivo || !e) return;
+        if (!vivo) return;
+        // falha ao consultar não é "Lia desligada": o atalho fica para tentar de novo
+        if (!e || e.motivo === "erro") return setFalhouEstado(true);
         setEstado(e);
       })
-      .catch(() => undefined);
+      .catch(() => { if (vivo) setFalhouEstado(true); });
     return () => {
       vivo = false;
     };
@@ -192,6 +200,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
       const { reduzirFoto } = await import("@/lib/fotos");
       const reduzida = await reduzirFoto(arquivo, { ladoMaximo: estado?.fotoLadoMaximo ?? 1024, qualidade: 0.75 });
       const base64 = await paraBase64(reduzida.blob);
+      setFotoNoAnuncio(false);
       setFoto({
         base64,
         tipo: reduzida.formato === "webp" ? "image/webp" : "image/jpeg",
@@ -222,22 +231,23 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
     if (enviando || (!t && !foto) || !estado?.pode) return;
     setEnviando(true);
     setAviso(null);
+    setFalhou(false);
     setPensando("Pensando…");
     const agora = new Date().toISOString();
     const minha: MensagemAki = { id: null, papel: "usuario", conteudo: { texto: t, foto: !!foto }, criado_em: agora };
     const resposta: MensagemAki = { id: null, papel: "assistente", conteudo: { texto: "" }, criado_em: agora, nota: null };
     setMensagens((m) => [...m, minha, resposta]);
-    setTexto("");
-    const corpo: PedidoAki = { texto: t, conversaId, foto: foto ? { base64: foto.base64, tipo: foto.tipo } : null, rascunhoId, ajudaWhatsapp: !!voltarDaAjuda };
-    const fotoAnuncio = foto && usarNoAnuncio && rascunhoId ? foto : null;
-    tirarFoto();
+    // o texto e a foto só saem do campo depois que a Lia responde (ver o bloco final)
+    const fotoAtual = foto;
+    const corpo: PedidoAki = { texto: t, conversaId, foto: fotoAtual ? { base64: fotoAtual.base64, tipo: fotoAtual.tipo } : null, rascunhoId, ajudaWhatsapp: !!voltarDaAjuda };
 
     // primeiro guarda a foto no rascunho (a pessoa marcou "Usar esta foto no anúncio"):
-    // assim o card do rascunho que o Merc mostra já vem com ela
-    if (fotoAnuncio && rascunhoId) {
+    // assim o card do rascunho que o Merc mostra já vem com ela. Numa nova tentativa, não guarda de novo.
+    if (fotoAtual && usarNoAnuncio && rascunhoId && !fotoNoAnuncio) {
       setPensando("Guardando a foto no anúncio…");
-      const falhou = await guardarFotoNoAnuncio(fotoAnuncio, rascunhoId);
-      if (falhou) setAviso(falhou);
+      const falhouFoto = await guardarFotoNoAnuncio(fotoAtual, rascunhoId);
+      if (falhouFoto) setAviso(falhouFoto);
+      else setFotoNoAnuncio(true);
       setPensando("Pensando…");
     }
 
@@ -250,8 +260,14 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
         return copia;
       });
 
+    // resultado da tentativa: o que chegou da Lia, a falha (se houve) e se a Lia recusou (bloqueio do painel ou do limite)
+    let recebido = "";
+    let falha: string | null = null;
+    let bloqueio = false;
+    const controle = new AbortController();
+    const espera = setTimeout(() => controle.abort(), TEMPO_RESPOSTA_AKI_MS);
     try {
-      const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
+      const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo), signal: controle.signal });
       if (!r.body) throw new Error("sem resposta");
       const leitor = r.body.getReader();
       const dec = new TextDecoder();
@@ -267,9 +283,11 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
         switch (ev.tipo) {
           case "texto":
             setPensando(null);
+            recebido += ev.texto;
             atualizar((x) => ({ ...x, conteudo: { ...x.conteudo, texto: x.conteudo.texto + ev.texto } }));
             break;
           case "substituir":
+            recebido = ev.texto;
             atualizar((x) => ({ ...x, conteudo: { ...x.conteudo, texto: ev.texto } }));
             break;
           case "pensando":
@@ -282,10 +300,12 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
             atualizar((x) => ({ ...x, conteudo: { ...x.conteudo, acoes: ev.acoes } }));
             break;
           case "bloqueado":
+            bloqueio = true;
             setEstado((e) => (e ? { ...e, pode: false, motivo: ev.motivo } : e));
             atualizar((x) => ({ ...x, conteudo: { ...x.conteudo, texto: x.conteudo.texto || ev.mensagem } }));
             break;
           case "erro":
+            falha = ev.mensagem;
             atualizar((x) => ({ ...x, conteudo: { ...x.conteudo, texto: x.conteudo.texto ? `${x.conteudo.texto}\n\n${ev.mensagem}` : ev.mensagem } }));
             break;
           case "fim":
@@ -315,10 +335,27 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
       }
       tratar(resto + dec.decode());
     } catch {
-      atualizar((x) => ({ ...x, conteudo: { ...x.conteudo, texto: x.conteudo.texto || "A conexão caiu. Tente de novo." } }));
+      falha = controle.signal.aborted ? "A Lia demorou demais para responder. Tente de novo." : "A conexão caiu. Tente de novo.";
     } finally {
+      clearTimeout(espera);
       setPensando(null);
       setEnviando(false);
+      if (!falha && !bloqueio) {
+        // a Lia respondeu: só agora o texto e a foto saem do campo (sem apagar o que a pessoa digitou depois)
+        setTexto((a) => (a === t ? "" : a));
+        setFoto((a) => {
+          if (a && a === fotoAtual) URL.revokeObjectURL(a.previa);
+          return a === fotoAtual ? null : a;
+        });
+        setFotoNoAnuncio(false);
+      } else if (falha) {
+        setFalhou(true);
+        if (!recebido) {
+          // nada chegou da Lia: tira a mensagem vazia da conversa; o texto e a foto continuam no campo
+          setMensagens((m) => m.slice(0, -2));
+          setAviso(falha);
+        }
+      }
       caixa.current?.focus();
     }
   }
@@ -338,8 +375,31 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
     }
   }
 
+  // consulta de novo o estado da Lia (depois de uma falha, não de "desligada"); se estiver ligada, abre a conversa
+  async function tentarEstado() {
+    const e = await fetch(API, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as EstadoAki | null;
+    if (!e || e.motivo === "erro") return;
+    setFalhouEstado(false);
+    setEstado(e);
+    if (e.ligado) setAberto(true);
+  }
+
   if (!estado?.ligado) {
-    if (!pagina) return null;
+    if (!pagina) {
+      if (!falhouEstado) return null;
+      return (
+        <button
+          type="button"
+          onClick={() => void tentarEstado()}
+          data-aki-atalho
+          aria-label="Tentar de novo a conversa com a Lia"
+          className="fixed right-4 z-30 flex min-h-toque items-center gap-2 rounded-full bg-cartao pl-2 pr-4 text-sm font-semibold text-beringela shadow-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro bottom-[calc(var(--spacing-barra-nav)+1rem+env(safe-area-inset-bottom))] md:right-6 md:bottom-6"
+        >
+          <MascoteAki tamanho={30} />
+          Lia
+        </button>
+      );
+    }
     // tela cheia: carregando, sem conexão ou Merc desligado nesta região (sempre com saída)
     const carregandoPagina = !estado && !falhouEstado;
     return (
@@ -659,7 +719,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
                     icone={<SendHorizontal />}
                     className="shrink-0 px-4 @max-xs/lia:px-1"
                   >
-                    Enviar
+                    {falhou ? "Tentar de novo" : "Enviar"}
                   </Botao>
                 </form>
               ) : (

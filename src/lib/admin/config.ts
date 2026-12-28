@@ -18,6 +18,10 @@ export const CATALOGO: Record<string, TipoValor> = {
   "robo.exigir_sem_retencao": "simnao",
   "conversas.radar_exige_plano": "simnao",
   "whatsapp.exigir_confirmacao": "simnao",
+  "whatsapp.codigos_por_numero_dia": "numero",
+  "whatsapp.codigos_por_conta_dia": "numero",
+  "denuncia.exigir_whatsapp": "simnao",
+  "radar.contato_direto_aposentado": "simnao",
   "radar.whatsapp_texto_versao": "texto",
   // Listas de texto: um item por linha. Se o valor guardado vier estragado (objeto), a tela abre como lista.
   "moderacao.palavras_bloqueadas": "lista",
@@ -37,6 +41,9 @@ export const INTEIROS_DA_CHAVE: Record<string, { minimo: number; maximo?: number
   "conversas.leitura_apos_decisao_dias": { minimo: 0, maximo: 3650 },
   // O banco trata valor menor que 1 como 48 em silêncio: zero não é gravado.
   "falhas.rotina_sem_rodar_horas": { minimo: 1 },
+  // Zero = sem teto. O dia é o de Fortaleza.
+  "whatsapp.codigos_por_numero_dia": { minimo: 0 },
+  "whatsapp.codigos_por_conta_dia": { minimo: 0 },
 };
 
 /** Textos que não podem ficar vazios (o nome da versão vai junto de cada confirmação). */
@@ -242,7 +249,8 @@ export const CHAVES_COM_CONFIRMACAO = new Set<string>([
   "verificacao.prazo_equipe_horas", "verificacao.reconferencia_ativa", "verificacao.whatsapp_equipe",
   "verificacao.whatsapp_loja", "vitrine_ia.ativa", "vitrine_ia.categorizacao_ativa",
   "vitrine_ia.categorizacao_por_dia", "vitrine_ia.melhoria_ativa", "vitrine_ia.melhorias_mes",
-  "whatsapp.exigir_confirmacao",
+  "whatsapp.exigir_confirmacao", "whatsapp.codigos_por_numero_dia", "whatsapp.codigos_por_conta_dia",
+  "denuncia.exigir_whatsapp", "radar.contato_direto_aposentado",
 ]);
 
 /** Só o administrador principal altera: a regra de quem pode trocar fica também no banco (gatilho). */

@@ -11,12 +11,13 @@ import { contatoEquipe } from "@/lib/dados/paginas";
 import { regiaoAtual } from "@/lib/dados/regiao";
 import { LINK_AJUDA, LINK_ATENDIMENTO, linkAtendimento } from "@/lib/rotas";
 import { createClient } from "@/lib/supabase/server";
+import { entrarComVolta } from "@/lib/caminho-pedido";
 
 export const metadata = { title: "Atendimento" };
 
 export default async function AtendimentoConta({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
   const { userId } = await auth();
-  if (!userId) redirect("/entrar");
+  if (!userId) redirect(await entrarComVolta());
   const pagina = paginaAtendimento((await searchParams).pagina);
   const [atendimentos, contato] = await Promise.all([
     createClient().then(db => listarAtendimentos(db, pagina, userId)).catch(() => null),

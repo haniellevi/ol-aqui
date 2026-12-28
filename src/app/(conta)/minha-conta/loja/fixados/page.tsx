@@ -95,7 +95,7 @@ export default async function PaginaFixadosLoja() {
           {cheio && <p className="text-base text-texto-suave">Para fixar outro, tire um do topo primeiro.</p>}
           {outros.length === 0 ? (
             <Vazio icone={<Package />} titulo="Nenhum outro produto no ar" texto="Ponha mais anúncios no ar para escolher quais ficam no topo.">
-              <Botao href="/anunciar" larguraTotal icone={<Plus />}>
+              <Botao href="/anunciar?lista=1" larguraTotal icone={<Plus />}>
                 Criar anúncio
               </Botao>
             </Vazio>

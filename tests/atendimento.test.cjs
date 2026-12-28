@@ -154,6 +154,7 @@ test('AtendimentoConta exibe canais de contato da equipe e acesso à Ajuda sem b
   const React = require('react');
   const { renderToStaticMarkup: render } = require('react-dom/server');
   const { default: AtendimentoConta } = carregar('src/app/(conta)/minha-conta/atendimento/page.tsx', {
+    '@/lib/caminho-pedido': { entrarComVolta: async () => '/entrar' },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_anunciante' }) },
     'next/navigation': { redirect: () => { throw new Error('redirect'); } },
     '@/lib/supabase/server': { createClient: async () => ({}) },
@@ -178,7 +179,7 @@ test('AtendimentoConta exibe canais de contato da equipe e acesso à Ajuda sem b
 
 test('Atendimento mantém os canais e a página do usuário quando a consulta falha', async () => {
   const { renderToStaticMarkup: render } = require('react-dom/server');
-  const { default: AtendimentoConta } = carregar('src/app/(conta)/minha-conta/atendimento/page.tsx', { 'next/navigation': {},
+  const { default: AtendimentoConta } = carregar('src/app/(conta)/minha-conta/atendimento/page.tsx', { 'next/navigation': {}, '@/lib/caminho-pedido': { entrarComVolta: async () => '/entrar' },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_anunciante' }) },
     '@/lib/supabase/server': { createClient: async () => ({}) },
     '@/lib/dados/atendimento': {
@@ -210,7 +211,7 @@ test('a lista paginada abre o anúncio com retorno à mesma página e preserva o
     '@/lib/dados/paginas': { contatoEquipe: async () => ({ email: 'equipe@example.org' }) },
     '@/components/atendimento/conversa': { ConversaAtendimento: () => null },
   };
-  const { default: AtendimentoConta } = carregar('src/app/(conta)/minha-conta/atendimento/page.tsx', { ...mocks, 'next/navigation': {} }, { opcionais: ['@/components/atendimento/conversa'] });
+  const { default: AtendimentoConta } = carregar('src/app/(conta)/minha-conta/atendimento/page.tsx', { ...mocks, 'next/navigation': {}, '@/lib/caminho-pedido': { entrarComVolta: async () => '/entrar' } }, { opcionais: ['@/components/atendimento/conversa'] });
   const { default: ConversaConta } = carregar('src/app/(conta)/minha-conta/atendimento/[id]/page.tsx', { ...mocks, 'next/navigation': {} }, { opcionais: ['@/lib/dados/regiao', '@/lib/dados/paginas'] });
   const pagina = { searchParams: Promise.resolve({ pagina: '2' }), params: Promise.resolve({ id: conversa }) };
   const html = render(await AtendimentoConta(pagina));

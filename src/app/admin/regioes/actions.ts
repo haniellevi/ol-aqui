@@ -7,6 +7,7 @@ import type { EstadoForm } from "@/lib/admin/estado";
 import { limpo, slugDe, UFS } from "@/lib/admin/regras-cadastros";
 import { traduzirErro } from "@/lib/erros";
 import { ehUuid } from "@/lib/formato";
+import { REGEX_DDD } from "@/lib/telefone";
 import { LINK_ADMIN_REGIOES, linkAdminRegiao } from "@/lib/rotas";
 
 // Tela 7 · Regiões e cidades. Tudo pelo token do admin: a RLS (e_admin) barra quem não é, os gatilhos
@@ -21,6 +22,9 @@ function atualizarTelas(regiaoId?: string) {
 
 const ufValida = (uf: string): uf is (typeof UFS)[number] => (UFS as readonly string[]).includes(uf);
 
+/** Resposta do cadastro de cidade: `aviso` aparece em amarelo e não impede o cadastro. */
+type EstadoCidade = { ok?: string; erro?: string; aviso?: string } | null;
+
 export async function criarRegiao(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   let novoId: string | null = null;
   try {
@@ -31,9 +35,11 @@ export async function criarRegiao(_: EstadoForm, form: FormData): Promise<Estado
     if (nome.length < 2 || nome.length > 80) return { erro: "Escreva o nome da região (de 2 a 80 letras)." };
     if (sede.length < 2 || sede.length > 80) return { erro: "Escreva a cidade-sede (de 2 a 80 letras)." };
     if (!ufValida(uf)) return { erro: "Escolha o estado da cidade-sede." };
+    const ddd = limpo(form.get("ddd"));
+    if (!REGEX_DDD.test(ddd)) return { erro: "Escreva o DDD da região (dois números, como 89)." };
     const slug = slugDe(nome);
     if (slug.length < 2) return { erro: "O nome da região precisa ter letras ou números." };
-    const { data, error } = await supabase.rpc("admin_criar_regiao", { p_nome: nome, p_slug: slug, p_sede: sede, p_uf: uf });
+    const { data, error } = await supabase.rpc("admin_criar_regiao", { p_nome: nome, p_slug: slug, p_sede: sede, p_uf: uf, p_ddd: ddd });
     if (error) return { erro: traduzirErro(error).mensagem };
     novoId = typeof data === "string" ? data : null;
     atualizarTelas();
@@ -63,19 +69,34 @@ export async function salvarRegiao(_: EstadoForm, form: FormData): Promise<Estad
   }
 }
 
-export async function adicionarCidade(_: EstadoForm, form: FormData): Promise<EstadoForm> {
+export async function adicionarCidade(_: EstadoCidade, form: FormData): Promise<EstadoCidade> {
   try {
     const { supabase } = await exigirAdmin();
     const regiao = String(form.get("regiao_id") ?? "");
     if (!ehUuid(regiao)) return { erro: "Região inválida." };
     const nome = limpo(form.get("nome"));
     const uf = limpo(form.get("uf")).toUpperCase();
+    const ddd = limpo(form.get("ddd"));
     if (nome.length < 2 || nome.length > 80) return { erro: "Escreva o nome da cidade (de 2 a 80 letras)." };
     if (!ufValida(uf)) return { erro: "Escolha o estado da cidade." };
-    const { error } = await supabase.from("cidades").insert({ microrregiao_id: regiao, nome, uf });
+    if (ddd && !REGEX_DDD.test(ddd)) return { erro: "DDD inválido. Use dois números, como 89, ou deixe em branco." };
+    // Sem DDD, a cidade herda o da região. Se a região já tem mais de um DDD, o painel avisa para conferir.
+    let aviso: string | undefined;
+    if (!ddd) {
+      const [{ data: regiaoAtual }, { data: cidadesDaRegiao }] = await Promise.all([
+        supabase.from("microrregioes").select("ddd").eq("id", regiao).maybeSingle(),
+        supabase.from("cidades").select("ddd").eq("microrregiao_id", regiao),
+      ]);
+      const usados = new Set([regiaoAtual?.ddd, ...(cidadesDaRegiao ?? []).map((c) => c.ddd)].filter((d): d is string => !!d));
+      if (usados.size > 1) {
+        const padrao = regiaoAtual?.ddd ? `Sem DDD, a cidade usa o ${regiaoAtual.ddd}, o da região.` : "Sem DDD, quem mora aqui precisa digitar o DDD.";
+        aviso = `Esta região tem mais de um DDD (${[...usados].join(" e ")}). ${padrao} Confira o DDD desta cidade e, se for outro, escreva-o no campo DDD.`;
+      }
+    }
+    const { error } = await supabase.from("cidades").insert({ microrregiao_id: regiao, nome, uf, ddd: ddd || null });
     if (error) return { erro: traduzirErro(error).mensagem };
     atualizarTelas(regiao);
-    return { ok: `${nome}-${uf} adicionada. Já aparece nas listas de cidades.` };
+    return { ok: `${nome}-${uf} adicionada. Já aparece nas listas de cidades.`, aviso };
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Erro ao adicionar a cidade." };
   }

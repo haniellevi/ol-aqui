@@ -23,11 +23,15 @@ export async function solicitarCodigo(numero: unknown, token: unknown, contaExib
     const { data, error } = await db.rpc("reservar_codigo_whatsapp", { p_usuario: userId, p_id: codigo.id, p_numero: fone, p_resumo: codigo.resumo });
     if (error) return { erro: "Não conseguimos preparar o código. Tente novamente mais tarde." };
     if (data === "aguarde") return { erro: "Aguarde um minuto antes de pedir outro código.", aguardar: 60 };
+    // Neutro: não diz de quem é o número nem quem já o usa.
+    if (data === "em_uso") return { erro: "Este número não pode ser usado aqui. Use outro número ou fale com a equipe." };
+    if (data === "teto_numero") return { erro: "Este número já recebeu o máximo de códigos de hoje. Tente de novo amanhã, a partir de 0h." };
+    if (data === "teto_conta") return { erro: "Você já pediu o máximo de códigos de hoje. Tente de novo amanhã, a partir de 0h." };
     if (data !== "reservado") return { erro: "Não conseguimos preparar o código." };
     const envio = await enviarCodigo(fone, codigo.codigo, config);
     const { error: erroRegistro } = await db.from("whatsapp_desafios").update({ envio }).eq("id", codigo.id).eq("usuario_id", userId);
     // A nova reserva já cancelou o código anterior, mesmo quando a mensagem não saiu.
-    if (envio === "falha") return { encerrado: true, erro: "O WhatsApp de verificação está indisponível. Confira o número e tente mais tarde.", aguardar: 60 };
+    if (envio === "falha") return { encerrado: true, erro: "O WhatsApp de verificação está indisponível agora. Tente mais tarde.", aguardar: 60 };
     return { desafio: codigo.id, aguardar: 60, aviso: envio === "incerto" || erroRegistro
       ? "Não conseguimos confirmar o envio. Se o código chegar ao seu WhatsApp, digite-o abaixo."
       : "Confira seu WhatsApp. O código pode demorar um pouco." };
