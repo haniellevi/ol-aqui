@@ -65,6 +65,10 @@ Ordem na publicação: cópia do banco, **migrações primeiro, site depois**. O
 - Telas novas desenhadas com dados de exemplo e medidas em 360 px. O site não foi aberto rodando de verdade (sem chaves neste computador).
 - Revisão independente do código; os defeitos apontados foram corrigidos.
 
+## Também neste ramo
+
+O conserto do erro "had hung" da Cloudflare (commit `da9654c1`), pedido para a próxima publicação. Ele muda o `wrangler` e a rota da Lia juntos: não publicar um sem o outro.
+
 ## Falta antes de publicar
 
 - Conferir no site: envio de várias fotos, "Tentar de novo" da Lia, "Falar com a equipe".
