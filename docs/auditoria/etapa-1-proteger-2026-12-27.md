@@ -1,6 +1,6 @@
 # Etapa 1, "Proteger o que já está no ar", 27/12/2026
 
-Programada e testada só no computador, com dados fictícios. **O código do site não foi publicado nem enviado ao GitHub.** Em 28/12 entraram no ar a correção dos Termos e as 13 primeiras migrações (abaixo). Ramo local `etapa-1-proteger`, a partir de `9cd0e49e`.
+Programada e testada no computador, com dados fictícios. Em 28/12 entraram no ar a correção dos Termos, as 13 primeiras migrações e o **site novo** (abaixo). Ramo `etapa-1-proteger`, a partir de `9cd0e49e`, enviado ao GitHub; ainda não juntado na `main`.
 
 ## Ordem para publicar (cada passo com o "sim" do Raniel)
 
@@ -22,6 +22,18 @@ Publicado à parte, em 28/12, com o "sim" do Raniel: **Termos versão 4**, que s
 - Falta conferir a primeira execução de `olaki-saude-falhas` (minuto 35 de cada hora) e de `olaki-limpar-diario-cron` (05h30 UTC).
 - Enquanto a Política nova não entra: quem apagar a conta tem as mensagens guardadas até 180 dias, visíveis para a outra parte. Em 28/12 não havia nenhuma conversa.
 - Faltam os passos 3 a 6: site, migração `20261227140000`, textos legais e chaves.
+
+## Passo 3 feito (28/12, com o "sim" do Raniel)
+
+- Antes: a tela Equipe não conseguiria ler quem pode abrir documentos (o usuário logado não tem acesso à coluna). Consertado, com teste.
+- Testes: 1.659 do site e 15 de fotos, sem falha. Seis testes dos rascunhos legais estavam quebrados desde 27/12 e foram consertados.
+- Publicado o commit `0588b309` pelo `scripts/publicar.mjs`: versão `09c19d20-522f-49af-9ee9-9294a116505d`, ligada às 08h49.
+- Antes de ligar, com 0% de visitantes: 33 páginas públicas e 18 telas do painel e da conta, sem erro.
+- Depois de ligar: 33 páginas respondendo como antes, arquivos carregando, nenhuma falha nova no banco e a Lia respondendo uma pergunta real.
+- **Para voltar:** versão anterior `557cd6a9-c3b8-49a2-8260-e2a0dcf667b3`. O site antigo funciona com o banco novo (foi o que ficou no ar entre os passos 2 e 3).
+- A chave antiga dos formulários se perdeu: quem estava com o site aberto na troca precisa atualizar a página.
+- Aviso aberto "rotina não rodou": é a `olaki-limpar-diario-cron`, nova; deve sumir depois da primeira execução (05h30 UTC de 29/12).
+- Faltam os passos 4 a 6: migração `20261227140000`, textos legais e chaves.
 
 Já conferido em 27/12: existe 1 administrador principal, válido e em uso, e o agendador do banco está ligado.
 
