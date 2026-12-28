@@ -17,7 +17,7 @@ O item 13 (quem opera o site) já está no ar desde a versão 4.
 4. Entraram os avisos por WhatsApp: consentimento, 8h às 20h, SAIR, VOLTAR (até 7 dias) e os avisos da loja.
 5. O Merc passou a se chamar Lia.
 
-### Perguntas para o advogado
+### Itens a confirmar com advogado
 
 - Item 13: pessoa física precisa mostrar CPF e endereço?
 - Desistência em 7 dias, idade de 18 anos e foro (itens 2, 5 e 12): já estão no ar, sem revisão de advogado.

@@ -87,7 +87,8 @@ before(async () => {
   });
   js = r.outputFiles[0].text;
   css = (await require('postcss')([require('@tailwindcss/postcss')()]).process(await readFile('src/app/globals.css','utf8'),{from:'src/app/globals.css'})).css;
-  browser = await chromium.launch({ executablePath:chromium.executablePath(), args:['--disable-background-networking'] });
+  // MDR_CHROMIUM aponta outro Chromium quando o do Playwright instalado não existe nesta máquina.
+  browser = await chromium.launch({ executablePath:process.env.MDR_CHROMIUM || chromium.executablePath(), args:['--disable-background-networking'] });
 });
 after(async () => browser?.close());
 

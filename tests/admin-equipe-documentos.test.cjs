@@ -19,8 +19,7 @@ async function renderizar({ membros = [eu, membro], principal = true, permissoes
       listarRegioes: async () => [],
     },
     './documentos': {
-      listarPermissaoDocumentos: async (db, ids) => {
-        assert.equal(db, supabase);
+      listarPermissaoDocumentos: async (ids) => {
         assert.ok(ids.includes('user_outro'));
         assert.ok(!ids.includes('user_saiu'));
         return permissoes;
@@ -173,4 +172,19 @@ test('a busca para adicionar à equipe segue a mesma regra dos papéis', () => {
   assert.match(busca, /<FormPapel[^>]*principal=\{principal\}/);
   const pagina = require('node:fs').readFileSync('src/app/admin/equipe/page.tsx', 'utf8');
   assert.match(pagina, /<BuscaConta[^>]*principal=\{principal\}/);
+});
+
+test('a situação é lida pelo servidor, porque o usuário logado não tem acesso à coluna', async () => {
+  const pedidos = [];
+  const { listarPermissaoDocumentos } = carregar('src/app/admin/equipe/documentos.ts', {
+    'next/navigation': { unstable_rethrow: () => {} },
+    '@/lib/falhas': { registrarFalha: async () => {} },
+    '@/lib/supabase/admin': { supabaseAdmin: () => ({ from: tabela => ({ select: colunas => ({ in: async (campo, ids) => {
+      pedidos.push([tabela, colunas, campo, ids]);
+      return { data: [{ id: 'user_outro', ver_documentos: true }], error: null };
+    } }) }) }) },
+  });
+  assert.deepEqual(await listarPermissaoDocumentos(['user_outro']), { user_outro: true });
+  assert.deepEqual(pedidos, [['perfis', 'id, ver_documentos', 'id', ['user_outro']]]);
+  assert.deepEqual(await listarPermissaoDocumentos([]), {});
 });

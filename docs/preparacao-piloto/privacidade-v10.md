@@ -23,7 +23,7 @@
 - Chave de leitura de conversa após a decisão (`conversas.leitura_apos_decisao_dias`): o texto vale com 0. Se ligar, acrescentar uma frase no item 4.
 - Quais provedores de IA estão ligados para a Lia e para a Lia da loja.
 
-### Perguntas para o advogado
+### Itens a confirmar com advogado
 
 - Pessoa física operando o site: o texto precisa mostrar CPF e endereço? (lei do comércio eletrônico)
 - Os registros com dados do perfil e as denúncias nunca são apagados. Qual prazo pode e qual prazo precisa?

@@ -89,7 +89,7 @@ export default async function EquipePage() {
   const [membros, regioes, principal] = await Promise.all([listarEquipe(supabase), listarRegioes(supabase), eSuperAdmin(supabase)]);
   const ativos = (membros ?? []).filter((m) => m.ativo);
   const sairam = (membros ?? []).filter((m) => !m.ativo);
-  const permissoes = await listarPermissaoDocumentos(supabase, ativos.map((m) => m.usuario_id));
+  const permissoes = await listarPermissaoDocumentos(ativos.map((m) => m.usuario_id));
   const lista = (pessoas: MembroEquipe[]) => (
     <ul className="divide-y divide-borda">
       {pessoas.map((m) => (
