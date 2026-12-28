@@ -2,126 +2,117 @@
 
 ## Antes de publicar (esta parte não vai ao ar)
 
-- Publicar pela tela `/admin/textos`, aba Termos, copiando só o texto da seção "Texto para publicar".
-- O texto abaixo não tem nenhum marcador de pendência, então a trava do banco não barra nada aqui. Por isso, antes de copiar, resolva a lista deste topo.
-- Esta versão aceita de novo: todos os usuários terão de aceitar os termos, como manda o anexo técnico.
+- Base: a **versão 3 que está no ar**, copiada da página pública em 27/12/2026. Só mudou o que o sistema provou estar errado ou faltando.
+- Publicar em `/admin/textos`, aba Termos, copiando só a seção "Texto para publicar", **sem o título dela**. Publicar **depois** do site novo.
+- Trocar o marcador do e-mail (item 13) pelo e-mail que está no ar. Se esquecer, o sistema novo recusa publicar.
+- Versão nova pede aceite de novo.
 
-### Pendências do dono (resolver antes de publicar)
+### O que mudou em relação ao que está no ar
 
-1. Página de Ajuda: precisa mostrar o nome do responsável pelo site (pessoa física com cidade, ou razão social e CNPJ), igual ao que está na Política. O item 2 depende disso. Hoje não confiro isso no código.
-2. Fotos de anúncio: confirme se são lidas por inteligência artificial para moderação ou melhoria. Se sim, acrescente uma frase no item 5 e na Política. Se não, nada a acrescentar.
+1. Item 13: saiu o campo "[a preencher...]" que aparece hoje no site; entrou o mesmo responsável que a Política já mostra.
+2. Favoritar e conversar com a Lia não exigem celular confirmado (o texto no ar diz que exigem). Se o dono quiser exigir na Lia, é mudança no sistema.
+3. Entrada por e-mail ou Google, com o celular confirmado depois.
+4. Radar: não existe mais a escolha "chamar no WhatsApp"; são propostas com prazo.
+5. Entraram os avisos por WhatsApp: consentimento, 8h às 20h, SAIR, VOLTAR (até 7 dias) e os avisos da loja.
+6. O Merc passou a se chamar Lia.
 
-### Pendências para o advogado (a confirmar com advogado)
+### Perguntas para o advogado
 
-- Idade mínima para anunciar e comprar (item 3). O texto não diz idade; o advogado decide se entra e qual.
-- Prazo de desistência de compra feita no site, e como ele vale para plano e destaque já liberados (item 6). O texto não tem prazo.
-- Limitação de responsabilidade (item 11). O texto não tem essa cláusula.
-- Foro e disposições finais (item 14).
-- Leis citadas no item 14: o texto cita só os nomes, sem número de lei.
-- Guarda das conversas com lojas (item 9): o texto só cita o prazo de 180 dias sem mensagem nova, que está no código.
+- Item 13: pessoa física precisa mostrar CPF e endereço?
+- Desistência em 7 dias, idade de 18 anos e foro (itens 2, 5 e 12): já estão no ar, sem revisão de advogado.
+- Falta limitar responsabilidade?
 
-### Fontes conferidas no código (os números do texto conferem)
+### Para saber (o sistema não obriga sozinho)
 
-- "das 8h às 20h" (item 7): função `proxima_janela_whatsapp`, migração `20261118040000_whatsapp_fila_avisos.sql`. Fixo no código, no horário de Fortaleza.
-- "180 dias sem mensagem nova" (item 9): chave `conversas.guarda_dias`, padrão 180, migração `20261120050000_conversas_base.sql`. Se a equipe mudar esse valor no painel, o texto precisa mudar junto.
-- "SAIR" e "VOLTAR" (item 7): migrações `20261128010000_whatsapp_sair_completo.sql` e `20261129010000_whatsapp_voltar.sql`.
-
-### Não conferido nesta passada
-
-- Lista de anúncios proibidos (item 5), regras do Radar (item 7), limite de mensagens da Lia por dia e apagar conversas da Lia em Minha conta (item 8). Conferir com o código antes de publicar.
-- Regra de preço para compras novas, sem efeito sobre quem já pagou (item 6), e a guarda e entrega de registros às autoridades (item 12). Não há código que mostre isso; o advogado também precisa ver.
+- Aceite da versão nova: só algumas telas exigem (não bloqueia anunciar nem conversar).
+- "Uma conta por pessoa": é regra, o sistema não confere.
+- "Venda de contas" não está na lista de proibidos do texto.
 
 ## Texto para publicar
 
 Estes termos explicam as regras para usar o Mercado da Região. Ao criar sua conta e tocar em **Aceitar**, você concorda com elas. Leia com calma. Se tiver dúvida, fale com a equipe pelos contatos da página de Ajuda.
 
-### 1. O que é o Mercado da Região
+## 1. O que é o Mercado da Região
 
-O Mercado da Região é um site de classificados e lojas da sua região. Ele mostra anúncios de pessoas e de lojas, tem o Radar (onde a pessoa pede um produto ou serviço e as lojas da região respondem) e a Lia, uma assistente com inteligência artificial que ajuda a pessoa a usar o site.
+O Mercado da Região é um site de classificados e lojas da sua região. Ele mostra anúncios de pessoas e de lojas e ajuda comprador e vendedor a se encontrarem.
 
-O Mercado da Região **não vende** os produtos anunciados e **não participa** da negociação, do pagamento nem da entrega entre comprador e vendedor. A conversa acontece direto entre as pessoas, normalmente pelo WhatsApp. Quem responde pelo que anuncia é quem publicou o anúncio.
+- O Mercado da Região **não vende** os produtos anunciados e **não participa** da negociação, do pagamento nem da entrega entre comprador e vendedor.
+- A conversa acontece direto entre as pessoas, normalmente pelo WhatsApp.
+- Quem responde pelo que anuncia é quem publicou o anúncio.
 
-### 2. Quem opera o site
+## 2. Quem pode usar
 
-O Mercado da Região é operado pelo responsável indicado na página de Ajuda. Os contatos também estão lá.
+- Qualquer pessoa pode ver os anúncios, sem conta.
+- Para anunciar, pedir no Radar ou conversar com lojas, você precisa de uma conta com celular confirmado. Para favoritar ou conversar com a Lia, basta entrar na sua conta.
+- Para anunciar ou comprar, você precisa ter 18 anos ou mais, ou estar autorizado pelos seus pais ou responsáveis.
 
-### 3. Quem pode usar
+## 3. Sua conta
 
-Qualquer pessoa pode ver os anúncios, sem conta.
+- Use seus dados verdadeiros. Uma conta por pessoa.
+- Você entra com o seu e-mail ou com o Google e depois confirma o seu celular com um código que chega pelo WhatsApp. Não passe códigos para ninguém.
+- Você é responsável pelo que for feito na sua conta. Se perceber algo estranho, fale com a equipe.
 
-Para anunciar, pedir no Radar, favoritar ou conversar com a Lia ou com lojas, você precisa de uma conta com celular confirmado.
-
-### 4. Sua conta
-
-Use seus dados verdadeiros. Uma conta por pessoa.
-
-A conta entra pelo seu celular. O número é confirmado com um código enviado pelo WhatsApp, e você pode precisar confirmar o número de novo para usar funções que exigem conta.
-
-Você é responsável pelo que for feito na sua conta. Se perceber algo estranho, fale com a equipe.
-
-### 5. Anúncios e fotos
+## 4. Anúncios
 
 Ao anunciar, você garante que:
 
 - o produto ou serviço existe, é seu ou você tem o direito de vender;
-- as fotos são do produto de verdade, e a descrição e o preço são honestos;
+- as fotos são do produto de verdade e a descrição e o preço são honestos;
 - você vai responder quem te chamar e marcar o anúncio como vendido quando vender.
 
-É proibido anunciar: armas e munição, drogas, remédios que precisam de receita, documentos (CNH, RG, diplomas), produtos roubados, piratas ou falsificados, animais silvestres, conteúdo adulto, serviços ilegais e qualquer coisa que a lei proíba.
+**É proibido anunciar:** armas e munição, drogas, remédios que precisam de receita, documentos (CNH, RG, diplomas), produtos roubados, piratas ou falsificados, animais silvestres, conteúdo adulto, serviços ilegais, e qualquer coisa que a lei proíba.
 
-A equipe pode conferir anúncios, pedir ajustes, deixar um anúncio em análise ou tirá-lo do ar se ele quebrar estes termos ou receber denúncias. Anúncios com várias denúncias saem do ar até a revisão.
+A equipe pode conferir anúncios, com ajuda de filtros e de inteligência artificial, pedir ajustes, deixar um anúncio "em análise" ou tirá-lo do ar se ele quebrar estas regras ou receber denúncias. Anúncios com várias denúncias saem do ar até a revisão.
 
-### 6. Planos, destaques e pagamentos
+## 5. Planos, destaques e pagamentos
 
-Algumas coisas são pagas: planos para lojas, anúncio avulso e destaques. Os preços, prazos e limites de hoje aparecem no site (página Planos e preços e tela Destacar) antes de você pagar.
+- Algumas coisas são pagas: planos para lojas, anúncio avulso e destaques. Os preços, prazos e limites de hoje aparecem no site (página **Planos e preços** e tela **Destacar**) antes de você pagar.
+- O pagamento é feito por um parceiro de pagamentos (Asaas), por Pix ou cartão. O Mercado da Região não guarda os dados do seu cartão.
+- Anúncio pago para aparecer mais sempre mostra a palavra **Patrocinado**.
+- Você pode desistir de uma compra feita no site em até 7 dias (Código de Defesa do Consumidor, artigo 49). Fale com a equipe pelos contatos da Ajuda. Se o destaque ou o plano já estiver valendo, vamos conversar para resolver de forma justa.
+- Mudança de preço vale para compras novas. Quem já pagou mantém o que comprou até o fim do período.
 
-O pagamento é feito pelo parceiro de pagamentos Asaas, por Pix ou cartão. O Mercado da Região não guarda os dados do seu cartão. Para cobrar, o nome e o CPF são enviados ao Asaas.
+## 6. Radar e avisos por WhatsApp
 
-Anúncio pago para aparecer mais sempre mostra a palavra **Patrocinado**.
+No Radar, a pessoa diz o que procura e as lojas da região mandam propostas dentro do prazo. Quem pediu escolhe a proposta, e a conversa segue pelo site ou pelo WhatsApp. Pedidos e propostas seguem as mesmas regras dos anúncios: nada proibido, nada enganoso.
 
-Mudança de preço vale para compras novas. Quem já pagou mantém o que comprou até o fim do período.
+Os avisos do Radar por WhatsApp são opcionais: você liga e desliga em Minha conta > Notificações. Para ligar, você confirma no site o texto de consentimento, e nas confirmações novas a versão desse texto fica guardada. Envie **SAIR** para parar os avisos do Radar. Para voltar, envie **VOLTAR** em até 7 dias; depois disso, ligue cada aviso em Minha conta > Notificações.
 
-### 7. Radar e avisos por WhatsApp
+Avisos da sua loja, como o de rascunho pronto (se você pedir para ser avisado) ou o resultado da verificação, também podem chegar por WhatsApp. Os avisos saem entre 8h e 20h, no horário de Fortaleza. O código de confirmação e o convite para ajudar uma loja podem chegar a qualquer hora.
 
-No Radar, a pessoa diz o que procura e as lojas da região mandam propostas ou chamam no WhatsApp, conforme a escolha de quem pediu. Pedidos e propostas seguem as mesmas regras dos anúncios: nada proibido, nada enganoso.
+## 7. A Lia
 
-Os avisos por WhatsApp são opcionais. Você liga e desliga em Minha conta > Notificações. Para ligar, você confirma no site o texto de consentimento; a versão desse texto fica guardada junto da sua confirmação. Os avisos saem só entre 8h e 20h, no horário de Fortaleza. Envie SAIR para parar e VOLTAR para voltar a receber.
-
-### 8. A Lia
-
-A Lia é uma assistente com inteligência artificial.
+A Lia é uma assistente feita com inteligência artificial.
 
 - Ela **pode errar**. Confira as informações antes de decidir.
-- Ela **não publica, não paga e não apaga nada sozinha**: você sempre confirma num botão.
-- As conversas com a Lia ficam guardadas para ela funcionar. Você pode apagá-las em Minha conta.
-- Existe um limite de mensagens por dia, definido pela equipe.
+- Ela **nunca publica, paga ou apaga nada sozinha**: você sempre confirma num botão.
+- As conversas ficam guardadas para a Lia funcionar e para melhorarmos o serviço. Você pode apagá-las em Minha conta > Configurações e privacidade.
+- Existe um limite de mensagens por dia.
 
-### 9. Conversas com lojas
-
-As conversas entre você e uma loja ficam no site para vocês acompanharem o combinado. Quem pode bloquear, denunciar ou apagar uma conversa é você ou a loja, nos termos da Política de privacidade. Conversa com denúncia em análise não é apagada até a equipe decidir.
-
-Hoje, uma conversa é apagada quando fica 180 dias sem mensagem nova, salvo se houver denúncia em análise.
-
-### 10. Segurança nas negociações
+## 8. Segurança nas negociações
 
 - Nunca pague nada antes de ver o produto.
 - Desconfie de preço muito baixo, de pressa e de links de pagamento recebidos por mensagem.
 - A equipe do Mercado da Região nunca pede o código que chega no seu celular.
+- Veja mais dicas na página de Ajuda.
 
-Veja mais dicas na página de Ajuda.
+## 9. O que o Mercado da Região não garante
 
-### 11. O que o Mercado da Região não garante
+Fazemos o possível para manter o site seguro e no ar, mas não garantimos que todo anúncio é verdadeiro, que o produto está como descrito ou que a outra pessoa vai cumprir o combinado. Negocie com cuidado. O site pode ficar fora do ar por manutenção ou problemas técnicos.
 
-Fazemos o possível para manter o site seguro e no ar, mas não garantimos que todo anúncio é verdadeiro, que o produto está como descrito ou que a outra pessoa vai cumprir o combinado. Negocie com cuidado. O site pode ficar fora do ar por manutenção ou problema técnico.
+## 10. Suspensão da conta
 
-### 12. Suspensão da conta
+Podemos suspender ou encerrar uma conta que quebre estas regras, aplique golpe, use dados falsos ou atrapalhe outras pessoas. Quando a lei pedir, guardamos e entregamos registros às autoridades.
 
-Podemos suspender ou encerrar uma conta que quebre estes termos, aplique golpe, use dados falsos ou atrapalhe outras pessoas. Quando a lei pedir, guardamos e entregamos registros às autoridades.
+## 11. Mudanças nestes termos
 
-### 13. Mudanças nestes termos
+Quando mudarmos estes termos, publicamos uma versão nova com número e data, e avisamos dentro do site. Para continuar usando as partes que exigem conta, você vai precisar aceitar a versão nova.
 
-Quando mudarmos estes termos, publicamos uma versão nova com número e data e avisamos dentro do site. Para continuar usando as partes que exigem conta, você vai precisar aceitar a versão nova.
+## 12. Leis e foro
 
-### 14. Leis e foro
+Estes termos seguem as leis do Brasil, como o Código de Defesa do Consumidor, o Marco Civil da Internet e a Lei Geral de Proteção de Dados. Qualquer disputa pode ser resolvida no foro da cidade onde você mora.
 
-Estes termos seguem as leis do Brasil, como o Código de Defesa do Consumidor, o Marco Civil da Internet e a Lei Geral de Proteção de Dados.
+## 13. Quem somos e contato
+
+O Mercado da Região é operado por **Raniel Levi Lemos Lima**, pessoa física, de Corrente/PI.
+Contato: [inserir o e-mail do encarregado, o mesmo que está no ar hoje] ou os contatos da página de Ajuda.

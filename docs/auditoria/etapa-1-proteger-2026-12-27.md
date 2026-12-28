@@ -5,10 +5,10 @@ Programada e testada só no computador, com dados fictícios. **Nada foi publica
 ## Ordem para publicar (cada passo com o "sim" do Raniel)
 
 1. Cópia nova do banco, se houver mudança depois da cópia de 27/12, 14h47.
-2. Textos legais revisados. Há 1 texto no ar com campo "[a preencher]", e o sistema novo recusa publicar texto assim.
-3. Migrações de `20261227010000` a `20261227130000`, uma por uma, na ordem do nome. Cole cada arquivo entre `begin;` e `commit;`: se der erro, nada daquele arquivo fica pela metade.
-4. Site, pelo `scripts/publicar.mjs` (ver [`docs/runbooks/publicar.md`](../runbooks/publicar.md)).
-5. Só depois do site no ar: migração `20261227140000` (fecha a leitura do caminho dos arquivos de verificação). Aplicada antes, a tela Lojas do site antigo dá erro. Em seguida, abrir a tela Lojas e conferir.
+2. Migrações de `20261227010000` a `20261227130000`, uma por uma, na ordem do nome. Cole cada arquivo entre `begin;` e `commit;`: se der erro, nada daquele arquivo fica pela metade.
+3. Site, pelo `scripts/publicar.mjs` (ver [`docs/runbooks/publicar.md`](../runbooks/publicar.md)).
+4. Só depois do site no ar: migração `20261227140000` (fecha a leitura do caminho dos arquivos de verificação). Aplicada antes, a tela Lojas do site antigo dá erro. Em seguida, abrir a tela Lojas e conferir.
+5. Textos legais novos ([Política v10](../preparacao-piloto/privacidade-v10.md) e [Termos v4](../preparacao-piloto/termos-v4.md)), depois da revisão do advogado. Eles descrevem o site novo. Os Termos que estão no ar mostram um campo "[a preencher]" no item 13; o rascunho já corrige.
 6. Ligar as chaves que o dono quiser.
 
 Já conferido em 27/12: existe 1 administrador principal, válido e em uso, e o agendador do banco está ligado.
