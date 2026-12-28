@@ -1,6 +1,6 @@
 # Etapa 1, "Proteger o que já está no ar", 27/12/2026
 
-Programada e testada só no computador, com dados fictícios. **O código não foi publicado, enviado ao GitHub nem aplicado no banco do site** (a única coisa no ar é a correção dos Termos, abaixo). Ramo local `etapa-1-proteger`, a partir de `9cd0e49e`.
+Programada e testada só no computador, com dados fictícios. **O código do site não foi publicado nem enviado ao GitHub.** Em 28/12 entraram no ar a correção dos Termos e as 13 primeiras migrações (abaixo). Ramo local `etapa-1-proteger`, a partir de `9cd0e49e`.
 
 ## Ordem para publicar (cada passo com o "sim" do Raniel)
 
@@ -11,7 +11,17 @@ Programada e testada só no computador, com dados fictícios. **O código não f
 5. Textos legais novos ([Política v10](../preparacao-piloto/privacidade-v10.md) e [Termos v5](../preparacao-piloto/termos-v5.md)), depois da revisão do advogado. Eles descrevem o site novo.
 6. Ligar as chaves que o dono quiser.
 
-Publicado à parte, em 28/12, com o "sim" do Raniel: **Termos versão 4**, que só preenche o item 13 (antes mostrava "[a preencher]"). Sem revisão de advogado. Conferido no site. Nada mais desta etapa foi publicado.
+Publicado à parte, em 28/12, com o "sim" do Raniel: **Termos versão 4**, que só preenche o item 13 (antes mostrava "[a preencher]"). Sem revisão de advogado. Conferido no site.
+
+## Passos 1 e 2 feitos (28/12, com o "sim" do Raniel)
+
+- Cópia nova do banco às 07h10, testada: 106 tabelas idênticas, 184 ligações inteiras.
+- Revisão das 13 migrações contra o site no ar e ensaio sobre a cópia: nenhum dado antigo mudou.
+- **13 migrações aplicadas** no banco do site, uma por uma, sem erro (152 → 165). A `20261227140000` **não** foi aplicada.
+- Depois: mesmas 6 contas, 3 anúncios e 3 lojas; 1 administrador principal; 24 rotinas ativas; 33 páginas públicas respondendo como antes; 15 telas do painel e da conta abrindo sem erro.
+- Falta conferir a primeira execução de `olaki-saude-falhas` (minuto 35 de cada hora) e de `olaki-limpar-diario-cron` (05h30 UTC).
+- Enquanto a Política nova não entra: quem apagar a conta tem as mensagens guardadas até 180 dias, visíveis para a outra parte. Em 28/12 não havia nenhuma conversa.
+- Faltam os passos 3 a 6: site, migração `20261227140000`, textos legais e chaves.
 
 Já conferido em 27/12: existe 1 administrador principal, válido e em uso, e o agendador do banco está ligado.
 
