@@ -1,4 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { garantirPerfil } from "@/lib/perfil";
 import { estadoAki, lerAjustes, lerPodeEnviar, limitesFoto, motivoFinal, responder } from "@/lib/aki/motor";
@@ -92,6 +93,9 @@ export async function POST(req: Request) {
     const conversaId = typeof corpo.conversaId === "string" && ehId(corpo.conversaId) ? corpo.conversaId : null;
     const rascunhoId = typeof corpo.rascunhoId === "string" && ehId(corpo.rascunhoId) ? corpo.rascunhoId : null;
     const codificador = new TextEncoder();
+    // Se a pessoa fechar no meio, o servidor precisa continuar vivo até a Lia registrar o gasto.
+    let terminar = () => {};
+    after(new Promise<void>((resolver) => { terminar = resolver; }));
     const fluxo = new ReadableStream<Uint8Array>({
       async start(controle) {
         let aberto = true;
@@ -114,6 +118,7 @@ export async function POST(req: Request) {
           } catch {
             // já fechado
           }
+          terminar();
         }
       },
     });
