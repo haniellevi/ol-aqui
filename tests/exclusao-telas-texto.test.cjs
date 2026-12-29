@@ -62,6 +62,7 @@ test('lixeira: loja ativa diz que a vitrine e os anúncios saem, e que anúncio 
 test('página "conta em exclusão": diz que os dados são apagados, exceto o que a lei manda guardar', async () => {
   const pagina = carregar('src/app/conta-em-exclusao/page.tsx', {
     '@/lib/marca': { marca: { horizontal: '/marca.png' } },
+    '@/lib/conta-exclusao': { contaEmExclusao: async () => true },
     'next/image': { default: () => React.createElement('img', null) },
     '@clerk/nextjs': { SignOutButton: (p) => p.children },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_teste' }) },

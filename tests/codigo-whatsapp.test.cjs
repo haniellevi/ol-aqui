@@ -13,6 +13,7 @@ function acoesCodigo(reserva){
  const a=carregar('src/app/confirmar-celular/actions.ts',{
   '@clerk/nextjs/server':{auth:async()=>({userId:'user_a'})},
   '@/lib/perfil':{garantirPerfil:async()=>'user_a'},
+  '@/lib/conta-exclusao':{contaEmExclusao:async()=>!!reserva.naLixeira},
   '@/lib/telefone-regiao':{dddDoPerfil:async()=>'89',numeroComRegiao:async(n)=>n==='lixo'?null:'5589999931001'},
   '@/lib/whatsapp/servico':{...carregar('src/lib/whatsapp/servico.ts'),validarTurnstile:async()=>true,enviarCodigo:async(...v)=>{chamadas.push(['envio',...v]);return reserva.envio??'enviado';}},
   '@/lib/supabase/admin':{supabaseAdmin:()=>({from:()=>q,rpc:async(nome,args)=>{chamadas.push(['rpc',nome,args]);return {data:reserva.motivo??'reservado',error:null};}})},
@@ -151,4 +152,11 @@ test('erro ao ler a loja sobe como erro, não como "sem loja"',async()=>{
  });
  await assert.rejects(com({message:'falhou'}).minhaVitrineCompleta(),/Não foi possível carregar sua loja/);
  assert.equal(await com(null).minhaVitrineCompleta(),null);
+});
+
+test('conta que está para ser excluída não pede código',async()=>{
+ const {a,chamadas}=acoesCodigo({naLixeira:true});
+ const r=await a.solicitarCodigo('(89) 99999-0001','tok','user_a');
+ assert.match(r.erro,/está para ser excluída/);
+ assert.deepEqual(chamadas,[]);
 });

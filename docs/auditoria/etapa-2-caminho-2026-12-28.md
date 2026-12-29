@@ -59,11 +59,27 @@ Ordem na publicação: cópia do banco, **migrações primeiro, site depois**. O
 
 ## Como foi conferido
 
-- Testes do site: 1.684 passam; 11 de `cloudflare-imagens` falham aqui por falta de rede (já falhavam antes).
+- Testes do site: 1.702 passam, nenhum falha (depois da segunda revisão, 28/12 à tarde).
 - Testes do banco: 131 passam, em Postgres local com dados fictícios.
 - Tipos, lint, conferidor de visual e compilação do Next sem erro.
 - Telas novas desenhadas com dados de exemplo e medidas em 360 px. O site não foi aberto rodando de verdade (sem chaves neste computador).
 - Revisão independente do código; os defeitos apontados foram corrigidos.
+
+## Segunda revisão (28/12, à tarde)
+
+Seis revisores e conferentes independentes. Consertado, ainda **sem commit** nesta pasta:
+
+- Ajudante da loja não consegue mais denunciar o anúncio da própria loja (antes só o dono era barrado).
+- Conta na lixeira não pede código do WhatsApp, e a tela "conta em exclusão" não fica mais indo e voltando.
+- Rascunho do Radar fica só na aba aberta; só vai para o aparelho quando a pessoa sai para entrar na conta.
+- Busca que entende: a resposta guardada de uma região não serve para outra.
+- Lia: resposta cortada fica marcada como interrompida; quem fechou antes de começar não gasta uma chamada de IA; a foto não some se não der para salvar no anúncio.
+- Anúncio bloqueado agora diz para falar com a equipe (mostrar o motivo é decisão do Raniel).
+- "Pular" fica desligado enquanto a foto da loja é preparada; tetos de código do WhatsApp aceitam até 9999.
+
+Ficou como estava: "Criar anúncio" com um só rascunho abre esse rascunho; tentar de novo na Lia pode repetir a pergunta no histórico; a chave `denuncia.exigir_whatsapp` só pode ser ligada **depois** do site novo.
+
+Rodado em 29/12: tipos, lint, visual, classes, 1.702 testes do site, 131 do banco, 15 provas de foto (fora do sandbox, que deixa o navegador sem internet) e a compilação. Ainda não rodado: `test:jornadas` (não roda neste computador).
 
 ## Também neste ramo
 

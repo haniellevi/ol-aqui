@@ -158,7 +158,7 @@ export function PassoVerificacaoLoja({ passo, dados, erro, preparando = null, ao
           dica="Uma foto em que se vê a fachada e o nome da loja. PDF, JPG ou PNG, até 2 MB."
         />
         <p role="status" className="text-facil text-texto-suave empty:hidden">{preparando === "fachada" ? "Preparando a foto..." : ""}</p>
-        <Botao variante="secundario" tamanho="grande" className="w-fit" onClick={() => { aoRemover("fachada"); irPara(4); }}>
+        <Botao variante="secundario" tamanho="grande" className="w-fit" disabled={preparando !== null} onClick={() => { aoRemover("fachada"); irPara(4); }}>
           Pular
         </Botao>
       </div>

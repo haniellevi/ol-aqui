@@ -4,6 +4,7 @@ import { marca } from "@/lib/marca";
 import { SignOutButton } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { contaEmExclusao } from "@/lib/conta-exclusao";
 import { createClient } from "@/lib/supabase/server";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { Aviso } from "@/components/conta/aviso";
@@ -20,7 +21,8 @@ export default async function ContaEmExclusao({ searchParams }: { searchParams: 
   const db = await createClient();
   const { data } = await db.rpc("minha_exclusao_pendente");
   const pendente = data as { apagar_apos: string; pode_cancelar: boolean } | null;
-  if (!pendente) redirect("/minha-conta");
+  // Conta já apagada com a sessão ainda aberta: "Minha conta" devolveria para cá, em círculo.
+  if (!pendente) redirect((await contaEmExclusao(userId)) ? "/" : "/minha-conta");
   const data_ = new Date(pendente.apagar_apos).toLocaleDateString("pt-BR", {
     day: "numeric", month: "long", year: "numeric", timeZone: "America/Fortaleza",
   });

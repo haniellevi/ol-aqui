@@ -288,7 +288,7 @@ export function FormPedido({ dono, assistente, confirmar, textoInicial, geral, c
     trava.current = true;
     if (anonimo) {
       // Só o pedido: sem chave de envio nem telefone.
-      guardarRascunho({ titulo, detalhes, categoriaId, precoMin, precoMax, cidadesIds: dados.cidadesIds ?? [], visibilidade, modo, prazoHoras: prazo, origem });
+      guardarRascunho({ titulo, detalhes, categoriaId, precoMin, precoMax, cidadesIds: dados.cidadesIds ?? [], visibilidade, modo, prazoHoras: prazo, origem }, true);
       router.push(`/entrar?redirect_url=${encodeURIComponent(LINK_RETOMAR_PEDIDO)}`);
       return;
     }

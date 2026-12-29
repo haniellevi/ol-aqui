@@ -32,6 +32,16 @@ set local request.jwt.claim.role='authenticated';
 set local request.jwt.claim.sub='user_denDono';
 select pg_temp.recusa($q$insert into denuncias (alvo_tipo,alvo_id,denunciante_id,motivo) values ('anuncio','31000000-0000-4000-a000-000000000001','user_denDono','golpe')$q$,'42501','próprio anúncio');
 
+-- 2b. O ajudante aceito da loja também não denuncia anúncio dela
+reset role;
+insert into perfis (id,microrregiao_id,nome,whatsapp,whatsapp_verificado_em,cidade) values
+ ('user_denAjuda',:'reg','Ajudante de teste','5589999932004',now(),'Corrente');
+insert into convites_gerente_loja(vitrine_id,token_hash,telefone_hash,final_telefone,aceito_por,aceito_em)
+  values(:'vit','\x31'::bytea,'\x32'::bytea,'2004','user_denAjuda',now());
+set local role authenticated;
+set local request.jwt.claim.sub='user_denAjuda';
+select pg_temp.recusa($q$insert into denuncias (alvo_tipo,alvo_id,denunciante_id,motivo) values ('anuncio','31000000-0000-4000-a000-000000000001','user_denAjuda','golpe')$q$,'42501','próprio anúncio');
+
 -- 3. Com a chave desligada, quem não confirmou o WhatsApp ainda denuncia; quem confirmou também
 set local request.jwt.claim.sub='user_denSemZap';
 insert into denuncias (alvo_tipo,alvo_id,denunciante_id,motivo) values ('anuncio','31000000-0000-4000-a000-000000000001','user_denSemZap','falso');

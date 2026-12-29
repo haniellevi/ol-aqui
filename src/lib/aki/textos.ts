@@ -35,4 +35,6 @@ export const ERROS_PROVEDOR = {
 
 export const RESPOSTA_BLOQUEADA = "Desculpe, não posso responder isso. Posso ajudar você a procurar alguma coisa ou a anunciar?";
 export const RESPOSTA_RECUSA = "Não posso ajudar com isso. Posso procurar algo à venda na região ou ajudar você a anunciar?";
+/** Fica no fim da resposta guardada quando a pessoa fechou a página no meio. */
+export const RESPOSTA_INTERROMPIDA = "(Resposta interrompida. Pergunte de novo para eu terminar.)";
 export const RESPOSTA_SEM_FIM = "Não consegui terminar agora. Pode me perguntar de outro jeito?";

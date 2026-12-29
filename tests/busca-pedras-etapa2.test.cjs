@@ -8,12 +8,13 @@ const cat = { categoria: { slug: 'motos', nome: 'Motos', campos: [] }, filhas: [
 const lib = () => carregar('src/lib/busca-entendida.ts');
 const ENT = { categoriaId: 'f9', categoriaSlug: 'motos', estado: null, precoMaxReais: 10000, numero: { reais: 10000, inicio: 9, fim: 15 } };
 
-function entender({ entendida = ENT, total = 5 } = {}) {
+function entender({ entendida = ENT, total = 5, regiao = { id: 'r1', cidade: null } } = {}) {
   process.env.TYPESAFE_API_KEY = 'chave-de-teste';
   const chamadas = { ia: 0, banco: [] };
   const mod = carregar('src/components/busca/entender.ts', {
     'next/headers': { headers: async () => new Headers({ 'x-forwarded-for': '7.7.7.7' }) },
     '@/lib/dados/anuncios': { buscarAnuncios: async (p) => { chamadas.banco.push(p.q); return { anuncios: [], total: p.q ? total : 3 }; } },
+    '@/lib/dados/regiao': { regiaoAtual: async () => regiao },
     '@/lib/dados/categorias': { categoriaPorSlug: async () => cat, listarCategorias: async () => ARVORE },
     '@/lib/busca-entendida': { ...lib(), entenderBusca: async () => { chamadas.ia++; return entendida; }, dentroDoLimiteBusca: () => true },
   });
@@ -27,6 +28,15 @@ test('a mesma frase não chama a IA de novo enquanto está guardada', async () =
   assert.ok(a);
   assert.equal(b, a);
   assert.equal(chamadas.ia, 1);
+});
+
+test('a resposta guardada de uma região não serve para outra', async () => {
+  const regiao = { id: 'r1', cidade: null };
+  const { mod, chamadas } = entender({ regiao });
+  await mod.enderecoEntendido({ q: 'moto até 10 mil' }, 'moto até 10 mil');
+  regiao.id = 'r2';
+  await mod.enderecoEntendido({ q: 'moto até 10 mil' }, 'moto até 10 mil');
+  assert.equal(chamadas.ia, 2);
 });
 
 test('Limpar: o endereço leva "limpo" com as palavras que sobraram, sem preço', async () => {
@@ -51,6 +61,7 @@ test('falha da IA devolve null e não fica guardada (a próxima tentativa pode f
   const mod = carregar('src/components/busca/entender.ts', {
     'next/headers': { headers: async () => new Headers() },
     '@/lib/dados/anuncios': { buscarAnuncios: async () => ({ anuncios: [], total: 1 }) },
+    '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'r1' }) },
     '@/lib/dados/categorias': { categoriaPorSlug: async () => cat, listarCategorias: async () => ARVORE },
     '@/lib/busca-entendida': { ...lib(), entenderBusca: async () => { vez++; if (vez === 1) throw new Error('fora'); return ENT; }, dentroDoLimiteBusca: () => true },
   });

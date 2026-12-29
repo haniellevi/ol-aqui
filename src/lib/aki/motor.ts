@@ -15,6 +15,7 @@ import {
   ERROS_PROVEDOR,
   RESPOSTA_BLOQUEADA,
   RESPOSTA_RECUSA,
+  RESPOSTA_INTERROMPIDA,
   RESPOSTA_SEM_FIM,
   mensagemBloqueio,
 } from "@/lib/aki/textos";
@@ -272,6 +273,7 @@ export async function responder({ userId, pedido, ajustes, emitir, sinal }: Entr
   const controle = new AbortController();
   const pararTudo = () => controle.abort();
   sinal.addEventListener("abort", pararTudo, { once: true });
+  if (sinal.aborted) pararTudo(); // fechou antes de chegar aqui: o aviso não se repete
   const tempo = setTimeout(pararTudo, 55_000);
 
   let cortado = false;
@@ -290,6 +292,7 @@ export async function responder({ userId, pedido, ajustes, emitir, sinal }: Entr
   let uso: UsoIA = usoVazio();
   let erro: string | null = null;
   let erroTela: string | null = null;
+  let interrompida = false; // a pessoa fechou antes do fim
   const inicio = Date.now();
   const codigoNaoChegou = pedido.ajudaWhatsapp && !pedido.foto
     && /\bc[oó]digo\b/i.test(pedido.texto)
@@ -311,7 +314,10 @@ export async function responder({ userId, pedido, ajustes, emitir, sinal }: Entr
 
     if (codigoNaoChegou) adicionarTexto(CODIGO_NAO_CHEGOU);
     for (let volta = 0; !codigoNaoChegou; volta++) {
-      if (controle.signal.aborted) break; // a pessoa fechou ou o tempo acabou entre uma volta e outra
+      if (controle.signal.aborted) { // a pessoa fechou ou o tempo acabou entre uma volta e outra
+        interrompida = sinal.aborted;
+        break;
+      }
       if (filtro.texto && !/\s$/.test(filtro.texto)) adicionarTexto("\n\n");
       const resp = await prov.conversar(
         {
@@ -364,7 +370,10 @@ export async function responder({ userId, pedido, ajustes, emitir, sinal }: Entr
       erro = (e instanceof Error ? e.message : "erro").slice(0, 300);
       erroTela = ERROS_PROVEDOR.requisicao;
     }
-    if (sinal.aborted) erroTela = null; // a pessoa fechou: não há para quem mostrar
+    if (sinal.aborted) {
+      erroTela = null; // a pessoa fechou: não há para quem mostrar
+      interrompida = !cortado;
+    }
   } finally {
     clearTimeout(tempo);
     sinal.removeEventListener("abort", pararTudo);
@@ -375,6 +384,9 @@ export async function responder({ userId, pedido, ajustes, emitir, sinal }: Entr
   if (filtro.bloqueado) {
     textoFinal = RESPOSTA_BLOQUEADA;
     emitir({ tipo: "substituir", texto: textoFinal });
+  } else if (interrompida) {
+    // Sem a marca, a frase cortada voltaria no histórico como se fosse a resposta inteira.
+    textoFinal = textoFinal ? `${textoFinal}\n\n${RESPOSTA_INTERROMPIDA}` : RESPOSTA_INTERROMPIDA;
   } else if (!textoFinal && !erroTela) {
     textoFinal = saida.cartoes.length ? "Veja o que achei:" : RESPOSTA_SEM_FIM;
     emitir({ tipo: "texto", texto: textoFinal });

@@ -1,5 +1,5 @@
 -- Denúncias de anúncio (S6 do plano de otimização).
--- 1) Defeito, vale já: quem é dono do anúncio não consegue denunciá-lo.
+-- 1) Defeito, vale já: quem cuida do anúncio (dono da loja ou ajudante dela) não consegue denunciá-lo.
 -- 2) Regra nova, nasce desligada: com a chave 'denuncia.exigir_whatsapp' ligada no painel, só denuncia
 --    quem confirmou o WhatsApp. Ações sem sessão de usuário (sistema, testes) não passam por esta trava.
 -- Não muda o número de denúncias que tira o anúncio do ar (moderacao.denuncias_para_ocultar).
@@ -18,16 +18,13 @@ set search_path = public
 as $$
 declare
   uid  text := public.usuario_id();
-  dono text;
+  loja uuid;
 begin
   -- Sem sessão de usuário (sistema, limpeza, testes do banco): não há quem denuncie.
   if uid is null or new.alvo_tipo <> 'anuncio' then return new; end if;
 
-  select v.dono_id into dono
-    from public.anuncios a
-    join public.vitrines_lojas v on v.id = a.vitrine_id
-   where a.id = new.alvo_id;
-  if dono is not null and dono = uid then
+  select a.vitrine_id into loja from public.anuncios a where a.id = new.alvo_id;
+  if public.pode_mexer_vitrine(loja) then
     raise exception using errcode = '42501', message = 'Você não pode denunciar o seu próprio anúncio.';
   end if;
 

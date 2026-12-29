@@ -51,3 +51,24 @@ test('rascunho: título vazio vira null', () => {
   const { rascunhoValido } = mod();
   assert.equal(rascunhoValido({ v: 1, em: 0, dados: { ...BOM, titulo: '   ' } }, 0), null);
 });
+
+test('rascunho: enquanto escreve fica só na aba; ao mandar entrar vai também para o aparelho', () => {
+  const guarda = () => { const m = new Map(); return { setItem: (k, v) => m.set(k, v), getItem: (k) => m.get(k) ?? null, removeItem: (k) => m.delete(k), m }; };
+  const antes = global.window;
+  global.window = { sessionStorage: guarda(), localStorage: guarda() };
+  try {
+    const { guardarRascunho, lerRascunho, limparRascunho } = mod();
+    guardarRascunho(BOM);
+    assert.equal(global.window.localStorage.m.size, 0);
+    assert.equal(lerRascunho().titulo, BOM.titulo);
+    global.window.sessionStorage = guarda(); // outra pessoa, outra aba
+    assert.equal(lerRascunho(), null);
+    guardarRascunho(BOM, true);
+    global.window.sessionStorage = guarda(); // o login voltou em outra aba
+    assert.equal(lerRascunho().titulo, BOM.titulo);
+    limparRascunho();
+    assert.equal(lerRascunho(), null);
+  } finally {
+    if (antes === undefined) delete global.window; else global.window = antes;
+  }
+});

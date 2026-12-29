@@ -241,13 +241,16 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
     const fotoAtual = foto;
     const corpo: PedidoAki = { texto: t, conversaId, foto: fotoAtual ? { base64: fotoAtual.base64, tipo: fotoAtual.tipo } : null, rascunhoId, ajudaWhatsapp: !!voltarDaAjuda };
 
+    let fotoFicou = false; // a foto não entrou no anúncio: continua no campo para tentar de novo
     // primeiro guarda a foto no rascunho (a pessoa marcou "Usar esta foto no anúncio"):
     // assim o card do rascunho que o Merc mostra já vem com ela. Numa nova tentativa, não guarda de novo.
     if (fotoAtual && usarNoAnuncio && rascunhoId && !fotoNoAnuncio) {
       setPensando("Guardando a foto no anúncio…");
       const falhouFoto = await guardarFotoNoAnuncio(fotoAtual, rascunhoId);
-      if (falhouFoto) setAviso(falhouFoto);
-      else setFotoNoAnuncio(true);
+      if (falhouFoto) {
+        fotoFicou = true;
+        setAviso(falhouFoto);
+      } else setFotoNoAnuncio(true);
       setPensando("Pensando…");
     }
 
@@ -343,7 +346,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
       if (!falha && !bloqueio) {
         // a Lia respondeu: só agora o texto e a foto saem do campo (sem apagar o que a pessoa digitou depois)
         setTexto((a) => (a === t ? "" : a));
-        setFoto((a) => {
+        if (!fotoFicou) setFoto((a) => {
           if (a && a === fotoAtual) URL.revokeObjectURL(a.previa);
           return a === fotoAtual ? null : a;
         });
@@ -393,7 +396,7 @@ export function BalaoAki({ modo = "balao", voltarDaAjuda, atendimentoHref, atend
           onClick={() => void tentarEstado()}
           data-aki-atalho
           aria-label="Tentar de novo a conversa com a Lia"
-          className="fixed right-4 z-30 flex min-h-toque items-center gap-2 rounded-full bg-cartao pl-2 pr-4 text-sm font-semibold text-beringela shadow-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro bottom-[calc(var(--spacing-barra-nav)+1rem+env(safe-area-inset-bottom))] md:right-6 md:bottom-6"
+          className="fixed right-4 bottom-[calc(var(--spacing-barra-nav)+1rem+env(safe-area-inset-bottom))] z-30 flex min-h-toque items-center gap-2 rounded-full bg-cartao pr-4 pl-2 text-sm font-semibold text-beringela shadow-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laranja-escuro md:right-6 md:bottom-6"
         >
           <MascoteAki tamanho={30} />
           Lia

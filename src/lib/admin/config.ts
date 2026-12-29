@@ -41,9 +41,9 @@ export const INTEIROS_DA_CHAVE: Record<string, { minimo: number; maximo?: number
   "conversas.leitura_apos_decisao_dias": { minimo: 0, maximo: 3650 },
   // O banco trata valor menor que 1 como 48 em silêncio: zero não é gravado.
   "falhas.rotina_sem_rodar_horas": { minimo: 1 },
-  // Zero = sem teto. O dia é o de Fortaleza.
-  "whatsapp.codigos_por_numero_dia": { minimo: 0 },
-  "whatsapp.codigos_por_conta_dia": { minimo: 0 },
+  // Zero = sem teto. O dia é o de Fortaleza. O banco só aplica até 9999: acima disso ficaria sem teto em silêncio.
+  "whatsapp.codigos_por_numero_dia": { minimo: 0, maximo: 9999 },
+  "whatsapp.codigos_por_conta_dia": { minimo: 0, maximo: 9999 },
 };
 
 /** Textos que não podem ficar vazios (o nome da versão vai junto de cada confirmação). */

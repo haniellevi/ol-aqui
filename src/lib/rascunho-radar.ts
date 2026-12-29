@@ -57,26 +57,40 @@ export function rascunhoServe(r: RascunhoPedido, origem: string, retomar: boolea
   return retomar || !origem || r.origem === origem;
 }
 
-export function guardarRascunho(dados: RascunhoPedido) {
-  try {
-    localStorage.setItem(CHAVE, JSON.stringify({ v: VERSAO, em: Date.now(), dados }));
-  } catch {
-    /* armazenamento bloqueado: na volta a pessoa escreve de novo */
+/**
+ * Enquanto a pessoa escreve, o rascunho fica só na aba: quem abrir o site depois no mesmo aparelho não o vê.
+ * Ao mandar entrar (noAparelho), vai também para o aparelho, porque o login pode voltar em outra aba.
+ */
+export function guardarRascunho(dados: RascunhoPedido, noAparelho = false) {
+  const pacote = JSON.stringify({ v: VERSAO, em: Date.now(), dados });
+  for (const onde of noAparelho ? (["sessionStorage", "localStorage"] as const) : (["sessionStorage"] as const)) {
+    try {
+      window[onde].setItem(CHAVE, pacote);
+    } catch {
+      /* armazenamento bloqueado: na volta a pessoa escreve de novo */
+    }
   }
 }
 
 export function lerRascunho(): RascunhoPedido | null {
-  try {
-    return rascunhoValido(JSON.parse(localStorage.getItem(CHAVE) ?? "null"), Date.now());
-  } catch {
-    return null;
+  // O da aba é sempre igual ou mais novo que o do aparelho.
+  for (const onde of ["sessionStorage", "localStorage"] as const) {
+    try {
+      const r = rascunhoValido(JSON.parse(window[onde].getItem(CHAVE) ?? "null"), Date.now());
+      if (r) return r;
+    } catch {
+      /* bloqueado ou estragado: tenta o próximo */
+    }
   }
+  return null;
 }
 
 export function limparRascunho() {
-  try {
-    localStorage.removeItem(CHAVE);
-  } catch {
-    /* nada a fazer */
+  for (const onde of ["sessionStorage", "localStorage"] as const) {
+    try {
+      window[onde].removeItem(CHAVE);
+    } catch {
+      /* nada a fazer */
+    }
   }
 }

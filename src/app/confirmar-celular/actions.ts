@@ -1,6 +1,7 @@
 "use server";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
+import { contaEmExclusao } from "@/lib/conta-exclusao";
 import { garantirPerfil } from "@/lib/perfil";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ehUuid } from "@/lib/formato";
@@ -19,6 +20,7 @@ export async function solicitarCodigo(numero: unknown, token: unknown, contaExib
     const config = configuracaoWhatsapp();
     if (!await validarTurnstile(token, config)) return { erro: "Refaça a verificação de segurança e tente novamente." };
     if (await garantirPerfil() !== userId) return { erro: "Não conseguimos confirmar sua conta." };
+    if (await contaEmExclusao(userId)) return { erro: "Sua conta está para ser excluída. Cancele a exclusão antes de confirmar o celular." };
     const codigo = novoCodigo(userId, config.segredo), db = supabaseAdmin();
     const { data, error } = await db.rpc("reservar_codigo_whatsapp", { p_usuario: userId, p_id: codigo.id, p_numero: fone, p_resumo: codigo.resumo });
     if (error) return { erro: "Não conseguimos preparar o código. Tente novamente mais tarde." };

@@ -273,7 +273,7 @@ function LinhaAnuncio({
       )}
       {a.status === "congelado" && (
         <Alert variant="destructive" role="note" className="flex flex-col gap-2">
-          <p>Este anúncio foi bloqueado pela equipe.{a.motivo_analise ? ` Motivo: ${a.motivo_analise}` : ""}</p>
+          <p>Este anúncio foi bloqueado pela equipe. Fale com a equipe para saber o motivo.</p>
           <Botao href={LINK_ATENDIMENTO} variante="secundario" tamanho="toque" larguraTotal>Falar com a equipe</Botao>
         </Alert>
       )}

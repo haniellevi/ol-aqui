@@ -12,6 +12,7 @@ function acoes(op={}){
  const a=carregar('src/app/confirmar-celular/actions.ts',{
   '@clerk/nextjs/server':{auth:async()=>({userId:op.semLogin?null:'user_a'})},
   '@/lib/perfil':{garantirPerfil:async()=>op.perfilErrado?'user_b':'user_a'},
+  '@/lib/conta-exclusao':{contaEmExclusao:async()=>false},
   '@/lib/whatsapp/servico':{...carregar('src/lib/whatsapp/servico.ts'),validarTurnstile:async()=>!op.captchaRuim,enviarCodigo:async(...v)=>{calls.push(['envio',...v]);return op.envio??'enviado';}},
   '@/lib/supabase/admin':{supabaseAdmin:()=>({from:()=>q,rpc:async(nome,args)=>{calls.push(['rpc',nome,args]);return {data:nome==='reservar_codigo_whatsapp'?(op.reserva??'reservado'):(op.confirmacao??'confirmado'),error:op.erroBanco?{}:null};}})},
   'next/cache':{revalidatePath:(...v)=>calls.push(['cache',...v])},

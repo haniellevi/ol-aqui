@@ -1,6 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { buscarAnuncios } from "@/lib/dados/anuncios";
+import { regiaoAtual } from "@/lib/dados/regiao";
 import { categoriaPorSlug, listarCategorias } from "@/lib/dados/categorias";
 import { enxugarArvore, semAcento } from "@/lib/categorias-arvore";
 import { centavosDoTexto } from "@/lib/formato";
@@ -31,8 +32,9 @@ export async function quemPergunta(): Promise<string> {
   return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "anonimo").trim().slice(0, 64);
 }
 
-function chaveDoTexto(texto: string, sp: ParametrosUrl): string {
-  const lugar = [sp.cidade, sp.ordem, sp.visualizacao].map((v) => (Array.isArray(v) ? v.join(",") : v ?? "")).join("|");
+/** A busca usa a região escolhida (cookie): sem ela na chave, uma região receberia a resposta de outra. */
+function chaveDoTexto(texto: string, sp: ParametrosUrl, regiao: string): string {
+  const lugar = [regiao, sp.cidade, sp.ordem, sp.visualizacao].map((v) => (Array.isArray(v) ? v.join(",") : v ?? "")).join("|");
   return `${semAcento(texto).toLowerCase().replace(/\s+/g, " ")}|${lugar}`;
 }
 
@@ -48,7 +50,8 @@ function guardar(chave: string, destino: string | null) {
 export async function enderecoEntendido(sp: ParametrosUrl, original: string): Promise<string | null> {
   const texto = limparTextoBusca(original);
   if (!texto || !process.env.TYPESAFE_API_KEY || !podeEntender(sp)) return null;
-  const chave = chaveDoTexto(texto, sp);
+  const regiao = await regiaoAtual().catch(() => null);
+  const chave = chaveDoTexto(texto, sp, `${regiao?.id ?? ""}/${regiao?.cidade ?? ""}`);
   const ja = guardados.get(chave);
   if (ja && ja.ate > Date.now()) return ja.destino;
   if (!dentroDoLimiteBusca(await quemPergunta())) return null;

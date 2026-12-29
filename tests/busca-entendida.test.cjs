@@ -133,6 +133,7 @@ function ligacao({ entendida, total = 5, campos = [{ chave: 'estado', tipo: 'lis
   const mod = carregar('src/components/busca/entender.ts', {
     'next/headers': { headers: async () => new Headers({ 'x-forwarded-for': `9.9.9.${Math.floor(Math.random() * 250)}` }) },
     '@/lib/dados/anuncios': { buscarAnuncios: async (p) => { buscas.push(p); return { anuncios: [], total: p.q ? total : 3 }; } },
+    '@/lib/dados/regiao': { regiaoAtual: async () => ({ id: 'r1' }) },
     '@/lib/dados/categorias': { categoriaPorSlug: async () => cat, listarCategorias: async () => ARVORE },
     '@/lib/busca-entendida': { ...lib(), entenderBusca: async () => entendida, dentroDoLimiteBusca: () => true },
   });
