@@ -123,11 +123,20 @@ select set_config('request.jwt.claim.role', 'authenticated', false), set_config(
 select pg_temp.recusa($q$select config('loja.plano_teste', null, '"x"'::jsonb)$q$, '42501');
 reset role;
 
-\echo '[M-01] visitante (anon) não chama config nem a versão nova'
+\echo '[M-01] visitante (anon) não chama config; pela versão nova recebe só o que é público'
 set role anon;
+select set_config('request.jwt.claim.role', 'anon', false), set_config('request.jwt.claim.sub', '', false) \g /dev/null
 select pg_temp.recusa($q$select config('loja.plano_teste')$q$, '42501');
-select pg_temp.recusa($q$select config_publica('loja.plano_teste', null, '"x"'::jsonb)$q$, '42501');
+select pg_temp.confere(config_publica('loja.plano_teste', null, '"x"'::jsonb) = '"teste"'::jsonb, 'visitante: chave pública do painel chega');
+select pg_temp.confere(config_publica('moderacao.palavras_bloqueadas', null, '[]'::jsonb) = '[]'::jsonb, 'visitante: palavras bloqueadas não aparecem');
+select pg_temp.confere(config_publica('g2.regiao_privada', :'regiao', '"padrao"'::jsonb) = '"padrao"'::jsonb, 'visitante: valor só da região (não público) não aparece');
 reset role;
+-- As leituras que o site faz sem login precisam abrir ao visitante (contatos_da_loja e recursos_da_loja são só de quem entrou).
+select pg_temp.confere(bool_and(has_function_privilege('anon', p.oid, 'execute')), 'visitante: chama todas as leituras públicas do site')
+  from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in (
+    'anuncio_fora_do_ar','anuncio_id_por_slug','anuncio_publico','anuncios_cards_extra','anuncios_vitrine','buscar_anuncios',
+    'buscar_anuncios_com_facetas','catalogo_anuncios','catalogo_lojas','catalogo_lojas_busca','categoria_escondida',
+    'categorias_do_caminho','config_publica','contagem_categorias_regiao','faixa_preco_regiao','vitrine_publica','voucher_promocao_ativa');
 
 \echo '[M-01] administrador lê tudo pela função nova'
 set role authenticated;
