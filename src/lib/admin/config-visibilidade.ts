@@ -29,11 +29,19 @@ const SO_LINHA_GERAL = [
 ];
 for (const chave of SO_LINHA_GERAL) GLOBAIS.add(chave);
 
+// Mercado Premiado: a tela /admin/premiado usa o mesmo formulário e a mesma gravação da tela genérica.
+const TELA_PROPRIA = /^premiado\./;
+
 /** O formulário genérico não concorre com editores especializados nem oferece valores sem efeito. */
 export function configGenericaEditavel(chave: string, regional = false): boolean {
-  if (SEM_EDICAO.has(chave) || EDICAO_AKI.has(chave) || chave.startsWith("hoje.msg_")) return false;
+  if (SEM_EDICAO.has(chave) || EDICAO_AKI.has(chave) || chave.startsWith("hoje.msg_") || TELA_PROPRIA.test(chave)) return false;
   if (chave.startsWith("radar.aviso.")) return regional;
   return !regional || permiteExcecaoRegional(chave);
+}
+
+/** O que a gravação aceita: o que a tela genérica mostra e o que tem tela própria com o mesmo formulário. */
+export function configSalvavel(chave: string, regional = false): boolean {
+  return TELA_PROPRIA.test(chave) || configGenericaEditavel(chave, regional);
 }
 
 export function permiteExcecaoRegional(chave: string): boolean {

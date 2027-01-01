@@ -666,6 +666,40 @@ try:
     checked(sql((root/'supabase/migrations/20261228040000_busca_radar.sql').read_text()))
     checked(sql((root/'supabase/testes/934_busca_radar.sql').read_text()))
     print('PASS: buscas sem resultado só pelo administrador e chave do contato direto do Radar desligada', flush=True)
+    # Mercado Premiado (02/01/2027).
+    checked(sql((root/'supabase/testes/940_premiado_base.sql').read_text()))
+    print('PASS: Mercado Premiado: períodos, números ao acaso e quem participa', flush=True)
+    # Corridas em conexões separadas: período novo, origem repetida, limite e últimos números livres.
+    checked(sql("""insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em)
+      select v.id,m.id,'Pessoa da corrida','Corrente',v.zap,now() from public.microrregioes m,
+        (values ('user_prConcA','5589999940101'),('user_prConcB','5589999940102')) v(id,zap) where m.slug='corrente-pi';
+      update public.configuracoes set valor='true' where chave='premiado.ligado' and microrregiao_id is null;"""))
+    def dar_premiado(pedido):
+        pessoa, origem, quantos = pedido
+        return sql(f"""begin; select public.premiado_dar_numeros('{pessoa}','anuncio','{origem}',{quantos},'valendo','2031-03-10 12:00-03');
+          select pg_sleep(0.2); commit;""")
+    def corrida_premiado(pedidos, total, caso):
+        with ThreadPoolExecutor(max_workers=len(pedidos)) as pool:
+            for resultado in pool.map(dar_premiado, pedidos): checked(resultado)
+        checked(sql(f"""do $$ declare n integer; begin
+          select count(*) into n from public.premiado_numeros where usuario_id like 'user_prConc%';
+          assert n={total}, '{caso}: '||n;
+          assert (select count(*)=1 from public.premiado_edicoes), 'período duplicado';
+        end $$;"""))
+    corrida_premiado([('user_prConcA','c1',3),('user_prConcA','c1',3),('user_prConcB','c2',3),('user_prConcB','c3',3)], 9, 'período novo e origem repetida')
+    checked(sql("update public.configuracoes set valor='10' where chave='premiado.limite_periodo' and microrregiao_id is null;"))
+    corrida_premiado([('user_prConcA','c4',5),('user_prConcA','c5',5)], 16, 'limite de 10 por pessoa')
+    checked(sql("""update public.configuracoes set valor='0' where chave='premiado.limite_periodo' and microrregiao_id is null;
+      insert into public.premiado_numeros(edicao_id,numero,acao,origem,ordem)
+      select e.id,lpad(g::text,5,'0'),'captura','cheio',g from public.premiado_edicoes e, generate_series(0,99999) g
+       where not exists(select 1 from public.premiado_numeros n where n.edicao_id=e.id and n.numero=lpad(g::text,5,'0'))
+       order by g limit 99981;"""))
+    corrida_premiado([('user_prConcA','c6',2),('user_prConcB','c7',2)], 19, 'três últimos números livres')
+    checked(sql("""delete from public.premiado_numeros; delete from public.premiado_edicoes;
+      delete from public.notificacoes where chave like 'premiado:%';
+      delete from public.perfis where id in ('user_prConcA','user_prConcB');
+      update public.configuracoes set valor='false' where chave='premiado.ligado' and microrregiao_id is null;"""))
+    print('PASS: Mercado Premiado: pedidos juntos não duplicam período, origem nem número', flush=True)
 
 finally:
     run('docker','stop',container)

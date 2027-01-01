@@ -5,7 +5,7 @@ import { telefoneComercialDigitado } from "@/lib/formato";
 import { exigirAdmin, exigirSuperAdmin } from "@/lib/admin/auth";
 import { CHAVES_DE_MODELO, CHAVES_DE_PLANO, CHAVES_SO_ADMIN_PRINCIPAL, INTEIROS_DA_CHAVE, maximoAkiLojista, OPCOES_FIXAS, TEXTOS_OBRIGATORIOS, tipoDaChave, valorDoForm } from "@/lib/admin/config";
 import { inteiro } from "@/lib/admin/formato";
-import { configGenericaEditavel, permiteExcecaoRegional } from "@/lib/admin/config-visibilidade";
+import { configSalvavel, permiteExcecaoRegional } from "@/lib/admin/config-visibilidade";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EstadoForm } from "@/lib/admin/estado";
 
@@ -15,7 +15,7 @@ export async function salvarConfig(_: EstadoForm, form: FormData): Promise<Estad
     const id = String(form.get("id"));
     const { data: atual, error: erroLeitura } = await supabase.from("configuracoes").select("chave, valor, microrregiao_id").eq("id", id).single();
     if (erroLeitura || !atual) return { erro: "Não foi possível abrir esta configuração." };
-    if (!configGenericaEditavel(atual.chave, atual.microrregiao_id !== null)) return { erro: "Este ajuste não é editado aqui. Abra a área correspondente nas configurações." };
+    if (!configSalvavel(atual.chave, atual.microrregiao_id !== null)) return { erro: "Este ajuste não é editado aqui. Abra a área correspondente nas configurações." };
     if (CHAVES_SO_ADMIN_PRINCIPAL.has(atual.chave)) {
       // Ambiente de pagamento e acesso a documentos: só o administrador principal. O gatilho no banco é a proteção de verdade.
       try {
@@ -53,7 +53,7 @@ export async function criarExcecao(_: EstadoForm, form: FormData): Promise<Estad
     const chave = String(form.get("chave"));
     const microrregiao_id = String(form.get("microrregiao_id") ?? "");
     if (!microrregiao_id) return { erro: "Escolha a região." };
-    if (!permiteExcecaoRegional(chave) || !configGenericaEditavel(chave, true)) return { erro: "Este ajuste não admite uma exceção regional neste formulário." };
+    if (!permiteExcecaoRegional(chave) || !configSalvavel(chave, true)) return { erro: "Este ajuste não admite uma exceção regional neste formulário." };
     const { data: base, error: erroBase } = await supabase.from("configuracoes").select("grupo, descricao, publico, valor").eq("chave", chave).is("microrregiao_id", null).single();
     if (erroBase || !base) return { erro: "Configuração não encontrada." };
     const valor = valorDaConfig(chave, base.valor, form);

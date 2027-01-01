@@ -86,7 +86,7 @@ premiado_dar_numeros(p_usuario text, p_acao text, p_origem text, p_quantos int, 
 premiado_resumo(p_regiao uuid) returns jsonb   -- anon; {ligado, fecha_em, premio, ultimo}
 ```
 
-Configurações (grupo `premiado`, todas `publico = true`, aceitam exceção por região): `premiado.ligado` false · `premiado.numeros_captura` 1 · `premiado.numeros_indicou` 5 · `premiado.numeros_indicado` 2 · `premiado.numeros_anuncio_primeiro` 5 · `premiado.numeros_anuncio_outros` 1 · `premiado.numeros_loja` 5 · `premiado.loja_anuncios_minimo` 3 · `premiado.numeros_radar` 3 · `premiado.numeros_vendido` 1 · `premiado.vendidos_maximo` 5 · `premiado.anuncio_dias_minimo` 7 · `premiado.dias_captura` [1,5] · `premiado.limite_periodo` 0 (0 = sem limite) · `premiado.exigir_acao_real` false · `premiado.indicacoes_dia_alerta` 10.
+Configurações (grupo `premiado`, todas `publico = true` menos `premiado.indicacoes_dia_alerta`, que é a régua antifraude e fica só no painel; aceitam exceção por região): `premiado.ligado` false · `premiado.numeros_captura` 1 · `premiado.numeros_indicou` 5 · `premiado.numeros_indicado` 2 · `premiado.numeros_anuncio_primeiro` 5 · `premiado.numeros_anuncio_outros` 1 · `premiado.numeros_loja` 5 · `premiado.loja_anuncios_minimo` 3 · `premiado.numeros_radar` 3 · `premiado.numeros_vendido` 1 · `premiado.vendidos_maximo` 5 · `premiado.anuncio_dias_minimo` 7 · `premiado.dias_captura` [1,5] · `premiado.limite_periodo` 0 (0 = sem limite) · `premiado.exigir_acao_real` false · `premiado.indicacoes_dia_alerta` 10.
 
 Regras fixadas:
 - `sabado` = primeiro sábado do mês. `fecha_em` = esse sábado às 00:00 de Fortaleza. O período atual é o de menor `fecha_em > p_quando`. `abre_em` = `fecha_em` do período anterior.

@@ -23,6 +23,23 @@ export const CATALOGO: Record<string, TipoValor> = {
   "denuncia.exigir_whatsapp": "simnao",
   "radar.contato_direto_aposentado": "simnao",
   "radar.whatsapp_texto_versao": "texto",
+  // Mercado Premiado: editado em /admin/premiado.
+  "premiado.ligado": "simnao",
+  "premiado.exigir_acao_real": "simnao",
+  "premiado.dias_captura": "lista_de_numeros",
+  "premiado.limite_periodo": "numero",
+  "premiado.numeros_captura": "numero",
+  "premiado.numeros_indicou": "numero",
+  "premiado.numeros_indicado": "numero",
+  "premiado.numeros_anuncio_primeiro": "numero",
+  "premiado.numeros_anuncio_outros": "numero",
+  "premiado.numeros_loja": "numero",
+  "premiado.loja_anuncios_minimo": "numero",
+  "premiado.numeros_radar": "numero",
+  "premiado.numeros_vendido": "numero",
+  "premiado.vendidos_maximo": "numero",
+  "premiado.anuncio_dias_minimo": "numero",
+  "premiado.indicacoes_dia_alerta": "numero",
   // Listas de texto: um item por linha. Se o valor guardado vier estragado (objeto), a tela abre como lista.
   "moderacao.palavras_bloqueadas": "lista",
   "moderacao.termos_sensiveis_anuncios": "lista",
@@ -44,6 +61,20 @@ export const INTEIROS_DA_CHAVE: Record<string, { minimo: number; maximo?: number
   // Zero = sem teto. O dia é o de Fortaleza. O banco só aplica até 9999: acima disso ficaria sem teto em silêncio.
   "whatsapp.codigos_por_numero_dia": { minimo: 0, maximo: 9999 },
   "whatsapp.codigos_por_conta_dia": { minimo: 0, maximo: 9999 },
+  // Mercado Premiado. Zero desliga a ação (ou, no limite por pessoa, quer dizer sem limite).
+  "premiado.limite_periodo": { minimo: 0, maximo: 100000 },
+  "premiado.numeros_captura": { minimo: 0, maximo: 100 },
+  "premiado.numeros_indicou": { minimo: 0, maximo: 100 },
+  "premiado.numeros_indicado": { minimo: 0, maximo: 100 },
+  "premiado.numeros_anuncio_primeiro": { minimo: 0, maximo: 100 },
+  "premiado.numeros_anuncio_outros": { minimo: 0, maximo: 100 },
+  "premiado.numeros_loja": { minimo: 0, maximo: 100 },
+  "premiado.loja_anuncios_minimo": { minimo: 0, maximo: 100 },
+  "premiado.numeros_radar": { minimo: 0, maximo: 100 },
+  "premiado.numeros_vendido": { minimo: 0, maximo: 100 },
+  "premiado.vendidos_maximo": { minimo: 0, maximo: 100 },
+  "premiado.anuncio_dias_minimo": { minimo: 0, maximo: 100 },
+  "premiado.indicacoes_dia_alerta": { minimo: 0, maximo: 100 },
 };
 
 /** Textos que não podem ficar vazios (o nome da versão vai junto de cada confirmação). */
@@ -194,6 +225,7 @@ export const NOMES_GRUPO: Record<string, string> = {
   falhas: "Falhas",
   privacidade: "Privacidade",
   whatsapp: "WhatsApp",
+  premiado: "Mercado Premiado",
 };
 
 /** Dica exibida embaixo de campos em centavos. */

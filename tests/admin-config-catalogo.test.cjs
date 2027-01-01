@@ -302,3 +302,57 @@ test('pergunta de confirmação mostra em reais o que o servidor gravaria; valor
   assert.equal(valorGravadoLegivel('centavos', ''), null);
   assert.equal(valorGravadoLegivel('numero', '5'), null);
 });
+
+const PREMIADO = {
+  'premiado.ligado': false, 'premiado.numeros_captura': 1, 'premiado.numeros_indicou': 5, 'premiado.numeros_indicado': 2,
+  'premiado.numeros_anuncio_primeiro': 5, 'premiado.numeros_anuncio_outros': 1, 'premiado.numeros_loja': 5,
+  'premiado.loja_anuncios_minimo': 3, 'premiado.numeros_radar': 3, 'premiado.numeros_vendido': 1, 'premiado.vendidos_maximo': 5,
+  'premiado.anuncio_dias_minimo': 7, 'premiado.dias_captura': [1, 5], 'premiado.limite_periodo': 0,
+  'premiado.exigir_acao_real': false, 'premiado.indicacoes_dia_alerta': 10,
+};
+
+test('Mercado Premiado: fora do formulário genérico, mas a tela própria grava o valor e a exceção da região', async () => {
+  assert.equal(novas.NOMES_GRUPO.premiado, 'Mercado Premiado');
+  for (const [chave, valor] of Object.entries(PREMIADO)) {
+    const tipo = typeof valor === 'boolean' ? 'simnao' : Array.isArray(valor) ? 'lista_de_numeros' : 'numero';
+    assert.equal(novas.CATALOGO[chave], tipo, chave);
+    assert.equal(configGenericaEditavel(chave), false, chave);
+    assert.equal(configGenericaEditavel(chave, true), false, chave);
+    assert.equal(permiteExcecaoRegional(chave), true, chave);
+    for (const microrregiao_id of [null, 'regiao']) {
+      const a = acoes({ chave, valor, microrregiao_id, atualizado_em: 'v1' });
+      const r = await a.salvarConfig(null, formulario({ valor: valorParaForm(tipo, valor), versao: 'v1' }));
+      assert.ok(r.ok, `${chave}: ${r.erro}`);
+      assert.deepEqual(a.alteracoes[0].valor, valor, chave);
+    }
+  }
+});
+
+test('Mercado Premiado: a exceção regional é criada pela mesma ação', async () => {
+  const inseridas = [];
+  const q = {
+    select: () => q, eq: () => q, is: () => q,
+    single: async () => ({ data: { grupo: 'premiado', descricao: 'd', publico: true, valor: false }, error: null }),
+    insert: async (linha) => { inseridas.push(linha); return { error: null }; },
+  };
+  const { criarExcecao } = carregar('src/app/admin/configuracoes/actions.ts', {
+    '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: { from: () => q }, userId: 'admin' }), exigirSuperAdmin: async () => assert.fail('não precisa') },
+    'next/cache': { revalidatePath() {} },
+  });
+  const r = await criarExcecao(null, formulario({ chave: 'premiado.ligado', microrregiao_id: 'regiao', valor: 'true' }));
+  assert.ok(r.ok, r.erro);
+  assert.deepEqual(inseridas, [{ chave: 'premiado.ligado', microrregiao_id: 'regiao', valor: true, grupo: 'premiado', descricao: 'd', publico: true, atualizado_por: 'admin' }]);
+});
+
+test('Mercado Premiado: quantidades são inteiros de 0 a 100; o limite por pessoa vai a 100.000', async () => {
+  for (const [chave, valor] of Object.entries(PREMIADO).filter(([, v]) => typeof v === 'number')) {
+    const teto = chave === 'premiado.limite_periodo' ? 100000 : 100;
+    const atual = { chave, valor, microrregiao_id: null, atualizado_em: 'v1' };
+    for (const ruim of ['-1', '1,5', String(teto + 1)]) {
+      const a = acoes(atual);
+      assert.ok((await a.salvarConfig(null, formulario({ valor: ruim, versao: 'v1' }))).erro, `${chave} aceitou ${ruim}`);
+      assert.equal(a.alteracoes.length, 0);
+    }
+    for (const bom of ['0', String(teto)]) assert.ok((await acoes(atual).salvarConfig(null, formulario({ valor: bom, versao: 'v1' }))).ok, `${chave} recusou ${bom}`);
+  }
+});
