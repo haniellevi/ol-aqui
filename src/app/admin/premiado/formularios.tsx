@@ -9,7 +9,7 @@ import { ImagemGestao } from "@/components/admin/imagem-gestao";
 import { Alert } from "@/components/ui/alert";
 import { Botao } from "@/components/ui/botao";
 import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
-import { AVISO_PAGINA_PUBLICA, perguntaDoBotao, quantosNumeros } from "@/lib/premiado/regras";
+import { AVISO_SORTEIO, perguntaDoBotao, quantosNumeros } from "@/lib/premiado/regras";
 import { decidirIndicacao, salvarPremio, type RetornoDecisao } from "./actions";
 
 export type Premio = { titulo: string | null; texto: string | null; foto: string | null; loja: string | null };
@@ -115,13 +115,13 @@ export function FormDecisao({ id, nomes, podeAprovar, numeros, children }: {
  * Liga e desliga o programa na região. É a exceção regional de "premiado.ligado", gravada pelas mesmas ações
  * de Configurações: a que já existe muda de valor, a que não existe é criada.
  */
-export function FormLigar({ regiao, ligado, pronta, excecao }: {
-  regiao: { id: string; nome: string }; ligado: boolean; pronta: boolean; excecao?: { id: string; versao: string };
+export function FormLigar({ regiao, ligado, pronto, excecao }: {
+  regiao: { id: string; nome: string }; ligado: boolean; pronto: boolean; excecao?: { id: string; versao: string };
 }) {
   const confirmar = useConfirmar();
   const avisoId = useId();
   const [estado, enviar, pendente] = useGestaoForm(excecao ? salvarConfig : criarExcecao);
-  const travado = !ligado && !pronta;
+  const travado = !ligado && !pronto;
   return (
     <form method="post" onSubmit={confirmarAntes(confirmar, perguntaDoBotao(regiao.nome, !ligado), enviar)} className="space-y-2">
       {excecao ? <>
@@ -132,7 +132,7 @@ export function FormLigar({ regiao, ligado, pronta, excecao }: {
         <input type="hidden" name="microrregiao_id" value={regiao.id} />
       </>}
       <input type="hidden" name="valor" value={String(!ligado)} />
-      {!pronta && <p id={avisoId} className="text-sm text-texto-suave">{AVISO_PAGINA_PUBLICA}</p>}
+      {!pronto && <p id={avisoId} className="text-sm text-texto-suave">{AVISO_SORTEIO}</p>}
       <Botao type="submit" variante={ligado ? "perigo" : "primario"} tamanho="acao" larguraTotal disabled={travado}
         aria-describedby={travado ? avisoId : undefined} carregando={pendente} textoCarregando={ligado ? "Desligando..." : "Ligando..."}>
         {ligado ? "Desligar" : "Ligar"} em {regiao.nome}

@@ -301,11 +301,10 @@ test('só a indicação lê o código da pessoa: nenhuma tela chama premiado_meu
 
 // ---------------------------------------------------------------- Meus números
 
-const NAO_ACHOU = new Error('notFound');
 const CINCO_E_DOIS = { 'premiado.numeros_indicou': 5, 'premiado.numeros_indicado': 2, 'premiado.exigir_acao_real': false };
 async function paginaNumeros(numeros, { resumoDaRegiao = SEM_RESUMO, config = CINCO_E_DOIS, pronta = false } = {}) {
   const { default: Pagina } = carregar('src/app/(conta)/minha-conta/numeros/page.tsx', {
-    'next/navigation': { notFound: () => { throw NAO_ACHOU; } },
+    'next/navigation': { redirect: (para) => { throw Error(`NEXT_REDIRECT:${para}`); } },
     '@/lib/premiado/regras': { ...regras(), PAGINA_PUBLICA_PRONTA: pronta },
     '@/lib/dados/premiado': { meusNumeros: async () => numeros, resumoPremiado: async (r) => { assert.equal(r, REGIAO); return resumoDaRegiao; } },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { microrregiao_id: REGIAO } }) },
@@ -316,8 +315,8 @@ async function paginaNumeros(numeros, { resumoDaRegiao = SEM_RESUMO, config = CI
 }
 const laranjas = (html) => html.split('bg-laranja ').length - 1;
 
-test('Meus números: desligado é página não encontrada', async () => {
-  await assert.rejects(paginaNumeros(DESLIGADO), NAO_ACHOU);
+test('Meus números: desligado na região da conta leva à página do programa, que explica', async () => {
+  await assert.rejects(paginaNumeros(DESLIGADO), /^Error: NEXT_REDIRECT:\/mercado-premiado$/);
 });
 
 test('Meus números: falha de leitura oferece "Tentar de novo" e nunca diz que são 0', async () => {

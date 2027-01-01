@@ -11,7 +11,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: "Regulamento do Mercado Premiado",
     description: "As regras do Mercado Premiado: quem participa, o que dá números da sorte e como sai o ganhador.",
     alternates: { canonical: LINK_REGULAMENTO },
-    ...((await documentoAtivo("premiado")) ? {} : { robots: { index: false } }),
+    // Nulo: nenhuma versão publicada. Falha passageira (indefinido) não tira a página da busca.
+    ...((await documentoAtivo("premiado")) === null ? { robots: { index: false } } : {}),
   };
 }
 

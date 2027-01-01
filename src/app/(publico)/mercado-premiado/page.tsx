@@ -25,7 +25,7 @@ const cartao = "flex min-w-0 flex-col gap-2 rounded-card border border-borda bg-
 const tituloSecao = "text-lg font-semibold text-beringela";
 const PASSOS = [
   { icone: ListChecks, titulo: "Faça algo no site", texto: "Cada ação da tabela dá números da sorte." },
-  { icone: Ticket, titulo: "Junte números", texto: "Eles valem até a lista fechar." },
+  { icone: Ticket, titulo: "Junte números", texto: "Eles valem para o sorteio desta lista." },
   { icone: Trophy, titulo: "Confira o resultado", texto: "Vence o número mais perto do resultado da Loteria Federal." },
 ];
 
@@ -35,19 +35,22 @@ export async function generateMetadata(): Promise<Metadata> {
     title: "Mercado Premiado",
     description: "Junte números da sorte usando o Mercado da Região e concorra ao prêmio do mês na sua região.",
     alternates: { canonical: LINK_PREMIADO },
-    ...(situacao === "ligado" ? {} : { robots: { index: false } }),
+    // Falha passageira não tira a página da busca. A prévia também é "desligado".
+    ...(situacao === "desligado" ? { robots: { index: false } } : {}),
   };
 }
 
 export default async function PaginaPremiado({ searchParams }: { searchParams: Promise<{ convite?: string | string[] }> }) {
   const [{ situacao, regiao, resumo, logado, previa }, { convite }] = await Promise.all([programaPremiado(), searchParams]);
   const lugar = regiao?.nome ?? "sua região";
+  const convidado = convite === "1";
+  const deNovo = convidado ? `${LINK_PREMIADO}?convite=1` : LINK_PREMIADO;
 
   if (situacao === "falha") {
     return (
       <Moldura>
         <Vazio titulo="Não conseguimos carregar o Mercado Premiado" texto="Confira sua internet e tente de novo.">
-          <Botao href={LINK_PREMIADO} tamanho="acao" larguraTotal>Tentar de novo</Botao>
+          <Botao href={deNovo} tamanho="acao" larguraTotal>Tentar de novo</Botao>
         </Vazio>
       </Moldura>
     );
@@ -69,7 +72,7 @@ export default async function PaginaPremiado({ searchParams }: { searchParams: P
   return (
     <Moldura lugar={lugar}>
       {previa && <Aviso tipo="atencao">Prévia: só a equipe vê esta página. O Mercado Premiado está desligado em {lugar}.</Aviso>}
-      {!logado && convite === "1" && <p className="rounded-card bg-selecao p-3 text-base font-semibold text-beringela">{fraseDoConvite(tabela)}</p>}
+      {!logado && convidado && <p className="rounded-card bg-selecao p-3 text-base font-semibold text-beringela">{fraseDoConvite(tabela)}</p>}
       <Premio resumo={resumo} />
       {previa ? <Botao tamanho="acao" larguraTotal disabled>Participar</Botao>
         : logado ? <Botao href={LINK_NUMEROS} tamanho="acao" larguraTotal>Ver meus números</Botao>
@@ -87,7 +90,7 @@ export default async function PaginaPremiado({ searchParams }: { searchParams: P
         </ol>
       </section>
 
-      <OQueDaNumeros tabela={tabela} />
+      <OQueDaNumeros tabela={tabela} deNovo={deNovo} />
       <Simulador />
       {resumo?.ultimo && <UltimoSorteio ultimo={resumo.ultimo} />}
       {duvidas.length > 0 && <Duvidas perguntas={duvidas} />}
@@ -141,14 +144,14 @@ function Premio({ resumo }: { resumo: ResumoPremiado | null }) {
   );
 }
 
-function OQueDaNumeros({ tabela }: { tabela: TabelaPremiada | null }) {
+function OQueDaNumeros({ tabela, deNovo }: { tabela: TabelaPremiada | null; deNovo: string }) {
   return (
     <section id="tabela" aria-labelledby="titulo-tabela" className={`${cartao} scroll-mt-20`}>
       <h2 id="titulo-tabela" className={tituloSecao}>O que dá números</h2>
       {!tabela ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="min-w-0 flex-1 basis-40 text-base">Não conseguimos carregar a tabela agora.</p>
-          <Botao href={LINK_PREMIADO} variante="secundario" tamanho="toque">Tentar de novo</Botao>
+          <Botao href={deNovo} variante="secundario" tamanho="toque">Tentar de novo</Botao>
         </div>
       ) : tabela.linhas.length === 0 ? <p className="text-base">Nenhuma ação está dando números agora.</p> : (
         <Table aria-labelledby="titulo-tabela">

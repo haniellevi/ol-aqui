@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { ChevronDown, Ticket } from "lucide-react";
 import { Aviso } from "@/components/conta/aviso";
 import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
@@ -21,7 +21,8 @@ const PRIMEIROS = 12;
 
 export default async function PaginaNumeros() {
   const [meus, conta] = await Promise.all([meusNumeros(), meuPerfilEVitrine(true)]);
-  if (meus && !meus.ligado) notFound();
+  // Desligado na região da conta: a página do programa explica. Ela não redireciona, então não há volta em círculo.
+  if (meus && !meus.ligado) redirect(LINK_PREMIADO);
   if (!meus?.fechaEm || !meus.situacao) {
     return (
       <PaginaConta>

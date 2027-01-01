@@ -12,7 +12,7 @@ const EXEMPLOS = ["00010", "00020", "07315", "33690", "58204", "91467"];
 /** O que dizer, e quem vence, para o que a pessoa digitou. Sem 5 dígitos certos, ninguém vence. */
 function conferir(digitado: string): { texto: string; vencedor: string | null } {
   if (!digitado) return { texto: "O vencedor aparece aqui.", vencedor: null };
-  if (digitado.length < 5) return { texto: "Digite os 5 números.", vencedor: null };
+  if (digitado.length < 5) return { texto: "Digite os 5 dígitos.", vencedor: null };
   // A Loteria Federal publica 6: cortar calado mostraria um vencedor errado para quem cola o resultado.
   if (digitado.length > 5) return { texto: `Use só os 5 últimos: ${digitado.slice(-5)}.`, vencedor: null };
   const vencedor = maisProximo(EXEMPLOS, digitado)!;
@@ -44,7 +44,7 @@ export function Simulador() {
           </li>
         ))}
       </ul>
-      <Campo name="resultado" rotulo="5 últimos números do resultado" tamanho="toque" inputMode="numeric" autoComplete="off"
+      <Campo name="resultado" rotulo="5 últimos dígitos do resultado" tamanho="toque" inputMode="numeric" autoComplete="off"
         value={digitado} onChange={(e) => setDigitado(e.target.value.replace(/\D/g, ""))} />
       <p role="status" className="min-h-6 text-base font-semibold tabular-nums">{texto}</p>
     </section>

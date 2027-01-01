@@ -43,7 +43,7 @@ test('tabela: uma linha por ação, em forma de convite, com a quantidade e a co
     'Entrar pelo link de um amigo: 2 (1 vez, em conta nova, quando confirmar o WhatsApp.)',
     'Publicar um anúncio: 5 (No primeiro anúncio desta lista. Nos outros, 1. Se apagar antes de 7 dias sem ter vendido, perde.)',
     'Criar uma loja: 5 (1 vez, quando ela tiver 3 anúncios aprovados.)',
-    'Pedir no Radar: 3 (1 vez por lista.)',
+    'Pedir no Radar: 3 (1 vez por lista, quando o pedido for ao ar.)',
     'Marcar um anúncio como vendido: 1 (Até 5 anúncios por lista.)',
   ]);
   assert.equal(montar().limite, 0);
@@ -123,6 +123,7 @@ test('simulador: seis números de exemplo, campo de números com rótulo e nenhu
   assert.match(html, />Exemplo</);
   assert.match(html, /<label[^>]*for="campo-resultado"/);
   assert.match(html, /inputMode="numeric"/i);
+  assert.match(visivel(html), /5 últimos dígitos do resultado/);
   const numeros = [...html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => visivel(m[1]).trim());
   assert.equal(numeros.length, 6);
   for (const n of numeros) assert.match(n, /^\d{5}$/);
@@ -140,7 +141,7 @@ test('simulador: o mais próximo vence, com a distância; no empate vence o maio
 
 test('simulador: menos de 5 dígitos ou colar os 6 da Loteria não mostra ganhador, e diz o que fazer', () => {
   for (const pouco of ['0', '0001']) {
-    assert.equal(resultadoDe(simulador(pouco)), 'Digite os 5 números.');
+    assert.equal(resultadoDe(simulador(pouco)), 'Digite os 5 dígitos.');
     assert.doesNotMatch(simulador(pouco), /bg-selecao|vence o/i);
   }
   const colado = simulador('033701');
@@ -232,6 +233,7 @@ test('ajuste que não carregou: a tabela dá lugar a um aviso, sem número nenhu
     assert.match(visivel(html), /Não conseguimos carregar a tabela/);
     assert.match(html, /<a[^>]*href="\/mercado-premiado"[^>]*>[\s\S]*?Tentar de novo/);
     assert.doesNotMatch(html, /<table|cinco/);
+    assert.match((await pagina({ config }, { convite: '1' })).html, /href="\/mercado-premiado\?convite=1"[^>]*>[\s\S]*?Tentar de novo/);
     assert.equal(laranjas(html), 1);
   }
 });
@@ -252,7 +254,8 @@ test('desligado, falha e prévia da equipe são três telas diferentes', async (
     assert.match(visivel(html), /Não conseguimos carregar/);
     assert.match(html, /<a[^>]*href="\/mercado-premiado"[^>]*>[\s\S]*?Tentar de novo/);
     assert.doesNotMatch(visivel(html), /não está aberto|Publicar um anúncio/);
-    assert.equal(meta.robots.index, false);
+    assert.equal(meta.robots, undefined, 'falha passageira não tira a página da busca');
+    assert.match((await pagina(op, { convite: '1' })).html, /href="\/mercado-premiado\?convite=1"[^>]*>[\s\S]*?Tentar de novo/);
   }
   assert.match(visivel((await pagina({ regiao: null })).html), /não está aberto em sua região agora/);
   const previa = await pagina({ quem: conta({ e_admin: true }), resumo: DESLIGADO });
@@ -277,6 +280,13 @@ test('resumo que falhou é nulo para a página e continua "desligado" para quem 
 });
 
 // ---------------------------------------------------------------- links do site
+
+test('o programa só pode ser ligado depois do sorteio pronto, e os passos não prometem mais do que a lista atual', async () => {
+  const regras = carregar('src/lib/premiado/regras.ts');
+  assert.equal(regras.SORTEIO_PRONTO, false, 'a Tarefa 8 muda isto junto com o sorteio');
+  assert.equal(regras.AVISO_SORTEIO, 'O sorteio do Mercado Premiado ainda não está pronto. Até lá, ele não pode ser ligado.');
+  assert.match(visivel((await pagina()).html), /Eles valem para o sorteio desta lista\./);
+});
 
 test('a página pública está pronta, e o rodapé só leva a ela com o programa ligado', () => {
   assert.equal(carregar('src/lib/premiado/regras.ts').PAGINA_PUBLICA_PRONTA, true);
@@ -351,7 +361,7 @@ test('regulamento nunca publicado é diferente de falha de leitura', async () =>
   const falha = await regulamento(undefined);
   assert.match(falha.html, /<a[^>]*href="\/mercado-premiado\/regulamento"[^>]*>[\s\S]*?Tentar novamente/);
   assert.doesNotMatch(visivel(falha.html), /será publicado/);
-  assert.equal(falha.meta.robots.index, false);
+  assert.equal(falha.meta.robots, undefined, 'falha passageira não tira o regulamento da busca');
 });
 
 test('documento no ar: nulo quando não existe, indefinido quando a leitura falhou', async () => {
@@ -446,4 +456,7 @@ test('rascunho do regulamento: o que falta fica marcado, e quantidades e regras 
   assert.doesNotMatch(publicavel, /\b\d+ números?\b(?! mais)|notificaç|no celular|10 números mais próximos/i, 'quantidade fixa ou promessa do que ainda não existe');
   assert.doesNotMatch(texto, /\bLei\b|jurídic|advogad|Caixa autoriz|autorização da/i, 'nada da parte legal');
   assert.match(topo, /sorteio/i);
+  assert.match(publicavel, /O WhatsApp do amigo não pode ter sido usado antes em outra conta, e cada número vale para uma indicação só\./);
+  const migracao = fs.readFileSync('supabase/migrations/20270102040000_premiado_regulamento_ajuda.sql', 'utf8');
+  for (const t of [publicavel, migracao]) assert.match(t, /Se a equipe bloquear o anúncio por descumprir as regras do site, os números dele também saem enquanto a lista estiver aberta, mesmo que ele já tenha sido vendido\./);
 });

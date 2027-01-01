@@ -15,7 +15,7 @@ import { inteiro, quando } from "@/lib/admin/formato";
 import { ehUuid } from "@/lib/formato";
 import {
   ESTADO_INDICACAO, MOTIVO_INDICACAO, NOME_ACAO, NOME_FALHA_PREMIADO, NOME_SUSPEITA, NUMEROS_DO_PERIODO, NUMEROS_PERTO_DO_FIM,
-  PAGINA_PUBLICA_PRONTA, quantosNumeros, SITUACAO_INDICACAO,
+  quantosNumeros, SITUACAO_INDICACAO, SORTEIO_PRONTO,
 } from "@/lib/premiado/regras";
 import { DadosIndicacao, FormDecisao, FormLigar, FormPremio } from "./formularios";
 
@@ -365,7 +365,7 @@ function AbaRegras({ regioes, regiao, ligado, configs }: { regioes: Regiao[]; re
     <Filtro aba="regras"><Escolha rotulo="Região" name="regiao" valor={regiao.id} opcoes={regioes} /></Filtro>
     <Cartao aria-label="Ligar ou desligar" className="space-y-2">
       <SeloLigado ligado={ligado} regiao={regiao.nome} />
-      <FormLigar key={regiao.id} regiao={regiao} ligado={ligado} pronta={PAGINA_PUBLICA_PRONTA} excecao={excecao && { id: excecao.id, versao: excecao.atualizado_em }} />
+      <FormLigar key={regiao.id} regiao={regiao} ligado={ligado} pronto={SORTEIO_PRONTO} excecao={excecao && { id: excecao.id, versao: excecao.atualizado_em }} />
     </Cartao>
     <section aria-labelledby="ajustes">
       <h2 id="ajustes" className="text-base font-semibold text-beringela">Regras</h2>

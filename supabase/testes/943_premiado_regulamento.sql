@@ -88,4 +88,16 @@ insert into anuncios (vitrine_id,categoria_id,titulo,cidade,preco_centavos,atrib
 update anuncios a set status='ativo' from vitrines_lojas v where v.id=a.vitrine_id and v.dono_id='user_pgNova';
 select pg_temp.confere((select count(*)=2 from anuncios a join vitrines_lojas v on v.id=a.vitrine_id where v.dono_id='user_pgNova' and a.status='ativo')
   and not exists (select 1 from premiado_numeros where usuario_id='user_pgNova' and acao='anuncio'),'primeiro anúncio em zero: o segundo também não rende');
+
+-- 5. O que o regulamento diz do anúncio bloqueado: perde os números mesmo vendido e mesmo depois do tempo mínimo
+update configuracoes set valor='5' where chave='premiado.numeros_anuncio_primeiro' and microrregiao_id is null;
+insert into anuncios (vitrine_id,categoria_id,titulo,cidade,preco_centavos,atributos,fotos,status)
+  select v.id,c.id,'Sofá bloqueado de teste','Corrente',10000,'{"estado":"novo"}',array['https://abc.supabase.co/storage/v1/object/public/anuncios/user_pgNova/x/1.webp'],'rascunho'
+    from vitrines_lojas v, categorias c where v.dono_id='user_pgNova' and c.slug='sofas-e-poltronas' returning id as bloqueado \gset
+update anuncios set status='ativo' where id=:'bloqueado';
+update anuncios set status='vendido' where id=:'bloqueado';
+update premiado_numeros set criado_em=now()-interval '60 days' where acao='anuncio' and origem=:'bloqueado';
+select pg_temp.confere((select count(*)=5 and bool_and(estado='valendo') from premiado_numeros where acao='anuncio' and origem=:'bloqueado'),'vendido mantém os números');
+update anuncios set status='congelado' where id=:'bloqueado';
+select pg_temp.confere((select count(*)=5 and bool_and(estado='cancelado') from premiado_numeros where acao='anuncio' and origem=:'bloqueado'),'bloqueado pela equipe perde os números');
 rollback;

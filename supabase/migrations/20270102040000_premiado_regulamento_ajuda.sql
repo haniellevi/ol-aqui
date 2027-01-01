@@ -1,10 +1,14 @@
 -- Mercado Premiado, regulamento e dúvidas. Regras em docs/gestao/MERCADO-PREMIADO.md.
--- Ordem de subida: depois de 20270102030000.
+-- ORDEM DE SUBIDA: esta migração entra DEPOIS do código novo no ar. As 20270102010000 a 20270102030000 entram antes dele.
+-- O site antigo mostraria o assunto na Ajuda, com links para uma página que não existe. O código novo funciona sem ela:
+-- a página fica sem dúvidas e o regulamento aparece como ainda não publicado.
+-- VOLTA DO SITE: antes de voltar à versão anterior, ocultar o assunto "Mercado Premiado" em /admin/textos, aba Ajuda.
 -- 1) Assunto "Mercado Premiado" na Ajuda, com dez perguntas. As quantidades, os dias e os prazos mudam no painel:
 --    por isso as respostas apontam para a tabela da página. O site esconde o assunto com o programa desligado.
 -- 2) O regulamento vira um tipo de documento, publicado no painel como os Termos, mas ninguém precisa aceitar:
 --    sem o filtro em termos_pendentes(), publicar o regulamento pediria aceite ao site inteiro e travaria o Radar.
--- Pode rodar de novo: as dúvidas só entram junto com o assunto; o que foi mudado ou apagado no painel fica como está.
+-- Pode rodar de novo: as dúvidas só entram junto com o assunto. Com ele no banco, dúvida mudada ou apagada no painel
+-- fica como está. Se o assunto inteiro foi apagado no painel, rodar de novo cria outra vez o assunto e as dez dúvidas.
 -- Funções recriadas (partiram da definição no ar; o create or replace mantém os grants):
 --   public.publicar_documento_legal(text, text, text, text, boolean)   -- de 20261227080000
 --   public.termos_pendentes()                                          -- de 20261108030000
@@ -57,9 +61,9 @@ Número em análise não concorre. Se a lista fechar sem uma decisão, ele fica 
 - ele entrou sem abrir o seu link;
 - a indicação está em análise.$t$),
   (80, 'Apaguei um anúncio. Perco os números?',
-   $t$Só se você apagar cedo demais. Quando há um tempo mínimo, ele está na [tabela do Mercado Premiado](/mercado-premiado#tabela). Se você apagar antes disso, com a lista aberta e sem ter vendido, os números daquele anúncio saem.
+   $t$Perde se você apagar cedo demais. Quando há um tempo mínimo, ele está na [tabela do Mercado Premiado](/mercado-premiado#tabela). Se você apagar antes disso, com a lista aberta e sem ter vendido, os números daquele anúncio saem. Marcar o anúncio como vendido não é motivo para perder os números.
 
-Marcar como vendido não tira os números.$t$),
+Se a equipe bloquear o anúncio por descumprir as regras do site, os números dele também saem enquanto a lista estiver aberta, mesmo que ele já tenha sido vendido.$t$),
   (90, 'Os números passam para o próximo mês?',
    $t$Não. Cada lista começa do zero, e os números valem só para o sorteio dela.$t$),
   (100, 'Como recebo o prêmio?',

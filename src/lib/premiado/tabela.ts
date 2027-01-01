@@ -58,7 +58,7 @@ export function montarTabela(ajustes: Map<string, unknown>): TabelaPremiada | nu
       acao: "loja", texto: "Criar uma loja", quantidade: loja,
       condicao: lojaMinimo === 0 ? "1 vez por loja." : `1 vez, quando ela tiver ${lojaMinimo} ${lojaMinimo === 1 ? "anúncio aprovado" : "anúncios aprovados"}.`,
     },
-    { acao: "radar", texto: "Pedir no Radar", quantidade: radar, condicao: "1 vez por lista." },
+    { acao: "radar", texto: "Pedir no Radar", quantidade: radar, condicao: "1 vez por lista, quando o pedido for ao ar." },
     {
       acao: "vendido", texto: "Marcar um anúncio como vendido", quantidade: vendidosMaximo > 0 ? vendido : 0,
       condicao: vendidosMaximo === 1 ? "1 anúncio por lista." : `Até ${vendidosMaximo} anúncios por lista.`,

@@ -72,7 +72,7 @@ async function tela(busca = {}, op = {}) {
     'next/navigation': { redirect: (para) => { throw Error(`NEXT_REDIRECT:${para}`); } },
     './actions': { salvarPremio: semGravar, decidirIndicacao: semGravar, salvarConfig: semGravar, criarExcecao: semGravar, removerExcecao: semGravar },
     '@/app/admin/configuracoes/actions': { salvarConfig: semGravar, criarExcecao: semGravar }, '@/app/admin/imagens-actions': {},
-    ...(op.semPagina ? { '@/lib/premiado/regras': { ...carregar('src/lib/premiado/regras.ts'), PAGINA_PUBLICA_PRONTA: false } } : {}),
+    ...(op.sorteioPronto ? { '@/lib/premiado/regras': { ...carregar('src/lib/premiado/regras.ts'), SORTEIO_PRONTO: true } } : {}),
   });
   const html = await desenhar(await pagina({ searchParams: Promise.resolve(busca) }));
   return { html, pedidos };
@@ -355,16 +355,16 @@ test('Regras: liga e desliga no topo e todos os ajustes, com exceção por regi�
   assert.doesNotMatch(indicou, /<option value="50000000-0000-4000-a000-000000000002"/, 'região que já tem exceção não aparece para criar outra');
 });
 
-test('Regras: sem a página pública, o aviso fica ao lado e o botão de ligar não funciona', async () => {
-  const fechado = (await tela({ aba: 'regras', regiao: REGIAO }, { semPagina: true })).html;
-  assert.match(fechado, /página do Mercado Premiado ainda não está pronta/);
+test('Regras: enquanto o sorteio não está pronto, o aviso fica ao lado e o botão de ligar não funciona', async () => {
+  const fechado = (await tela({ aba: 'regras', regiao: REGIAO })).html;
+  assert.match(fechado, /O sorteio do Mercado Premiado ainda não está pronto\. Até lá, ele não pode ser ligado\./);
   assert.match(fechado, /<button[^>]*disabled=""[^>]*>(?:<span[^>]*>)?Ligar em Corrente/);
-  const aberto = (await tela({ aba: 'regras', regiao: REGIAO })).html;
-  assert.doesNotMatch(aberto, /ainda não está pronta/);
+  const aberto = (await tela({ aba: 'regras', regiao: REGIAO }, { sorteioPronto: true })).html;
+  assert.doesNotMatch(aberto, /ainda não está pront/);
   assert.match(aberto, /Ligar em Corrente/);
   assert.doesNotMatch(aberto, /<button[^>]*disabled=""[^>]*>(?:<span[^>]*>)?Ligar em Corrente/);
   assert.equal(laranjas(aberto), 1);
-  const ligado = (await tela({ aba: 'regras', regiao: REGIAO }, { semPagina: true, tabelas: { configuracoes: [...AJUSTES, ajuste('premiado.ligado', true, REGIAO)] } })).html;
+  const ligado = (await tela({ aba: 'regras', regiao: REGIAO }, { tabelas: { configuracoes: [...AJUSTES, ajuste('premiado.ligado', true, REGIAO)] } })).html;
   assert.match(ligado, /Ligado/);
   assert.match(ligado, /Desligar em Corrente/);
   assert.match(ligado, new RegExp(`name="id" value="premiado.ligado:${REGIAO}"`));

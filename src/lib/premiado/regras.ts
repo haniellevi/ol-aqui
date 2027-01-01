@@ -73,13 +73,15 @@ export const ASSUNTO_PREMIADO = "premiado";
 // Painel (/admin/premiado)
 // ---------------------------------------------------------------------------
 
-/**
- * A página pública /mercado-premiado existe. Com `false`, o programa não liga, na tela e no servidor: os links de
- * convite levariam a um endereço que não existe. Ligar ou desligar o programa é no painel, por região.
- */
+/** A página pública /mercado-premiado existe: os convites e os links do site podem levar a ela. */
 export const PAGINA_PUBLICA_PRONTA: boolean = true;
-export const AVISO_PAGINA_PUBLICA =
-  "A página do Mercado Premiado ainda não está pronta no site. Até lá, ele não pode ser ligado: os links de convite não abririam.";
+
+/**
+ * O sorteio já existe? Enquanto for `false`, o programa não liga, na tela e no servidor: a página e o regulamento
+ * prometem um sorteio. Desligar funciona sempre. A Tarefa 8 muda para `true` junto com o sorteio.
+ */
+export const SORTEIO_PRONTO: boolean = false;
+export const AVISO_SORTEIO = "O sorteio do Mercado Premiado ainda não está pronto. Até lá, ele não pode ser ligado.";
 
 /** Cada período tem os números de 00000 a 99999. Perto do fim, o painel avisa. */
 export const NUMEROS_DO_PERIODO = 100_000;
