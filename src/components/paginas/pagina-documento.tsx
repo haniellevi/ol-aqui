@@ -1,7 +1,7 @@
 import { ChevronDown, FileText } from "lucide-react";
 import { Voltar } from "@/components/ui/voltar";
 import { documentoAtivo, documentoVersao, versoesDocumento } from "@/lib/dados/paginas";
-import { linkDocumentoLegal, LINK_AJUDA } from "@/lib/rotas";
+import { linkDocumentoLegal, LINK_AJUDA, LINK_PREMIADO } from "@/lib/rotas";
 import { NOME_DOCUMENTO, type TipoDocumento } from "@/lib/tipos-paginas";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
@@ -20,7 +20,8 @@ export function versaoPedida(v: string | string[] | undefined): number | null {
   return t && /^\d+$/.test(t) && Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
-export async function PaginaDocumento({ tipo, versao }: { tipo: TipoDocumento; versao: number | null }) {
+/** `programaLigado`: só para o regulamento, mostra a volta à página do Mercado Premiado. */
+export async function PaginaDocumento({ tipo, versao, programaLigado = false }: { tipo: TipoDocumento; versao: number | null; programaLigado?: boolean }) {
   const [atual, pedida, versoes] = await Promise.all([
     documentoAtivo(tipo),
     versao ? documentoVersao(tipo, versao).catch(() => undefined) : Promise.resolve(null),
@@ -28,7 +29,24 @@ export async function PaginaDocumento({ tipo, versao }: { tipo: TipoDocumento; v
   ]);
   const doc = versao ? pedida : atual;
   const href = linkDocumentoLegal(tipo);
-  const outro: TipoDocumento = tipo === "termos" ? "privacidade" : "termos";
+  const outro = tipo === "termos"
+    ? { href: linkDocumentoLegal("privacidade"), nome: NOME_DOCUMENTO.privacidade }
+    : tipo === "privacidade" ? { href: linkDocumentoLegal("termos"), nome: NOME_DOCUMENTO.termos }
+      : programaLigado ? { href: LINK_PREMIADO, nome: "Mercado Premiado" } : null;
+
+  // Nenhuma versão publicada ainda. Falha de leitura é `undefined` e cai no aviso de baixo.
+  if (tipo === "premiado" && atual === null && !doc && pedida !== undefined) {
+    return (
+      <main className={pagina}>
+        <Voltar />
+        <h1 className="text-titulo font-semibold text-beringela">{NOME_DOCUMENTO[tipo]}</h1>
+        <Vazio titulo="O regulamento será publicado antes do início." icone={<FileText />}>
+          {outro && <Botao href={outro.href} variante="secundario" tamanho="toque">{outro.nome}</Botao>}
+          <Botao href={LINK_AJUDA} variante="texto" tamanho="toque">Ir para a Ajuda</Botao>
+        </Vazio>
+      </main>
+    );
+  }
 
   if (!doc) {
     const inexistente = versao !== null && pedida === null;
@@ -117,9 +135,7 @@ export async function PaginaDocumento({ tipo, versao }: { tipo: TipoDocumento; v
       </LeituraDocumento>
 
       <nav aria-label="Outros textos" className="flex flex-wrap justify-center gap-2 print:hidden">
-        <Botao href={linkDocumentoLegal(outro)} variante="texto" tamanho="toque" className="max-w-full px-1">
-          {NOME_DOCUMENTO[outro]}
-        </Botao>
+        {outro && <Botao href={outro.href} variante="texto" tamanho="toque" className="max-w-full px-1">{outro.nome}</Botao>}
         <Botao href={LINK_AJUDA} variante="texto" tamanho="toque" className="max-w-full px-1">Ajuda</Botao>
       </nav>
     </main>

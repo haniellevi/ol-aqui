@@ -66,15 +66,18 @@ export function voltaEm(proximoDia: string, agora = new Date()): string {
 /** "6 de janeiro", de AAAA-MM-DD. */
 export const diaDoMes = (dia: string) => diaEMes(Date.parse(dia));
 
+/** Assunto da Ajuda com as dúvidas do programa (ajuda_categorias.slug). Aparece na página dele e em /ajuda. */
+export const ASSUNTO_PREMIADO = "premiado";
+
 // ---------------------------------------------------------------------------
 // Painel (/admin/premiado)
 // ---------------------------------------------------------------------------
 
 /**
- * A página pública /mercado-premiado já existe? Enquanto for `false`, o programa não liga, na tela e no servidor:
- * os links de convite levariam a um endereço que não existe. A Parte 2 muda para `true` junto com a página.
+ * A página pública /mercado-premiado existe. Com `false`, o programa não liga, na tela e no servidor: os links de
+ * convite levariam a um endereço que não existe. Ligar ou desligar o programa é no painel, por região.
  */
-export const PAGINA_PUBLICA_PRONTA: boolean = false;
+export const PAGINA_PUBLICA_PRONTA: boolean = true;
 export const AVISO_PAGINA_PUBLICA =
   "A página do Mercado Premiado ainda não está pronta no site. Até lá, ele não pode ser ligado: os links de convite não abririam.";
 

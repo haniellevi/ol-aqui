@@ -31,6 +31,7 @@ async function ajuda(conteudo = dados) {
         return [{ slug: 'teste', nome: 'Semana', dias: 7, preco_centavos: 1537 }];
       },
     },
+    '@/lib/dados/premiado': { resumoPremiado: async () => ({ ligado: false }) },
     '@/lib/dados/vitrine-completa': { planosPublicos: async () => [
       { codigo: 'loja', nome: 'Vitrine', preco_centavos: 1800, periodo_dias: 30 },
       { codigo: 'teste', e_teste: true, nome: 'Não vender', preco_centavos: 200 },

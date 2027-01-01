@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { marca } from "@/lib/marca";
 import Link from "next/link";
-import { LINK_AJUDA, LINK_PLANOS, LINK_PRIVACIDADE, LINK_TERMOS } from "@/lib/rotas";
+import { LINK_AJUDA, LINK_PLANOS, LINK_PREMIADO, LINK_PRIVACIDADE, LINK_TERMOS } from "@/lib/rotas";
 
 // Rodapé do Início: marca com a frase (docs/MARCA.md) e os textos de ajuda.
 // O acesso às lojas fica na seção de lojas (um único link "/lojas" na página).
@@ -13,7 +13,10 @@ const LINKS = [
   { href: LINK_PRIVACIDADE, texto: "Privacidade", destaque: false },
 ];
 
-export function RodapeInicio() {
+const PREMIADO = { href: LINK_PREMIADO, texto: "Mercado Premiado", destaque: false };
+
+/** `premiado`: o programa está ligado na região vista. Sem ele, nenhum link leva à página. */
+export function RodapeInicio({ premiado = false }: { premiado?: boolean }) {
   return (
     <footer className="@container flex flex-col gap-3 border-t border-borda pt-4 max-md:order-last md:flex-row md:items-start md:justify-between">
       <div className="flex flex-col gap-1">
@@ -21,7 +24,7 @@ export function RodapeInicio() {
         <p className="text-base text-texto-suave">aqui o seu anúncio aparece.</p>
       </div>
       <nav aria-label="Ajuda e textos" className="grid gap-x-4 text-base md:flex md:gap-x-6 @3xs:grid-cols-2">
-        {LINKS.map((l) => (
+        {(premiado ? [...LINKS, PREMIADO] : LINKS).map((l) => (
           <Link
             key={l.href}
             prefetch={false}

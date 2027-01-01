@@ -57,15 +57,18 @@ function lerUltimo(v: unknown): ResumoPremiado["ultimo"] {
   };
 }
 
-/** Prêmio, fechamento e último sorteio de uma região. Falha de leitura = como se estivesse desligado. */
-export const resumoPremiado = cache((regiaoId: string): Promise<ResumoPremiado> => seguro(async () => {
+/** Prêmio, fechamento e último sorteio de uma região. Nulo = falha de leitura. */
+export const lerResumoPremiado = cache((regiaoId: string): Promise<ResumoPremiado | null> => seguro(async () => {
   const { data, error } = await (await createClient()).rpc("premiado_resumo", { p_regiao: regiaoId }).abortSignal(AbortSignal.timeout(ESPERA_MAXIMA_MS));
   const r = objeto(data);
   if (error || !r || typeof r.ligado !== "boolean") throw new Error("Resumo do Mercado Premiado indisponível.");
   if (!r.ligado) return SEM_RESUMO;
   if (!ehData(r.fecha_em)) throw new Error("Resumo do Mercado Premiado inválido.");
   return { ligado: true, fechaEm: r.fecha_em, premio: lerPremio(r.premio), ultimo: lerUltimo(r.ultimo) };
-}, SEM_RESUMO));
+}, null));
+
+/** O mesmo, para quem só mostra algo com o programa ligado: falha de leitura = como se estivesse desligado. */
+export const resumoPremiado = async (regiaoId: string): Promise<ResumoPremiado> => (await lerResumoPremiado(regiaoId)) ?? SEM_RESUMO;
 
 /** Os números da pessoa logada no período aberto, sem os cancelados. Nulo = falha de leitura ou visitante. */
 export const meusNumeros = cache(async (): Promise<MeusNumeros | null> => {

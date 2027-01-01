@@ -12,7 +12,7 @@ import { enviarSemLimpar } from "./enviar-sem-limpar";
 import { Alert } from "@/components/ui/alert";
 import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
 
-// Publicar uma versão nova dos termos ou da privacidade: edita o texto, confere a diferença com a
+// Publicar uma versão nova dos termos, da privacidade ou do regulamento do Mercado Premiado: edita o texto, confere a diferença com a
 // versão no ar (linha a linha) e a prévia, e confirma. A versão anterior continua guardada e pública.
 
 const rotulo = "block text-sm font-semibold text-beringela";
@@ -43,6 +43,7 @@ function Diferencas({ linhas }: { linhas: LinhaDiff[] }) {
 }
 
 export function PublicarDocumento({ tipo, atual }: { tipo: TipoDocumento; atual: DocumentoLegal | null }) {
+  const pedeAceite = tipo !== "premiado";
   const [estado, acao, pendente] = useActionState(publicarDocumento, null);
   const [titulo, setTitulo] = useState(atual?.titulo ?? NOME_DOCUMENTO[tipo]);
   const [conteudo, setConteudo] = useState(atual?.conteudo ?? "");
@@ -110,7 +111,7 @@ export function PublicarDocumento({ tipo, atual }: { tipo: TipoDocumento; atual:
       </div>
       <div>
         <label htmlFor={`resumo-${tipo}`} className={rotulo}>
-          O que mudou (aparece no aviso para as pessoas)
+          O que mudou ({pedeAceite ? "aparece no aviso para as pessoas" : "aparece no histórico"})
         </label>
         <input
           id={`resumo-${tipo}`}
@@ -118,7 +119,7 @@ export function PublicarDocumento({ tipo, atual }: { tipo: TipoDocumento; atual:
           value={resumo}
           onChange={(e) => { setResumo(e.target.value); setConfirmar(false); }}
           maxLength={500} aria-describedby={`exemplo-resumo-${tipo}`} className={estiloCampo} />
-        <p id={`exemplo-resumo-${tipo}`} className="mt-1 text-legenda text-texto-suave">Por exemplo, “Explicamos melhor como apagar a conta.”</p>
+        <p id={`exemplo-resumo-${tipo}`} className="mt-1 text-legenda text-texto-suave">Por exemplo, “{pedeAceite ? "Explicamos melhor como apagar a conta." : "Explicamos melhor como retirar o prêmio."}”</p>
       </div>
       <label className="flex min-h-toque items-center gap-2 text-sm text-beringela">
         <input type="checkbox" name="revisado" checked={revisado} onChange={(e) => { setRevisado(e.target.checked); setConfirmar(false); }} className="size-5 accent-laranja-escuro" />
@@ -165,7 +166,7 @@ export function PublicarDocumento({ tipo, atual }: { tipo: TipoDocumento; atual:
       ) : (
         <Alert variant="warning" role="note" className="flex flex-col gap-3">
           <p className="text-base text-aviso">
-            A versão {proxima} entra no ar agora{atual ? ` e substitui a versão ${atual.versao}` : ""}. Quem entrar terá de aceitar o novo texto.
+            A versão {proxima} entra no ar agora{atual ? ` e substitui a versão ${atual.versao}` : ""}.{pedeAceite && " Quem entrar terá de aceitar o novo texto."}{" "}
             Confira as diferenças acima.
           </p>
           <div className="flex flex-wrap gap-2">

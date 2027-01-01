@@ -323,7 +323,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
           </nav>
         </aside>
 
-        <div className="lg:col-start-2"><RodapeInicio /></div>
+        <div className="lg:col-start-2"><RodapeInicio premiado={(premiado.conta ?? premiado.resumo)?.ligado} /></div>
       </main>
     </div>
   );

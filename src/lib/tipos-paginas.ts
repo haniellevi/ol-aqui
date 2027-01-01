@@ -2,7 +2,8 @@
 // termos e privacidade com versão, aceites, Central de ajuda e blocos da página inicial.
 // Arquivo separado de tipos.ts para não misturar com as outras partes do sistema.
 
-export type TipoDocumento = "termos" | "privacidade";
+/** "premiado" é o regulamento do Mercado Premiado: publica igual aos outros, mas não pede aceite. */
+export type TipoDocumento = "termos" | "privacidade" | "premiado";
 
 /** Uma versão publicada dos termos ou da privacidade (tabela documentos_legais). */
 export type DocumentoLegal = {
@@ -80,4 +81,5 @@ export type BlocoHome = {
 export const NOME_DOCUMENTO: Record<TipoDocumento, string> = {
   termos: "Termos de uso",
   privacidade: "Política de privacidade",
+  premiado: "Regulamento do Mercado Premiado",
 };

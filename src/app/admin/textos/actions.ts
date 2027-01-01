@@ -6,13 +6,14 @@ import { inteiroOuNulo } from "@/lib/admin/formato";
 import type { EstadoForm } from "@/lib/admin/estado";
 import { traduzirErro } from "@/lib/erros";
 import { ehUuid } from "@/lib/formato";
+import { LINK_REGULAMENTO } from "@/lib/rotas";
 import type { ChaveBlocoHome, TipoDocumento } from "@/lib/tipos-paginas";
 
 // Tela 12 · Página inicial e textos. Tudo pelo token do admin: a RLS (e_admin) e as funções do banco
 // barram quem não é, e os gatilhos registrar_log gravam cada mudança no histórico (logs_atividade).
 
 const CHAVES_HOME: readonly ChaveBlocoHome[] = ["destaques", "lojas_destaque", "radar", "lojas_regiao", "recentes"];
-const TIPOS_DOC: readonly TipoDocumento[] = ["termos", "privacidade"];
+const TIPOS_DOC: readonly TipoDocumento[] = ["termos", "privacidade", "premiado"];
 
 const txt = (form: FormData, campo: string) => String(form.get(campo) ?? "").trim();
 
@@ -109,7 +110,7 @@ export async function apagarCategoria(_: EstadoForm, form: FormData): Promise<Es
   }
 }
 
-/* -------------------------- Termos e privacidade -------------------------- */
+/* ------------- Termos, privacidade e regulamento do Mercado Premiado ------------- */
 
 export async function publicarDocumento(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   try {
@@ -128,8 +129,14 @@ export async function publicarDocumento(_: EstadoForm, form: FormData): Promise<
       p_revisado: form.get("revisado") === "on",
     });
     if (error) return { erro: traduzirErro(error).mensagem };
-    revalidatePath("/", "layout");
     const versao = (data as { versao?: number } | null)?.versao;
+    if (tipo === "premiado") {
+      // Ninguém precisa aceitar o regulamento: só a página dele e o painel mudam.
+      revalidatePath(LINK_REGULAMENTO);
+      revalidatePath("/admin/textos");
+      return { ok: `Versão ${versao ?? "nova"} publicada. Ela já está no ar.` };
+    }
+    revalidatePath("/", "layout");
     return { ok: `Versão ${versao ?? "nova"} publicada. Quem está logado vai ver o aviso para aceitar.` };
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Erro ao publicar." };

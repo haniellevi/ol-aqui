@@ -9,6 +9,7 @@ function preparar(rpc) {
   const mocks = {
     '@/lib/dados/categorias': { listarCategorias: async () => [{ slug: 'casa', filhas: [{ slug: 'moveis' }] }] },
     '@/lib/dados/regiao': { regiaoAtual: async () => regiao },
+    '@/lib/dados/premiado': { resumoPremiado: async () => ({ ligado: false }) },
     '@/lib/supabase/server': { createClient: async () => ({ rpc }) },
     'next/navigation': { unstable_rethrow: () => {} },
     '@/lib/falhas': { registrarFalha: async () => {} },

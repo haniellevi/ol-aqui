@@ -3,9 +3,11 @@ import { Voltar } from "@/components/ui/voltar";
 import { LifeBuoy } from "lucide-react";
 import { regiaoAtual } from "@/lib/dados/regiao";
 import { ajudaCompleta, contatoEquipe, precosDestaqueAjuda } from "@/lib/dados/paginas";
+import { resumoPremiado } from "@/lib/dados/premiado";
 import { planosPublicos } from "@/lib/dados/vitrine-completa";
 import { lugarDaRegiao } from "@/components/busca/parametros";
 import { preco } from "@/lib/formato";
+import { ASSUNTO_PREMIADO } from "@/lib/premiado/regras";
 import { LINK_PLANOS, LINK_PRIVACIDADE, LINK_TERMOS } from "@/lib/rotas";
 import { Botao, classesBotao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
@@ -28,13 +30,19 @@ function dias(n: number | null) {
 
 export default async function PaginaAjuda() {
   const local = regiaoAtual();
-  const [regiao, ajuda, contato, destaques, planos] = await Promise.all([
+  const [regiao, tudo, contato, destaques, planos, premiado] = await Promise.all([
     local,
     ajudaCompleta(),
     local.then((r) => contatoEquipe(r?.id ?? null)),
     local.then((r) => precosDestaqueAjuda(r?.id ?? null)),
     planosPublicos(),
+    local.then((r) => (r ? resumoPremiado(r.id) : null)),
   ]);
+  // Com o Mercado Premiado desligado na região, nada no site fala dele, nem a busca da Ajuda.
+  const ajuda = premiado?.ligado ? tudo : {
+    categorias: tudo.categorias.filter((c) => c.slug !== ASSUNTO_PREMIADO),
+    perguntas: tudo.perguntas.filter((p) => p.categoria !== ASSUNTO_PREMIADO),
+  };
   const lugar = lugarDaRegiao(regiao);
   const planosVenda = planos.filter((p) => !p.e_teste && p.preco_centavos > 0);
 

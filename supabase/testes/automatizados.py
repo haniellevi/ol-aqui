@@ -73,7 +73,7 @@ try:
               commit;"""))
         if p.name == '20270102030000_premiado_indicacao.sql':
             checked(sql(PRE_INDICACAO))
-        ultima = {'20270102010000_premiado_base.sql':'vitrines_lojas', '20270102020000_premiado_acoes.sql':'falhas_sistema', '20270102030000_premiado_indicacao.sql':'favoritos'}.get(p.name)
+        ultima = {'20270102010000_premiado_base.sql':'vitrines_lojas', '20270102020000_premiado_acoes.sql':'falhas_sistema', '20270102030000_premiado_indicacao.sql':'favoritos', '20270102040000_premiado_regulamento_ajuda.sql':'documentos_legais'}.get(p.name)
         if ultima:
             # Como no editor SQL do Supabase: o arquivo inteiro numa consulta só, sem begin nem commit.
             def colar(texto): return run('docker','exec',container,'psql','-X','-q','-U','postgres','-d','olaki','-v','ON_ERROR_STOP=1','-c',texto)
@@ -726,6 +726,24 @@ try:
     print('PASS: Mercado Premiado: confirmações, registros e decisões juntos rendem uma vez só', flush=True)
     verificar_ligar(sql, checked)
     print('PASS: Mercado Premiado: ligar junto com confirmações não perde número, e ligar sem a carga não liga', flush=True)
+    checked(sql((root/'supabase/testes/943_premiado_regulamento.sql').read_text()))
+    # Rodar a migração de novo não pode duplicar as dúvidas nem desfazer o que foi mudado no painel.
+    regulamento = (root/'supabase/migrations/20270102040000_premiado_regulamento_ajuda.sql').read_text()
+    checked(sql("""create table public.premiado_ajuda_antes as select to_jsonb(p) as linha from public.ajuda_perguntas p where false;
+      update public.ajuda_perguntas set resposta='Resposta mudada no painel.' where categoria='premiado' and pergunta='Como recebo o prêmio?';
+      delete from public.ajuda_perguntas where categoria='premiado' and pergunta='Quando a lista fecha?';
+      update public.ajuda_categorias set nome='Nome mudado no painel' where slug='premiado';
+      insert into public.premiado_ajuda_antes select to_jsonb(p) from public.ajuda_perguntas p;"""))
+    checked(sql('begin;\n'+regulamento+'\ncommit;'))
+    checked(sql("""do $$ begin
+        assert (select count(*)=9 from public.ajuda_perguntas where categoria='premiado'), 'a segunda vez mexeu nas dúvidas';
+        assert (select jsonb_agg(to_jsonb(p) order by p.id) from public.ajuda_perguntas p)
+             = (select jsonb_agg(linha order by (linha->>'id')::uuid) from public.premiado_ajuda_antes), 'a segunda vez mudou a Ajuda';
+        assert (select nome='Nome mudado no painel' from public.ajuda_categorias where slug='premiado'), 'a segunda vez mudou o assunto';
+      end $$;
+      drop table public.premiado_ajuda_antes;
+      update public.ajuda_categorias set nome='Mercado Premiado' where slug='premiado';"""))
+    print('PASS: Mercado Premiado: regulamento sem aceite e dúvidas que não duplicam', flush=True)
 
 finally:
     run('docker','stop',container)

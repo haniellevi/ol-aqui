@@ -94,16 +94,18 @@ export const linkPedidoRadarLoja = (pedidoId: string) => `/radar/${pedidoId}`;
 export const LINK_CONFIGURACOES = "/minha-conta/privacidade";
 export const LINK_AVISOS = "/minha-conta/notificacoes";
 
-/** Mercado Premiado: os números da pessoa e a página do programa (esta só existe com PAGINA_PUBLICA_PRONTA). */
+/** Mercado Premiado: os números da pessoa, a página do programa e o regulamento. */
 export const LINK_NUMEROS = "/minha-conta/numeros";
 export const LINK_PREMIADO = "/mercado-premiado";
+export const LINK_REGULAMENTO = `${LINK_PREMIADO}/regulamento`;
 
 /** Páginas e textos: ajuda, termos, privacidade, Merc em tela cheia, aceite no 1º acesso e painel (tela 12). */
 export const LINK_AJUDA = "/ajuda";
 export const LINK_TERMOS = "/termos";
 export const LINK_PRIVACIDADE = "/privacidade";
-export const linkDocumentoLegal = (tipo: "termos" | "privacidade", versao?: number | null) =>
-  `${tipo === "termos" ? LINK_TERMOS : LINK_PRIVACIDADE}${versao ? `?versao=${versao}` : ""}`;
+const PAGINA_DO_DOCUMENTO = { termos: LINK_TERMOS, privacidade: LINK_PRIVACIDADE, premiado: LINK_REGULAMENTO };
+export const linkDocumentoLegal = (tipo: keyof typeof PAGINA_DO_DOCUMENTO, versao?: number | null) =>
+  `${PAGINA_DO_DOCUMENTO[tipo]}${versao ? `?versao=${versao}` : ""}`;
 export const LINK_AKI = "/aki";
 export const LINK_ENTRAR_PERFIL = "/completar-perfil";
 export const LINK_ADMIN_TEXTOS = "/admin/textos";

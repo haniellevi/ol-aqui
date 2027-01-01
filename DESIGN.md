@@ -394,6 +394,7 @@ Rótulo longo quebra linha e o botão cresce; nunca cortar o texto para caber.
 | Rodapé | `RodapeInicio` | `src/components/paginas/rodape-inicio.tsx` |
 | Faixa do Mercado Premiado | `FaixaPremiado` | `src/components/premiado/faixa-premiado.tsx` |
 | Aviso de número ganho | `AvisoNumeros` | `src/components/premiado/aviso-numeros.tsx` |
+| Simulador do sorteio (números de exemplo, só na página do Mercado Premiado) | `Simulador` | `src/components/premiado/simulador.tsx` |
 
 Página para ver as peças: `/admin/pecas`.
 

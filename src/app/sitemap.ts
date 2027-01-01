@@ -2,10 +2,11 @@ import type { MetadataRoute } from "next";
 import { anunciosCatalogo, lojasCatalogo } from "@/lib/dados/catalogo";
 import { linkCanonico, percorrer } from "@/lib/categorias-arvore";
 import { listarCategorias } from "@/lib/dados/categorias";
+import { resumoPremiado } from "@/lib/dados/premiado";
 import { regiaoAtual } from "@/lib/dados/regiao";
 import { seguro } from "@/lib/dados/seguro";
 import { linkAnuncio, linkLoja, urlAbsoluta } from "@/lib/formato";
-import { LINK_AJUDA, LINK_PLANOS, LINK_PRIVACIDADE, LINK_TERMOS } from "@/lib/rotas";
+import { LINK_AJUDA, LINK_PLANOS, LINK_PREMIADO, LINK_PRIVACIDADE, LINK_TERMOS } from "@/lib/rotas";
 
 // Mapa do site para o Google: páginas fixas, categorias, lojas e anúncios no ar.
 // O robô chega sem cidade escolhida, então vale a região-piloto (a mesma da página inicial).
@@ -45,11 +46,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   if (!regiao) return itens;
 
-  const [lojas, anuncios] = await Promise.all([
+  const [premiado, lojas, anuncios] = await Promise.all([
+    resumoPremiado(regiao.id),
     lerTudo((offset) => lojasCatalogo(regiao, null, POR_VEZ, offset), MAX_LOJAS),
     lerTudo((offset) => anunciosCatalogo(regiao, "feed", POR_VEZ, null, offset, "links"), MAX_ANUNCIOS),
   ]);
 
+  // Desligado, a página do Mercado Premiado é "noindex" e fica fora.
+  if (premiado.ligado) itens.push({ url: urlAbsoluta(LINK_PREMIADO), changeFrequency: "weekly", priority: 0.5 });
   for (const loja of lojas) {
     itens.push({ url: urlAbsoluta(linkLoja(loja.slug)), changeFrequency: "daily", priority: 0.6 });
   }

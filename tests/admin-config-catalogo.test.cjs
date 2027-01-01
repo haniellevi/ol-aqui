@@ -5,7 +5,10 @@ const { tipoDe, tipoDaChave, valorDoForm, valorParaForm, CATALOGO, CHAVES_COM_CO
 const { configGenericaEditavel, permiteExcecaoRegional } = carregar('src/lib/admin/config-visibilidade.ts');
 
 // Banco de mentira: uma linha de configuração em memória. A gravação só acontece se o filtro de versão bater.
-function acoes(atual, { superAdmin = true } = {}) {
+// A página /mercado-premiado existe; sem ela, ligar o programa é recusado
+const semPagina = () => ({ '@/lib/premiado/regras': { ...carregar('src/lib/premiado/regras.ts'), PAGINA_PUBLICA_PRONTA: false } });
+
+function acoes(atual, { superAdmin = true, mais = {} } = {}) {
   const alteracoes = [];
   const db = {
     from(tabela) {
@@ -36,7 +39,7 @@ function acoes(atual, { superAdmin = true } = {}) {
       exigirAdmin: async () => ({ supabase: db, userId: 'admin' }),
       exigirSuperAdmin: async () => { if (!superAdmin) throw new Error('NEXT_NOT_FOUND'); return { supabase: db, userId: 'admin' }; },
     },
-    'next/cache': { revalidatePath() {} },
+    'next/cache': { revalidatePath() {} }, ...mais,
   });
   return { ...api, alteracoes };
 }
@@ -343,7 +346,6 @@ test('Mercado Premiado: a exceção regional é criada pela mesma ação e a ré
   const { criarExcecao } = carregar('src/app/admin/configuracoes/actions.ts', {
     '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: { from: () => q }, userId: 'admin' }), exigirSuperAdmin: async () => assert.fail('não precisa') },
     'next/cache': { revalidatePath() {} },
-    '@/lib/premiado/regras': { ...carregar('src/lib/premiado/regras.ts'), PAGINA_PUBLICA_PRONTA: true },
   });
   for (const [nome, valor] of [['premiado.ligado', 'true'], ['premiado.indicacoes_dia_alerta', '20']]) {
     const r = await criarExcecao(null, formulario({ chave: nome, microrregiao_id: 'regiao', valor }));
@@ -369,23 +371,23 @@ test('Mercado Premiado: quantidades são inteiros de 0 a 100; o limite por pesso
   }
 });
 
-test('Mercado Premiado: enquanto a página pública não existe, o servidor recusa ligar, no geral e na região; desligar funciona', async () => {
+test('Mercado Premiado: sem a página pública, o servidor recusa ligar, no geral e na região; desligar funciona', async () => {
   for (const microrregiao_id of [null, 'regiao']) {
-    const a = acoes({ chave: 'premiado.ligado', valor: false, microrregiao_id, atualizado_em: 'v1' });
+    const a = acoes({ chave: 'premiado.ligado', valor: false, microrregiao_id, atualizado_em: 'v1' }, { mais: semPagina() });
     assert.match((await a.salvarConfig(null, formulario({ valor: 'true', versao: 'v1' }))).erro, /página do Mercado Premiado ainda não está pronta/);
     assert.equal(a.alteracoes.length, 0);
-    const b = acoes({ chave: 'premiado.ligado', valor: true, microrregiao_id, atualizado_em: 'v1' });
+    const b = acoes({ chave: 'premiado.ligado', valor: true, microrregiao_id, atualizado_em: 'v1' }, { mais: semPagina() });
     assert.ok((await b.salvarConfig(null, formulario({ valor: 'false', versao: 'v1' }))).ok);
   }
   const q = { select: () => q, eq: () => q, is: () => q, single: async () => ({ data: { grupo: 'premiado', valor: false, publico: true }, error: null }), insert: async () => assert.fail('não grava') };
   const { criarExcecao } = carregar('src/app/admin/configuracoes/actions.ts', {
-    '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: { from: () => q }, userId: 'admin' }) }, 'next/cache': { revalidatePath() {} },
+    '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: { from: () => q }, userId: 'admin' }) }, 'next/cache': { revalidatePath() {} }, ...semPagina(),
   });
   assert.match((await criarExcecao(null, formulario({ chave: 'premiado.ligado', microrregiao_id: 'regiao', valor: 'true' }))).erro, /ainda não está pronta/);
 });
 
 // Banco de mentira com as duas linhas de "premiado.ligado" (geral e região) e o nome da região
-function ligarNaRegiao({ geral, regional, pronta = false, semNome = false, falhaGeral = false }) {
+function ligarNaRegiao({ geral, regional, pagina = true, semNome = false, falhaGeral = false }) {
   const gravadas = [];
   const linha = { geral: { id: 'g', chave: 'premiado.ligado', grupo: 'premiado', valor: geral, microrregiao_id: null, atualizado_em: 'v1' },
     regional: { id: 'r', chave: 'premiado.ligado', grupo: 'premiado', valor: regional, microrregiao_id: 'regiao', atualizado_em: 'v1' } };
@@ -406,20 +408,20 @@ function ligarNaRegiao({ geral, regional, pronta = false, semNome = false, falha
   };
   const api = carregar('src/app/admin/configuracoes/actions.ts', {
     '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: { from }, userId: 'admin' }) }, 'next/cache': { revalidatePath() {} },
-    ...(pronta ? { '@/lib/premiado/regras': { ...carregar('src/lib/premiado/regras.ts'), PAGINA_PUBLICA_PRONTA: true } } : {}),
+    ...(pagina ? {} : semPagina()),
   });
   return { ...api, gravadas };
 }
 
-test('Mercado Premiado: tirar a exceção desligada não liga a região enquanto a página pública não existe', async () => {
+test('Mercado Premiado: tirar a exceção desligada não liga a região sem a página pública', async () => {
   const remover = async (op) => { const a = ligarNaRegiao(op); return { r: await a.removerExcecao(null, formulario({ id: 'r' })), gravadas: a.gravadas }; };
-  for (const op of [{ geral: true, regional: false }, { geral: false, regional: false, falhaGeral: true }]) {
+  for (const op of [{ geral: true, regional: false }, { geral: false, regional: false, falhaGeral: true }].map((o) => ({ ...o, pagina: false }))) {
     const { r, gravadas } = await remover(op);
     assert.match(r.erro, /ainda não está pronta|Não foi possível/);
     assert.deepEqual(gravadas, [], 'nada apagado');
   }
-  assert.match((await remover({ geral: true, regional: false })).r.erro, /página do Mercado Premiado ainda não está pronta/);
-  for (const op of [{ geral: false, regional: true }, { geral: true, regional: false, pronta: true }]) {
+  assert.match((await remover({ geral: true, regional: false, pagina: false })).r.erro, /página do Mercado Premiado ainda não está pronta/);
+  for (const op of [{ geral: false, regional: true, pagina: false }, { geral: true, regional: false }]) {
     const { r, gravadas } = await remover(op);
     assert.ok(r.ok, r.erro);
     assert.deepEqual(gravadas, ['apagou']);
@@ -427,10 +429,10 @@ test('Mercado Premiado: tirar a exceção desligada não liga a região enquanto
 });
 
 test('Mercado Premiado: ligar e desligar dizem o que mudou e onde, nas duas formas de gravar', async () => {
-  const mudar = (op, valor) => ligarNaRegiao({ geral: false, pronta: true, ...op }).salvarConfig(null, formulario({ id: 'r', valor, versao: 'v1' }));
+  const mudar = (op, valor) => ligarNaRegiao({ geral: false, ...op }).salvarConfig(null, formulario({ id: 'r', valor, versao: 'v1' }));
   assert.deepEqual(await mudar({ regional: false }, 'true'), { ok: 'Mercado Premiado ligado em Corrente.' });
   assert.deepEqual(await mudar({ regional: true }, 'false'), { ok: 'Mercado Premiado desligado em Corrente.' });
-  const criar = (valor, op) => ligarNaRegiao({ geral: true, pronta: true, ...op }).criarExcecao(null, formulario({ chave: 'premiado.ligado', microrregiao_id: 'regiao', valor }));
+  const criar = (valor, op) => ligarNaRegiao({ geral: true, ...op }).criarExcecao(null, formulario({ chave: 'premiado.ligado', microrregiao_id: 'regiao', valor }));
   assert.deepEqual(await criar('false'), { ok: 'Mercado Premiado desligado em Corrente.' });
   assert.deepEqual(await criar('true', { semNome: true }), { ok: 'Mercado Premiado ligado nesta região.' }, 'sem o nome, a gravação continua valendo');
 });

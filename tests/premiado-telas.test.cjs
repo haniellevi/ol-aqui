@@ -498,11 +498,12 @@ test('Início: com conta, a faixa fica entre a busca e o título e usa só os n�
   const { html, lidos } = await inicio({ userId: 'user_a', numeros: meus({ numeros: seguidos(1) }) });
   const em = html.indexOf('número da sorte');
   assert.ok(html.indexOf('role="search"') < em && em < html.indexOf('<h1'));
+  assert.match(html, /<footer[\s\S]*href="\/mercado-premiado"[^>]*>Mercado Premiado</, 'rodapé leva às regras, com a mesma leitura');
   assert.deepEqual(lidos, ['meus']);
 });
 
 test('Início: desligado ou com falha não mostra faixa; visitante só lê o resumo com a página pública pronta', async () => {
-  for (const numeros of [null, DESLIGADO]) assert.doesNotMatch((await inicio({ userId: 'user_a', numeros })).html, /da sorte|minha-conta\/numeros/);
+  for (const numeros of [null, DESLIGADO]) assert.doesNotMatch((await inicio({ userId: 'user_a', numeros, pronta: true })).html, /da sorte|minha-conta\/numeros|mercado-premiado/);
   const resumoDaRegiao = { ligado: true, fechaEm: FECHA, premio: null, ultimo: null };
   const fechado = await inicio({ resumoDaRegiao });
   assert.deepEqual(fechado.lidos, []);

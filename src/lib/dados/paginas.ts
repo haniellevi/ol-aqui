@@ -20,14 +20,14 @@ import { ehTelefoneGuardado } from "@/lib/telefone";
 
 const COLUNAS_VERSAO = "id, tipo, versao, titulo, resumo_mudancas, revisado_advogado, ativo, publicado_em";
 
-/** Versão no ar dos termos ou da privacidade. */
+/** Versão no ar de um documento. Nulo: nenhuma publicada. Indefinido: a leitura falhou. */
 export const documentoAtivo = cache(
-  (tipo: TipoDocumento): Promise<DocumentoLegal | null> =>
-    seguro(async () => {
+  (tipo: TipoDocumento): Promise<DocumentoLegal | null | undefined> =>
+    seguro<DocumentoLegal | null | undefined>(async () => {
       const db = await createClient();
       const { data, error } = await db.from("documentos_legais").select(`${COLUNAS_VERSAO}, conteudo`).eq("tipo", tipo).eq("ativo", true).maybeSingle();
-      return error ? null : ((data as DocumentoLegal | null) ?? null);
-    }, null),
+      return error ? undefined : ((data as DocumentoLegal | null) ?? null);
+    }, undefined),
 );
 
 /** Uma versão específica (as antigas continuam públicas). */
@@ -64,7 +64,7 @@ export const termosPendentes = cache(
  * Configurações públicas lidas pela tabela (visitante não chama config()): região primeiro,
  * depois a global. Uma ida ao banco para várias chaves.
  */
-async function configsPublicas(chaves: string[], regiao: string | null | Promise<string | null>): Promise<Map<string, unknown>> {
+export async function configsPublicas(chaves: string[], regiao: string | null | Promise<string | null>): Promise<Map<string, unknown>> {
   return seguro(async () => {
     const db = await createClient();
     // A região só é necessária para escolher o valor entre as linhas já recebidas.

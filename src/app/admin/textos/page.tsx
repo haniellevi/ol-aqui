@@ -26,6 +26,7 @@ const ABAS = [
   { id: "inicio", nome: "Início" },
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
+const DOCUMENTOS: TipoDocumento[] = ["termos", "privacidade", "premiado"];
 type Db = Awaited<ReturnType<typeof exigirAdmin>>["supabase"];
 
 const navegacao = "flex flex-wrap gap-2 md:max-w-xl";
@@ -58,7 +59,7 @@ export default async function TextosPage({ searchParams }: { searchParams: Promi
       </nav>
 
       {aba === "ajuda" && <AbaAjuda supabase={supabase} />}
-      {aba === "termos" && <AbaTermos supabase={supabase} tipo={sp.doc === "privacidade" ? "privacidade" : "termos"} />}
+      {aba === "termos" && <AbaTermos supabase={supabase} tipo={DOCUMENTOS.find((d) => d === sp.doc) ?? "termos"} />}
       {aba === "inicio" && <AbaInicio supabase={supabase} />}
     </div>
   );
@@ -148,7 +149,9 @@ async function AbaTermos({ supabase, tipo }: { supabase: Db; tipo: TipoDocumento
     .order("versao", { ascending: false });
   const versoes = (data ?? []) as DocumentoLegal[];
   const atual = versoes.find((v) => v.ativo) ?? null;
-  const aceites = atual && !error
+  // O regulamento do Mercado Premiado não pede aceite: nada de contagem nem de frase sobre isso.
+  const pedeAceite = tipo !== "premiado";
+  const aceites = pedeAceite && atual && !error
     ? await supabase.from("aceites").select("id", { count: "exact", head: true }).eq("documento_id", atual.id)
     : null;
   const aceitaram = aceites?.error ? null : aceites?.count;
@@ -156,7 +159,7 @@ async function AbaTermos({ supabase, tipo }: { supabase: Db; tipo: TipoDocumento
   return (
     <>
       <nav aria-label="Documentos" className={navegacao}>
-        {(["termos", "privacidade"] as const).map((t) => (
+        {DOCUMENTOS.map((t) => (
           <LinkArea key={t} href={`/admin/textos?aba=termos&doc=${t}`} aria-current={t === tipo ? "page" : undefined} className={atalho}>
             {NOME_DOCUMENTO[t]}
           </LinkArea>
@@ -173,13 +176,13 @@ async function AbaTermos({ supabase, tipo }: { supabase: Db; tipo: TipoDocumento
                 ) : (
                   <>
                     <Badge variant="destructive">Rascunho · falta revisão de advogado</Badge>
-                    <p className="text-sm text-texto-suave">
+                    {pedeAceite && <p className="text-sm text-texto-suave">
                       Antes de divulgar o site, peça a revisão e complete os dados da empresa (razão social, CNPJ, endereço e encarregado de dados).
-                    </p>
+                    </p>}
                   </>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-texto-suave">
-                  <span>{aceitaram == null ? "Total de aceites indisponível" : `${aceitaram} ${aceitaram === 1 ? "pessoa aceitou" : "pessoas aceitaram"}`}</span>
+                  {pedeAceite && <span>{aceitaram == null ? "Total de aceites indisponível" : `${aceitaram} ${aceitaram === 1 ? "pessoa aceitou" : "pessoas aceitaram"}`}</span>}
                   <Link href={linkDocumentoLegal(tipo)} target="_blank" className={link}>Ver no site</Link>
                 </div>
                 <MarcarRevisado id={atual.id} revisado={atual.revisado_advogado} />
@@ -213,7 +216,7 @@ async function AbaTermos({ supabase, tipo }: { supabase: Db; tipo: TipoDocumento
             <details>
               <summary className={abrir}>Publicar nova versão{seta}</summary>
               <p className="my-2 text-sm text-texto-suave">
-                As versões publicadas ficam no histórico como prova do que cada pessoa aceitou. Para corrigir o texto, publique outra versão.
+                As versões publicadas ficam no histórico{pedeAceite ? " como prova do que cada pessoa aceitou" : ""}. Para corrigir o texto, publique outra versão.
               </p>
               <PublicarDocumento key={atual?.id ?? tipo} tipo={tipo} atual={atual} />
             </details>
