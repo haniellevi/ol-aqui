@@ -24,8 +24,9 @@ insert into equipe (usuario_id,papel,ativo) values ('user_prEquipe','moderador',
 insert into contas_bloqueadas (usuario_id) values ('user_prBloq');
 insert into lixeira_contas (usuario_id,apagar_apos,origem) values ('user_prLixo',now()+interval '30 days','usuario');
 
--- 1. Configurações: nascem no grupo certo, públicas e com o programa desligado
-select pg_temp.confere((select count(*)=16 and bool_and(publico) from configuracoes where grupo='premiado' and chave like 'premiado.%' and microrregiao_id is null),'dezesseis ajustes públicos');
+-- 1. Configurações: nascem no grupo certo, públicas (menos a régua antifraude) e com o programa desligado
+select pg_temp.confere((select count(*)=16 and count(*) filter (where publico)=15 from configuracoes where grupo='premiado' and chave like 'premiado.%' and microrregiao_id is null),'dezesseis ajustes, quinze públicos');
+select pg_temp.confere((select not publico from configuracoes where chave='premiado.indicacoes_dia_alerta' and microrregiao_id is null),'régua antifraude não é pública');
 select pg_temp.confere((select jsonb_object_agg(replace(chave,'premiado.',''),valor) from configuracoes where chave like 'premiado.%' and microrregiao_id is null) =
  '{"ligado":false,"numeros_captura":1,"numeros_indicou":5,"numeros_indicado":2,"numeros_anuncio_primeiro":5,"numeros_anuncio_outros":1,"numeros_loja":5,"loja_anuncios_minimo":3,"numeros_radar":3,"numeros_vendido":1,"vendidos_maximo":5,"anuncio_dias_minimo":7,"dias_captura":[1,5],"limite_periodo":0,"exigir_acao_real":false,"indicacoes_dia_alerta":10}'::jsonb,'valores iniciais dos ajustes');
 
@@ -87,6 +88,21 @@ select pg_temp.confere(cardinality(premiado_dar_numeros('user_prA','anuncio','a5
 update perfis set microrregiao_id=:'reg', cidade='Corrente' where id='user_prA';
 delete from configuracoes where chave='premiado.limite_periodo' and microrregiao_id is not null;
 
+-- 7b. Ajuste estragado no banco: quantidade não dá nada; régua volta ao padrão de quem pergunta, nunca a zero
+select pg_temp.confere(premiado_config_inteiro('premiado.loja_anuncios_minimo',:'reg',9)=3 and premiado_config_inteiro('premiado.numeros_loja',:'reg')=5,'valor bom vale, com ou sem padrão');
+select pg_temp.confere(premiado_config_inteiro('premiado.nao_existe',:'reg',7)=7 and premiado_config_inteiro('premiado.nao_existe',:'reg')=0,'ajuste ausente usa o padrão');
+select pg_temp.confere(premiado_config_inteiro('premiado.limite_periodo',:'reg',7)=0,'zero gravado de propósito continua zero');
+insert into configuracoes (chave,microrregiao_id,valor,grupo,publico)
+ select c, :'reg', 'null', 'premiado', true from unnest(array['premiado.numeros_loja','premiado.loja_anuncios_minimo']) c;
+create function pg_temp.estragado(p_valor jsonb) returns boolean language plpgsql as $$
+declare r uuid := (select id from microrregioes where slug='corrente-pi');
+begin
+  update configuracoes set valor=p_valor where chave in ('premiado.numeros_loja','premiado.loja_anuncios_minimo') and microrregiao_id=r;
+  return premiado_config_inteiro('premiado.numeros_loja',r)=0 and premiado_config_inteiro('premiado.loja_anuncios_minimo',r,3)=3;
+end $$;
+select pg_temp.confere(pg_temp.estragado(v), 'valor estragado: '||v::text) from unnest(array['null','"abc"','"NaN"','-1','0.5','[3]','{"a":3}','true']::jsonb[]) v;
+delete from configuracoes where chave in ('premiado.numeros_loja','premiado.loja_anuncios_minimo') and microrregiao_id is not null;
+
 -- 8. Esgotado: só um número livre (00000). Entrega o último, não repete e avisa cada administrador uma vez
 insert into premiado_numeros (edicao_id,numero,acao,origem,ordem)
  select (select id from premiado_edicao_atual(:'reg','2027-08-20 12:00-03')), lpad(g::text,5,'0'),'captura','cheio',g from generate_series(1,99999) g;
@@ -111,6 +127,17 @@ select pg_temp.recusa($q$update premiado_edicoes set premio_titulo='x'$q$,'42501
 select pg_temp.recusa($q$select premiado_dar_numeros('user_prA','captura','x',1)$q$,'42501','permission denied');
 select pg_temp.recusa($q$select premiado_edicao_atual(gen_random_uuid())$q$,'42501','permission denied');
 select pg_temp.recusa($q$select premiado_participa('user_prB')$q$,'42501','permission denied');
+select pg_temp.recusa($q$select premiado_ligado(gen_random_uuid())$q$,'42501','permission denied');
+select pg_temp.recusa($q$select premiado_config_inteiro('premiado.indicacoes_dia_alerta',null,0)$q$,'42501','permission denied');
+-- A régua antifraude: quem não é administrador recebe só o padrão que mandou
+select pg_temp.confere(config_publica('premiado.indicacoes_dia_alerta',:'reg','99')='99' and config_publica('premiado.indicacoes_dia_alerta') is null,'pessoa logada não lê a régua antifraude');
+select pg_temp.confere((select count(*) from configuracoes where chave='premiado.indicacoes_dia_alerta')=0,'nem direto na tabela');
+select pg_temp.confere(config_publica('premiado.numeros_captura',:'reg','99')='1','ajuste público segue visível');
+-- O administrador lê e grava no painel
+set local request.jwt.claim.sub='user_prAdmin';
+select pg_temp.confere(config_publica('premiado.indicacoes_dia_alerta',:'reg','99')='10','administrador lê a régua antifraude');
+update configuracoes set valor='12' where chave='premiado.indicacoes_dia_alerta' and microrregiao_id is null;
+select pg_temp.confere((select valor='12' and not publico from configuracoes where chave='premiado.indicacoes_dia_alerta'),'administrador grava a régua, que segue privada');
 reset role;
 
 -- 10. Visitante: só o resumo, com o prêmio e o último resultado; foto do ganhador só com autorização
@@ -124,6 +151,11 @@ set local role anon;
 set local request.jwt.claim.role='anon';
 set local request.jwt.claim.sub='';
 select pg_temp.recusa($q$select numero from premiado_numeros$q$,'42501','permission denied');
+select pg_temp.recusa($q$select premiado_dar_numeros('user_prA','captura','x',1)$q$,'42501','permission denied');
+select pg_temp.recusa($q$select premiado_ligado(gen_random_uuid())$q$,'42501','permission denied');
+select pg_temp.recusa($q$select premiado_config_inteiro('premiado.indicacoes_dia_alerta',null,0)$q$,'42501','permission denied');
+select pg_temp.confere(config_publica('premiado.indicacoes_dia_alerta',:'reg','99')='99' and config_publica('premiado.indicacoes_dia_alerta') is null,'visitante não lê a régua antifraude');
+select pg_temp.confere((select count(*) from configuracoes where chave='premiado.indicacoes_dia_alerta')=0,'visitante não lê a régua na tabela');
 select pg_temp.confere((r->>'ligado')::boolean and (r->>'fecha_em')::timestamptz > now()
   and r->'premio' = '{"titulo":"Ventilador de teste","texto":"De mesa","foto_url":null,"loja":{"nome":"Loja do prêmio teste","slug":"pr-loja-teste"}}'::jsonb
   and r->'ultimo' = '{"sabado":"2020-02-01","status":"confirmada","extracao_em":"2020-02-01","numero_loteria":"33701","numero_ganhador":"33700","nome":"Pessoa","cidade":"Corrente","foto_url":null}'::jsonb,

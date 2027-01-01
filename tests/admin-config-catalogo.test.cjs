@@ -328,20 +328,28 @@ test('Mercado Premiado: fora do formulário genérico, mas a tela própria grava
   }
 });
 
-test('Mercado Premiado: a exceção regional é criada pela mesma ação', async () => {
+test('Mercado Premiado: a exceção regional é criada pela mesma ação e a régua antifraude segue fora do site', async () => {
   const inseridas = [];
+  const bases = { 'premiado.ligado': { publico: true, valor: false }, 'premiado.indicacoes_dia_alerta': { publico: false, valor: 10 } };
+  let chave;
   const q = {
-    select: () => q, eq: () => q, is: () => q,
-    single: async () => ({ data: { grupo: 'premiado', descricao: 'd', publico: true, valor: false }, error: null }),
+    select: () => q, eq: (coluna, v) => { if (coluna === 'chave') chave = v; return q; }, is: () => q,
+    single: async () => ({ data: { grupo: 'premiado', descricao: 'd', ...bases[chave] }, error: null }),
     insert: async (linha) => { inseridas.push(linha); return { error: null }; },
   };
   const { criarExcecao } = carregar('src/app/admin/configuracoes/actions.ts', {
     '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: { from: () => q }, userId: 'admin' }), exigirSuperAdmin: async () => assert.fail('não precisa') },
     'next/cache': { revalidatePath() {} },
   });
-  const r = await criarExcecao(null, formulario({ chave: 'premiado.ligado', microrregiao_id: 'regiao', valor: 'true' }));
-  assert.ok(r.ok, r.erro);
-  assert.deepEqual(inseridas, [{ chave: 'premiado.ligado', microrregiao_id: 'regiao', valor: true, grupo: 'premiado', descricao: 'd', publico: true, atualizado_por: 'admin' }]);
+  for (const [nome, valor] of [['premiado.ligado', 'true'], ['premiado.indicacoes_dia_alerta', '20']]) {
+    const r = await criarExcecao(null, formulario({ chave: nome, microrregiao_id: 'regiao', valor }));
+    assert.ok(r.ok, r.erro);
+  }
+  const comum = { microrregiao_id: 'regiao', grupo: 'premiado', descricao: 'd', atualizado_por: 'admin' };
+  assert.deepEqual(inseridas, [
+    { ...comum, chave: 'premiado.ligado', valor: true, publico: true },
+    { ...comum, chave: 'premiado.indicacoes_dia_alerta', valor: 20, publico: false },
+  ]);
 });
 
 test('Mercado Premiado: quantidades são inteiros de 0 a 100; o limite por pessoa vai a 100.000', async () => {

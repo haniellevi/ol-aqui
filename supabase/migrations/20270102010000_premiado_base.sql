@@ -5,11 +5,12 @@
 -- premiado_dar_numeros. Nada aqui é chamado pelo site, a não ser premiado_resumo.
 -- Todas as regras de dia e hora usam o horário de Fortaleza.
 
--- No ar a extensão já existe; aqui só garante o sorteio seguro (gen_random_bytes) em banco novo.
+-- O sorteio dos números usa gen_random_bytes, que vem desta extensão. Se ela já existir, nada muda.
 create extension if not exists pgcrypto with schema extensions;
 
 -- ---------------------------------------------------------------------
--- 1. Ajustes do painel (todos públicos e com exceção por região)
+-- 1. Ajustes do painel, com exceção por região. Todos públicos, menos indicacoes_dia_alerta:
+--    é a régua antifraude, só o painel e as funções do banco leem.
 -- ---------------------------------------------------------------------
 insert into public.configuracoes (chave, valor, grupo, publico, descricao) values
   ('premiado.ligado', 'false', 'premiado', true,
@@ -42,7 +43,7 @@ insert into public.configuracoes (chave, valor, grupo, publico, descricao) value
    'Máximo de números por pessoa no período. Zero = sem limite.'),
   ('premiado.exigir_acao_real', 'false', 'premiado', true,
    'O amigo indicado só vale depois de anunciar, pedir no Radar ou favoritar'),
-  ('premiado.indicacoes_dia_alerta', '10', 'premiado', true,
+  ('premiado.indicacoes_dia_alerta', '10', 'premiado', false,
    'Acima destas indicações no mesmo dia, os números ficam em análise')
 on conflict do nothing;
 
@@ -114,20 +115,29 @@ returns boolean language sql stable security definer
 set search_path = public, extensions
 as $$ select public.config('premiado.ligado', p_regiao, 'false'::jsonb) = 'true'::jsonb $$;
 
--- Quantidade do painel para a região. config_inteiro() só lê o valor geral.
--- Valor estranho salvo no banco vale zero: não dá número por engano nem derruba a ação.
-create or replace function public.premiado_config_inteiro(p_chave text, p_regiao uuid)
+-- Número inteiro do painel para a região (config_inteiro() só lê o valor geral).
+-- Ajuste ausente ou estragado (texto, vazio, negativo, fração) vale p_padrao e não derruba a ação;
+-- o estragado deixa um aviso no registro do banco. Quem chama escolhe o padrão:
+--   * quantidade de números: zero, para não dar número por engano;
+--   * régua, em que zero seria o valor mais frouxo: o valor inicial dela (loja_anuncios_minimo 3,
+--     anuncio_dias_minimo 7, vendidos_maximo 5, indicacoes_dia_alerta 10);
+--   * limite_periodo: zero, que é o valor inicial e quer dizer sem limite.
+-- Zero gravado no painel é uma escolha e vale zero.
+create or replace function public.premiado_config_inteiro(p_chave text, p_regiao uuid, p_padrao integer default 0)
 returns integer language plpgsql stable security definer
 set search_path = public, extensions
 as $$
-declare n numeric;
+declare
+  v jsonb := public.config(p_chave, p_regiao, null);
+  n numeric;
 begin
-  begin
-    n := floor((public.config(p_chave, p_regiao, '0'::jsonb) #>> '{}')::numeric);
-  exception when others then
-    n := 0;
-  end;
-  return least(greatest(coalesce(n, 0), 0), 100000)::integer;
+  if v is null then return p_padrao; end if;
+  if jsonb_typeof(v) = 'number' then n := (v #>> '{}')::numeric; end if;
+  if n is null or n < 0 or n <> floor(n) then
+    raise warning 'Ajuste % com valor inválido: usando %.', p_chave, p_padrao;
+    return p_padrao;
+  end if;
+  return least(n, 100000)::integer;
 end $$;
 
 create or replace function public.premiado_primeiro_sabado(p_dia date)
@@ -211,6 +221,8 @@ begin
   if v_quantos <= 0 then return v_dados; end if;
   -- Segura a pessoa antes da trava do período, sempre nesta ordem: quem está mudando o próprio
   -- perfil (confirmando o WhatsApp) e pede número ao mesmo tempo espera, em vez de travar os dois.
+  -- Quem premia mais de uma pessoa na mesma transação precisa, antes da primeira chamada, segurar
+  -- as linhas de todas elas em perfis, em ordem de id. Sem isso, duas transações podem se travar.
   select p.microrregiao_id into v_regiao from public.perfis p where p.id = p_usuario for key share;
   if not found or not public.premiado_ligado(v_regiao) or not public.premiado_participa(p_usuario) then
     return v_dados;
@@ -310,7 +322,7 @@ end $$;
 -- 6. Permissões: só o resumo sai para o site
 -- ---------------------------------------------------------------------
 revoke all on function
-  public.premiado_ligado(uuid), public.premiado_config_inteiro(text, uuid),
+  public.premiado_ligado(uuid), public.premiado_config_inteiro(text, uuid, integer),
   public.premiado_primeiro_sabado(date), public.premiado_calendario(timestamptz),
   public.premiado_edicao_atual(uuid, timestamptz), public.premiado_participa(text),
   public.premiado_dar_numeros(text, text, text, integer, text, timestamptz),

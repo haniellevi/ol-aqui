@@ -667,7 +667,9 @@ try:
     checked(sql((root/'supabase/testes/934_busca_radar.sql').read_text()))
     print('PASS: buscas sem resultado só pelo administrador e chave do contato direto do Radar desligada', flush=True)
     # Mercado Premiado (02/01/2027).
-    checked(sql((root/'supabase/testes/940_premiado_base.sql').read_text()))
+    premiado_base = sql((root/'supabase/testes/940_premiado_base.sql').read_text())
+    checked(premiado_base)
+    assert 'WARNING:  Ajuste premiado.loja_anuncios_minimo' in premiado_base.stderr, 'ajuste estragado sem aviso no registro do banco'
     print('PASS: Mercado Premiado: períodos, números ao acaso e quem participa', flush=True)
     # Corridas em conexões separadas: período novo, origem repetida, limite e últimos números livres.
     checked(sql("""insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em)
