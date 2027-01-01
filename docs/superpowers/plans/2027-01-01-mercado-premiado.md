@@ -181,7 +181,7 @@ premiado_contar_clique(p_codigo text) returns boolean    -- service_role; false 
 premiado_registrar_indicacao(p_usuario text, p_codigo text, p_aparelho text, p_ip inet) returns text  -- service_role
 -- 'registrada' | 'ja_tinha' | 'conta_antiga' | 'propria' | 'invalida' | 'desligado'
 admin_premiado_indicacoes(p_regiao uuid, p_estado text) returns setof jsonb            -- e_admin
-admin_premiado_decidir(p_id uuid, p_aprovar boolean, p_motivo text) returns text       -- e_admin
+admin_premiado_decidir(p_id uuid, p_aprovar boolean, p_motivo text) returns jsonb       -- e_admin
 ```
 
 Regras fixadas:
