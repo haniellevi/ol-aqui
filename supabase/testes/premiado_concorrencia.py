@@ -1,4 +1,5 @@
 """Mercado Premiado: toques e aprovações ao mesmo tempo, em conexões do banco descartável."""
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 A, B = 'user_pcA', 'user_pcB'
@@ -131,7 +132,20 @@ def verificar_premiado(sql, checked):
     ajuste('dias_captura', '[1, 5]')
 
 
-# Contas que já existiam quando a migração da indicação chegou (o teste 942 confere o registro dos números).
+def verificar_trava(sql, colar, texto, ultima):
+    """Um arquivo do Premiado colado inteiro no editor SQL (uma consulta só, sem begin) com o site gravando na última
+    tabela que ele muda: desiste em 3 segundos e não deixa nada pela metade. Quem chama aplica o arquivo de verdade depois."""
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        presa = pool.submit(sql, f'begin; lock table public.{ultima} in row exclusive mode; select pg_sleep(4.5); commit;')
+        time.sleep(0.4)
+        inicio = time.monotonic()
+        colado = colar(texto)
+        demorou = time.monotonic() - inicio
+        assert presa.result().returncode == 0
+    assert colado.returncode and 'lock timeout' in colado.stderr and 2.5 < demorou < 4, (demorou, colado.stderr)
+
+
+# Contas que já existiam quando a migração da indicação chegou (o teste 942 confere o registro dos números ao ligar).
 PRE_INDICACAO = """insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em,criado_em)
   select x.id,m.id,'Conta anterior','Corrente',x.zap,x.confirmou,x.criou from public.microrregioes m,
     (values ('user_pre942a','5589999942901',timestamptz '2026-03-04 05:06:07-03',timestamptz '2026-03-01 00:00-03'),
@@ -152,6 +166,11 @@ def verificar_indicacao(sql, checked):
         checked(sql(f"""insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em,criado_em)
           select '{pessoa}',id,'Pessoa Indicada','Corrente',{f"'{zap(numero)}',now()" if numero else 'null,null'},now()-interval '{dias} days'
             from public.microrregioes where slug='{regiao}';"""))
+
+    def com_codigo(quem):
+        """O link da pessoa, pelo caminho do site: o aparelho é gravado antes."""
+        return (f"begin; select public.premiado_marcar_origem('{quem}','aparelho-{quem}',null); set local request.jwt.claim.role='authenticated'; "
+                f"set local request.jwt.claim.sub='{quem}'; select public.premiado_meu_codigo(); commit;")
 
     def registrar(quem, amigo):
         return f"select 'resposta:'||public.premiado_registrar_indicacao('{amigo}',(select codigo from public.premiado_codigos where usuario_id='{quem}'),null,null)"
@@ -192,7 +211,7 @@ def verificar_indicacao(sql, checked):
     checked(sql(f"update public.perfis set e_admin=true where id='{ADM}';"))
     ajuste('ligado', 'true')
     for quem in (R1, R2):
-        checked(sql(f"begin; set local request.jwt.claim.role='authenticated'; set local request.jwt.claim.sub='{quem}'; select public.premiado_meu_codigo(); commit;"))
+        checked(sql(com_codigo(quem)))
 
     # 1. Duas contas confirmam o mesmo número juntas: uma confirma, a outra é recusada, e rende uma vez
     indicar(R1, 'user_pdA1', 'user_pdA2')
@@ -290,7 +309,7 @@ def verificar_indicacao(sql, checked):
 
     # 10. Quem indicou apaga a conta enquanto o amigo confirma: as duas coisas acontecem
     conta('user_pdA9', 30)
-    checked(sql("begin; set local request.jwt.claim.role='authenticated'; set local request.jwt.claim.sub='user_pdA9'; select public.premiado_meu_codigo(); commit;"))
+    checked(sql(com_codigo('user_pdA9')))
     indicar('user_pdA9', 'user_pdA1')
     confirma = confirmar('user_pdA1', 31)
     juntos("delete from public.perfis where id='user_pdA9'", f"select pg_sleep(0.05); {confirma}")
@@ -308,3 +327,64 @@ def verificar_indicacao(sql, checked):
     checked(sql("""delete from public.premiado_edicoes; delete from public.perfis where id like 'user_pd%';
       delete from public.microrregioes where slug='premiado-corrida';"""))
     ajuste('ligado', 'false')
+
+
+def verificar_ligar(sql, checked):
+    """Ligar o programa enquanto contas confirmam o WhatsApp: nenhum número confirmado fica sem registro."""
+    juntos, confere, ajuste = ferramentas(sql, checked)
+    ligar = "update public.configuracoes set valor='true' where chave='premiado.ligado' and microrregiao_id is null"
+
+    def zap(n):
+        return f'55899999{45000 + n:05d}'
+
+    def confirmar(n):
+        return f"update public.perfis set whatsapp='{zap(n)}',whatsapp_verificado_em=clock_timestamp() where id='user_peA{n}'"
+
+    def guardado(n):
+        return f"exists (select 1 from public.premiado_telefones where resumo=public.premiado_resumo_telefone('{zap(n)}'))"
+
+    def desligar():
+        checked(sql("""delete from public.configuracoes where chave='premiado.ligado' and microrregiao_id is not null;
+          update public.configuracoes set valor='false' where chave='premiado.ligado' and microrregiao_id is null; delete from public.premiado_telefones;"""))
+
+    checked(sql("""insert into public.microrregioes(slug,nome) values ('premiado-liga-a','Região de teste A'),('premiado-liga-b','Região de teste B');
+      insert into public.perfis(id,microrregiao_id,nome,cidade,criado_em) select 'user_peA'||n,m.id,'Pessoa que confirma','Corrente',now()-interval '1 day'
+        from public.microrregioes m, generate_series(1,9) n where m.slug='corrente-pi'; delete from public.premiado_falhas;"""))
+    desligar()
+
+    # 1. A confirmação já começou e ainda não gravou: ligar espera por ela e a carrega
+    juntos(f"{confirmar(1)}; select pg_sleep(0.6)", f"select pg_sleep(0.3); {ligar}")
+    confere(guardado(1), 'confirmou antes, ligou junto')
+    desligar()
+
+    # 2. Ligar já começou: a confirmação espera a carga acabar e registra o próprio número, sem falha
+    juntos(f"{ligar}; select pg_sleep(0.6)", f"select pg_sleep(0.3); {confirmar(2)}")
+    confere(f"{guardado(2)} and {guardado(1)}", 'ligou antes, confirmou junto')
+    desligar()
+
+    # 3. Muitas confirmações no mesmo instante em que se liga: todas registradas, seja qual for a ordem
+    with ThreadPoolExecutor(max_workers=7) as pool:
+        for r in pool.map(lambda c: sql(f'begin; {c}; commit;'), [confirmar(3), confirmar(4), confirmar(5), ligar, confirmar(6), confirmar(7), confirmar(8)]):
+            checked(r)
+    confere(' and '.join(guardado(n) for n in range(1, 9)), 'todos juntos')
+    desligar()
+
+    # 4. Dois administradores ligam duas regiões juntos: as duas ligam, e a carga sai uma vez para cada número
+    juntos(*[f"insert into public.configuracoes(chave,microrregiao_id,valor,grupo,publico) select 'premiado.ligado',id,'true','premiado',true from public.microrregioes where slug='premiado-liga-{x}'" for x in 'ab'])
+    confere("(select count(*) from public.configuracoes where chave='premiado.ligado' and valor='true')=2", 'duas regiões juntas: as duas ligadas')
+    confere(' and '.join(guardado(n) for n in range(1, 9)), 'duas regiões juntas: números guardados')
+    confere("(select count(*) from public.premiado_falhas)=0", 'nenhuma falha anotada')
+    desligar()
+
+    # 5. Uma gravação demorada em perfis: ligar desiste em 3 segundos, diz por que e continua desligado
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        presa = pool.submit(sql, f"begin; {confirmar(9)}; select pg_sleep(4.5); commit;")
+        tentou = pool.submit(sql, f"select pg_sleep(0.3); {ligar};").result()
+        checked(presa.result())
+    assert tentou.returncode and 'O Mercado Premiado não foi ligado' in tentou.stderr, tentou.stderr
+    confere("not exists (select 1 from public.configuracoes where chave='premiado.ligado' and valor='true') and (select count(*) from public.premiado_telefones)=0", 'desistiu: desligado e sem números')
+    checked(sql(f'{ligar};'))
+    confere(guardado(9), 'tentar de novo liga')
+    desligar()
+
+    checked(sql("delete from public.perfis where id like 'user_pe%'; delete from public.microrregioes where slug like 'premiado-liga-%';"))

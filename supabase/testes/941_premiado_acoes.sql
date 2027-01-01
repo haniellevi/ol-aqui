@@ -383,6 +383,14 @@ select pg_temp.como('user_paC',pg_temp.vender(:'c1')) \g /dev/null
 update anuncios set status='ativo' where id=:'c1';
 select pg_temp.como('user_paC',pg_temp.vender(:'c1')), pg_temp.como('user_paC',pg_temp.apagar(:'c2')), pg_temp.como('user_paC',pg_temp.restaurar(:'c2')) \g /dev/null
 select pg_temp.confere(pg_temp.status(:'c2')='vendido' and pg_temp.tem('user_paC','vendido')=1,'cada anúncio vendido rende uma vez e restaurar não é vender');
+-- Vender é tirar do ar um anúncio que estava no ar, como marcar_vendido exige: por fora, nenhum outro caminho rende
+savepoint por_fora;
+select pg_temp.anuncio('user_paC') as f1, pg_temp.anuncio('user_paC','pausado') as f2, pg_temp.anuncio('user_paC','em_analise') as f3, pg_temp.anuncio('user_paC','expirado') as f4, pg_temp.anuncio('user_paC','ativo') as f5 \gset
+update anuncios set status='vendido' where id in (:'f1',:'f2',:'f3',:'f4');
+select pg_temp.confere((select count(*)=4 from anuncios where id in (:'f1',:'f2',:'f3',:'f4') and status='vendido') and pg_temp.tem('user_paC','vendido')=1,'vendido sem ter estado no ar não rende');
+select pg_temp.como('user_paC',pg_temp.vender(:'f5')) \g /dev/null
+select pg_temp.confere(pg_temp.tem('user_paC','vendido')=2,'a venda de verdade rende');
+rollback to por_fora;
 -- Apagar e restaurar o anúncio de origem não mexe no número da venda
 select pg_temp.como('user_paC',pg_temp.apagar(:'c1')) \g /dev/null
 select pg_temp.confere(pg_temp.tem('user_paC','vendido')=1,'apagar depois de vender mantém o número da venda');

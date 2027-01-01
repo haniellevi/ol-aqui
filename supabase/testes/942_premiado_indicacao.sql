@@ -24,7 +24,17 @@ create or replace function pg_temp.conta(p_id text, p_zap text default null, p_c
   select p_id,m.id,'Pessoa '||p_id,'Corrente',p_zap,case when p_zap is not null then clock_timestamp() end,p_criado from microrregioes m where m.slug=p_regiao $$;
 create or replace function pg_temp.confirma(p_id text, p_zap text) returns void language sql as $$
   update perfis set whatsapp=p_zap,whatsapp_verificado_em=clock_timestamp(),whatsapp_origem='evolution' where id=p_id $$;
-create or replace function pg_temp.codigo(p_pessoa text) returns text language sql as $$ select pg_temp.como(p_pessoa,'select premiado_meu_codigo()') $$;
+-- O caminho do site: grava o aparelho (só se ainda não houver um) e depois pede o código
+create or replace function pg_temp.codigo(p_pessoa text) returns text language plpgsql as $$
+begin
+  if not exists(select 1 from premiado_codigos where usuario_id=p_pessoa and aparelho is not null) then perform premiado_marcar_origem(p_pessoa,'aparelho-de-'||p_pessoa,null); end if;
+  return pg_temp.como(p_pessoa,'select premiado_meu_codigo()');
+end $$;
+-- Quando o número foi visto pela primeira vez; nulo se não está guardado
+create or replace function pg_temp.visto(p_zap text) returns timestamptz language sql as $$ select visto_em from premiado_telefones where resumo=encode(sha256(p_zap::bytea),'hex') $$;
+-- O administrador logado muda o ajuste de ligar, como o painel faz. Região nula é o valor geral.
+create or replace function pg_temp.painel_liga(p_regiao uuid, p_valor text) returns void language sql as $$
+  select pg_temp.como('user_piAdmin',format('update configuracoes set valor=%L where chave=''premiado.ligado'' and microrregiao_id is not distinct from %L returning 1',p_valor,p_regiao)) $$;
 create or replace function pg_temp.indica(p_quem text, p_amigo text, p_aparelho text default null, p_ip inet default null) returns text language plpgsql as $$
 declare c text := pg_temp.codigo(p_quem);
 begin return premiado_registrar_indicacao(p_amigo,c,p_aparelho,p_ip); end $$;
@@ -81,22 +91,89 @@ update perfis set e_admin=true where id='user_piAdmin';
 insert into equipe (usuario_id,papel,ativo) values ('user_piEquipe','moderador',true);
 select pg_temp.conta('user_piSemZap',null,now()-interval '40 days') \g /dev/null
 
--- 0. A migração registrou os números que já estavam confirmados, com a data da confirmação (três contas criadas
--- antes dela em automatizados.py: confirmada, digitada sem confirmar e confirmada um instante antes de o perfil nascer)
+-- 0. Desligado, nenhum número de WhatsApp é guardado, e uma falha ao guardar não pode virar alerta do Premiado.
+-- (automatizados.py confere que a migração também não guardou nada; outros testes já ligaram e desligaram o programa)
+delete from premiado_telefones;
+create function pg_temp.quebra_tudo() returns trigger language plpgsql as $$ begin raise exception 'falha de teste'; end $$;
+create trigger quebra before insert on premiado_telefones for each row execute function pg_temp.quebra_tudo();
+select count(*) as falhas from premiado_falhas \gset
+select pg_temp.conta('user_piX1') \g /dev/null
+select pg_temp.confirma('user_piX1','5589999943101') \g /dev/null
+select pg_temp.confere((select count(*)=0 from premiado_telefones),'desligado, nenhum número confirmado é guardado');
+select pg_temp.confere((select whatsapp_verificado_em is not null from perfis where id='user_piX1') and (select count(*)=:falhas from premiado_falhas)
+  and not exists(select 1 from falhas_sistema where tipo='premiado_numero' and ultima_vez=now()),'desligado, o registro de telefone não gera alerta');
+-- Sem a carga, a regra contra repetir número fica furada: se ela falha, ligar também falha, com o motivo
+select pg_temp.recusa($q$select pg_temp.ajuste('ligado','true')$q$,'P0001','O Mercado Premiado não foi ligado') \g /dev/null
+select pg_temp.recusa(format('insert into configuracoes (chave,microrregiao_id,valor,grupo,publico) values (''premiado.ligado'',%L,''true'',''premiado'',true)',:'outra'),'P0001','O Mercado Premiado não foi ligado') \g /dev/null
+select pg_temp.confere(not exists(select 1 from configuracoes where chave='premiado.ligado' and valor='true'),'a carga falhou: continua desligado');
+-- Outros ajustes e a exceção desligada não carregam nada
+select pg_temp.ajuste('limite_periodo','0') \g /dev/null
+insert into configuracoes (chave,microrregiao_id,valor,grupo,publico) values ('premiado.ligado',:'outra','false','premiado',true);
+drop trigger quebra on premiado_telefones;
+select pg_temp.confere((select count(*)=0 from premiado_telefones),'exceção desligada não carrega');
+
+-- 0b. Ligar guarda, sozinho, os já confirmados, com a data da confirmação (três contas criadas antes da migração em
+-- automatizados.py: confirmada, digitada sem confirmar e confirmada um instante antes de o perfil nascer).
+-- Cada caminho: valor geral, exceção criada, exceção mudada e exceção desligada apagada com o geral ligado
+savepoint caminhos;
+update configuracoes set valor='true' where chave='premiado.ligado' and microrregiao_id=:'outra';
+select pg_temp.confere(pg_temp.visto('5589999942901')=timestamptz '2026-03-04 05:06:07-03','exceção mudada para ligada carrega tudo, de todas as regiões');
+select pg_temp.conta('user_piX1b'), pg_temp.confirma('user_piX1b','5589999943109') \g /dev/null
+select pg_temp.confere(pg_temp.visto('5589999943109') is not null,'ligado em uma região só: número confirmado em qualquer região é guardado');
+rollback to caminhos;
+delete from configuracoes where chave='premiado.ligado' and microrregiao_id=:'outra';
+select pg_temp.confere((select count(*)=0 from premiado_telefones),'apagar a exceção com o geral desligado não carrega');
+insert into configuracoes (chave,microrregiao_id,valor,grupo,publico) values ('premiado.ligado',:'outra','true','premiado',true);
+select pg_temp.confere(pg_temp.visto('5589999942901')=timestamptz '2026-03-04 05:06:07-03','exceção ligada criada carrega');
+rollback to caminhos;
+select pg_temp.painel_liga(null,'true') \g /dev/null
+select pg_temp.confere(pg_temp.visto('5589999942901') is not null,'o painel liga o geral: carrega');
+delete from premiado_telefones;
+delete from configuracoes where chave='premiado.ligado' and microrregiao_id=:'outra';
+select pg_temp.confere(pg_temp.visto('5589999942901') is not null,'apagar a exceção desligada com o geral ligado liga a região: carrega');
+rollback to caminhos;
+delete from configuracoes where chave='premiado.ligado' and microrregiao_id=:'outra';
+
+-- 0c. Ligar, desligar e ligar de novo: a data mais antiga fica, e o que foi confirmado no meio entra
+savepoint vai_e_volta;
+select pg_temp.painel_liga(null,'true') \g /dev/null
+select pg_temp.conta('user_piY1','5589999943171',now()-interval '20 days'), pg_temp.conta('user_piY2','5589999943172',now()-interval '20 days') \g /dev/null
+update premiado_telefones set visto_em='2026-01-02 03:04-03',usado_em='2026-01-03 03:04-03' where resumo=encode(sha256('5589999943171'),'hex');
+select pg_temp.visto('5589999943172') as y2 \gset
+delete from perfis where id='user_piY2';
+select pg_temp.painel_liga(null,'false'), count(*) as guardados from premiado_telefones \gset
+select pg_temp.confere((select count(*)=:guardados and count(*)>0 from premiado_telefones),'desligar não apaga nada');
+select pg_temp.conta('user_piY2b'), pg_temp.conta('user_piY3'), pg_temp.confirma('user_piY2b','5589999943172'), pg_temp.confirma('user_piY3','558999943173') \g /dev/null
+select pg_temp.confere((select count(*)=:guardados from premiado_telefones),'desligado de novo: nada novo é guardado');
+select pg_temp.painel_liga(null,'true') \g /dev/null
+select pg_temp.confere(pg_temp.visto('5589999943171')='2026-01-02 03:04-03' and (select usado_em='2026-01-03 03:04-03' from premiado_telefones where resumo=encode(sha256('5589999943171'),'hex')) and pg_temp.visto('5589999943172')=:'y2','ligar de novo mantém a data mais antiga e o uso');
+select pg_temp.confere(pg_temp.visto('5589999943173')=(select whatsapp_verificado_em from perfis where id='user_piY3') and (select count(*)=:guardados+1 from premiado_telefones),'confirmado com o programa desligado entra ao ligar, na forma única do número');
+-- A conta apagada com o programa ligado e refeita com ele desligado continua sem render; a de número novo rende
+select pg_temp.confere(pg_temp.indica('user_piGil','user_piY2b')='registrada' and pg_temp.situacao('user_piY2b')='recusada:whatsapp_repetido','apagada e refeita no meio: recusada');
+select pg_temp.confere(pg_temp.indica('user_piGil','user_piY3')='registrada' and pg_temp.situacao('user_piY3')='valendo','a primeira confirmação do amigo, feita com o programa desligado, não recusa ele mesmo');
+rollback to vai_e_volta;
+-- A data guardada depois de uma falha no registro volta a ser a da confirmação
+select pg_temp.ajuste('ligado','true') \g /dev/null
+update premiado_telefones set visto_em=now() where resumo=encode(sha256('5589999942901'),'hex');
+select pg_temp.ajuste('ligado','false'), pg_temp.ajuste('ligado','true') \g /dev/null
 select pg_temp.confere((select count(*)=1 from premiado_telefones t, perfis p where p.id='user_pre942a' and t.visto_em=p.whatsapp_verificado_em and t.visto_em=timestamptz '2026-03-04 05:06:07-03' and t.usado_em is null),'número confirmado antes ficou registrado com a data dele');
 select pg_temp.confere((select count(*)=2 from premiado_telefones where visto_em<'2026-06-01'),'número digitado sem confirmar não foi registrado');
 select pg_temp.confere((select count(*)=1 from premiado_telefones where visto_em=timestamptz '2026-03-04 06:00-03'),'confirmado um instante antes do perfil: a conta não é estranha ao próprio número');
 
--- 1. Desligado: nenhum código, clique ou indicação; o número confirmado é registrado mesmo assim
+select pg_temp.confere(pg_temp.visto('5589999943101')=(select whatsapp_verificado_em from perfis where id='user_piX1'),'só o resumo do número, com a data da confirmação');
+select pg_temp.ajuste('ligado','false') \g /dev/null
+
+-- 1. Desligado: nenhum código, clique ou indicação
 select pg_temp.confere(pg_temp.codigo('user_piAna') is null and (select count(*)=0 from premiado_codigos),'desligado não cria código');
 select pg_temp.confere(not premiado_contar_clique('ABCDEFG'),'desligado não conta clique');
-select pg_temp.conta('user_piX1') \g /dev/null
 select pg_temp.confere(premiado_registrar_indicacao('user_piX1','ABCDEFG',null,null)='desligado','desligado não registra');
-select pg_temp.confirma('user_piX1','5589999943101') \g /dev/null
-select pg_temp.confere(exists(select 1 from premiado_telefones where resumo=encode(sha256('5589999943101'),'hex') and visto_em is not null and usado_em is null),'desligado, o número confirmado é registrado, só o resumo');
 select pg_temp.ajuste('ligado','true') \g /dev/null
 
 -- 2. Código: 7 letras e números fáceis de ler, sempre o mesmo, um por pessoa
+-- Chamado direto, sem o site gravar o aparelho antes, não sai: a pessoa fugiria da comparação com o amigo
+select pg_temp.confere(pg_temp.como('user_piAna','select premiado_meu_codigo()') is null and (select count(*)=0 from premiado_codigos),'sem aparelho gravado não há código');
+select premiado_marcar_origem('user_piAna',null,'203.0.113.20') \g /dev/null
+select pg_temp.confere(pg_temp.como('user_piAna','select premiado_meu_codigo()') is null,'só com a internet também não');
 select pg_temp.codigo('user_piAna') as ana, pg_temp.codigo('user_piBia') as bia \gset
 select pg_temp.confere(:'ana' ~ '^[A-HJ-NP-Z2-9]{7}$' and :'ana'<>:'bia' and pg_temp.codigo('user_piAna')=:'ana' and (select count(*)=2 from premiado_codigos),'um código por pessoa');
 select pg_temp.confere(pg_temp.codigo('user_piSemZap') is null and pg_temp.codigo('user_piEquipe') is null and pg_temp.codigo('user_piAdmin') is null,'quem não participa não recebe link: perderia os números dos amigos');
@@ -153,7 +230,7 @@ delete from perfis where id='user_piX5';
 select pg_temp.conta('user_piX5b') \g /dev/null
 select pg_temp.confirma('user_piX5b','5589999943108') \g /dev/null
 select pg_temp.confere(pg_temp.indica('user_piCida','user_piX5b')='registrada' and pg_temp.situacao('user_piX5b')='recusada:whatsapp_repetido','refeita sem ter vindo de indicação: recusada');
--- Conta apagada antes do programa: o registro feito pela migração vale
+-- Conta apagada depois que o programa foi ligado: o registro feito ao ligar vale
 delete from perfis where id='user_pre942a';
 select pg_temp.conta('user_piX6') \g /dev/null
 select pg_temp.confere(pg_temp.indica('user_piCida','user_piX6')='registrada','registra');
@@ -544,7 +621,6 @@ select pg_temp.ajuste('ligado','false') \g /dev/null
 select pg_temp.recusa_decisao('user_piL2',true,'22023','desligado') \g /dev/null
 select pg_temp.ajuste('ligado','true') \g /dev/null
 -- Nem o registro do número, nem tudo quebrado ao mesmo tempo, impede a confirmação
-create function pg_temp.quebra_tudo() returns trigger language plpgsql as $$ begin raise exception 'falha de teste'; end $$;
 create trigger quebra before insert on premiado_falhas for each row execute function pg_temp.quebra_tudo();
 create trigger quebra before insert on premiado_telefones for each row execute function pg_temp.quebra_tudo();
 create trigger quebra before update on premiado_indicacoes for each row execute function pg_temp.quebra_tudo();
@@ -617,11 +693,18 @@ delete from premiado_numeros where id=(select id from premiado_numeros where edi
 select pg_temp.decisao('user_piN3',true) as d \gset
 select pg_temp.confere(:'d'::jsonb->>'estado'='valendo' and (:'d'::jsonb->>'numeros_indicador')::int+(:'d'::jsonb->>'numeros_indicado')::int=1 and pg_temp.zap_usado('5589999943203'),'o último número: '||:'d');
 rollback to sobra;
+-- Com suspeita também espera; quando houver números, a nova tentativa sozinha não pode fazer valer
+select pg_temp.conta('user_piP4'), pg_temp.indica('user_piBia','user_piP4','aparelho-bia'), pg_temp.confirma('user_piP4','5589999943214') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piP4')='em_analise:numeros_acabaram' and pg_temp.suspeitas('user_piP4')='mesmo_aparelho' and pg_temp.dados('user_piP4','true')=0,'suspeita, e os números acabaram');
 -- Abriu o período seguinte: o painel aprova, ou a próxima ação do amigo completa
 update premiado_edicoes set sabado='2020-02-01',abre_em='2020-01-04 00:00-03',fecha_em='2020-02-01 00:00-03' where id=:'cheio';
 select pg_temp.confere(pg_temp.decisao('user_piP1',true)='{"estado":"valendo","numeros_indicador":5,"numeros_indicado":2}' and pg_temp.zap_usado('5589999943211'),'no período seguinte, aprovar dá os números');
 insert into favoritos (usuario_id,anuncio_id) values ('user_piP2',:'a_ana');
 select pg_temp.confere(pg_temp.na_lista('user_piP2')='{"estado":"valendo","numeros_indicador":5,"numeros_indicado":2}' and pg_temp.dados('user_piP2','e.fecha_em>now()')=7,'ou a próxima ação do amigo');
+insert into favoritos (usuario_id,anuncio_id) values ('user_piP4',:'a_ana');
+select pg_temp.confere(pg_temp.situacao('user_piP4')='em_analise' and pg_temp.suspeitas('user_piP4')='mesmo_aparelho' and pg_temp.zap_usado('5589999943214')
+  and pg_temp.dados('user_piP4','n.estado=''em_analise''')=7 and pg_temp.dados('user_piP4','true')=7,'a suspeita volta para análise com os números em análise');
+select pg_temp.confere(pg_temp.decisao('user_piP4',true)='{"estado":"valendo","numeros_indicador":5,"numeros_indicado":2}','e só o painel faz valer');
 rollback to contas;
 
 -- 16. Conta final: cada número confirmado rendeu no máximo uma indicação

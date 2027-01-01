@@ -97,11 +97,12 @@ test('código que não existe ou programa desligado: início, sem cookie', async
   assert.deepEqual(gravados, {});
 });
 
-test('banco fora do ar: a pessoa vai para o início e a indicação fica guardada', async () => {
+test('banco fora do ar: a pessoa vai para o início e só a indicação fica guardada, sem o cookie de um ano', async () => {
   for (const banco of [{ data: null, error: { code: '57014' } }, new TypeError('rede')]) {
     const { r, destino, gravados } = await abrirLink(CODIGO, { banco });
     assert.equal(r.status, 307);
     assert.equal(destino, '/');
+    assert.deepEqual(Object.keys(gravados), ['mdr_indicacao']);
     assert.equal(gravados.mdr_indicacao.value, CODIGO);
   }
 });
@@ -230,6 +231,21 @@ test('compartilhar: aparelho já conhecido não é trocado', async () => {
   assert.ok(!i.chamadas.some(([q]) => q === 'cookie'));
 });
 
+test('compartilhar: sem a internet da pessoa o código sai, com aviso no registro e sem dado dela', async (t) => {
+  const avisos = [];
+  t.mock.method(console, 'warn', (...v) => avisos.push(v.join(' ')));
+  const banco = { data: null, error: null };
+  const i = indicacao({ guardados: { mdr_aparelho: APARELHO }, cabecalhos: { 'cf-connecting-ip': 'nada-valido' }, banco });
+  assert.equal(await i.codigoParaCompartilhar('user_a'), CODIGO);
+  assert.equal(i.doBanco()[0][2].p_ip, null);
+  assert.equal(avisos.length, 1);
+  assert.match(avisos[0], /premiado-indicacao.*internet/);
+  for (const segredo of [CODIGO, APARELHO, 'nada-valido', 'user_a']) assert.ok(!avisos[0].includes(segredo), avisos[0]);
+  // Com a internet conhecida, nada a avisar
+  assert.equal(await indicacao({ guardados: { mdr_aparelho: APARELHO }, banco }).codigoParaCompartilhar('user_a'), CODIGO);
+  assert.equal(avisos.length, 1);
+});
+
 test('compartilhar: sem origem gravada não há código', async (t) => {
   t.mock.method(console, 'warn', () => {});
   for (const op of [
@@ -283,11 +299,13 @@ test('completar perfil: sem indicação não há parada, e depois da parada não
   assert.equal((await completarPerfil({ redirect_url: '/busca', indicacao: '1' }, { guardada: true })).destino, '/busca');
 });
 
-async function paradaDaIndicacao(consulta, userId = 'user_a') {
+async function paradaDaIndicacao(consulta, userId = 'user_a', { exclusao = async () => false, perfil = async () => {} } = {}) {
   const registros = [];
   const { NextRequest } = require('next/server');
   const { GET } = carregar('src/app/completar-perfil/indicacao/route.ts', {
     '@clerk/nextjs/server': { auth: async () => ({ userId }) },
+    '@/lib/conta-exclusao': { contaEmExclusao: async (id) => { registros.push(`exclusao:${id}`); return exclusao(); } },
+    '@/lib/perfil': { garantirPerfil: async () => { registros.push('perfil'); return perfil(); } },
     '@/lib/premiado/indicacao': { registrarIndicacao: async (id) => { registros.push(id); } },
   });
   const r = await GET(new NextRequest(`https://site.test/completar-perfil/indicacao${consulta}`));
@@ -297,7 +315,7 @@ async function paradaDaIndicacao(consulta, userId = 'user_a') {
 test('parada da indicação: registra a conta logada e volta para completar o perfil', async () => {
   const destino = '/radar/pedir?q=Mesa&cidade=1';
   const r = await paradaDaIndicacao(`?redirect_url=${encodeURIComponent(destino)}`);
-  assert.deepEqual(r.registros, ['user_a']);
+  assert.deepEqual(r.registros, ['exclusao:user_a', 'perfil', 'user_a']); // aberta direto, o perfil nasce antes do registro
   assert.equal(r.status, 307);
   const volta = new URL(r.destino, 'https://site.test');
   assert.equal(volta.pathname, '/completar-perfil');
@@ -311,6 +329,64 @@ test('parada da indicação: sem sessão não registra, e endereço de fora não
     const { destino } = await paradaDaIndicacao(`?redirect_url=${encodeURIComponent(fora)}`);
     assert.equal(destino, '/completar-perfil?indicacao=1&redirect_url=%2F');
   }
+});
+
+test('parada da indicação: conta em exclusão ou perfil que não nasceu não registra, guarda o cookie e segue o cadastro', async (t) => {
+  const avisos = [];
+  t.mock.method(console, 'warn', (...v) => avisos.push(v.join(' ')));
+  const volta = '/completar-perfil?indicacao=1&redirect_url=%2Fbusca'; // a página confere a exclusão de novo e leva ao aviso dela
+  const falha = async () => { throw new Error('Não foi possível criar o perfil de user_a.'); };
+  for (const [op, passos] of [
+    [{ exclusao: async () => true }, ['exclusao:user_a']],
+    [{ exclusao: falha }, ['exclusao:user_a']],
+    [{ perfil: falha }, ['exclusao:user_a', 'perfil']],
+  ]) {
+    const r = await paradaDaIndicacao('?redirect_url=/busca', 'user_a', op);
+    assert.deepEqual(r.registros, passos);
+    assert.equal(r.status, 307);
+    assert.equal(r.destino, volta);
+  }
+  assert.equal(avisos.length, 2);
+  for (const a of avisos) assert.ok(!a.includes('user_a'), a);
+});
+
+/**
+ * A rota de verdade com o registro de verdade e os cookies do próprio Next: o que ele faz em volta de uma rota
+ * (app-route/module.js) é criar o pote gravável a partir do pedido e, no fim, juntar o que mudou à resposta.
+ */
+async function paradaComCookiesDoNext(banco) {
+  const { NextRequest } = require('next/server');
+  const { MutableRequestCookiesAdapter, appendMutableCookies } = require('next/dist/server/web/spec-extension/adapters/request-cookies');
+  const pedido = new NextRequest('https://site.test/completar-perfil/indicacao?redirect_url=/busca', { headers: { cookie: `mdr_indicacao=${CODIGO}; mdr_aparelho=${APARELHO}` } });
+  const pote = MutableRequestCookiesAdapter.wrap(pedido.cookies);
+  const { GET } = carregar('src/app/completar-perfil/indicacao/route.ts', {
+    'next/headers': { cookies: async () => pote, headers: async () => pedido.headers },
+    '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_a' }) }, 'next/navigation': {},
+    '@/lib/conta-exclusao': { contaEmExclusao: async () => false }, '@/lib/perfil': { garantirPerfil: async () => 'user_a' },
+    '@/lib/supabase/admin': { supabaseAdmin: () => ({ rpc: () => resposta(banco) }) }, '@/lib/supabase/server': {},
+  });
+  const r = await GET(pedido);
+  const cabecalhos = new Headers(r.headers);
+  appendMutableCookies(cabecalhos, pote);
+  return { r: new Response(r.body, { status: r.status, headers: cabecalhos }), pote };
+}
+
+test('parada da indicação: o navegador recebe a ordem de apagar só o cookie da indicação', async () => {
+  const { r } = await paradaComCookiesDoNext({ data: 'registrada', error: null });
+  assert.equal(r.status, 307);
+  assert.equal(r.headers.get('location'), '/completar-perfil?indicacao=1&redirect_url=%2Fbusca');
+  const gravados = r.headers.getSetCookie();
+  assert.equal(gravados.length, 1, gravados.join(' | '));
+  assert.match(gravados[0], /^mdr_indicacao=;/);
+  assert.match(gravados[0], /Path=\/(;|$)/i); // o mesmo caminho com que foi gravado, senão o navegador não apaga
+  assert.match(gravados[0], /Expires=Thu, 01 Jan 1970/i);
+});
+
+test('parada da indicação: com erro do banco, nenhum cookie muda', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const { r } = await paradaComCookiesDoNext({ data: null, error: { code: '55P03' } });
+  assert.equal(r.status, 307);
+  assert.deepEqual(r.headers.getSetCookie(), []);
 });
 
 test('o Google não abre links de indicação', () => {

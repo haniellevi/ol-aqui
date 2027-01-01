@@ -38,10 +38,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ codi
   }
   if (vale === false) return ir(INICIO);
 
-  // Sem resposta do banco, a indicação fica guardada (o cadastro confere de novo) e a pessoa vai para o início.
+  // Sem resposta do banco, só a indicação fica guardada (o cadastro confere de novo) e a pessoa vai para o início.
+  // O cookie do aparelho dura um ano: não entra sem saber se o código existe e se o programa está ligado.
   const resposta = ir(vale ? PROGRAMA : INICIO);
-  const aparelho = req.cookies.get(COOKIE_APARELHO)?.value;
   resposta.cookies.set(COOKIE_INDICACAO, codigo, OPCOES_INDICACAO);
+  if (!vale) return resposta;
+  const aparelho = req.cookies.get(COOKIE_APARELHO)?.value;
   resposta.cookies.set(COOKIE_APARELHO, ehUuid(aparelho) ? aparelho! : crypto.randomUUID(), OPCOES_APARELHO);
   return resposta;
 }

@@ -14,9 +14,9 @@ const PADROES_BOT = /bot|crawl|spider|slurp|headless|lighthouse|preview|facebook
 
 export type ItemAparicao = { id: string; posicao: number };
 
-/** Navegador sem identificação ou de robô: não conta. */
+/** Navegador sem identificação ou de robô: não conta. Em aparelho Android, "Cubot" é a marca do celular, não um robô. */
 export function ehBot(agente: string | null | undefined): boolean {
-  return !agente || PADROES_BOT.test(agente);
+  return !agente || PADROES_BOT.test(/\bandroid\b/i.test(agente) ? agente.replace(/\bcubot/gi, "") : agente);
 }
 
 /**

@@ -22,8 +22,8 @@ export const OPCOES_APARELHO = { ...comum, maxAge: 365 * DIA_S };
 /** O Premiado nunca segura a pessoa por mais que isto. */
 export const ESPERA_MAXIMA_MS = 3000;
 
-function avisar(onde: string, erro?: { code?: string } | null) {
-  console.warn("premiado-indicacao", onde, erro?.code || "sem resposta");
+function avisar(onde: string, erro?: { code?: string } | null, motivo = "sem resposta") {
+  console.warn("premiado-indicacao", onde, erro?.code || motivo);
 }
 
 /**
@@ -76,8 +76,11 @@ export async function codigoParaCompartilhar(userId: string): Promise<string | n
       aparelho = crypto.randomUUID();
       guardados.set(COOKIE_APARELHO, aparelho, OPCOES_APARELHO);
     }
+    const internet = await internetDaPessoa();
+    // O link sai assim mesmo, mas sem a comparação de internet com a do amigo: se for sempre, o servidor mudou.
+    if (!internet) avisar("internet", null, "endereço ausente ou inválido");
     const { error: semOrigem } = await supabaseAdmin().rpc("premiado_marcar_origem", {
-      p_usuario: userId, p_aparelho: aparelho, p_ip: await internetDaPessoa(),
+      p_usuario: userId, p_aparelho: aparelho, p_ip: internet,
     }).abortSignal(AbortSignal.timeout(ESPERA_MAXIMA_MS));
     if (semOrigem) { avisar("origem", semOrigem); return null; }
     const { data, error } = await (await createClient()).rpc("premiado_meu_codigo").abortSignal(AbortSignal.timeout(ESPERA_MAXIMA_MS));

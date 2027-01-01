@@ -96,6 +96,16 @@ test('bot ou navegador sem identificação não conta', () => {
   assert.equal(ehBot(null), true);
   assert.equal(ehBot(''), true);
   assert.equal(ehBot('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36'), false);
+  // Celular da marca Cubot é gente
+  for (const modelo of ['CUBOT', 'CUBOT KING KONG 5 Pro', 'CUBOT_X18_Plus', 'X30 Build/CUBOT_X30', 'Cubot Note 20 Build/Cubot_Note_20']) {
+    assert.equal(ehBot(`Mozilla/5.0 (Linux; Android 11; ${modelo}) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36`), false, modelo);
+  }
+  // O nome da marca não abre a porta para robô
+  for (const robo of [
+    'Mozilla/5.0 (Linux; Android 11; CUBOT X30) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    'Mozilla/5.0 (Linux; Android 11; CUBOT X30) AppleWebKit/537.36 HeadlessChrome/124.0',
+    'Mozilla/5.0 (Linux; Android 11; cubotbot)', 'Mozilla/5.0 (Linux; Android 11) Focubot/1.0', 'Cubot/1.0 (+https://robo.test)',
+  ]) assert.equal(ehBot(robo), true, robo);
 });
 
 test('lista grande vai em partes de 60 sem perder a posição', () => {

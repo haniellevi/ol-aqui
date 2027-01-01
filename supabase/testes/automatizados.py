@@ -8,7 +8,7 @@ from radar_piloto_concorrencia import verificar_radar_piloto
 from item22_retirada_concorrencia import verificar_retirada_concorrente
 from autosservico_concorrencia import verificar_autosservico
 from item26_compliance_concorrencia import verificar_compliance_concorrente
-from premiado_concorrencia import PRE_INDICACAO, verificar_indicacao, verificar_premiado
+from premiado_concorrencia import PRE_INDICACAO, verificar_indicacao, verificar_ligar, verificar_premiado, verificar_trava
 root = Path(__file__).resolve().parents[2]
 container = 'olaki-test-' + uuid.uuid4().hex[:10]
 def run(*args, **kwargs):
@@ -73,6 +73,13 @@ try:
               commit;"""))
         if p.name == '20270102030000_premiado_indicacao.sql':
             checked(sql(PRE_INDICACAO))
+        ultima = {'20270102010000_premiado_base.sql':'vitrines_lojas', '20270102020000_premiado_acoes.sql':'falhas_sistema', '20270102030000_premiado_indicacao.sql':'favoritos'}.get(p.name)
+        if ultima:
+            # Como no editor SQL do Supabase: o arquivo inteiro numa consulta só, sem begin nem commit.
+            def colar(texto): return run('docker','exec',container,'psql','-X','-q','-U','postgres','-d','olaki','-v','ON_ERROR_STOP=1','-c',texto)
+            verificar_trava(sql, colar, p.read_text(), ultima)
+            checked(colar(p.read_text()))
+            continue
         checked(sql('begin;\n'+p.read_text()+'\ncommit;'))
         if p.name == '20261203031000_autosservico_vitrines.sql':
             checked(sql("""do $$ begin
@@ -670,6 +677,7 @@ try:
     checked(sql((root/'supabase/testes/934_busca_radar.sql').read_text()))
     print('PASS: buscas sem resultado só pelo administrador e chave do contato direto do Radar desligada', flush=True)
     # Mercado Premiado (02/01/2027).
+    checked(sql("do $$ begin assert (select count(*)=0 from public.premiado_telefones), 'a migração guardou número de WhatsApp com o programa desligado'; end $$;"))
     premiado_base = sql((root/'supabase/testes/940_premiado_base.sql').read_text())
     checked(premiado_base)
     assert 'WARNING:  Ajuste premiado.loja_anuncios_minimo' in premiado_base.stderr, 'ajuste estragado sem aviso no registro do banco'
@@ -716,6 +724,8 @@ try:
     print('PASS: Mercado Premiado: indicação, suspeitos e decisão', flush=True)
     verificar_indicacao(sql, checked)
     print('PASS: Mercado Premiado: confirmações, registros e decisões juntos rendem uma vez só', flush=True)
+    verificar_ligar(sql, checked)
+    print('PASS: Mercado Premiado: ligar junto com confirmações não perde número, e ligar sem a carga não liga', flush=True)
 
 finally:
     run('docker','stop',container)

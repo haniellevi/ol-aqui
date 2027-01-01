@@ -11,6 +11,11 @@
 --     de novo na mesma transação, senão as esperas de vários anúncios se somariam. Por isso uma
 --     transação pode aprovar anúncios de várias pessoas sem segurar antes todas as linhas de perfis.
 
+-- Espera curta e ordem das tabelas: ver o começo de 20270102010000_premiado_base.sql.
+set local lock_timeout = '3s';
+lock table public.vitrines_lojas, public.anuncios, public.radar_pedidos in share row exclusive mode;
+lock table public.falhas_sistema in access exclusive mode;   -- troca a lista de tipos: nem leitura entra até o fim
+
 -- "Este anúncio (loja, venda) já rendeu?", para qualquer dono, e os números de um anúncio.
 create index premiado_numeros_origem_idx on public.premiado_numeros (origem, acao);
 
@@ -83,8 +88,9 @@ end $$;
 
 -- Falha de um gatilho: anota e deixa a ação seguir. Se foi por trava, esta transação não espera mais.
 -- O cartão é uma linha por dia, que fica presa até o fim da transação de quem anotou. Por isso a espera
--- aqui é de 10 ms: se outra transação está com ele, o cartão já vai aparecer e só a contagem fica menor;
--- a lista, que não disputa nada, guarda todas. Erro nas duas partes também só vira aviso.
+-- aqui é de 10 ms. Se outra transação está com ele, esta não conta no cartão: em geral ele aparece assim
+-- mesmo, com a contagem menor, mas não se a outra desistir ou se for o administrador marcando o cartão como
+-- resolvido. A lista, que não disputa nada, guarda todas. Erro nas duas partes também só vira aviso.
 create function public.premiado_falhou(p_usuario text, p_acao text, p_origem text, p_erro text, p_codigo text)
 returns void language plpgsql security definer
 set search_path = public, extensions
@@ -277,7 +283,7 @@ begin
   end;
 
   if not (new.status = 'ativo' and (v_antes is null or v_antes in ('rascunho', 'em_analise')))
-     and not (new.status = 'vendido' and v_antes not in ('excluido', 'congelado')) then
+     and not (new.status = 'vendido' and v_antes = 'ativo') then   -- só vende o que está no ar, como em marcar_vendido
     return null;
   end if;
   select v.dono_id into v_dono from public.vitrines_lojas v where v.id = new.vitrine_id;

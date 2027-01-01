@@ -5,6 +5,14 @@
 -- premiado_dar_numeros. Nada aqui é chamado pelo site, a não ser premiado_resumo.
 -- Todas as regras de dia e hora usam o horário de Fortaleza.
 
+-- Com o site no ar: espera no máximo 3 segundos por cada trava; se não der, nada é gravado e é só rodar de novo.
+-- As tabelas que já existem são seguras aqui, de uma vez e sempre nesta ordem nos três arquivos do Premiado, que é a
+-- do próprio site (perfil, loja, anúncio): microrregioes, configuracoes, perfis, vitrines_lojas, anuncios,
+-- radar_pedidos, favoritos, falhas_sistema. O site continua lendo; só as gravações nelas esperam o fim do arquivo.
+-- Rode o arquivo inteiro de uma vez: o editor SQL faz dele uma transação só, e sem transação o lock table dá erro.
+set local lock_timeout = '3s';
+lock table public.microrregioes, public.configuracoes, public.perfis, public.vitrines_lojas in share row exclusive mode;
+
 -- O sorteio dos números usa gen_random_bytes, que vem desta extensão. Se ela já existir, nada muda.
 create extension if not exists pgcrypto with schema extensions;
 
@@ -36,7 +44,7 @@ insert into public.configuracoes (chave, valor, grupo, publico, descricao) value
   ('premiado.vendidos_maximo', '5', 'premiado', true,
    'Quantos anúncios vendidos rendem números no mesmo período'),
   ('premiado.anuncio_dias_minimo', '7', 'premiado', true,
-   'Apagou o anúncio antes destes dias: perde os números dele'),
+   'Apagou o anúncio antes destes dias, com o período ainda aberto e sem ter vendido: perde os números dele'),
   ('premiado.dias_captura', '[1, 5]', 'premiado', true,
    'Dias da semana em que dá para pegar o número.'),
   ('premiado.limite_periodo', '0', 'premiado', true,

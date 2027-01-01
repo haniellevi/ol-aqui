@@ -173,9 +173,10 @@ premiado_indicacoes(id uuid pk, indicador_id text null, indicado_id text null un
   estado text in ('aguardando_whatsapp','aguardando_acao','valendo','em_analise','recusada'),
   motivo text, decidido_por text, decidido_em timestamptz, criado_em, confirmado_em)
 premiado_telefones(resumo text pk, visto_em timestamptz, usado_em timestamptz null)  -- sha256 do número; sem FK: sobrevive à conta
--- visto_em = primeira vez que qualquer conta confirmou o número (gravado mesmo com o programa desligado; a migração registra os já confirmados)
+-- visto_em = primeira confirmação conhecida do número, em qualquer conta. Desligado em todas as regiões, nada é guardado;
+-- ligar em qualquer uma (gatilho em configuracoes) carrega os já confirmados na mesma transação
 -- usado_em = quando o número rendeu uma indicação
-premiado_meu_codigo() returns text                       -- authenticated; cria na primeira vez
+premiado_meu_codigo() returns text                       -- authenticated; cria na primeira vez; nulo sem aparelho gravado
 premiado_marcar_origem(p_usuario text, p_aparelho text, p_ip inet) returns void      -- service_role
 premiado_contar_clique(p_codigo text) returns boolean    -- service_role; false = código não existe ou desligado
 premiado_registrar_indicacao(p_usuario text, p_codigo text, p_aparelho text, p_ip inet) returns text  -- service_role

@@ -4,7 +4,7 @@
 -- Como nada rende duas vezes:
 --   * cada amigo tem uma indicação só, para sempre (indicado_id é único, e recusada não volta);
 --   * cada número de WhatsApp rende uma indicação só, para sempre, mesmo que a conta seja apagada ou o número
---     passe por várias contas (premiado_telefones);
+--     passe por várias contas (premiado_telefones, que só guarda números a partir do momento em que o programa é ligado);
 --   * a origem dos números é o ID da indicação, e cada origem rende uma vez (premiado_dar_numeros).
 -- Como nada se perde: se o crédito falhar (em geral, por espera de trava), os dois ficam sem número e a indicação
 -- vai para a lista de análise do painel com o motivo 'falha_no_credito'. Dali ela rende quando o painel aprova ou,
@@ -16,6 +16,11 @@
 --   recusada:   'whatsapp_repetido', 'programa_desligado', 'amigo_nao_participa', 'recusada_no_painel'
 --   em_analise: 'falha_no_credito' e 'numeros_acabaram' (sem números ainda); nulo quando a razão está em suspeitas
 -- Nos números, a recusa do painel usa o motivo 'indicacao_recusada', que nenhuma outra parte devolve.
+
+-- Espera curta e ordem das tabelas: ver o começo de 20270102010000_premiado_base.sql.
+set local lock_timeout = '3s';
+lock table public.configuracoes, public.perfis, public.vitrines_lojas, public.anuncios, public.radar_pedidos, public.favoritos
+  in share row exclusive mode;
 
 -- ---------------------------------------------------------------------
 -- 1. Tabelas: só as funções leem e gravam
@@ -45,9 +50,11 @@ create index premiado_indicacoes_indicador_idx on public.premiado_indicacoes (in
 
 -- Números de WhatsApp já confirmados no site. Guarda o resumo, nunca o número, e fica mesmo depois de a conta ser
 -- apagada: é o que impede refazer a conta para ganhar de novo. Por isso não tem ligação com perfis.
+-- Com o programa desligado em todas as regiões, nada entra aqui. Ligar em qualquer uma carrega os já confirmados
+-- (premiado_ao_ligar); desligar não apaga. O custo aceito: o número de uma conta apagada antes de ligar pode render uma vez.
 create table public.premiado_telefones (
   resumo   text primary key,
-  visto_em timestamptz not null,   -- primeira vez que qualquer conta confirmou o número, com o programa ligado ou não
+  visto_em timestamptz not null,   -- primeira confirmação conhecida do número, em qualquer conta
   usado_em timestamptz             -- quando o número rendeu uma indicação
 );
 
@@ -70,6 +77,13 @@ as $$
     regexp_replace(regexp_replace(p_numero, '[^0-9]', '', 'g'), '^(55[1-9][0-9])([6-9][0-9]{7})$', '\19\2'), 'UTF8')), 'hex')
 $$;
 
+-- Ligado em alguma região, pelo valor geral ou por uma exceção. É o que permite guardar números de WhatsApp.
+create function public.premiado_ligado_em_alguma_regiao()
+returns boolean language sql stable security definer
+set search_path = public, extensions
+as $$ select exists (select 1 from public.configuracoes c where c.chave = 'premiado.ligado' and c.valor = 'true'::jsonb) $$;
+
+-- Com o programa desligado em todas as regiões, não faz nada.
 -- A hora é a do relógio, não a do começo da transação nem a que o site manda: o perfil pode nascer já confirmado
 -- com uma hora um pouco anterior à dele, e o próprio número não pode parecer de outra conta.
 create function public.premiado_registrar_telefone(p_numero text)
@@ -77,8 +91,56 @@ returns void language sql security definer
 set search_path = public, extensions
 as $$
   insert into public.premiado_telefones (resumo, visto_em)
-  values (public.premiado_resumo_telefone(p_numero), clock_timestamp()) on conflict (resumo) do nothing
+  select public.premiado_resumo_telefone(p_numero), clock_timestamp() where public.premiado_ligado_em_alguma_regiao()
+  on conflict (resumo) do nothing
 $$;
+
+-- Guarda os números confirmados hoje nos perfis, com a data da confirmação (nunca antes de o perfil existir, pelo mesmo
+-- motivo da hora do relógio). Pode rodar de novo: fica sempre a data mais antiga, e o uso não muda.
+-- A trava espera as confirmações em andamento, que leram "desligado" e não se registraram, e segura as novas, que só vão
+-- ler os ajustes depois: nenhuma fica de fora. Ela também faz duas cargas juntas virarem uma depois da outra. Ler perfis
+-- e travar a linha de uma pessoa continuam livres; gravar em perfis espera a carga
+-- (cerca de meio segundo com 50 mil contas confirmadas, medido num banco de teste).
+create function public.premiado_carregar_telefones()
+returns void language plpgsql security definer
+set search_path = public, extensions
+as $$
+begin
+  lock table public.perfis in share row exclusive mode;
+  insert into public.premiado_telefones as t (resumo, visto_em)
+  select public.premiado_resumo_telefone(p.whatsapp), min(greatest(p.whatsapp_verificado_em, p.criado_em))
+    from public.perfis p where p.whatsapp is not null and p.whatsapp_verificado_em is not null
+   group by 1
+  on conflict (resumo) do update set visto_em = excluded.visto_em where excluded.visto_em < t.visto_em;
+end $$;
+
+-- Ligar carrega os números na mesma transação, por qualquer caminho: painel, exceção de região ou SQL direto. Apagar uma
+-- exceção desligada com o geral ligado também liga a região. Sem a carga a regra contra número repetido ficaria furada:
+-- se ela falhar, ligar falha junto. Desligar e mudar outros ajustes não passam por ela.
+create function public.premiado_ao_ligar()
+returns trigger language plpgsql security definer
+set search_path = public, extensions
+set lock_timeout = '3s'
+as $$
+declare
+  -- Nulo: a linha não existia (ou deixou de existir) ou é de outro ajuste.
+  v_antes  boolean := case when tg_op <> 'INSERT' and old.chave = 'premiado.ligado' then old.valor = 'true'::jsonb end;
+  v_depois boolean := case when tg_op <> 'DELETE' and new.chave = 'premiado.ligado' then new.valor = 'true'::jsonb end;
+begin
+  if (v_depois and v_antes is not true)
+     or (v_antes = false and v_depois is null and public.premiado_ligado_em_alguma_regiao()) then
+    perform public.premiado_carregar_telefones();
+  end if;
+  return null;
+exception
+  when lock_not_available or deadlock_detected then
+    raise exception 'O Mercado Premiado não foi ligado: há contas sendo gravadas neste momento. Tente de novo em instantes.' using errcode = '55P03';
+  when query_canceled or others then   -- query_canceled: passou do tempo máximo de uma consulta
+    raise exception 'O Mercado Premiado não foi ligado: não foi possível registrar os números de WhatsApp já confirmados. Tente de novo.'
+      using errcode = sqlstate, detail = sqlerrm;
+end $$;
+create trigger zz_premiado_ligar after insert or update or delete on public.configuracoes
+  for each row execute function public.premiado_ao_ligar();
 
 -- ---------------------------------------------------------------------
 -- 3. Código de cada pessoa
@@ -109,10 +171,15 @@ begin
   end loop;
 end $$;
 
+-- Nulo também enquanto nenhum aparelho foi gravado (premiado_marcar_origem): quem chamasse direto, sem passar pelo site,
+-- teria um link que não dá para comparar com o aparelho do amigo.
 create function public.premiado_meu_codigo()
 returns text language sql security definer
 set search_path = public, extensions
-as $$ select public.premiado_codigo_de(public.usuario_id()) $$;
+as $$
+  select public.premiado_codigo_de(public.usuario_id())
+   where exists (select 1 from public.premiado_codigos c where c.usuario_id = public.usuario_id() and c.aparelho is not null)
+$$;
 
 -- Aparelho e internet de quem indica. Dado que faltar não apaga o que já havia.
 create function public.premiado_marcar_origem(p_usuario text, p_aparelho text, p_ip inet)
@@ -354,7 +421,7 @@ end $$;
 -- ---------------------------------------------------------------------
 -- 7. Gatilhos: rodam depois da ação principal e nunca a derrubam
 -- ---------------------------------------------------------------------
--- Número confirmado, com o programa ligado ou não: registra e tenta o crédito.
+-- Número confirmado: registra, se o programa está ligado em alguma região, e tenta o crédito.
 create function public.premiado_ao_confirmar_whatsapp()
 returns trigger language plpgsql security definer
 set search_path = public, extensions
@@ -378,14 +445,11 @@ create trigger zzz_premiado_whatsapp_mudou after update on public.perfis
     and (old.whatsapp, old.whatsapp_verificado_em) is distinct from (new.whatsapp, new.whatsapp_verificado_em))
   execute function public.premiado_ao_confirmar_whatsapp();
 
--- Os que já estavam confirmados, com a data da confirmação (nunca antes de o perfil existir, pelo mesmo motivo da
--- hora do relógio). Depois dos gatilhos de propósito: criar o gatilho espera as confirmações em andamento, e toda
--- confirmação seguinte já passa por ele. Antes, a que entrasse entre a carga e o gatilho não seria registrada.
-insert into public.premiado_telefones as t (resumo, visto_em)
-select public.premiado_resumo_telefone(p.whatsapp), min(greatest(p.whatsapp_verificado_em, p.criado_em))
-  from public.perfis p where p.whatsapp is not null and p.whatsapp_verificado_em is not null
- group by 1
-on conflict (resumo) do update set visto_em = least(t.visto_em, excluded.visto_em);
+-- O programa nasce desligado, e esta migração não guarda número nenhum. Só se alguém o ligou entre a primeira migração
+-- e esta, antes de o gatilho de ligar existir, a carga é feita aqui.
+do $$ begin
+  if public.premiado_ligado_em_alguma_regiao() then perform public.premiado_carregar_telefones(); end if;
+end $$;
 
 -- A ação do amigo completa a indicação que esperava por ela, e a que tinha falhado.
 create function public.premiado_ao_agir()
@@ -642,7 +706,8 @@ end $$;
 -- 9. Permissões
 -- ---------------------------------------------------------------------
 revoke all on function
-  public.premiado_resumo_telefone(text), public.premiado_registrar_telefone(text), public.premiado_codigo_de(text),
+  public.premiado_resumo_telefone(text), public.premiado_ligado_em_alguma_regiao(), public.premiado_registrar_telefone(text),
+  public.premiado_carregar_telefones(), public.premiado_ao_ligar(), public.premiado_codigo_de(text),
   public.premiado_meu_codigo(), public.premiado_marcar_origem(text, text, inet), public.premiado_contar_clique(text),
   public.premiado_mesma_internet(inet, inet), public.premiado_tem_acao_real(text), public.premiado_travar_indicacao(uuid),
   public.premiado_creditar_indicacao(uuid, boolean), public.premiado_tentar_indicacao(text),

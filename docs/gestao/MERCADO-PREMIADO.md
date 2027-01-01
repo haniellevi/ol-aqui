@@ -74,6 +74,8 @@ A indicação vai para análise quando acontece um destes:
 
 O quarto caso é recusado direto. Nos três primeiros, os números dos dois ficam "em análise".
 
+Para o quarto caso, o banco guarda um resumo de cada WhatsApp confirmado, que continua lá mesmo se a conta for apagada. Isso só começa quando o programa é ligado em alguma região: na hora de ligar, o banco registra sozinho os que já estavam confirmados. O número de uma conta apagada antes disso pode render uma vez.
+
 Duas proteções ficam prontas no painel, **desligadas**: limite de números por pessoa no período e exigência de uma ação real do amigo (anunciar, pedir no Radar ou favoritar).
 
 ## 6. Como saber se está crescendo
