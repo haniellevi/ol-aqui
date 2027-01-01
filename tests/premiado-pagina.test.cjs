@@ -10,8 +10,8 @@ const { carregar } = require('./carregar.cjs');
 const REGIAO = '90000000-0000-4000-a000-000000000001';
 const OUTRA = '90000000-0000-4000-a000-000000000002';
 const FECHA = '2027-02-06T00:00:00-03:00'; // o último dia é a sexta, 5 de fevereiro
-const DESLIGADO = { ligado: false, fechaEm: null, premio: null, ultimo: null };
-const LIGADO = { ligado: true, fechaEm: FECHA, premio: null, ultimo: null };
+const DESLIGADO = { ligado: false, fechaEm: null, premio: null, ultimo: null, esperando: null };
+const LIGADO = { ligado: true, fechaEm: FECHA, premio: null, ultimo: null, esperando: null };
 const PREMIO = { titulo: 'Bicicleta aro 29', texto: 'Com capacete.', foto: 'https://fotos.test/b.webp', loja: { nome: 'Loja Boa', slug: 'loja-boa' } };
 const AJUSTES = {
   'premiado.numeros_captura': 1, 'premiado.numeros_indicou': 5, 'premiado.numeros_indicado': 2, 'premiado.numeros_anuncio_primeiro': 5,
@@ -279,12 +279,20 @@ test('resumo que falhou é nulo para a página e continua "desligado" para quem 
   assert.deepEqual([await fora.lerResumoPremiado(REGIAO), await fora.resumoPremiado(REGIAO)], [DESLIGADO, DESLIGADO]);
 });
 
+test('página ligada: lista fechada esperando o resultado tem um cartão curto, antes do último sorteio', async () => {
+  const ultimo = { numeroLoteria: '12345', numeroGanhador: '12340', nome: 'Ana', cidade: 'Corrente', foto: null, extracaoEm: '2027-01-06', vizinhos: ['12340', '12351'] };
+  const texto = visivel((await pagina({ resumo: { ...LIGADO, ultimo, esperando: '2027-02-05' } })).html);
+  assert.match(texto, /A lista que fechou em 5 de fevereiro está esperando o resultado da Loteria Federal\./);
+  assert.ok(texto.indexOf('está esperando') < texto.indexOf('Último sorteio'));
+  assert.match(texto, /Ver os 2 números mais próximos/);
+  assert.doesNotMatch(visivel((await pagina({ resumo: LIGADO })).html), /está esperando/);
+});
+
 // ---------------------------------------------------------------- links do site
 
-test('o programa só pode ser ligado depois do sorteio pronto, e os passos não prometem mais do que a lista atual', async () => {
+test('o sorteio existe: a trava saiu do código, e os passos não prometem mais do que a lista atual', async () => {
   const regras = carregar('src/lib/premiado/regras.ts');
-  assert.equal(regras.SORTEIO_PRONTO, false, 'a Tarefa 8 muda isto junto com o sorteio');
-  assert.equal(regras.AVISO_SORTEIO, 'O sorteio do Mercado Premiado ainda não está pronto. Até lá, ele não pode ser ligado.');
+  assert.ok(!('SORTEIO_PRONTO' in regras) && !('AVISO_SORTEIO' in regras));
   assert.match(visivel((await pagina()).html), /Eles valem para o sorteio desta lista\./);
 });
 
@@ -453,10 +461,11 @@ test('rascunho do regulamento: o que falta fica marcado, e quantidades e regras 
   for (const falta of [/\[a preencher: nome[^\]]*\]/, /\[a preencher: CNPJ[^\]]*\]/, /\[a preencher: contato[^\]]*\]/, /\[a preencher: prazo[^\]]*\]/, /\[a preencher: local[^\]]*\]/]) assert.match(publicavel, falta);
   assert.match(publicavel, /valem as que estiverem na página do Mercado Premiado na hora da ação/);
   for (const regra of [/23h59/, /véspera do primeiro sábado do mês/, /1º prêmio da primeira extração da Loteria Federal depois/, /5 últimos/, /vence o \*{0,2}maior/, /99999 e 00000 não são vizinhos/, /WhatsApp confirmado/, /equipe[^.]*não (participa|concorre)/i]) assert.match(publicavel, regra);
-  assert.doesNotMatch(publicavel, /\b\d+ números?\b(?! mais)|notificaç|no celular|10 números mais próximos/i, 'quantidade fixa ou promessa do que ainda não existe');
+  assert.doesNotMatch(publicavel, /\b\d+ números?\b(?! mais)|notificaç|no celular/i, 'quantidade fixa ou promessa do que ainda não existe');
   assert.doesNotMatch(texto, /\bLei\b|jurídic|advogad|Caixa autoriz|autorização da/i, 'nada da parte legal');
-  assert.match(topo, /sorteio/i);
+  assert.match(publicavel, /mostra os 10 números mais próximos do resultado, sem nomes/);
+  assert.doesNotMatch(topo, /Parte 3|não deixa ligar/, 'o sorteio já existe');
   assert.match(publicavel, /O WhatsApp do amigo não pode ter sido usado antes em outra conta, e cada número vale para uma indicação só\./);
   const migracao = fs.readFileSync('supabase/migrations/20270102040000_premiado_regulamento_ajuda.sql', 'utf8');
-  for (const t of [publicavel, migracao]) assert.match(t, /Se a equipe bloquear o anúncio por descumprir as regras do site, os números dele também saem enquanto a lista estiver aberta, mesmo que ele já tenha sido vendido\./);
+  for (const t of [publicavel, migracao]) assert.match(t, /Se a equipe bloquear o anúncio por descumprir as regras do site, os números que ele ganhou por ser publicado também saem enquanto a lista estiver aberta, mesmo que ele já tenha sido vendido\. O número ganho por marcar como vendido continua valendo\./);
 });

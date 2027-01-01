@@ -1,6 +1,11 @@
 /* eslint-disable @next/next/no-img-element -- foto do ganhador no Storage; img simples é leve no 3G */
+import type { ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import type { ResumoPremiado } from "@/lib/dados/premiado";
-import { diaDoMes } from "@/lib/premiado/regras";
+import { diaDoMes, osMaisProximos } from "@/lib/premiado/regras";
+
+/** Linha que abre o que está recolhido nos cartões do programa. */
+export const resumoRecolhido = "flex min-h-toque w-fit max-w-full cursor-pointer items-center gap-1 text-sm font-semibold text-laranja-escuro hover:underline focus-visible:outline-3 focus-visible:outline-laranja-escuro";
 
 /** Resultado do período que acabou de fechar na região. */
 export function UltimoSorteio({ ultimo }: { ultimo: NonNullable<ResumoPremiado["ultimo"]> }) {
@@ -21,7 +26,27 @@ export function UltimoSorteio({ ultimo }: { ultimo: NonNullable<ResumoPremiado["
           </p>
         </div>
       ) : <p className="text-base">Ninguém participou deste sorteio.</p>}
-      {vizinhos.length > 0 && <p className="text-sm text-texto-suave">Números mais próximos: <span className="tabular-nums">{vizinhos.join(", ")}</span></p>}
+      {vizinhos.length > 0 && (
+        <details className="group">
+          <summary className={resumoRecolhido}>
+            <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
+            <span>{`Ver ${osMaisProximos(vizinhos.length)}`}</span>
+          </summary>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1">
+            {vizinhos.map((n) => <li key={n} className="text-base font-semibold text-beringela tabular-nums">{n}</li>)}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+/** Lista fechada sem resultado confirmado. `children`: os números da pessoa nela. */
+export function EsperandoResultado({ fechouEm, children }: { fechouEm: string; children?: ReactNode }) {
+  return (
+    <section aria-label="Lista esperando o resultado" className="flex min-w-0 flex-col gap-1 rounded-card border border-borda bg-cartao p-3 md:p-4">
+      <p className="text-base">A lista que fechou em {diaDoMes(fechouEm)} está esperando o resultado da Loteria Federal.</p>
+      {children}
     </section>
   );
 }

@@ -388,3 +388,87 @@ def verificar_ligar(sql, checked):
     desligar()
 
     checked(sql("delete from public.perfis where id like 'user_pe%'; delete from public.microrregioes where slug like 'premiado-liga-%';"))
+
+
+def verificar_sorteio(sql, checked):
+    """Sorteio: dois toques em confirmar, correção e bloqueio ao mesmo tempo. Devolve os segundos para confirmar com 5 mil avisos."""
+    juntos, confere, ajuste = ferramentas(sql, checked)
+    ADM, ED = 'user_peAdmin', '94490000-0000-4000-a000-000000000001'
+
+    def como(comando):
+        return f"set local request.jwt.claim.role='authenticated'; set local request.jwt.claim.sub='{ADM}'; {comando}"
+
+    def confirmar(numero, resultado):
+        return como(f"select public.admin_premiado_confirmar('{ED}','{numero}','{resultado}')")
+
+    def transacao(comando, espera=0.5):
+        return f"begin; {comando}; select pg_sleep({espera}); commit;"
+
+    def abrir():
+        checked(sql(f"""delete from public.notificacoes where usuario_id like 'user_pe%'; delete from public.contas_bloqueadas where usuario_id like 'user_pe%';
+          delete from public.premiado_numeros; delete from public.premiado_edicoes;
+          insert into public.premiado_edicoes(id,microrregiao_id,sabado,abre_em,fecha_em,numero_loteria,concurso,extracao_em)
+            select '{ED}',id,current_date-10,now()-interval '40 days',now()-interval '10 days','50000',6200,current_date-10 from public.microrregioes where slug='corrente-pi';
+          insert into public.premiado_numeros(edicao_id,numero,usuario_id,acao,origem) values ('{ED}','50001','user_peA','captura','a'),('{ED}','40000','user_peB','captura','b');"""))
+
+    def atras(primeiro, segundo):
+        """O segundo comando chega enquanto o primeiro ainda não gravou."""
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            a = pool.submit(sql, transacao(primeiro))
+            time.sleep(0.2)
+            b = pool.submit(sql, f"begin; {segundo}; commit;")
+            return a.result(), b.result()
+
+    checked(sql(f"""insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em,e_admin)
+      select x.id,m.id,'Pessoa Sorteada','Corrente',x.zap,now(),x.id='{ADM}' from public.microrregioes m,
+        (values ('{ADM}','5589999944901'),('user_peA','5589999944902'),('user_peB','5589999944903')) x(id,zap) where m.slug='corrente-pi';"""))
+    ajuste('ligado', 'true')
+
+    # Dois toques em "Confirmar": um sorteio, um registro e um aviso por pessoa
+    abrir()
+    juntos(*[confirmar('50001', '50000')] * 3)
+    confere(f"(select status='confirmada' and numero_ganhador='50001' and ganhador_id='user_peA' from public.premiado_edicoes where id='{ED}') "
+            "and (select count(*)=2 and count(distinct usuario_id)=2 from public.notificacoes where usuario_id like 'user_pe%') "
+            f"and (select count(*)=1 from public.logs_atividade where registro_id='{ED}')", 'três toques, uma confirmação')
+
+    # A correção entrou primeiro: a tela velha não confirma
+    abrir()
+    a, b = atras(como(f"select public.admin_premiado_digitar_resultado('{ED}',6200,current_date-10,'40001')"), confirmar('50001', '50000'))
+    checked(a)
+    assert b.returncode and 'O resultado mudou' in b.stderr, b.stderr
+    confere(f"(select status='aberta' and numero_loteria='40001' and numero_ganhador is null from public.premiado_edicoes where id='{ED}')", 'correção antes da confirmação')
+
+    # A confirmação entrou primeiro: a correção chega tarde
+    abrir()
+    a, b = atras(confirmar('50001', '50000'), como(f"select public.admin_premiado_digitar_resultado('{ED}',6200,current_date-10,'40001')"))
+    checked(a)
+    assert b.returncode and 'não muda mais' in b.stderr, b.stderr
+    confere(f"(select status='confirmada' and numero_loteria='50000' and numero_ganhador='50001' from public.premiado_edicoes where id='{ED}')", 'confirmação antes da correção')
+
+    # A rotina e quem digita ao mesmo tempo: fica o que foi digitado, nunca uma mistura
+    abrir()
+    checked(sql(f"update public.premiado_edicoes set numero_loteria=null,concurso=null,extracao_em=null where id='{ED}';"))
+    a, b = atras(como(f"select public.admin_premiado_digitar_resultado('{ED}',6200,current_date-10,'11111')"),
+                 f"select public.premiado_guardar_resultado('{ED}',6201,current_date-9,'22222')")
+    checked(a); checked(b)
+    confere(f"(select numero_loteria='11111' and concurso=6200 and extracao_em=current_date-10 and resultado_digitado_por='{ADM}' from public.premiado_edicoes where id='{ED}')", 'rotina atrás de quem digita')
+
+    # 5 mil pessoas concorrendo: a confirmação cabe no prazo do banco (8 segundos para quem usa o site)
+    abrir()
+    checked(sql(f"""set session_replication_role=replica;
+      insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em)
+        select 'user_peM'||g,m.id,'Participante','Corrente','55899'||(10000000+g),now() from public.microrregioes m, generate_series(1,5000) g where m.slug='corrente-pi';
+      insert into public.premiado_numeros(edicao_id,numero,usuario_id,acao,origem)
+        select '{ED}',lpad((g*6+30000)::text,5,'0'),'user_peM'||g,'captura','m' from generate_series(1,5000) g where (g*6+30000) not in (40000,50001);
+      set session_replication_role=origin;
+      analyze public.perfis; analyze public.premiado_numeros;"""))
+    inicio = time.monotonic()
+    checked(sql(f"begin; set local statement_timeout='8s'; {confirmar('50001', '50000')}; commit;"))
+    demorou = time.monotonic() - inicio
+    confere(f"(select total_numeros=(select count(*) from public.premiado_numeros) and ganhador_id='user_peA' from public.premiado_edicoes where id='{ED}') "
+            "and (select count(*) from public.notificacoes where usuario_id like 'user_pe%')=(select count(distinct usuario_id) from public.premiado_numeros)", 'todos avisados')
+
+    checked(sql("""delete from public.notificacoes where usuario_id like 'user_pe%'; delete from public.premiado_numeros; delete from public.premiado_edicoes;
+      delete from public.perfis where id like 'user_pe%';"""))
+    ajuste('ligado', 'false')
+    return demorou

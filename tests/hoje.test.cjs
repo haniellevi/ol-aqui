@@ -4,11 +4,13 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { carregar } = require('./carregar.cjs');
 
-function banco({ falha, vencidas = [], testes = [], lojas = [], atendimentos = 0, filaLojas = [], falhaFilaLojas = false, premiado = { total: 0, itens: [] }, falhasAbertas = [] } = {}) {
+function banco({ falha, vencidas = [], testes = [], lojas = [], atendimentos = 0, filaLojas = [], falhaFilaLojas = false, premiado = { total: 0, itens: [] }, falhasAbertas = [], sorteios = [] } = {}) {
   const consultas = [];
   return {
     consultas,
-    rpc: async (nome, args) => nome === 'admin_falhas_abertas' ? { data: falhasAbertas, error: null }
+    rpc: async (nome, args) => nome === 'admin_premiado_sorteios'
+      ? (consultas.push({ sorteios: args }), sorteios ? { data: sorteios, error: null } : { data: null, error: { code: 'XX000', message: 'offline' } })
+      : nome === 'admin_falhas_abertas' ? { data: falhasAbertas, error: null }
       : nome === 'admin_premiado_indicacoes'
       ? (consultas.push({ rpc: nome, args }), premiado ? { data: premiado, error: null } : { data: null, error: { code: 'XX000', message: 'offline' } })
       : nome === 'admin_fila_verificacao_loja'
@@ -153,6 +155,23 @@ test('Hoje junta os suspeitos do Mercado Premiado que esperam decisão, de todas
   assert.ok(falhou.falhas.includes('Mercado Premiado'));
   const { NOME_TIPO } = carregar('src/lib/admin/hoje.ts', { '@/lib/falhas': { registrarFalha: async () => {} } });
   assert.ok(NOME_TIPO.premiado_suspeitos);
+});
+
+test('sorteio do Mercado Premiado: confirmar quando há resultado, digitar depois de 3 dias sem ele, e nenhuma das duas é adiável', async () => {
+  const s = (id, situacao, fecha_em) => ({ id, regiao_id: 'r1', regiao: 'Corrente', sabado: fecha_em.slice(0, 10), fecha_em, situacao });
+  const dias = (n) => new Date(agora.getTime() - n * 86_400_000).toISOString();
+  const db = banco({ sorteios: [s('e1', 'pronto', dias(1)), s('e2', 'esperando', dias(3)), s('e3', 'esperando', dias(2.9)), s('e4', 'confirmada', dias(40)), s('e5', 'sem_ganhador', dias(70))] });
+  const { tarefas } = await tarefasDeHoje(db, agora);
+  assert.deepEqual(tarefas.map((t) => [t.tipo, t.alvo, t.titulo, t.urgente, t.adiavel, t.acao.href]), [
+    ['premiado_confirmar', 'e1', 'Confirmar o ganhador do Mercado Premiado', true, false, '/admin/premiado?aba=sorteio&regiao=r1&edicao=e1'],
+    ['premiado_digitar', 'e2', 'Digitar o resultado da Loteria Federal', true, false, '/admin/premiado?aba=sorteio&regiao=r1&edicao=e2'],
+  ]);
+  for (const t of tarefas) assert.match(t.detalhe, /Corrente/);
+  assert.deepEqual(db.consultas.find((c) => c.sorteios)?.sorteios, { p_regiao: null });
+  const falhou = await tarefasDeHoje(banco({ sorteios: null }), agora);
+  assert.ok(falhou.falhas.includes('Sorteio do Mercado Premiado'));
+  const { NOME_TIPO } = carregar('src/lib/admin/hoje.ts', { '@/lib/falhas': { registrarFalha: async () => {} } });
+  assert.ok(NOME_TIPO.premiado_confirmar && NOME_TIPO.premiado_digitar);
 });
 
 test('a falha dos números do Mercado Premiado leva à lista de quem ficou sem número; as outras não ganham link', async () => {

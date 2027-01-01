@@ -12,9 +12,10 @@ import { quantosNumeros } from "@/lib/premiado/regras";
 
 type ErroBanco = { code?: string; message?: string };
 
-// Mensagens que estas funções escrevem para a pessoa: período fechado, espera demais e registro que não existe.
+// Mensagens que estas funções escrevem para a pessoa: período fechado, espera demais, registro que não existe e
+// ganhador que mudou desde que a tela abriu.
 // Só aqui: em outras telas, estes códigos trazem texto técnico do Postgres.
-const ESCRITAS_NO_BANCO = new Set(["55000", "55P03", "P0002"]);
+const ESCRITAS_NO_BANCO = new Set(["55000", "55P03", "P0002", "40001"]);
 const mensagem = (e: ErroBanco) =>
   e.code && ESCRITAS_NO_BANCO.has(e.code) && e.message ? e.message : traduzirErro(e).mensagem;
 
@@ -80,5 +81,83 @@ export async function decidirIndicacao(id: string, aprovar: boolean, motivo: str
   } catch (e) {
     unstable_rethrow(e);
     return { erro: "Não foi possível confirmar a decisão. Atualize a página e confira a lista." };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Sorteio
+// ---------------------------------------------------------------------------
+
+const SEM_PERIODO = { erro: "Período não encontrado. Abra a página de novo." };
+
+/** A data existe no calendário e veio como AAAA-MM-DD. */
+function dataReal(data: string) {
+  const dia = new Date(`${data}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(data) && !Number.isNaN(dia.getTime()) && dia.toISOString().startsWith(data);
+}
+
+export async function digitarResultado(_estado: unknown, form: FormData): Promise<{ ok?: string; erro?: string }> {
+  const { supabase } = await exigirAdmin();
+  try {
+    const texto = (nome: string) => String(form.get(nome) ?? "").trim();
+    const edicao = texto("edicao"), numero = texto("numero"), concurso = texto("concurso"), data = texto("data");
+    if (!ehUuid(edicao)) return SEM_PERIODO;
+    // A Caixa escreve o bilhete com 6 números; os de hoje começam com zero. Outro começo pode ser de outro sorteio.
+    if (!/^0?\d{5}$/.test(numero)) return { erro: "Digite os 5 números do 1º prêmio, sem ponto. Se a Caixa mostrar 6, o primeiro precisa ser 0." };
+    if (!/^\d{1,9}$/.test(concurso) || Number(concurso) < 1) return { erro: "Digite o número do concurso, só com números. Ex.: 6128." };
+    if (!dataReal(data)) return { erro: "Escolha a data da extração." };
+    const { error } = await supabase.rpc("admin_premiado_digitar_resultado", {
+      p_edicao: edicao, p_concurso: Number(concurso), p_data: data, p_numero: numero.slice(-5),
+    });
+    if (error) return { erro: mensagem(error) };
+    revalidatePath("/", "layout");
+    return { ok: "Resultado salvo. Confira o ganhador e confirme." };
+  } catch (e) {
+    unstable_rethrow(e);
+    return { erro: "Não foi possível salvar o resultado. Tente novamente." };
+  }
+}
+
+/** O que a pessoa leu na tela ao confirmar. `numero` nulo: ninguém concorria. */
+export type SorteioVisto = { edicao: string; numero: string | null; resultado: string };
+
+/** Confirma o que a tela mostrou. Se o ganhador ou o resultado mudou desde então, o banco recusa e a tela se atualiza. */
+export async function confirmarSorteio(_estado: unknown, visto: SorteioVisto): Promise<{ ok?: string; erro?: string }> {
+  const { supabase } = await exigirAdmin();
+  const cinco = (v: unknown) => typeof v === "string" && /^\d{5}$/.test(v);
+  try {
+    if (!ehUuid(visto?.edicao)) return SEM_PERIODO;
+    if (!cinco(visto.resultado) || (visto.numero !== null && !cinco(visto.numero))) return { erro: "Atualize a página e confira o ganhador de novo." };
+    const { data, error } = await supabase.rpc("admin_premiado_confirmar", {
+      p_edicao: visto.edicao, p_numero_visto: visto.numero, p_resultado_visto: visto.resultado,
+    });
+    revalidatePath("/", "layout");
+    if (error) return { erro: mensagem(error) };
+    // Pode já ter sido confirmado por outra pessoa: o aviso fala do que está gravado, não do que esta tela pediu.
+    return { ok: data === "sem_ganhador" ? "Sorteio encerrado sem ganhador." : "Sorteio confirmado. O ganhador gravado é o que aparece nesta tela." };
+  } catch (e) {
+    unstable_rethrow(e);
+    return { erro: "Não foi possível confirmar. Atualize a página e veja se o sorteio já foi confirmado." };
+  }
+}
+
+/** Entrega do prêmio. Sem a autorização marcada, a foto não vai para o banco, e a que estiver lá sai. */
+export async function salvarEntrega(_estado: unknown, form: FormData): Promise<{ ok?: string; erro?: string }> {
+  const { supabase } = await exigirAdmin();
+  try {
+    const edicao = String(form.get("edicao") ?? "");
+    const autorizada = form.get("autorizada") !== null;
+    const foto = autorizada ? String(form.get("foto_ganhador_url") ?? "").trim() : "";
+    if (!ehUuid(edicao)) return SEM_PERIODO;
+    if (foto && !/^https:\/\/\S+$/.test(foto)) return { erro: "O link da foto precisa começar com https://." };
+    const { error } = await supabase.rpc("admin_premiado_entrega", {
+      p_edicao: edicao, p_entregue: form.get("entregue") !== null, p_foto: foto || null, p_autorizada: autorizada,
+    });
+    if (error) return { erro: mensagem(error) };
+    revalidatePath("/", "layout");
+    return { ok: foto ? "Entrega salva. A foto aparece no resultado." : "Entrega salva. Nenhuma foto aparece no site." };
+  } catch (e) {
+    unstable_rethrow(e);
+    return { erro: "Não foi possível salvar a entrega. Tente novamente." };
   }
 }

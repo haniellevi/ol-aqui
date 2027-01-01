@@ -8,7 +8,7 @@ from radar_piloto_concorrencia import verificar_radar_piloto
 from item22_retirada_concorrencia import verificar_retirada_concorrente
 from autosservico_concorrencia import verificar_autosservico
 from item26_compliance_concorrencia import verificar_compliance_concorrente
-from premiado_concorrencia import PRE_INDICACAO, verificar_indicacao, verificar_ligar, verificar_premiado, verificar_trava
+from premiado_concorrencia import PRE_INDICACAO, verificar_indicacao, verificar_ligar, verificar_premiado, verificar_sorteio, verificar_trava
 root = Path(__file__).resolve().parents[2]
 container = 'olaki-test-' + uuid.uuid4().hex[:10]
 def run(*args, **kwargs):
@@ -73,7 +73,7 @@ try:
               commit;"""))
         if p.name == '20270102030000_premiado_indicacao.sql':
             checked(sql(PRE_INDICACAO))
-        ultima = {'20270102010000_premiado_base.sql':'vitrines_lojas', '20270102020000_premiado_acoes.sql':'falhas_sistema', '20270102030000_premiado_indicacao.sql':'favoritos', '20270102040000_premiado_regulamento_ajuda.sql':'documentos_legais'}.get(p.name)
+        ultima = {'20270102010000_premiado_base.sql':'vitrines_lojas', '20270102020000_premiado_acoes.sql':'falhas_sistema', '20270102030000_premiado_indicacao.sql':'favoritos', '20270102040000_premiado_regulamento_ajuda.sql':'documentos_legais', '20270102050000_premiado_sorteio.sql':'premiado_edicoes'}.get(p.name)
         if ultima:
             # Como no editor SQL do Supabase: o arquivo inteiro numa consulta só, sem begin nem commit.
             def colar(texto): return run('docker','exec',container,'psql','-X','-q','-U','postgres','-d','olaki','-v','ON_ERROR_STOP=1','-c',texto)
@@ -744,6 +744,12 @@ try:
       drop table public.premiado_ajuda_antes;
       update public.ajuda_categorias set nome='Mercado Premiado' where slug='premiado';"""))
     print('PASS: Mercado Premiado: regulamento sem aceite e dúvidas que não duplicam', flush=True)
+    sorteio = sql((root/'supabase/testes/944_premiado_sorteio.sql').read_text())
+    checked(sorteio)
+    assert 'WARNING:  Mercado Premiado: aviso do resultado' in sorteio.stderr, 'aviso que falhou sem registro no banco'
+    print('PASS: Mercado Premiado: resultado da Loteria Federal, prévia, confirmação e entrega', flush=True)
+    demorou = verificar_sorteio(sql, checked)
+    print(f'PASS: Mercado Premiado: confirmações, correções e bloqueios juntos não trocam o ganhador (5 mil avisos em {demorou:.1f} s)', flush=True)
 
 finally:
     run('docker','stop',container)

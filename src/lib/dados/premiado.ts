@@ -18,6 +18,8 @@ export type ResumoPremiado = {
     numeroLoteria: string; numeroGanhador: string | null; nome: string | null; cidade: string | null;
     foto: string | null; extracaoEm: string; vizinhos: string[];
   } | null;
+  /** AAAA-MM-DD: a sexta da lista que já fechou e ainda espera o resultado. */
+  esperando: string | null;
 };
 export type NumeroDaSorte = { numero: string; acao: AcaoPremiada; estado: "valendo" | "em_analise"; criadoEm: string };
 export type MeusNumeros = {
@@ -29,6 +31,8 @@ export type MeusNumeros = {
   /** Só os que valem: em análise ainda não conta. */
   total: number;
   numeros: NumeroDaSorte[];
+  /** Os números que valem na lista que já fechou e ainda não tem ganhador confirmado. */
+  esperando: { fechouEm: string; numeros: string[] } | null;
 };
 
 type Objeto = Record<string, unknown>;
@@ -36,9 +40,10 @@ const objeto = (v: unknown): Objeto | null => (v && typeof v === "object" && !Ar
 const texto = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
 const foto = (v: unknown): string | null => (typeof v === "string" && v.startsWith("https://") ? v : null);
 const ehData = (v: unknown): v is string => typeof v === "string" && Number.isFinite(Date.parse(v));
+const ehDia = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && ehData(v);
 const ehNumero = (v: unknown): v is string => typeof v === "string" && /^\d{5}$/.test(v);
 
-const SEM_RESUMO: ResumoPremiado = { ligado: false, fechaEm: null, premio: null, ultimo: null };
+const SEM_RESUMO: ResumoPremiado = { ligado: false, fechaEm: null, premio: null, ultimo: null, esperando: null };
 
 function lerPremio(v: unknown): ResumoPremiado["premio"] {
   const p = objeto(v), titulo = texto(p?.titulo), loja = objeto(p?.loja);
@@ -57,6 +62,13 @@ function lerUltimo(v: unknown): ResumoPremiado["ultimo"] {
   };
 }
 
+function lerEsperando(v: unknown): MeusNumeros["esperando"] {
+  if (v === null || v === undefined) return null;
+  const e = objeto(v);
+  if (!e || !ehDia(e.fechou_em) || !Array.isArray(e.numeros) || !e.numeros.length || !e.numeros.every(ehNumero)) throw new Error("Números da lista fechada inválidos.");
+  return { fechouEm: e.fechou_em, numeros: e.numeros };
+}
+
 /** Prêmio, fechamento e último sorteio de uma região. Nulo = falha de leitura. */
 export const lerResumoPremiado = cache((regiaoId: string): Promise<ResumoPremiado | null> => seguro(async () => {
   const { data, error } = await (await createClient()).rpc("premiado_resumo", { p_regiao: regiaoId }).abortSignal(AbortSignal.timeout(ESPERA_MAXIMA_MS));
@@ -64,7 +76,7 @@ export const lerResumoPremiado = cache((regiaoId: string): Promise<ResumoPremiad
   if (error || !r || typeof r.ligado !== "boolean") throw new Error("Resumo do Mercado Premiado indisponível.");
   if (!r.ligado) return SEM_RESUMO;
   if (!ehData(r.fecha_em)) throw new Error("Resumo do Mercado Premiado inválido.");
-  return { ligado: true, fechaEm: r.fecha_em, premio: lerPremio(r.premio), ultimo: lerUltimo(r.ultimo) };
+  return { ligado: true, fechaEm: r.fecha_em, premio: lerPremio(r.premio), ultimo: lerUltimo(r.ultimo), esperando: ehDia(r.esperando) ? r.esperando : null };
 }, null));
 
 /** O mesmo, para quem só mostra algo com o programa ligado: falha de leitura = como se estivesse desligado. */
@@ -78,7 +90,7 @@ export const meusNumeros = cache(async (): Promise<MeusNumeros | null> => {
     const { data, error } = await (await createClient()).rpc("premiado_meus_numeros").abortSignal(AbortSignal.timeout(ESPERA_MAXIMA_MS));
     const r = objeto(data);
     if (error || !r) throw new Error("Números indisponíveis.");
-    if (r.fecha_em === null) return { ligado: false, fechaEm: null, situacao: null, proximoDia: null, total: 0, numeros: [] };
+    if (r.fecha_em === null) return { ligado: false, fechaEm: null, situacao: null, proximoDia: null, total: 0, numeros: [], esperando: null };
     const situacao = SITUACOES_HOJE.find((s) => s === r.situacao_hoje);
     if (!ehData(r.fecha_em) || !situacao || !Array.isArray(r.numeros)) throw new Error("Números inválidos.");
     const numeros = r.numeros.flatMap((v): NumeroDaSorte[] => {
@@ -90,7 +102,7 @@ export const meusNumeros = cache(async (): Promise<MeusNumeros | null> => {
     });
     return {
       ligado: true, fechaEm: r.fecha_em, situacao, proximoDia: ehData(r.proximo_dia) ? r.proximo_dia : null,
-      total: numeros.filter((n) => n.estado === "valendo").length, numeros,
+      total: numeros.filter((n) => n.estado === "valendo").length, numeros, esperando: lerEsperando(r.esperando),
     };
   }, null);
 });

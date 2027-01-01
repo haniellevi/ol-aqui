@@ -6,7 +6,6 @@ import { exigirAdmin, exigirSuperAdmin } from "@/lib/admin/auth";
 import { CHAVES_DE_MODELO, CHAVES_DE_PLANO, CHAVES_SO_ADMIN_PRINCIPAL, INTEIROS_DA_CHAVE, maximoAkiLojista, OPCOES_FIXAS, TEXTOS_OBRIGATORIOS, tipoDaChave, valorDoForm } from "@/lib/admin/config";
 import { inteiro } from "@/lib/admin/formato";
 import { configSalvavel, permiteExcecaoRegional } from "@/lib/admin/config-visibilidade";
-import { AVISO_SORTEIO, SORTEIO_PRONTO } from "@/lib/premiado/regras";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EstadoForm } from "@/lib/admin/estado";
 
@@ -74,18 +73,9 @@ export async function criarExcecao(_: EstadoForm, form: FormData): Promise<Estad
 export async function removerExcecao(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const { supabase } = await exigirAdmin();
   const id = String(form.get("id"));
-  const falhou = { erro: "Não foi possível remover a exceção. Atualize a página e tente de novo." };
-  const { data: atual, error: erroLeitura } = await supabase.from("configuracoes").select("id, chave").eq("id", id).not("microrregiao_id", "is", null).maybeSingle();
-  if (erroLeitura || !atual) return falhou;
-  if (atual.chave === "premiado.ligado" && !SORTEIO_PRONTO) {
-    // Sem a exceção vale o geral: se ele estiver ligado, remover ligaria a região.
-    const { data: geral, error: erroGeral } = await supabase.from("configuracoes").select("valor").eq("chave", atual.chave).is("microrregiao_id", null).maybeSingle();
-    if (erroGeral) return falhou;
-    if (geral?.valor === true) return { erro: AVISO_SORTEIO };
-  }
   const { data, error } = await supabase.from("configuracoes").delete()
     .eq("id", id).not("microrregiao_id", "is", null).select("id").maybeSingle();
-  if (error || !data) return falhou;
+  if (error || !data) return { erro: "Não foi possível remover a exceção. Atualize a página e tente de novo." };
   revalidatePath("/", "layout");
   return { ok: "A região voltou a usar o valor geral." };
 }
@@ -109,7 +99,6 @@ function valorDaConfig(chave: string, atual: unknown, form: FormData): unknown {
 
 /** Recusa valores fora das opções permitidas (a tela usa lista de escolha, mas o servidor confere de novo). */
 async function valorForaDaLista(supabase: SupabaseClient, chave: string, valor: unknown): Promise<string | null> {
-  if (chave === "premiado.ligado" && valor === true && !SORTEIO_PRONTO) return AVISO_SORTEIO;
   const teto = maximoAkiLojista(chave);
   if (teto !== undefined) {
     // O mesmo teto que o banco aplica (aki_limite_configurado): acima dele o valor seria cortado sem aviso.

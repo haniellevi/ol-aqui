@@ -11,8 +11,8 @@ export async function prepararFotoGestao(tipo: "usuario" | "loja" | "premio", id
     const { supabase } = await exigirAdmin();
     if (!["webp", "jpg"].includes(formato) || !["usuario", "loja", "premio"].includes(tipo)) return { erro: "Formato inválido." };
     if (tipo === "premio") {
-      // Foto do prêmio do Mercado Premiado: é da região, não de uma conta.
-      if (!ehUuid(id) || campo !== "premio_foto_url") return { erro: "Imagem inválida." };
+      // Foto do prêmio e de quem ganhou o Mercado Premiado: são da região, não de uma conta.
+      if (!ehUuid(id) || !["premio_foto_url", "foto_ganhador_url"].includes(campo)) return { erro: "Imagem inválida." };
       const { data } = await supabase.from("microrregioes").select("id").eq("id", id).maybeSingle();
       if (!data) return { erro: "Região não encontrada." };
       return await prepararEnvio(`premiado/${id}/admin-${crypto.randomUUID()}.${formato}`);

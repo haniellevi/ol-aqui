@@ -48,7 +48,7 @@ const visivel = (html) => html.replace(/<[^>]*>/g, ' ');
 async function tela(busca = {}, op = {}) {
   const pedidos = [];
   const tabelas = { microrregioes: [{ id: OUTRA, nome: 'Barreiras' }, { id: REGIAO, nome: 'Corrente' }], configuracoes: AJUSTES,
-    vitrines_lojas: [{ id: LOJA, nome: 'Casa das Bikes', cidade: 'Corrente' }], premiado_falhas: [], perfis: [], ...op.tabelas };
+    vitrines_lojas: [{ id: LOJA, nome: 'Casa das Bikes', cidade: 'Corrente' }], premiado_falhas: [], perfis: [], documentos_legais: [{ id: 'd1' }], ...op.tabelas };
   const funcoes = { admin_premiado_resumo: RESUMO, admin_premiado_indicacoes: { total: 1, itens: [indicacao()] }, ...op.funcoes };
   const erro = { data: null, count: null, error: { code: 'XX000', message: 'Detalhe interno do banco' } };
   const supabase = {
@@ -70,9 +70,8 @@ async function tela(busca = {}, op = {}) {
   const { default: pagina } = carregar('src/app/admin/premiado/page.tsx', {
     '@/lib/admin/auth': { exigirAdmin: async () => { if (op.semPermissao) throw Error('NEXT_NOT_FOUND'); return { supabase, userId: 'admin' }; } },
     'next/navigation': { redirect: (para) => { throw Error(`NEXT_REDIRECT:${para}`); } },
-    './actions': { salvarPremio: semGravar, decidirIndicacao: semGravar, salvarConfig: semGravar, criarExcecao: semGravar, removerExcecao: semGravar },
+    './actions': { salvarPremio: semGravar, decidirIndicacao: semGravar, digitarResultado: semGravar, confirmarSorteio: semGravar, salvarEntrega: semGravar, salvarConfig: semGravar, criarExcecao: semGravar, removerExcecao: semGravar },
     '@/app/admin/configuracoes/actions': { salvarConfig: semGravar, criarExcecao: semGravar }, '@/app/admin/imagens-actions': {},
-    ...(op.sorteioPronto ? { '@/lib/premiado/regras': { ...carregar('src/lib/premiado/regras.ts'), SORTEIO_PRONTO: true } } : {}),
   });
   const html = await desenhar(await pagina({ searchParams: Promise.resolve(busca) }));
   return { html, pedidos };
@@ -94,7 +93,7 @@ function acoes(op = {}) {
 const PREMIO = { regiao: REGIAO, sabado: '2027-02-06', titulo: '  Bicicleta ', texto: 'Aro 29', premio_foto_url: 'https://fotos.test/bici.webp', loja: LOJA };
 
 test('quem não é administrador não abre a tela nem usa as ações', async () => {
-  for (const aba of ['periodo', 'suspeitos', 'regras']) await assert.rejects(tela({ aba }, { semPermissao: true }), /NEXT_NOT_FOUND/);
+  for (const aba of ['periodo', 'sorteio', 'suspeitos', 'regras']) await assert.rejects(tela({ aba }, { semPermissao: true }), /NEXT_NOT_FOUND/);
   const a = acoes({ semPermissao: true });
   await assert.rejects(a.salvarPremio(null, formulario(PREMIO)), /NEXT_NOT_FOUND/);
   await assert.rejects(a.decidirIndicacao(ID, true, ''), /NEXT_NOT_FOUND/);
@@ -185,7 +184,7 @@ test('decisão: o cartão troca os números pelos da resposta e explica o zero c
 test('Período: abre primeiro, com as abas na ordem, o fechamento, o prêmio e os números da seção 6', async () => {
   const { html, pedidos } = await tela({ regiao: REGIAO });
   const abas = [...html.split('</nav>')[0].matchAll(/<a[^>]*>([^<]+)<\/a>/g)].map((m) => m[1]);
-  assert.deepEqual(abas, ['Período', 'Suspeitos', 'Regras']);
+  assert.deepEqual(abas, ['Período', 'Sorteio', 'Suspeitos', 'Regras']);
   assert.match(html, /aria-current="page"[^>]*>Período/);
   assert.deepEqual(pedidos.find((p) => p.nome === 'admin_premiado_resumo').args, { p_regiao: REGIAO, p_edicao: null });
   assert.match(html, /sexta-feira, 5 de fevereiro/, 'fecha no fim da sexta');
@@ -355,11 +354,8 @@ test('Regras: liga e desliga no topo e todos os ajustes, com exceção por regi�
   assert.doesNotMatch(indicou, /<option value="50000000-0000-4000-a000-000000000002"/, 'região que já tem exceção não aparece para criar outra');
 });
 
-test('Regras: enquanto o sorteio não está pronto, o aviso fica ao lado e o botão de ligar não funciona', async () => {
-  const fechado = (await tela({ aba: 'regras', regiao: REGIAO })).html;
-  assert.match(fechado, /O sorteio do Mercado Premiado ainda não está pronto\. Até lá, ele não pode ser ligado\./);
-  assert.match(fechado, /<button[^>]*disabled=""[^>]*>(?:<span[^>]*>)?Ligar em Corrente/);
-  const aberto = (await tela({ aba: 'regras', regiao: REGIAO }, { sorteioPronto: true })).html;
+test('Regras: o botão liga e desliga a região, sem trava', async () => {
+  const aberto = (await tela({ aba: 'regras', regiao: REGIAO })).html;
   assert.doesNotMatch(aberto, /ainda não está pront/);
   assert.match(aberto, /Ligar em Corrente/);
   assert.doesNotMatch(aberto, /<button[^>]*disabled=""[^>]*>(?:<span[^>]*>)?Ligar em Corrente/);
@@ -368,7 +364,6 @@ test('Regras: enquanto o sorteio não está pronto, o aviso fica ao lado e o bot
   assert.match(ligado, /Ligado/);
   assert.match(ligado, /Desligar em Corrente/);
   assert.match(ligado, new RegExp(`name="id" value="premiado.ligado:${REGIAO}"`));
-  assert.doesNotMatch(ligado, /<button[^>]*disabled=""[^>]*>(?:<span[^>]*>)?Desligar em Corrente/, 'desligar funciona sempre');
 });
 
 test('Ligar e desligar perguntam antes, com o texto combinado', () => {
@@ -386,8 +381,8 @@ test('Ligar e desligar perguntam antes, com o texto combinado', () => {
 
 test('360 px: nenhuma aba tem tabela, largura fixa ou coluna que não encolhe, e nome comprido quebra', async () => {
   const comprido = 'Mariadasgraçasdoperpétuosocorro'.repeat(3);
-  for (const busca of [{ aba: 'periodo', regiao: REGIAO }, { aba: 'suspeitos' }, { aba: 'regras', regiao: REGIAO }]) {
-    const { html } = await tela(busca, { funcoes: { admin_premiado_indicacoes: { total: 1, itens: [indicacao({ indicador: comprido, indicado: comprido })] } } });
+  for (const busca of [{ aba: 'periodo', regiao: REGIAO }, { aba: 'sorteio', regiao: REGIAO }, { aba: 'suspeitos' }, { aba: 'regras', regiao: REGIAO }]) {
+    const { html } = await tela(busca, { funcoes: { admin_premiado_sorteios: LISTA, admin_premiado_previa: { ...PREVIA, ganhador: { ...PREVIA.ganhador, nome: comprido } }, admin_premiado_indicacoes: { total: 1, itens: [indicacao({ indicador: comprido, indicado: comprido })] } } });
     assert.doesNotMatch(html, /<table|overflow-x|(?<!max-)\bw-\[|min-w-\[/);
     assert.match(html, /^<div class="[^"]*\[overflow-wrap:anywhere\]/);
     assert.doesNotMatch(html, /text-\[/);
@@ -417,6 +412,8 @@ test('foto do prêmio usa o envio do painel, só para administrador e região qu
     assert.ok((await a.prepararFotoGestao(...args)).erro);
     assert.deepEqual(a.caminhos, []);
   }
+  const ganhador = ambiente();
+  assert.ok((await ganhador.prepararFotoGestao('premio', REGIAO, 'foto_ganhador_url', 'webp')).urlEnvio, 'a foto de quem ganhou usa o mesmo caminho');
   const a = ambiente();
   assert.match((await a.prepararFotoGestao('premio', REGIAO, 'premio_foto_url', 'webp')).urlPublica, new RegExp(`^https://fotos.test/premiado/${REGIAO}/admin-[0-9a-f-]+\\.webp$`));
 });
@@ -435,4 +432,215 @@ test('Configurações leva ao Mercado Premiado, inclusive pelo grupo de ajustes'
   const { LinkArea } = carregar('src/components/admin/link-area.tsx');
   for (const href of ['/admin/premiado', '/admin/premiado?aba=regras']) assert.equal(LinkArea({ href }).type, 'a', 'troca de aba recarrega os formulários');
   assert.ok(React.isValidElement(LinkArea({ href: '/admin/premiado' })));
+});
+
+// ---------------------------------------------------------------- Sorteio
+
+const SORTEIO = (id, sabado, situacao, regiao_id = REGIAO) => ({ id, regiao_id, regiao: 'Corrente', sabado, fecha_em: `${sabado}T03:00:00Z`, situacao });
+const PREVIA = {
+  id: EDICAO, regiao_id: REGIAO, sabado: '2026-12-19', sexta: '2026-12-18', situacao: 'pronto', procurando: false, busca_em: '2026-12-20T01:00:00Z', busca_falhou: false,
+  resultado: { numero: '33701', concurso: 6128, data: '2026-12-23', digitado: false, digitado_por: null },
+  ganhador: { id: 'user_g1', numero: '33700', nome: 'Antônia Ferreira', cidade: 'Corrente', acao: 'anuncio', anuncio: 'no_ar' },
+  vizinhos: ['33700', '33703', '33698', '33710', '33690', '33650', '33760', '33600', '33850', '33500'], total_numeros: 1540, total_pessoas: 120,
+  confirmado_em: null, confirmado_por: null, entregue_em: null, foto_url: null, foto_autorizada: false,
+};
+const LISTA = [SORTEIO(EDICAO, '2026-12-19', 'pronto'), SORTEIO(VELHA, '2026-11-07', 'confirmada')];
+const sorteio = (previa = {}, op = {}) => tela({ aba: 'sorteio', regiao: REGIAO, ...op.busca }, {
+  ...op, funcoes: { admin_premiado_sorteios: op.lista ?? LISTA, admin_premiado_previa: previa.code ? previa : { ...PREVIA, ...previa }, ...op.funcoes },
+});
+const LIGADO_NA_REGIAO = { tabelas: { configuracoes: [...AJUSTES, ajuste('premiado.ligado', true, REGIAO)] } };
+const conteudo = (html) => visivel(html.split('</nav>').slice(1).join('</nav>')).replace(/\s+/g, ' ');
+
+test('Sorteio: só períodos fechados, abre no que espera confirmação, e o endereço de outra região volta ao certo', async () => {
+  const lista = [SORTEIO(ID, '2027-01-02', 'esperando'), ...LISTA];
+  const { html, pedidos } = await sorteio({}, { lista });
+  assert.match(html, /aria-current="page"[^>]*>Sorteio/);
+  assert.deepEqual(pedidos.find((p) => p.nome === 'admin_premiado_sorteios').args, { p_regiao: REGIAO });
+  assert.deepEqual(pedidos.find((p) => p.nome === 'admin_premiado_previa').args, { p_edicao: EDICAO }, 'o pronto vem antes do que ainda espera o resultado');
+  assert.ok(!pedidos.some((p) => p.nome === 'admin_premiado_resumo'));
+  assert.match(html, new RegExp(`<option(?=[^>]*value="${EDICAO}")(?=[^>]*selected)[^>]*>Até 18/12/2026<`));
+  assert.doesNotMatch(html, /Período atual/);
+  assert.deepEqual((await sorteio({}, { busca: { edicao: VELHA } })).pedidos.find((p) => p.nome === 'admin_premiado_previa').args, { p_edicao: VELHA });
+  const soEspera = await sorteio({ situacao: 'esperando', resultado: null, ganhador: null, vizinhos: null }, { lista: [SORTEIO(ID, '2027-01-02', 'esperando'), SORTEIO(VELHA, '2026-11-07', 'confirmada')] });
+  assert.deepEqual(soEspera.pedidos.find((p) => p.nome === 'admin_premiado_previa').args, { p_edicao: ID });
+  const volta = new RegExp(`NEXT_REDIRECT:/admin/premiado\\?aba=sorteio&regiao=${REGIAO}$`);
+  await assert.rejects(sorteio({}, { busca: { edicao: OUTRA } }), volta);
+  await assert.rejects(sorteio({ code: 'P0002', message: 'x' }, { busca: { edicao: VELHA } }), volta);
+});
+
+test('Sorteio: sem período fechado é lista vazia com saída; falha de leitura nunca parece vazio nem "sem ganhador"', async () => {
+  const vazio = await sorteio({}, { lista: [] });
+  assert.match(vazio.html, /Nenhuma lista fechou ainda/);
+  assert.match(vazio.html, /href="\/admin\/premiado\?aba=periodo&amp;regiao=/);
+  assert.ok(!vazio.pedidos.some((p) => p.nome === 'admin_premiado_previa'));
+  for (const falha of ['admin_premiado_sorteios', 'admin_premiado_previa']) {
+    const { html } = await sorteio({}, { falhas: [falha] });
+    assert.match(html, /Tentar novamente/);
+    assert.doesNotMatch(html, /Nenhuma lista|Ninguém|Confirmar ganhador|Encerrar|Detalhe interno/, falha);
+  }
+});
+
+test('Sorteio esperando: diz o que falta, a última busca e se falhou, com a página da Caixa e o campo para digitar', async () => {
+  const esperando = { situacao: 'esperando', procurando: true, resultado: null, ganhador: null, vizinhos: null };
+  const nunca = conteudo((await sorteio({ ...esperando, busca_em: null })).html);
+  assert.match(nunca, /esperando o resultado da Loteria Federal/i);
+  assert.match(nunca, /Nenhuma busca foi feita ainda/);
+  assert.match(nunca, /1\.540 números de 120 pessoas/);
+  const ok = await sorteio(esperando);
+  assert.match(conteudo(ok.html), /Última busca: 19\/12\/2026/);
+  assert.doesNotMatch(conteudo(ok.html), /falhou/);
+  assert.match(ok.html, /<a(?=[^>]*href="https:\/\/loterias\.caixa\.gov\.br\/Paginas\/Federal\.aspx")(?=[^>]*rel="[^"]*noopener)[^>]*>/);
+  for (const campo of ['numero', 'concurso', 'data', 'edicao']) assert.match(ok.html, new RegExp(`name="${campo}"`));
+  assert.match(ok.html, /<input(?=[^>]*name="data")(?=[^>]*min="2026-12-19")/, 'só depois da sexta');
+  assert.doesNotMatch(ok.html, /Confirmar ganhador|Encerrar sem ganhador|Corrigir/);
+  const falhou = await sorteio({ ...esperando, busca_falhou: true });
+  assert.match(conteudo(falhou.html), /A última busca falhou/);
+  assert.match(falhou.html, /<details[^>]*open=""/, 'com a busca falhando o campo já vem aberto');
+  const parou = await sorteio({ ...esperando, procurando: false });
+  assert.match(conteudo(parou.html), /busca automática parou/i);
+  assert.match(parou.html, /<details[^>]*open=""/);
+  for (const t of [nunca, conteudo(falhou.html)]) assert.doesNotMatch(t, /33700|Antônia/);
+});
+
+test('Sorteio pronto: resultado com a origem, ganhador com o contato na ficha, totais, vizinhos e um botão laranja', async () => {
+  const { html } = await sorteio({}, LIGADO_NA_REGIAO);
+  const t = conteudo(html);
+  for (const certo of [/33701/, /Concurso 6128/, /23 de dezembro de 2026/, /Veio da Caixa/, /Antônia Ferreira/, /33700/, /Publicou um anúncio/, /1\.540 números de 120 pessoas/, /33700.*33703.*33698.*33500/]) assert.match(t, certo);
+  assert.match(html, /href="\/admin\/usuarios\/user_g1"[^>]*>Ver contato/);
+  assert.match(html, /<button[^>]*>(?:<span[^>]*>)?Confirmar ganhador/);
+  assert.equal(laranjas(html), 1, 'um botão laranja');
+  assert.match(html, /<summary[^>]*>Corrigir o resultado/);
+  assert.doesNotMatch(html, /<details[^>]*open=""/, 'corrigir fica recolhido');
+  assert.doesNotMatch(t, /apagado|bloqueado|Prêmio entregue|está desligado/);
+  assert.match(conteudo((await sorteio({ resultado: { ...PREVIA.resultado, digitado: true, digitado_por: 'Raniel' } })).html), /Digitado por Raniel/);
+  assert.match(conteudo((await sorteio({ resultado: { ...PREVIA.resultado, digitado: true } })).html), /Digitado por conta apagada/i);
+  assert.match(conteudo((await sorteio()).html), /está desligado em Corrente/, 'desligado, o site não mostra');
+});
+
+test('Sorteio pronto: anúncio do número vencedor apagado ou bloqueado avisa antes do botão; os outros não', async () => {
+  const com = async (anuncio, acao = 'anuncio') => (await sorteio({ ganhador: { ...PREVIA.ganhador, acao, anuncio } })).html;
+  for (const [anuncio, texto] of [['apagado', /foi apagado/], ['bloqueado', /foi bloqueado/]]) {
+    const html = await com(anuncio);
+    assert.ok(html.search(texto) > 0 && html.search(texto) < html.indexOf('Confirmar ganhador'), anuncio);
+  }
+  for (const [anuncio, acao] of [['no_ar', 'anuncio'], ['vendido', 'vendido'], ['fora_do_ar', 'anuncio'], [null, 'captura']]) assert.doesNotMatch(await com(anuncio, acao), /foi apagado|foi bloqueado/);
+});
+
+test('Sorteio sem ninguém concorrendo: diz isso e só encerra sem ganhador', async () => {
+  const { html } = await sorteio({ ganhador: null, vizinhos: [], total_numeros: 0, total_pessoas: 0 });
+  assert.match(conteudo(html), /Ninguém concorre/);
+  assert.match(html, /Encerrar sem ganhador/);
+  assert.doesNotMatch(html, /Confirmar ganhador|Ver contato|mais próximos/);
+  assert.equal(laranjas(html), 1);
+});
+
+test('Sorteio confirmado: o que foi gravado e a entrega; nada mais para mudar no resultado', async () => {
+  const fim = { situacao: 'confirmada', confirmado_em: '2026-12-24T12:00:00Z', confirmado_por: 'Raniel' };
+  const { html } = await sorteio(fim);
+  const t = conteudo(html);
+  assert.match(t, /Confirmado por Raniel em 24\/12\/2026/);
+  assert.match(t, /Antônia Ferreira/);
+  assert.match(html, /name="entregue"/);
+  assert.match(t, /Prêmio entregue/);
+  assert.match(t, /A pessoa autorizou mostrar a foto no site/);
+  assert.doesNotMatch(html, /Confirmar ganhador|Encerrar|Corrigir|name="numero"|name="foto_ganhador_url"/);
+  assert.equal(laranjas(html), 1);
+  const foto = (await sorteio({ ...fim, entregue_em: '2026-12-26T12:00:00Z', foto_url: 'https://fotos.test/g.webp', foto_autorizada: true })).html;
+  assert.match(foto, /<input(?=[^>]*name="entregue")(?=[^>]*checked)/);
+  assert.match(foto, /<input(?=[^>]*name="foto_ganhador_url")(?=[^>]*value="https:\/\/fotos\.test\/g\.webp")/);
+  assert.match(conteudo(foto), /26\/12\/2026/);
+  const semConta = (await sorteio({ ...fim, ganhador: { ...PREVIA.ganhador, id: null, nome: null, cidade: null } })).html;
+  assert.match(conteudo(semConta), /Conta apagada/);
+  assert.doesNotMatch(semConta, /Ver contato/);
+  const sem = (await sorteio({ ...fim, situacao: 'sem_ganhador', ganhador: null, vizinhos: [], total_numeros: 0, total_pessoas: 0 })).html;
+  assert.match(conteudo(sem), /Encerrado sem ganhador/);
+  assert.doesNotMatch(sem, /name="entregue"|Encerrar sem ganhador|Corrigir/);
+});
+
+test('digitar o resultado: aceita 5 números ou os 6 da Caixa com zero na frente; o resto é recusado antes do banco, com explicação', async () => {
+  const CERTO = { edicao: EDICAO, numero: '33701', concurso: '6128', data: '2026-12-23' };
+  for (const [numero, vai] of [['33701', '33701'], [' 033701 ', '33701'], ['00000', '00000'], ['000000', '00000']]) {
+    const a = acoes();
+    assert.ok((await a.digitarResultado(null, formulario({ ...CERTO, numero }))).ok);
+    assert.deepEqual(a.chamadas, [{ nome: 'admin_premiado_digitar_resultado', args: { p_edicao: EDICAO, p_concurso: 6128, p_data: '2026-12-23', p_numero: vai } }]);
+  }
+  for (const [mais, texto] of [[{ numero: '133701' }, /5 números/], [{ numero: '3701' }, /5 números/], [{ numero: '33.701' }, /5 números/], [{ numero: '' }, /5 números/], [{ concurso: '0' }, /concurso/], [{ concurso: '-5' }, /concurso/],
+    [{ concurso: '6128a' }, /concurso/], [{ concurso: '99999999999' }, /concurso/], [{ data: '' }, /data/], [{ data: '2026-02-31' }, /data/], [{ data: '23/12/2026' }, /data/], [{ edicao: 'x' }, /[Pp]eríodo/]]) {
+    const a = acoes();
+    assert.match((await a.digitarResultado(null, formulario({ ...CERTO, ...mais }))).erro, texto, JSON.stringify(mais));
+    assert.deepEqual(a.chamadas, []);
+  }
+  assert.equal((await acoes({ erro: { code: '55000', message: 'Este sorteio já foi confirmado e não muda mais.' } }).digitarResultado(null, formulario(CERTO))).erro, 'Este sorteio já foi confirmado e não muda mais.');
+});
+
+test('confirmar: manda o número e o resultado que a tela mostrou, e a recusa chega como o banco escreveu', async () => {
+  const a = acoes({ data: 'confirmada' });
+  assert.match((await a.confirmarSorteio(null, { edicao: EDICAO, numero: '33700', resultado: '33701' })).ok, /confirmado/i);
+  assert.deepEqual(a.chamadas, [{ nome: 'admin_premiado_confirmar', args: { p_edicao: EDICAO, p_numero_visto: '33700', p_resultado_visto: '33701' } }]);
+  const b = acoes({ data: 'sem_ganhador' });
+  assert.match((await b.confirmarSorteio(null, { edicao: EDICAO, numero: null, resultado: '33701' })).ok, /sem ganhador/);
+  assert.equal(b.chamadas[0].args.p_numero_visto, null, 'sem ganhador vai nulo, não texto vazio');
+  const mudou = { code: '40001', message: 'O resultado mudou. Confira de novo.' };
+  assert.equal((await acoes({ erro: mudou }).confirmarSorteio(null, { edicao: EDICAO, numero: '33700', resultado: '33701' })).erro, mudou.message);
+  for (const ruim of [{ edicao: 'x', numero: '33700', resultado: '33701' }, { edicao: EDICAO, numero: '3370', resultado: '33701' }, { edicao: EDICAO, numero: '33700', resultado: null }, { edicao: EDICAO, numero: '', resultado: '33701' }]) {
+    const c = acoes({ data: 'confirmada' });
+    assert.ok((await c.confirmarSorteio(null, ruim)).erro, JSON.stringify(ruim));
+    assert.deepEqual(c.chamadas, []);
+  }
+});
+
+test('a janela de confirmar diz o número, e vale o que ela mostrou mesmo que a tela mude por baixo', async () => {
+  const enviados = [], perguntas = [];
+  let responder;
+  const { FormConfirmar } = carregar('src/app/admin/premiado/formularios.tsx', {
+    react: { ...React, useRef: () => ({ current: null }), useEffect: () => {}, useActionState: () => [null, (dados) => enviados.push(dados), false], startTransition: (f) => f() },
+    '@/components/ui/confirmar': { useConfirmar: () => (p) => { perguntas.push(p); return new Promise((ok) => { responder = ok; }); }, confirmarAntes: () => () => {} },
+    '@/app/admin/configuracoes/actions': {}, './actions': {}, '@/app/admin/imagens-actions': {},
+  });
+  const botao = (no) => (!no || typeof no !== 'object' ? null : Array.isArray(no) ? no.map(botao).find(Boolean) : no.props?.onClick ? no : botao(no.props?.children));
+  const props = { edicao: EDICAO, numero: '33700', resultado: '33701', aberto: true };
+  const clique = botao(FormConfirmar(props)).props.onClick();
+  props.numero = '11111'; props.resultado = '22222';
+  assert.match(perguntas[0].titulo, /33700/);
+  assert.match(perguntas[0].texto, /Depois de confirmar, o resultado aparece no site e não muda mais\./);
+  responder(true);
+  await clique;
+  assert.deepEqual(enviados, [{ edicao: EDICAO, numero: '33700', resultado: '33701' }]);
+  const naoQuis = botao(FormConfirmar({ edicao: EDICAO, numero: null, resultado: '33701', aberto: true })).props.onClick();
+  assert.match(perguntas[1].titulo, /sem ganhador/);
+  responder(false);
+  await naoQuis;
+  assert.equal(enviados.length, 1, 'cancelar não envia');
+});
+
+test('entrega: foto só vai com a autorização marcada', async () => {
+  const mandar = async (campos) => { const a = acoes(); const r = await a.salvarEntrega(null, formulario({ edicao: EDICAO, ...campos })); return { r, args: a.chamadas[0]?.args }; };
+  const foto = 'https://fotos.test/g.webp';
+  assert.deepEqual((await mandar({ entregue: 'on', autorizada: 'on', foto_ganhador_url: foto })).args, { p_edicao: EDICAO, p_entregue: true, p_foto: foto, p_autorizada: true });
+  assert.deepEqual((await mandar({ foto_ganhador_url: foto })).args, { p_edicao: EDICAO, p_entregue: false, p_foto: null, p_autorizada: false });
+  assert.match((await mandar({ entregue: 'on' })).r.ok, /nenhuma foto aparece/i);
+  const ruim = await mandar({ autorizada: 'on', foto_ganhador_url: 'http://fotos.test/g.webp' });
+  assert.match(ruim.r.erro, /https/);
+  assert.equal(ruim.args, undefined);
+});
+
+test('Sorteio: quem não é administrador não digita, não confirma e não registra entrega', async () => {
+  const a = acoes({ semPermissao: true });
+  await assert.rejects(a.digitarResultado(null, formulario({})), /NEXT_NOT_FOUND/);
+  await assert.rejects(a.confirmarSorteio(null, {}), /NEXT_NOT_FOUND/);
+  await assert.rejects(a.salvarEntrega(null, formulario({})), /NEXT_NOT_FOUND/);
+  assert.deepEqual(a.chamadas, []);
+});
+
+test('Regras: desligado e sem regulamento publicado, avisa com o caminho; só informa', async () => {
+  const ver = async (documentos, op = {}) => tela({ aba: 'regras', regiao: REGIAO }, { ...op, tabelas: { ...op.tabelas, documentos_legais: documentos } });
+  const sem = await ver([]);
+  assert.match(visivel(sem.html), /O regulamento ainda não foi publicado\./);
+  assert.match(sem.html, /href="\/admin\/textos\?aba=termos&amp;doc=premiado"/);
+  assert.ok(sem.html.indexOf('O regulamento ainda') < sem.html.indexOf('Ligar em Corrente'), 'acima do botão');
+  assert.doesNotMatch(sem.html, /<button[^>]*disabled=""[^>]*>(?:<span[^>]*>)?Ligar em Corrente/, 'não impede');
+  assert.deepEqual(sem.pedidos.find((p) => p.tabela === 'documentos_legais').filtros.find((f) => f[0] === 'eq'), ['eq', 'tipo', 'premiado']);
+  assert.doesNotMatch((await ver([{ id: 'd1' }])).html, /regulamento ainda não/);
+  assert.doesNotMatch((await ver([], LIGADO_NA_REGIAO)).html, /regulamento ainda não/);
+  assert.doesNotMatch((await ver([], { falhas: ['documentos_legais'] })).html, /regulamento ainda não/, 'sem leitura, não afirma');
 });

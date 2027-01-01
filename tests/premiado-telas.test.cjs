@@ -29,10 +29,10 @@ const numero = (n, acao = 'anuncio', estado = 'valendo') => ({ numero: n, acao, 
 const seguidos = (quantos) => Array.from({ length: quantos }, (_, i) => numero(String(i).padStart(5, '0')));
 const meus = ({ numeros = [], ...mais } = {}) => ({
   ligado: true, fechaEm: FECHA, situacao: 'pode', proximoDia: '2027-01-08',
-  total: numeros.filter((n) => n.estado === 'valendo').length, numeros, ...mais,
+  total: numeros.filter((n) => n.estado === 'valendo').length, numeros, esperando: null, ...mais,
 });
-const DESLIGADO = { ligado: false, fechaEm: null, situacao: null, proximoDia: null, total: 0, numeros: [] };
-const SEM_RESUMO = { ligado: false, fechaEm: null, premio: null, ultimo: null };
+const DESLIGADO = { ligado: false, fechaEm: null, situacao: null, proximoDia: null, total: 0, numeros: [], esperando: null };
+const SEM_RESUMO = { ligado: false, fechaEm: null, premio: null, ultimo: null, esperando: null };
 
 // ---------------------------------------------------------------- datas
 
@@ -85,7 +85,7 @@ test('meus números: lê a situação, esconde os cancelados e não soma os em a
   const d = dados({ data: doBanco({ situacao_hoje: 'ja_pegou', numeros: [linha('00012'), linha('12345', 'captura'), linha('54321', 'indicou', 'em_analise'), linha('99999', 'radar', 'cancelado')] }), error: null });
   const m = await d.meusNumeros();
   assert.deepEqual(d.chamadas.map(([n]) => n), ['premiado_meus_numeros']);
-  assert.deepEqual({ ...m, numeros: null }, { ligado: true, fechaEm: FECHA, situacao: 'ja_pegou', proximoDia: '2027-01-08', total: 2, numeros: null });
+  assert.deepEqual({ ...m, numeros: null }, { ligado: true, fechaEm: FECHA, situacao: 'ja_pegou', proximoDia: '2027-01-08', total: 2, numeros: null, esperando: null });
   assert.deepEqual(m.numeros.map((n) => [n.numero, n.acao, n.estado]), [['00012', 'anuncio', 'valendo'], ['12345', 'captura', 'valendo'], ['54321', 'indicou', 'em_analise']]);
   assert.deepEqual(d.falhas, []);
 });
@@ -122,12 +122,12 @@ const ultimo = (mais = {}) => ({ sabado: '2027-01-02', status: 'confirmada', ext
 const resumo = (mais = {}) => ({ ligado: true, fecha_em: FECHA, premio: null, ultimo: null, ...mais });
 const lerResumo = (data) => dados({ data, error: null }).resumoPremiado(REGIAO);
 
-test('resumo: prêmio, último sorteio com e sem ganhador, e vizinhos que ainda não vêm do banco', async () => {
+test('resumo: prêmio, último sorteio com e sem ganhador, e vizinhos', async () => {
   const d = dados({ data: resumo({ premio: { titulo: 'Bicicleta', texto: null, foto_url: 'https://fotos.test/b.webp', loja: { nome: 'Loja Boa', slug: 'loja-boa' } }, ultimo: ultimo() }), error: null });
   assert.deepEqual(await d.resumoPremiado(REGIAO), {
     ligado: true, fechaEm: FECHA,
     premio: { titulo: 'Bicicleta', texto: null, foto: 'https://fotos.test/b.webp', loja: { nome: 'Loja Boa', slug: 'loja-boa' } },
-    ultimo: { numeroLoteria: '12345', numeroGanhador: '12340', nome: 'Ana', cidade: 'Corrente', foto: null, extracaoEm: '2027-01-06', vizinhos: [] },
+    ultimo: { numeroLoteria: '12345', numeroGanhador: '12340', nome: 'Ana', cidade: 'Corrente', foto: null, extracaoEm: '2027-01-06', vizinhos: [] }, esperando: null,
   });
   assert.deepEqual(d.chamadas, [['premiado_resumo', { p_regiao: REGIAO }]]);
   const sem = await lerResumo(resumo({ ultimo: ultimo({ status: 'sem_ganhador', numero_ganhador: null, nome: null, cidade: null }) }));
@@ -399,6 +399,30 @@ test('Meus números: com "o amigo precisa usar o site" ligado, a indicação diz
   }
 });
 
+test('meus números e resumo: o que espera o resultado é conferido; formato estranho nunca some calado', async () => {
+  const m = async (esperando) => dados({ data: doBanco({ esperando }), error: null }).meusNumeros();
+  assert.deepEqual((await m({ fechou_em: '2027-01-01', numeros: ['00012', '54321'] })).esperando, { fechouEm: '2027-01-01', numeros: ['00012', '54321'] });
+  assert.equal((await m(null)).esperando, null);
+  for (const ruim of ['x', { fechou_em: 'ontem', numeros: ['00012'] }, { fechou_em: '2027-01-01', numeros: ['12'] }, { fechou_em: '2027-01-01', numeros: null }, { fechou_em: '2027-01-01', numeros: [] }]) assert.equal(await m(ruim), null, JSON.stringify(ruim));
+  assert.equal((await lerResumo(resumo({ esperando: '2027-01-01' }))).esperando, '2027-01-01');
+  for (const nada of [null, undefined, 'ontem', 7]) assert.equal((await lerResumo(resumo({ esperando: nada }))).esperando, null);
+});
+
+test('Meus números: depois de a lista fechar, os números dela continuam à vista até o resultado', async () => {
+  const limpo = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const esperaNaRegiao = { ...SEM_RESUMO, ligado: true, fechaEm: FECHA, esperando: '2027-01-01' };
+  const html = await paginaNumeros(meus({ esperando: { fechouEm: '2027-01-01', numeros: ['00012', '54321'] } }), { resumoDaRegiao: esperaNaRegiao });
+  assert.equal(limpo(html).split('A lista que fechou em 1 de janeiro está esperando o resultado da Loteria Federal.').length, 2, 'uma vez só');
+  assert.match(limpo(html), /Seus números nela: 00012 54321/);
+  assert.ok(html.indexOf('está esperando') < html.indexOf('Seus números aparecem aqui'));
+  const muitos = await paginaNumeros(meus({ esperando: { fechouEm: '2027-01-01', numeros: seguidos(15).map((n) => n.numero) } }));
+  assert.match(limpo(muitos), /00011 Ver mais 3 números 00012/);
+  const semNumero = limpo(await paginaNumeros(meus(), { resumoDaRegiao: esperaNaRegiao }));
+  assert.match(semNumero, /A lista que fechou em 1 de janeiro está esperando/);
+  assert.doesNotMatch(semNumero, /Seus números nela/);
+  assert.doesNotMatch(limpo(await paginaNumeros(meus())), /está esperando/);
+});
+
 test('Meus números: último sorteio com ganhador, sem ganhador e ausente', async () => {
   const base = { numeroLoteria: '12345', numeroGanhador: '12340', nome: 'Ana', cidade: 'Corrente', foto: null, extracaoEm: '2027-01-06', vizinhos: [] };
   const com = async (mais) => (await paginaNumeros(meus(), { resumoDaRegiao: { ligado: true, fechaEm: FECHA, premio: null, ultimo: mais && { ...base, ...mais } } })).replace(/<[^>]+>/g, '');
@@ -408,7 +432,8 @@ test('Meus números: último sorteio com ganhador, sem ganhador e ausente', asyn
   assert.match(texto, /12345/);
   assert.match(texto, /Ana, de Corrente, ganhou com o número 12340/);
   assert.doesNotMatch(texto, /mais próximos/);
-  assert.match(await com({ vizinhos: ['12341', '12339'] }), /mais próximos.*12341.*12339/s);
+  assert.match(await com({ vizinhos: ['12341', '12339'] }), /Ver os 2 números mais próximos.*12341.*12339/s);
+  assert.match(await com({ vizinhos: ['12341'] }), /Ver o número mais próximo.*12341/s);
   const sem = await com({ numeroGanhador: null, nome: null, cidade: null });
   assert.match(sem, /12345/);
   assert.match(sem, /Ninguém participou deste sorteio\./);

@@ -34,7 +34,7 @@ select pg_temp.confere((select jsonb_object_agg(replace(chave,'premiado.',''),va
 select pg_temp.confere(premiado_ligado(:'reg') = false,'nasce desligado');
 select pg_temp.confere(premiado_dar_numeros('user_prA','captura','t0',1) = '{}','desligado não dá número');
 select pg_temp.confere((select count(*) from premiado_edicoes)=0,'desligado não cria período');
-select pg_temp.confere(premiado_resumo(:'reg') = '{"ligado":false,"fecha_em":null,"premio":null,"ultimo":null}'::jsonb,'resumo desligado vem vazio');
+select pg_temp.confere(premiado_resumo(:'reg') = '{"ligado":false,"fecha_em":null,"premio":null,"ultimo":null,"esperando":null}'::jsonb,'resumo desligado vem vazio');
 
 -- 3. Período pela hora de Fortaleza (fevereiro de 2027: primeiro sábado = dia 6)
 select pg_temp.confere((premiado_edicao_atual(:'reg','2027-02-05 23:59:59-03')).sabado = '2027-02-06','sexta 23:59:59 fecha em fevereiro');
@@ -158,7 +158,7 @@ select pg_temp.confere(config_publica('premiado.indicacoes_dia_alerta',:'reg','9
 select pg_temp.confere((select count(*) from configuracoes where chave='premiado.indicacoes_dia_alerta')=0,'visitante não lê a régua na tabela');
 select pg_temp.confere((r->>'ligado')::boolean and (r->>'fecha_em')::timestamptz > now()
   and r->'premio' = '{"titulo":"Ventilador de teste","texto":"De mesa","foto_url":null,"loja":{"nome":"Loja do prêmio teste","slug":"pr-loja-teste"}}'::jsonb
-  and r->'ultimo' = '{"sabado":"2020-02-01","status":"confirmada","extracao_em":"2020-02-01","numero_loteria":"33701","numero_ganhador":"33700","nome":"Pessoa","cidade":"Corrente","foto_url":null}'::jsonb,
+  and r->'ultimo' = '{"sabado":"2020-02-01","status":"confirmada","extracao_em":"2020-02-01","numero_loteria":"33701","numero_ganhador":"33700","nome":"Pessoa","cidade":"Corrente","foto_url":null,"vizinhos":null}'::jsonb and r->'esperando'='null',
   'resumo público: '||r::text) from premiado_resumo(:'reg') r;
 reset role;
 update premiado_edicoes set foto_autorizada=true where microrregiao_id=:'reg' and sabado='2020-02-01';

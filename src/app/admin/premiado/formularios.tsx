@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { criarExcecao, salvarConfig } from "@/app/admin/configuracoes/actions";
 import { CampoBusca, type OpcaoBusca } from "@/components/admin/campo-busca";
 import { CampoGestao, RetornoGestao, useGestaoForm } from "@/components/admin/form-gestao";
@@ -9,8 +9,8 @@ import { ImagemGestao } from "@/components/admin/imagem-gestao";
 import { Alert } from "@/components/ui/alert";
 import { Botao } from "@/components/ui/botao";
 import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
-import { AVISO_SORTEIO, perguntaDoBotao, quantosNumeros } from "@/lib/premiado/regras";
-import { decidirIndicacao, salvarPremio, type RetornoDecisao } from "./actions";
+import { perguntaDoBotao, quantosNumeros } from "@/lib/premiado/regras";
+import { confirmarSorteio, decidirIndicacao, digitarResultado, salvarEntrega, salvarPremio, type RetornoDecisao } from "./actions";
 
 export type Premio = { titulo: string | null; texto: string | null; foto: string | null; loja: string | null };
 
@@ -115,13 +115,11 @@ export function FormDecisao({ id, nomes, podeAprovar, numeros, children }: {
  * Liga e desliga o programa na região. É a exceção regional de "premiado.ligado", gravada pelas mesmas ações
  * de Configurações: a que já existe muda de valor, a que não existe é criada.
  */
-export function FormLigar({ regiao, ligado, pronto, excecao }: {
-  regiao: { id: string; nome: string }; ligado: boolean; pronto: boolean; excecao?: { id: string; versao: string };
+export function FormLigar({ regiao, ligado, excecao }: {
+  regiao: { id: string; nome: string }; ligado: boolean; excecao?: { id: string; versao: string };
 }) {
   const confirmar = useConfirmar();
-  const avisoId = useId();
   const [estado, enviar, pendente] = useGestaoForm(excecao ? salvarConfig : criarExcecao);
-  const travado = !ligado && !pronto;
   return (
     <form method="post" onSubmit={confirmarAntes(confirmar, perguntaDoBotao(regiao.nome, !ligado), enviar)} className="space-y-2">
       {excecao ? <>
@@ -132,11 +130,109 @@ export function FormLigar({ regiao, ligado, pronto, excecao }: {
         <input type="hidden" name="microrregiao_id" value={regiao.id} />
       </>}
       <input type="hidden" name="valor" value={String(!ligado)} />
-      {!pronto && <p id={avisoId} className="text-sm text-texto-suave">{AVISO_SORTEIO}</p>}
-      <Botao type="submit" variante={ligado ? "perigo" : "primario"} tamanho="acao" larguraTotal disabled={travado}
-        aria-describedby={travado ? avisoId : undefined} carregando={pendente} textoCarregando={ligado ? "Desligando..." : "Ligando..."}>
+      <Botao type="submit" variante={ligado ? "perigo" : "primario"} tamanho="acao" larguraTotal
+        carregando={pendente} textoCarregando={ligado ? "Desligando..." : "Ligando..."}>
         {ligado ? "Desligar" : "Ligar"} em {regiao.nome}
       </Botao>
+      <RetornoGestao estado={estado} />
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Sorteio
+// ---------------------------------------------------------------------------
+
+/**
+ * Resultado da Loteria Federal escrito à mão. Fica montado quando o resultado chega, e o aviso fora do recolhido:
+ * quem acabou de gravar continua vendo o que aconteceu. `atual`: já há resultado, e isto é uma correção.
+ */
+export function FormResultado({ edicao, primeiroDia, hoje, aberto, atual }: {
+  edicao: string; primeiroDia: string; hoje: string; aberto: boolean; atual: { numero: string; concurso: number; data: string } | null;
+}) {
+  const [estado, enviar, pendente] = useGestaoForm(digitarResultado);
+  return (
+    <div className="space-y-2">
+      <details key={atual ? `${atual.numero}:${atual.concurso}:${atual.data}` : "sem"} open={aberto} className="group/resultado">
+        <summary className="flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 rounded-campo text-sm font-semibold text-laranja-escuro hover:bg-selecao [&::-webkit-details-marker]:hidden">
+          {atual ? "Corrigir o resultado" : "Digitar o resultado"}
+          <ChevronDown aria-hidden className="size-4 shrink-0 group-open/resultado:rotate-180" />
+        </summary>
+        <form method="post" onSubmit={enviar} aria-label="Resultado da Loteria Federal" className="space-y-3 pt-1">
+          <input type="hidden" name="edicao" value={edicao} />
+          <CampoGestao rotulo="Número do 1º prêmio" dica="Copie da página da Caixa. Ex.: 033701 ou 33701." name="numero" required inputMode="numeric" autoComplete="off" maxLength={8} defaultValue={atual?.numero} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <CampoGestao rotulo="Concurso" name="concurso" required inputMode="numeric" autoComplete="off" maxLength={9} defaultValue={atual?.concurso} />
+            <CampoGestao rotulo="Data da extração" name="data" type="date" required min={primeiroDia} max={hoje} defaultValue={atual?.data} />
+          </div>
+          <Botao type="submit" variante={atual ? "secundario" : "primario"} tamanho={atual ? "toque" : "acao"} larguraTotal carregando={pendente} textoCarregando="Salvando...">
+            {atual ? "Salvar correção" : "Salvar resultado"}
+          </Botao>
+        </form>
+      </details>
+      <RetornoGestao estado={estado} />
+    </div>
+  );
+}
+
+/**
+ * Confirma o ganhador. O número e o resultado são guardados no clique, antes da pergunta: se a tela se atualizar com a
+ * janela aberta, vale o que a pessoa leu, e o banco recusa se não for mais aquele. Continua montado depois, para o aviso ficar.
+ */
+export function FormConfirmar({ edicao, numero, resultado, aberto }: { edicao: string; numero: string | null; resultado: string; aberto: boolean }) {
+  const confirmar = useConfirmar();
+  const [estado, enviar, pendente] = useActionState(confirmarSorteio, null);
+  const caixa = useRef<HTMLDivElement>(null);
+  // O botão apertado some: o foco vai para o resultado, não para o começo da página.
+  const pronto = !aberto && !!estado?.ok;
+  useEffect(() => { if (pronto) caixa.current?.focus(); }, [pronto]);
+
+  async function pedir() {
+    if (pendente) return;
+    const visto = { edicao, numero, resultado };
+    const certeza = await confirmar({
+      titulo: visto.numero ? `Confirmar o número ${visto.numero} como ganhador?` : "Encerrar este sorteio sem ganhador?",
+      texto: "Depois de confirmar, o resultado aparece no site e não muda mais.",
+      acao: visto.numero ? "Confirmar ganhador" : "Encerrar sem ganhador",
+    });
+    if (certeza) startTransition(() => enviar(visto));
+  }
+
+  return (
+    <div ref={caixa} tabIndex={-1} className="space-y-2 rounded-campo">
+      {aberto && (
+        <Botao tamanho="acao" larguraTotal carregando={pendente} textoCarregando="Confirmando..." onClick={pedir}>
+          {numero ? "Confirmar ganhador" : "Encerrar sem ganhador"}
+        </Botao>
+      )}
+      <RetornoGestao estado={estado} />
+    </div>
+  );
+}
+
+const caixaDeMarcar = "flex min-h-toque cursor-pointer items-center gap-2 text-sm text-beringela";
+
+/** Entrega do prêmio e foto de quem ganhou. Sem a autorização marcada, o campo da foto nem aparece, e a foto guardada sai. */
+export function FormEntrega({ edicao, regiao, entregue, foto, autorizada }: {
+  edicao: string; regiao: string; entregue: boolean; foto: string | null; autorizada: boolean;
+}) {
+  const [estado, enviar, pendente] = useGestaoForm(salvarEntrega);
+  const [autorizou, setAutorizou] = useState(autorizada);
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+  return (
+    <form method="post" onSubmit={enviar} aria-label="Entrega do prêmio" className="space-y-2">
+      <input type="hidden" name="edicao" value={edicao} />
+      <label className={caixaDeMarcar}>
+        <input type="checkbox" name="entregue" defaultChecked={entregue} className="size-5 shrink-0 accent-laranja-escuro" />
+        Prêmio entregue
+      </label>
+      <label className={caixaDeMarcar}>
+        <input type="checkbox" name="autorizada" checked={autorizou} onChange={(e) => setAutorizou(e.target.checked)} className="size-5 shrink-0 accent-laranja-escuro" />
+        A pessoa autorizou mostrar a foto no site
+      </label>
+      {autorizou ? <ImagemGestao tipo="premio" id={regiao} campo="foto_ganhador_url" rotulo="Foto de quem ganhou" valor={foto} onEnvio={setEnviandoFoto} />
+        : foto && <p className="text-sm text-texto-suave">Ao salvar, a foto sai do site.</p>}
+      <Botao type="submit" tamanho="acao" larguraTotal disabled={autorizou && enviandoFoto} carregando={pendente} textoCarregando="Salvando...">Salvar entrega</Botao>
       <RetornoGestao estado={estado} />
     </form>
   );

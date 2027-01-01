@@ -11,17 +11,13 @@
 
 ### O texto conta com o que ainda vai ser feito
 
-Estas partes do texto só são verdade depois que o resto do programa estiver no ar. O sistema não deixa ligar o Mercado Premiado enquanto o sorteio não estiver pronto.
-
-- **Parte 3, sorteio:** achar o ganhador, mostrar o resultado no site e avisar quem ganhou (itens 5, 6 e 7).
-- **Parte 3, conferência:** a lista dos números mais próximos do resultado, sem nomes, está planejada e não entrou no texto. Dá para incluir no item 6 quando existir.
-- **Parte 4, lembrete:** o aviso para lembrar de pegar o número não entrou no texto.
+- **Parte 4, lembrete:** o aviso para lembrar de pegar o número ainda não existe e não entrou no texto.
 
 ### Para o Raniel decidir
 
 - Quando o primeiro anúncio da lista vale 0 no painel, os outros também não rendem. A tabela da página já esconde a linha nesse caso.
 - Duas frases ficaram de fora porque não estão nas regras aprovadas: "Participar é de graça, sem comprar nada nem contratar plano" e "Os números não podem ser vendidos nem passados para outra conta". Se quiser, entram nos itens 2 e 3.
-- As regras aprovadas não falam do anúncio bloqueado pela equipe. O sistema tira os números dele com a lista aberta, mesmo que seja antigo ou vendido, e o texto (item 3) e a Ajuda já dizem isso. Se a equipe liberar o anúncio com a lista aberta, os números voltam; quando a pessoa já tem outro anúncio com números, volta só a quantidade dos "outros". Confirmar se é isso mesmo.
+- As regras aprovadas não falam do anúncio bloqueado pela equipe. O sistema tira os números que ele ganhou por ser publicado, com a lista aberta, mesmo que seja antigo ou vendido, e mantém o número ganho por marcar como vendido. O texto (item 3) e a Ajuda já dizem isso. Se a equipe liberar o anúncio com a lista aberta, os números voltam; quando a pessoa já tem outro anúncio com números, volta só a quantidade dos "outros". Confirmar se é isso mesmo.
 - O limite de números por pessoa nasce desligado. O texto já serve para os dois casos.
 
 ## Texto para publicar
@@ -47,7 +43,7 @@ Você ganha números ao usar o site: pegar o número do dia, indicar um amigo, e
 - Cada número tem 5 dígitos, de 00000 a 99999, sai ao acaso e não se repete na mesma lista da região.
 - Cada anúncio, cada loja e cada amigo rende uma vez só, mesmo que saia e volte ao site.
 - O anúncio precisa ser aprovado. Se você apagar o anúncio antes do tempo mínimo que está na página, com a lista aberta e sem ter vendido, perde os números dele. Marcar o anúncio como vendido não é motivo para perder os números.
-- Se a equipe bloquear o anúncio por descumprir as regras do site, os números dele também saem enquanto a lista estiver aberta, mesmo que ele já tenha sido vendido.
+- Se a equipe bloquear o anúncio por descumprir as regras do site, os números que ele ganhou por ser publicado também saem enquanto a lista estiver aberta, mesmo que ele já tenha sido vendido. O número ganho por marcar como vendido continua valendo.
 
 ## 4. Indicação de amigos
 
@@ -69,6 +65,8 @@ Você ganha números ao usar o site: pegar o número do dia, indicar um amigo, e
 ## 6. Resultado
 
 O resultado aparece na página do Mercado Premiado, com o primeiro nome, a cidade e o número de quem ganhou. A foto só aparece se a pessoa autorizar.
+
+A página também mostra os 10 números mais próximos do resultado, sem nomes, para qualquer pessoa conferir.
 
 ## 7. Prêmio
 

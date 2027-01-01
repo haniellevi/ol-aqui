@@ -3,11 +3,12 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { reais } from "@/lib/admin/formato";
 import { TIPOS_SITUACAO } from "@/lib/falhas";
+import { DIAS_SEM_RESULTADO } from "@/lib/premiado/regras";
 
 // Tela "Hoje": as tarefas do dia, montadas na hora a partir do banco.
 // Os limites (dias, horas, quantas tarefas) vêm de Configurações (grupo "hoje").
 
-export type TipoTarefa = "moderacao" | "atendimento" | "verificacao" | "verificacao_loja" | "cobranca_vencida" | "teste_acabando" | "funil" | "radar_sem_proposta" | "loja_sem_anuncio" | "premiado_suspeitos";
+export type TipoTarefa = "moderacao" | "atendimento" | "verificacao" | "verificacao_loja" | "cobranca_vencida" | "teste_acabando" | "funil" | "radar_sem_proposta" | "loja_sem_anuncio" | "premiado_suspeitos" | "premiado_confirmar" | "premiado_digitar";
 
 export type Tarefa = {
   tipo: TipoTarefa;
@@ -34,6 +35,8 @@ export const NOME_TIPO: Record<TipoTarefa, string> = {
   radar_sem_proposta: "Radar sem proposta",
   loja_sem_anuncio: "Loja sem anúncio",
   premiado_suspeitos: "Mercado Premiado",
+  premiado_confirmar: "Mercado Premiado",
+  premiado_digitar: "Mercado Premiado",
 };
 
 type Config = {
@@ -132,7 +135,7 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
   const vencidasDesde = new Date(agora.getTime() - cfg.vencidasDias * 86_400_000).toISOString().slice(0, 10);
   const LIM = 50;
 
-  const [feitasR, [anunciosFila, pedidosFila, denuncias], vencidasR, testesR, funilR, radarR, lojasR, atendimentosR, documentosR, lojasVerifR, premiadoR, falhasR, checagemR, limpezaR] = await Promise.all([
+  const [feitasR, [anunciosFila, pedidosFila, denuncias], vencidasR, testesR, funilR, radarR, lojasR, atendimentosR, documentosR, lojasVerifR, premiadoR, sorteiosR, falhasR, checagemR, limpezaR] = await Promise.all([
     supabase.from("hoje_feitas").select("tipo, alvo_id").eq("dia", dia),
     filaModeracao(supabase),
     supabase.from("pagamentos").select("id, valor_centavos, vencimento, vitrine_id, vitrines_lojas(nome), asaas_criacoes!inner(ambiente)")
@@ -154,6 +157,7 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
     supabase.rpc("admin_fila_verificacao_pf"),
     supabase.rpc("admin_fila_verificacao_loja"),
     supabase.rpc("admin_premiado_indicacoes", { p_regiao: null, p_estado: "para_decidir", p_pagina: 1 }),
+    supabase.rpc("admin_premiado_sorteios", { p_regiao: null }),
     supabase.rpc("admin_falhas_abertas"),
     supabase.rpc("admin_falhas_checagem"),
     supabase.rpc("admin_ultima_limpeza"),
@@ -164,7 +168,8 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
     ["Anúncios em análise", anunciosFila.error], ["Pedidos em análise", pedidosFila.error], ["Denúncias", denuncias.error],
     ["Cobranças", vencidasR.error], ["Testes grátis", testesR.error], ["Captação", funilR.error],
     ["Radar", radarR.error], ["Lojas", lojasR.error], ["Atendimentos", atendimentosR.error], ["Documentos", documentosR.error],
-    ["Lojas em verificação", lojasVerifR.error], ["Mercado Premiado", premiadoR.error], ["Falhas", falhasR.error],
+    ["Lojas em verificação", lojasVerifR.error], ["Mercado Premiado", premiadoR.error], ["Sorteio do Mercado Premiado", sorteiosR.error],
+    ["Falhas", falhasR.error],
   ] as const;
   const falhas = fontes.filter(([, error]) => error).map(([nome]) => nome);
   const feitas = new Set((feitasR.data ?? []).map((f) => `${f.tipo}:${f.alvo_id}`));
@@ -181,6 +186,20 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
       acao: { rotulo: "Revisar agora", href: "/admin/moderacao" },
       urgente: true,
       adiavel: false,
+    });
+  }
+
+  // Sorteio do Mercado Premiado: ninguém sabe que ganhou até alguém da equipe agir.
+  for (const s of (sorteiosR.data ?? []) as { id: string; regiao_id: string; regiao: string; fecha_em: string; situacao: string }[]) {
+    const confirmar = s.situacao === "pronto";
+    const parado = s.situacao === "esperando" && agora.getTime() - Date.parse(s.fecha_em) >= DIAS_SEM_RESULTADO * 86_400_000;
+    if (!confirmar && !parado) continue;
+    tarefas.push({
+      tipo: confirmar ? "premiado_confirmar" : "premiado_digitar", alvo: s.id,
+      titulo: confirmar ? "Confirmar o ganhador do Mercado Premiado" : "Digitar o resultado da Loteria Federal",
+      detalhe: confirmar ? `${s.regiao}: o resultado saiu. Só aparece no site depois de confirmado.` : `${s.regiao}: a lista fechou e a busca automática ainda não trouxe o resultado.`,
+      acao: { rotulo: "Abrir o sorteio", href: `/admin/premiado?aba=sorteio&regiao=${s.regiao_id}&edicao=${s.id}` },
+      urgente: true, adiavel: false,
     });
   }
 

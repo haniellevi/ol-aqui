@@ -5,7 +5,7 @@ import { Aviso } from "@/components/conta/aviso";
 import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
 import { LinkIndicacao } from "@/components/premiado/link-indicacao";
 import { PegarNumero } from "@/components/premiado/pegar-numero";
-import { UltimoSorteio } from "@/components/premiado/ultimo-sorteio";
+import { EsperandoResultado, resumoRecolhido, UltimoSorteio } from "@/components/premiado/ultimo-sorteio";
 import { Badge } from "@/components/ui/badge";
 import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
@@ -52,6 +52,12 @@ export default async function PaginaNumeros() {
         titulo="Meus números"
         texto={`${meus.total > 0 ? `Você tem ${quantosNumeros(meus.total)}` : "Você ainda não tem números"} · a lista fecha ${ultimoDiaDaLista(meus.fechaEm)}`}
       />
+      {meus.esperando && (
+        <EsperandoResultado fechouEm={meus.esperando.fechouEm}>
+          <p className="text-sm text-texto-suave">{meus.esperando.numeros.length === 1 ? "Seu número nela:" : "Seus números nela:"}</p>
+          <ListaNumeros numeros={meus.esperando.numeros.map((numero) => ({ numero, estado: "valendo" }))} />
+        </EsperandoResultado>
+      )}
       {participa ? (
         <>
           <PegarNumero
@@ -76,16 +82,7 @@ export default async function PaginaNumeros() {
           {grupos.map(({ acao, numeros }) => (
             <div key={acao} className="flex min-w-0 flex-col gap-1">
               <h3 className="text-rotulo font-semibold text-texto">{NOME_ACAO[acao]}</h3>
-              <ListaNumeros numeros={numeros.slice(0, PRIMEIROS)} />
-              {numeros.length > PRIMEIROS && (
-                <details className="group">
-                  <summary className="flex min-h-toque w-fit max-w-full cursor-pointer items-center gap-1 text-sm font-semibold text-laranja-escuro hover:underline focus-visible:outline-3 focus-visible:outline-laranja-escuro">
-                    <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
-                    <span>{`Ver mais ${quantosNumeros(numeros.length - PRIMEIROS)}`}</span>
-                  </summary>
-                  <ListaNumeros numeros={numeros.slice(PRIMEIROS)} />
-                </details>
-              )}
+              <ListaNumeros numeros={numeros} />
             </div>
           ))}
         </section>
@@ -96,13 +93,32 @@ export default async function PaginaNumeros() {
         </Vazio>
       )}
 
+      {!meus.esperando && resumo?.esperando && <EsperandoResultado fechouEm={resumo.esperando} />}
       {resumo?.ultimo && <UltimoSorteio ultimo={resumo.ultimo} />}
       {PAGINA_PUBLICA_PRONTA && <Botao href={LINK_PREMIADO} variante="texto" tamanho="toque">Regras e regulamento</Botao>}
     </PaginaConta>
   );
 }
 
-function ListaNumeros({ numeros }: { numeros: NumeroDaSorte[] }) {
+type NumeroNaLista = Pick<NumeroDaSorte, "numero" | "estado">;
+
+/** Os primeiros à vista; o resto recolhido. */
+function ListaNumeros({ numeros }: { numeros: NumeroNaLista[] }) {
+  return <>
+    <Linha numeros={numeros.slice(0, PRIMEIROS)} />
+    {numeros.length > PRIMEIROS && (
+      <details className="group">
+        <summary className={resumoRecolhido}>
+          <ChevronDown className="size-4 shrink-0 group-open:rotate-180" aria-hidden />
+          <span>{`Ver mais ${quantosNumeros(numeros.length - PRIMEIROS)}`}</span>
+        </summary>
+        <Linha numeros={numeros.slice(PRIMEIROS)} />
+      </details>
+    )}
+  </>;
+}
+
+function Linha({ numeros }: { numeros: NumeroNaLista[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1">
       {numeros.map((n) => (

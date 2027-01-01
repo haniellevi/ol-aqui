@@ -99,5 +99,6 @@ update anuncios set status='vendido' where id=:'bloqueado';
 update premiado_numeros set criado_em=now()-interval '60 days' where acao='anuncio' and origem=:'bloqueado';
 select pg_temp.confere((select count(*)=5 and bool_and(estado='valendo') from premiado_numeros where acao='anuncio' and origem=:'bloqueado'),'vendido mantém os números');
 update anuncios set status='congelado' where id=:'bloqueado';
-select pg_temp.confere((select count(*)=5 and bool_and(estado='cancelado') from premiado_numeros where acao='anuncio' and origem=:'bloqueado'),'bloqueado pela equipe perde os números');
+select pg_temp.confere((select count(*)=5 and bool_and(estado='cancelado') from premiado_numeros where acao='anuncio' and origem=:'bloqueado'),'bloqueado pela equipe perde os números que ganhou por ser publicado');
+select pg_temp.confere((select count(*)=1 and bool_and(estado='valendo') from premiado_numeros where acao='vendido' and origem=:'bloqueado'),'e mantém o número ganho por marcar como vendido');
 rollback;

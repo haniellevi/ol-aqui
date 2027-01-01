@@ -76,12 +76,8 @@ export const ASSUNTO_PREMIADO = "premiado";
 /** A página pública /mercado-premiado existe: os convites e os links do site podem levar a ela. */
 export const PAGINA_PUBLICA_PRONTA: boolean = true;
 
-/**
- * O sorteio já existe? Enquanto for `false`, o programa não liga, na tela e no servidor: a página e o regulamento
- * prometem um sorteio. Desligar funciona sempre. A Tarefa 8 muda para `true` junto com o sorteio.
- */
-export const SORTEIO_PRONTO: boolean = false;
-export const AVISO_SORTEIO = "O sorteio do Mercado Premiado ainda não está pronto. Até lá, ele não pode ser ligado.";
+/** Lista fechada há tantos dias e ainda sem resultado: a equipe deve digitar. A Loteria Federal corre duas vezes por semana. */
+export const DIAS_SEM_RESULTADO = 3;
 
 /** Cada período tem os números de 00000 a 99999. Perto do fim, o painel avisa. */
 export const NUMEROS_DO_PERIODO = 100_000;
@@ -89,6 +85,18 @@ export const NUMEROS_PERTO_DO_FIM = 90_000;
 
 /** "1 número", "1.540 números". */
 export const quantosNumeros = (n: number) => `${n.toLocaleString("pt-BR")} ${n === 1 ? "número" : "números"}`;
+
+/** "o número mais próximo", "os 10 números mais próximos". */
+export const osMaisProximos = (n: number) => (n === 1 ? "o número mais próximo" : `os ${n} números mais próximos`);
+
+/** Situação hoje do anúncio que deu o número vencedor. */
+export const SITUACAO_ANUNCIO: Record<string, string> = {
+  no_ar: "anúncio no ar",
+  vendido: "anúncio vendido",
+  fora_do_ar: "anúncio fora do ar",
+  bloqueado: "anúncio bloqueado",
+  apagado: "anúncio apagado",
+};
 
 /** Pergunta do botão de ligar e desligar uma região. */
 export function perguntaDoBotao(regiao: string, ligar: boolean): { titulo: string; texto: string; acao: string; perigo?: boolean } {

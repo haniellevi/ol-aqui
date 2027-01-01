@@ -5,7 +5,7 @@ import { ChevronDown, ListChecks, Ticket, Trophy } from "lucide-react";
 import { Aviso } from "@/components/conta/aviso";
 import { Markdown } from "@/components/paginas/markdown";
 import { Simulador } from "@/components/premiado/simulador";
-import { UltimoSorteio } from "@/components/premiado/ultimo-sorteio";
+import { EsperandoResultado, UltimoSorteio } from "@/components/premiado/ultimo-sorteio";
 import { Botao } from "@/components/ui/botao";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHead } from "@/components/ui/table";
 import { Vazio } from "@/components/ui/vazio";
@@ -92,6 +92,7 @@ export default async function PaginaPremiado({ searchParams }: { searchParams: P
 
       <OQueDaNumeros tabela={tabela} deNovo={deNovo} />
       <Simulador />
+      {resumo?.esperando && <EsperandoResultado fechouEm={resumo.esperando} />}
       {resumo?.ultimo && <UltimoSorteio ultimo={resumo.ultimo} />}
       {duvidas.length > 0 && <Duvidas perguntas={duvidas} />}
       <Botao href={LINK_REGULAMENTO} variante="texto" tamanho="toque">Ler o regulamento</Botao>

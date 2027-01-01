@@ -527,7 +527,7 @@ select pg_temp.ligar('false');
 set local role authenticated;
 select pg_temp.confere(premiado_numeros_novos()=0,'desligado: sem aviso');
 set local request.jwt.claim.sub='user_paB';
-select pg_temp.confere(premiado_meus_numeros()='{"edicao_id":null,"fecha_em":null,"pode_pegar_hoje":false,"ja_pegou_hoje":false,"situacao_hoje":null,"proximo_dia":null,"numeros":[]}'::jsonb,'desligado não mostra nada');
+select pg_temp.confere(premiado_meus_numeros()='{"edicao_id":null,"fecha_em":null,"pode_pegar_hoje":false,"ja_pegou_hoje":false,"situacao_hoje":null,"proximo_dia":null,"numeros":[],"esperando":null}'::jsonb,'desligado não mostra nada');
 set local role anon;
 set local request.jwt.claim.role='anon';
 set local request.jwt.claim.sub='';

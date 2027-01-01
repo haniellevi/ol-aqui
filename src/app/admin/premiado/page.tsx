@@ -1,13 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
 import { LinhaAjuste, type Config } from "@/app/admin/configuracoes/linha-ajuste";
 import { ItemRevisao, listaRevisao } from "@/app/admin/moderacao/item-revisao";
 import { LinkArea } from "@/components/admin/link-area";
 import { Aviso, Cartao, estiloBotaoSec, Numero, Titulo } from "@/components/admin/ui";
 import { Badge } from "@/components/ui/badge";
-import { Botao } from "@/components/ui/botao";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Vazio } from "@/components/ui/vazio";
 import { exigirAdmin } from "@/lib/admin/auth";
 import { CATALOGO } from "@/lib/admin/config";
@@ -15,21 +12,13 @@ import { inteiro, quando } from "@/lib/admin/formato";
 import { ehUuid } from "@/lib/formato";
 import {
   ESTADO_INDICACAO, MOTIVO_INDICACAO, NOME_ACAO, NOME_FALHA_PREMIADO, NOME_SUSPEITA, NUMEROS_DO_PERIODO, NUMEROS_PERTO_DO_FIM,
-  quantosNumeros, SITUACAO_INDICACAO, SORTEIO_PRONTO,
+  quantosNumeros, SITUACAO_INDICACAO,
 } from "@/lib/premiado/regras";
 import { DadosIndicacao, FormDecisao, FormLigar, FormPremio } from "./formularios";
+import { ABAS, dia, endereco, Escolha, Falha, fechamento, Filtro, link, nomeDoPeriodo, SEM_CONTA, ultimoDia, type Aba, type Db, type Endereco, type Regiao } from "./partes";
+import { AbaSorteio } from "./sorteio";
 
 export const metadata = { title: "Mercado Premiado" };
-
-const ABAS = [
-  { id: "periodo", nome: "Período" },
-  { id: "suspeitos", nome: "Suspeitos" },
-  { id: "regras", nome: "Regras" },
-] as const;
-type Aba = (typeof ABAS)[number]["id"];
-type Db = Awaited<ReturnType<typeof exigirAdmin>>["supabase"];
-type Regiao = { id: string; nome: string };
-type Endereco = { aba: Aba; situacao?: string; regiao?: string; edicao?: string; pagina?: number; falhas?: number };
 
 type Resumo = {
   edicao: {
@@ -49,56 +38,12 @@ type Indicacao = {
 };
 
 const POR_PAGINA = 30;
-const SEM_CONTA = "Conta apagada";
 const navegacao = "flex flex-wrap gap-2 md:max-w-xl";
 const atalho = "inline-flex min-h-toque min-w-toque max-w-full flex-auto items-center justify-center rounded-campo border border-borda bg-cartao px-2 py-1 text-center text-sm font-semibold text-beringela aria-[current=page]:border-laranja-escuro aria-[current=page]:bg-selecao";
-const link = "inline-flex min-h-toque min-w-toque items-center text-sm font-semibold text-laranja-escuro underline";
 const diaDaSemana = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Fortaleza" });
-const dia = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Fortaleza" });
-
-/** O período fecha quando o sábado começa: para a pessoa, é o fim da sexta. */
-const ultimoDia = (fecha: string) => new Date(Date.parse(fecha) - 60_000);
-const fechamento = (sabado: string) => `${sabado}T00:00:00-03:00`;
-
-function endereco({ aba, situacao, regiao, edicao, pagina, falhas }: Endereco) {
-  const q = new URLSearchParams({ aba });
-  if (situacao && situacao !== SITUACAO_INDICACAO[0].id) q.set("situacao", situacao);
-  if (regiao) q.set("regiao", regiao);
-  if (edicao) q.set("edicao", edicao);
-  if (pagina && pagina > 1) q.set("pagina", String(pagina));
-  if (falhas && falhas > 1) q.set("falhas", String(falhas));
-  return `/admin/premiado?${q}`;
-}
-
 function numeroDaPagina(valor: unknown) {
   const n = typeof valor === "string" ? Number(valor) : 1;
   return Number.isSafeInteger(n) && n > 0 && n <= 100000 ? n : 1;
-}
-
-function Falha({ href, children }: { href: string; children: ReactNode }) {
-  return <Aviso tipo="erro">{children} <LinkArea className={link} href={href}>Tentar novamente</LinkArea></Aviso>;
-}
-
-/** Filtro por endereço (GET): funciona sem JavaScript e o link pode ser guardado. */
-function Filtro({ aba, children }: { aba: Aba; children: ReactNode }) {
-  return (
-    <form action="/admin/premiado" method="get" aria-label="Filtros" className="flex flex-wrap items-end gap-2">
-      <input type="hidden" name="aba" value={aba} />
-      {children}
-      <Botao type="submit" variante="secundario" tamanho="toque">Ver</Botao>
-    </form>
-  );
-}
-
-function Escolha({ rotulo, name, valor, opcoes }: { rotulo: string; name: string; valor: string; opcoes: { id: string; nome: string }[] }) {
-  return (
-    <label className="min-w-0 flex-1 basis-32 text-sm font-semibold text-beringela md:max-w-xs">
-      {rotulo}
-      <NativeSelect key={valor} name={name} defaultValue={valor} className="mt-1">
-        {opcoes.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
-      </NativeSelect>
-    </label>
-  );
 }
 
 function Paginas({ nome, pagina, total, href }: { nome: string; pagina: number; total: number; href: (n: number) => string }) {
@@ -144,7 +89,8 @@ export default async function PremiadoPage({ searchParams }: { searchParams: Pro
         : aba === "suspeitos" ? <AbaSuspeitos supabase={supabase} regioes={regioes} regiao={pedida} sp={sp} />
         : !regiao ? <Vazio titulo="Nenhuma região cadastrada"><LinkArea href="/admin/regioes" className={estiloBotaoSec}>Cadastrar região</LinkArea></Vazio>
         : aba === "periodo" ? <AbaPeriodo supabase={supabase} regioes={regioes} regiao={regiao} ligado={ligadoEm(regiao.id)} edicao={typeof sp.edicao === "string" && ehUuid(sp.edicao) ? sp.edicao : null} />
-        : <AbaRegras regioes={regioes} regiao={regiao} ligado={ligadoEm(regiao.id)} configs={configs} />}
+        : aba === "sorteio" ? <AbaSorteio supabase={supabase} regioes={regioes} regiao={regiao} ligado={ligadoEm(regiao.id)} edicao={typeof sp.edicao === "string" ? sp.edicao : null} />
+        : <AbaRegras supabase={supabase} regioes={regioes} regiao={regiao} ligado={ligadoEm(regiao.id)} configs={configs} />}
     </div>
   );
 }
@@ -170,7 +116,7 @@ async function AbaPeriodo({ supabase, regioes, regiao, ligado, edicao }: {
       <Escolha rotulo="Região" name="regiao" valor={regiao.id} opcoes={regioes} />
       <Escolha rotulo="Período" name="edicao" valor={edicao ?? ""} opcoes={[
         { id: "", nome: "Período atual" },
-        ...anteriores.map((p) => ({ id: p.id, nome: `Até ${dia.format(ultimoDia(fechamento(p.sabado)))}` })),
+        ...anteriores.map((p) => ({ id: p.id, nome: nomeDoPeriodo(p.sabado) })),
       ]} />
     </Filtro>
   );
@@ -356,16 +302,19 @@ async function Falhas({ supabase, itens, total, pagina, href }: { supabase: Db; 
 // ---------------------------------------------------------------------------
 // Regras: ligar e desligar por região, e os ajustes "premiado.*"
 // ---------------------------------------------------------------------------
-function AbaRegras({ regioes, regiao, ligado, configs }: { regioes: Regiao[]; regiao: Regiao; ligado: boolean; configs: Config[] }) {
+async function AbaRegras({ supabase, regioes, regiao, ligado, configs }: { supabase: Db; regioes: Regiao[]; regiao: Regiao; ligado: boolean; configs: Config[] }) {
   const ordem = Object.keys(CATALOGO);
   const gerais = configs.filter((c) => c.microrregiao_id === null && c.chave !== "premiado.ligado")
     .sort((a, b) => ordem.indexOf(a.chave) - ordem.indexOf(b.chave));
   const excecao = configs.find((c) => c.chave === "premiado.ligado" && c.microrregiao_id === regiao.id);
+  const regulamento = ligado ? null : await supabase.from("documentos_legais").select("id").eq("tipo", "premiado").limit(1);
+  const semRegulamento = !!regulamento && !regulamento.error && regulamento.data?.length === 0;
   return <>
     <Filtro aba="regras"><Escolha rotulo="Região" name="regiao" valor={regiao.id} opcoes={regioes} /></Filtro>
     <Cartao aria-label="Ligar ou desligar" className="space-y-2">
       <SeloLigado ligado={ligado} regiao={regiao.nome} />
-      <FormLigar key={regiao.id} regiao={regiao} ligado={ligado} pronto={SORTEIO_PRONTO} excecao={excecao && { id: excecao.id, versao: excecao.atualizado_em }} />
+      {semRegulamento && <p className="text-sm text-texto-suave">O regulamento ainda não foi publicado. <LinkArea href="/admin/textos?aba=termos&doc=premiado" className={link}>Abrir o regulamento</LinkArea></p>}
+      <FormLigar key={regiao.id} regiao={regiao} ligado={ligado} excecao={excecao && { id: excecao.id, versao: excecao.atualizado_em }} />
     </Cartao>
     <section aria-labelledby="ajustes">
       <h2 id="ajustes" className="text-base font-semibold text-beringela">Regras</h2>
