@@ -8,7 +8,7 @@ from radar_piloto_concorrencia import verificar_radar_piloto
 from item22_retirada_concorrencia import verificar_retirada_concorrente
 from autosservico_concorrencia import verificar_autosservico
 from item26_compliance_concorrencia import verificar_compliance_concorrente
-from premiado_concorrencia import verificar_premiado
+from premiado_concorrencia import PRE_INDICACAO, verificar_indicacao, verificar_premiado
 root = Path(__file__).resolve().parents[2]
 container = 'olaki-test-' + uuid.uuid4().hex[:10]
 def run(*args, **kwargs):
@@ -71,6 +71,8 @@ try:
                 ('user_pre898','pedido_novo','whatsapp',false),
                 ('user_pre898ant','pedido_novo','whatsapp',true);
               commit;"""))
+        if p.name == '20270102030000_premiado_indicacao.sql':
+            checked(sql(PRE_INDICACAO))
         checked(sql('begin;\n'+p.read_text()+'\ncommit;'))
         if p.name == '20261203031000_autosservico_vitrines.sql':
             checked(sql("""do $$ begin
@@ -709,6 +711,11 @@ try:
     print('PASS: Mercado Premiado: ações que dão e tiram números', flush=True)
     verificar_premiado(sql, checked)
     print('PASS: Mercado Premiado: aprovações, vendas e restaurações juntas contam certo e nunca falham', flush=True)
+    checked(sql((root/'supabase/testes/942_premiado_indicacao.sql').read_text()))
+    checked(sql("delete from public.perfis where id like 'user\\_pre942_';"))
+    print('PASS: Mercado Premiado: indicação, suspeitos e decisão', flush=True)
+    verificar_indicacao(sql, checked)
+    print('PASS: Mercado Premiado: confirmações, registros e decisões juntos rendem uma vez só', flush=True)
 
 finally:
     run('docker','stop',container)

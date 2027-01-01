@@ -1,0 +1,447 @@
+\set ON_ERROR_STOP on
+\set QUIET on
+-- Mercado Premiado, indicação: código, registro, crédito na confirmação do WhatsApp, suspeitos e decisão do painel.
+-- Tudo roda numa transação só, em que now() não anda: por isso as contas nascem com clock_timestamp().
+begin;
+create or replace function pg_temp.confere(ok boolean, caso text) returns void language plpgsql as $$
+begin if ok is distinct from true then raise exception 'FALHOU: %',caso; end if; end $$;
+create or replace function pg_temp.recusa(comando text, codigo text, trecho text) returns void language plpgsql as $$
+begin execute comando; raise exception 'Aceitou comando proibido: %',comando;
+exception when others then if sqlstate<>codigo or position(trecho in sqlerrm)=0 then raise; end if; end $$;
+-- Roda uma consulta de um valor só como a pessoa logada no site (mesmo acesso do navegador)
+create or replace function pg_temp.como(p_pessoa text, comando text) returns text language plpgsql as $$
+declare r text;
+begin
+  perform set_config('request.jwt.claim.sub',p_pessoa,true), set_config('request.jwt.claim.role','authenticated',true), set_config('role','authenticated',true);
+  execute comando into r;
+  perform set_config('role','postgres',true), set_config('request.jwt.claim.sub','',true), set_config('request.jwt.claim.role','',true);
+  return r;
+end $$;
+create or replace function pg_temp.ajuste(p_chave text, p_valor text) returns void language sql as $$
+  update configuracoes set valor=p_valor::jsonb where chave='premiado.'||p_chave and microrregiao_id is null $$;
+create or replace function pg_temp.conta(p_id text, p_zap text default null, p_criado timestamptz default clock_timestamp(), p_regiao text default 'corrente-pi') returns void language sql as $$
+  insert into perfis (id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em,criado_em)
+  select p_id,m.id,'Pessoa '||p_id,'Corrente',p_zap,case when p_zap is not null then clock_timestamp() end,p_criado from microrregioes m where m.slug=p_regiao $$;
+create or replace function pg_temp.confirma(p_id text, p_zap text) returns void language sql as $$
+  update perfis set whatsapp=p_zap,whatsapp_verificado_em=clock_timestamp(),whatsapp_origem='evolution' where id=p_id $$;
+create or replace function pg_temp.codigo(p_pessoa text) returns text language sql as $$ select pg_temp.como(p_pessoa,'select premiado_meu_codigo()') $$;
+create or replace function pg_temp.indica(p_quem text, p_amigo text, p_aparelho text default null, p_ip inet default null) returns text language plpgsql as $$
+declare c text := pg_temp.codigo(p_quem);
+begin return premiado_registrar_indicacao(p_amigo,c,p_aparelho,p_ip); end $$;
+create or replace function pg_temp.situacao(p_amigo text) returns text language sql as $$
+  select estado||coalesce(':'||motivo,'') from premiado_indicacoes where indicado_id=p_amigo $$;
+create or replace function pg_temp.suspeitas(p_amigo text) returns text language sql as $$ select array_to_string(suspeitas,',') from premiado_indicacoes where indicado_id=p_amigo $$;
+-- Números de uma indicação, de quem quer que sejam
+create or replace function pg_temp.dados(p_amigo text, p_onde text) returns integer language plpgsql as $$
+declare n integer;
+begin execute format('select count(*) from premiado_numeros n join premiado_edicoes e on e.id=n.edicao_id where n.origem=%L and %s',pg_temp.ind(p_amigo),p_onde) into n; return n; end $$;
+create or replace function pg_temp.ind(p_amigo text) returns uuid language sql as $$ select id from premiado_indicacoes where indicado_id=p_amigo $$;
+create or replace function pg_temp.tem(p_pessoa text, p_acao text, p_estado text default 'valendo') returns integer language sql as $$
+  select count(*)::integer from premiado_numeros where usuario_id=p_pessoa and acao=p_acao and estado=p_estado $$;
+create or replace function pg_temp.decide(p_amigo text, p_aprovar boolean, p_motivo text default null) returns text language sql as $$
+  select pg_temp.como('user_piAdmin',format('select admin_premiado_decidir(%L,%L,%L)',pg_temp.ind(p_amigo),p_aprovar,p_motivo)) $$;
+create or replace function pg_temp.recusa_decisao(p_amigo text, p_aprovar boolean, codigo text, trecho text) returns void language sql as $$
+  select pg_temp.recusa(format('select pg_temp.decide(%L,%L)',p_amigo,p_aprovar),codigo,trecho) $$;
+create or replace function pg_temp.lista(p_regiao uuid default null, p_estado text default null) returns jsonb language sql as $$
+  select pg_temp.como('user_piAdmin',format('select coalesce(jsonb_agg(x),''[]'') from admin_premiado_indicacoes(%L,%L) x',p_regiao,p_estado))::jsonb $$;
+
+select id as reg from microrregioes where slug='corrente-pi' \gset
+insert into microrregioes (slug,nome) values ('premiado-indica','Região de teste da indicação') returning id as outra \gset
+select pg_temp.conta('user_pi'||n,'55899999430'||lpad(o::text,2,'0'),now()-interval '40 days')
+  from unnest(array['Ana','Bia','Cida','Duda','Eva','Fabi','Gil','Admin','Equipe','Rita','Sol','Téo']) with ordinality x(n,o) where n<>'Téo' \g /dev/null
+update perfis set e_admin=true where id='user_piAdmin';
+insert into equipe (usuario_id,papel,ativo) values ('user_piEquipe','moderador',true);
+select pg_temp.conta('user_piSemZap',null,now()-interval '40 days') \g /dev/null
+
+-- 0. A migração registrou os números que já estavam confirmados, com a data da confirmação (três contas criadas
+-- antes dela em automatizados.py: confirmada, digitada sem confirmar e confirmada um instante antes de o perfil nascer)
+select pg_temp.confere((select count(*)=1 from premiado_telefones t, perfis p where p.id='user_pre942a' and t.visto_em=p.whatsapp_verificado_em and t.visto_em=timestamptz '2026-03-04 05:06:07-03' and t.usado_em is null),'número confirmado antes ficou registrado com a data dele');
+select pg_temp.confere((select count(*)=2 from premiado_telefones where visto_em<'2026-06-01'),'número digitado sem confirmar não foi registrado');
+select pg_temp.confere((select count(*)=1 from premiado_telefones where visto_em=timestamptz '2026-03-04 06:00-03'),'confirmado um instante antes do perfil: a conta não é estranha ao próprio número');
+
+-- 1. Desligado: nenhum código, clique ou indicação; o número confirmado é registrado mesmo assim
+select pg_temp.confere(pg_temp.codigo('user_piAna') is null and (select count(*)=0 from premiado_codigos),'desligado não cria código');
+select pg_temp.confere(not premiado_contar_clique('ABCDEFG'),'desligado não conta clique');
+select pg_temp.conta('user_piX1') \g /dev/null
+select pg_temp.confere(premiado_registrar_indicacao('user_piX1','ABCDEFG',null,null)='desligado','desligado não registra');
+select pg_temp.confirma('user_piX1','5589999943101') \g /dev/null
+select pg_temp.confere(exists(select 1 from premiado_telefones where resumo=encode(sha256('5589999943101'),'hex') and visto_em is not null and usado_em is null),'desligado, o número confirmado é registrado, só o resumo');
+select pg_temp.ajuste('ligado','true') \g /dev/null
+
+-- 2. Código: 7 letras e números fáceis de ler, sempre o mesmo, um por pessoa
+select pg_temp.codigo('user_piAna') as ana, pg_temp.codigo('user_piBia') as bia \gset
+select pg_temp.confere(:'ana' ~ '^[A-HJ-NP-Z2-9]{7}$' and :'ana'<>:'bia' and pg_temp.codigo('user_piAna')=:'ana' and (select count(*)=2 from premiado_codigos),'um código por pessoa');
+select pg_temp.confere(pg_temp.codigo('user_piSemZap') is null and pg_temp.codigo('user_piEquipe') is null and pg_temp.codigo('user_piAdmin') is null,'quem não participa não recebe link: perderia os números dos amigos');
+select pg_temp.confere(premiado_contar_clique(:'ana') and premiado_contar_clique(lower(:'ana')) and not premiado_contar_clique('ZZZZZZZ') and not premiado_contar_clique(null),'clique conta, código estranho não');
+select pg_temp.confere((select cliques=2 from premiado_codigos where usuario_id='user_piAna') and (select cliques=0 from premiado_codigos where usuario_id='user_piBia'),'dois cliques no código certo');
+
+-- 3. Registro: cada resposta
+select pg_temp.conta('user_piX2'), pg_temp.conta('user_piVelha',null,now()-interval '25 hours'), pg_temp.conta('user_piQuase',null,now()-interval '23 hours 59 minutes') \g /dev/null
+select pg_temp.confere(premiado_registrar_indicacao('user_piX2','ZZZZZZZ',null,null)='invalida' and premiado_registrar_indicacao('user_piX2',null,null,null)='invalida'
+  and premiado_registrar_indicacao('user_piNaoExiste',:'ana',null,null)='invalida' and premiado_registrar_indicacao(null,:'ana',null,null)='invalida','código ou conta que não existe');
+select pg_temp.conta('user_piNova','5589999943102') \g /dev/null
+select pg_temp.confere(pg_temp.indica('user_piNova','user_piNova')='propria','indicar a si mesmo');
+select pg_temp.confere(pg_temp.indica('user_piAna','user_piVelha')='conta_antiga' and pg_temp.situacao('user_piVelha') is null,'conta de 25 horas');
+select pg_temp.confere(pg_temp.indica('user_piAna','user_piQuase')='registrada','conta de 23h59 ainda é nova');
+select pg_temp.confere(premiado_registrar_indicacao('user_piX2',' '||lower(:'ana')||' ',null,null)='registrada' and pg_temp.situacao('user_piX2')='aguardando_whatsapp','registrada, esperando o WhatsApp');
+select pg_temp.confere(pg_temp.indica('user_piBia','user_piX2')='ja_tinha' and (select indicador_id='user_piAna' from premiado_indicacoes where indicado_id='user_piX2'),'uma indicação por pessoa: vale a primeira');
+select pg_temp.confere((select count(*)=0 from premiado_numeros),'registrar sem WhatsApp não dá número');
+
+-- 4. Confirmar o WhatsApp, pela função do site, dá 5 para quem indicou e 2 para o amigo
+insert into whatsapp_desafios (id,usuario_id,numero,resumo,envio) values ('94200000-0000-4000-a000-000000000001','user_piX2','5589999943103',repeat('a',64),'enviado');
+select pg_temp.confere(confirmar_codigo_whatsapp('user_piX2','94200000-0000-4000-a000-000000000001',repeat('a',64))='confirmado','confirmou');
+select pg_temp.confere(pg_temp.tem('user_piAna','indicou')=5 and pg_temp.tem('user_piX2','indicado')=2 and pg_temp.situacao('user_piX2')='valendo','5 e 2');
+select pg_temp.confere((select confirmado_em is not null and suspeitas='{}' from premiado_indicacoes where indicado_id='user_piX2')
+  and (select usado_em is not null from premiado_telefones where resumo=encode(sha256('5589999943103'),'hex')),'marcou a confirmação e o número como usado');
+-- Trocar de WhatsApp, tirar e confirmar de novo não dá outra vez; registrar de novo também não
+select pg_temp.confirma('user_piX2','5589999943104') \g /dev/null
+update perfis set whatsapp=null,whatsapp_verificado_em=null where id='user_piX2';
+select pg_temp.confirma('user_piX2','5589999943103') \g /dev/null
+select pg_temp.confere(pg_temp.indica('user_piAna','user_piX2')='ja_tinha' and pg_temp.tem('user_piAna','indicou')=5 and pg_temp.tem('user_piX2','indicado')=2,'trocar de WhatsApp não dá de novo');
+
+-- 5. Quem confirma antes de a indicação ser registrada ganha; perfil que já nasce confirmado também
+select pg_temp.conta('user_piX3') \g /dev/null
+select pg_temp.confirma('user_piX3','5589999943105') \g /dev/null
+select pg_temp.confere(pg_temp.indica('user_piBia','user_piX3')='registrada' and pg_temp.situacao('user_piX3')='valendo' and pg_temp.tem('user_piBia','indicou')=5 and pg_temp.tem('user_piX3','indicado')=2,'confirmou antes do registro');
+-- O site grava a hora do servidor dele, um pouco antes de o perfil nascer no banco
+insert into perfis (id,microrregiao_id,nome,whatsapp,whatsapp_verificado_em,criado_em) values ('user_piX4',:'reg','Nasce confirmada','5589999943106',now()-interval '1 minute',now());
+select pg_temp.confere(pg_temp.indica('user_piBia','user_piX4')='registrada' and pg_temp.situacao('user_piX4')='valendo' and pg_temp.tem('user_piBia','indicou')=10,'nasce confirmada: o próprio número não a recusa');
+
+-- 6. Conta apagada e refeita com o mesmo número
+delete from perfis where id='user_piX3';
+select pg_temp.confere((select indicado_id is null and indicador_id='user_piBia' and estado='valendo' from premiado_indicacoes where indicador_id='user_piBia' order by indicado_id nulls first limit 1)
+  and pg_temp.tem('user_piBia','indicou')=10,'apagar a conta do amigo não tira de quem indicou');
+select pg_temp.conta('user_piX3b') \g /dev/null
+select pg_temp.confere(pg_temp.indica('user_piCida','user_piX3b')='registrada','refeita: registra');
+select pg_temp.confirma('user_piX3b','5589999943105') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piX3b')='recusada:whatsapp_repetido' and pg_temp.tem('user_piCida','indicou')=0 and pg_temp.tem('user_piX3b','indicado')=0,'refeita com o número que já rendeu: recusada');
+-- Recusada é para sempre, mesmo com outro número
+select pg_temp.confirma('user_piX3b','5589999943107') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piX3b')='recusada:whatsapp_repetido' and pg_temp.tem('user_piCida','indicou')=0,'recusada não volta com outro número');
+-- A conta antiga nunca veio de indicação: o número já era dela
+select pg_temp.conta('user_piX5','5589999943108',now()-interval '10 days') \g /dev/null
+delete from perfis where id='user_piX5';
+select pg_temp.conta('user_piX5b') \g /dev/null
+select pg_temp.confirma('user_piX5b','5589999943108') \g /dev/null
+select pg_temp.confere(pg_temp.indica('user_piCida','user_piX5b')='registrada' and pg_temp.situacao('user_piX5b')='recusada:whatsapp_repetido','refeita sem ter vindo de indicação: recusada');
+-- Conta apagada antes do programa: o registro feito pela migração vale
+delete from perfis where id='user_pre942a';
+select pg_temp.conta('user_piX6') \g /dev/null
+select pg_temp.confere(pg_temp.indica('user_piCida','user_piX6')='registrada','registra');
+select pg_temp.confirma('user_piX6','5589999942901') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piX6')='recusada:whatsapp_repetido','número confirmado antes do programa: recusada');
+-- O mesmo celular escrito sem o 9 é o mesmo número
+select pg_temp.conta('user_piX7') \g /dev/null
+select pg_temp.confere(pg_temp.indica('user_piCida','user_piX7')='registrada','registra');
+select pg_temp.confirma('user_piX7','558999943103') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piX7')='recusada:whatsapp_repetido' and (select count(*)=0 from premiado_telefones where resumo=encode(sha256('558999943103'),'hex')),'sem o 9 é o mesmo número');
+
+-- 7. Um número passado por três contas criadas antes de ele aparecer rende uma vez só
+select pg_temp.conta('user_piR1'), pg_temp.conta('user_piR2'), pg_temp.conta('user_piR3') \g /dev/null
+select pg_temp.indica('user_piDuda','user_piR1'), pg_temp.indica('user_piDuda','user_piR2'), pg_temp.indica('user_piDuda','user_piR3') \g /dev/null
+select pg_temp.confirma('user_piR1','5589999943110') \g /dev/null
+update perfis set whatsapp=null,whatsapp_verificado_em=null where id='user_piR1';
+select pg_temp.confirma('user_piR2','5589999943110') \g /dev/null
+select pg_temp.confirma('user_piR2','5589999943111') \g /dev/null
+select pg_temp.confirma('user_piR3','5589999943110') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piR1')='valendo' and pg_temp.situacao('user_piR2')='recusada:whatsapp_repetido' and pg_temp.situacao('user_piR3')='recusada:whatsapp_repetido'
+  and pg_temp.tem('user_piDuda','indicou')=5,'rodízio de um número: rende uma vez');
+-- Nem passando primeiro pela conta de quem indica
+select pg_temp.confirma('user_piDuda','5589999943112') \g /dev/null
+select pg_temp.confirma('user_piDuda','5589999943004') \g /dev/null
+select pg_temp.conta('user_piR4') \g /dev/null
+select pg_temp.indica('user_piDuda','user_piR4') \g /dev/null
+select pg_temp.confirma('user_piR4','5589999943112') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piR4')='recusada:whatsapp_repetido' and pg_temp.tem('user_piDuda','indicou')=5,'número que já foi de quem indicou: recusada');
+-- Duas contas novas não podem indicar uma à outra: quem indica tem de ser mais antigo que o amigo
+select pg_temp.conta('user_piV1','5589999943113') \g /dev/null
+select pg_temp.conta('user_piV2','5589999943114') \g /dev/null
+select pg_temp.confere(pg_temp.indica('user_piV1','user_piV2')='registrada' and pg_temp.indica('user_piV2','user_piV1')='conta_antiga' and pg_temp.tem('user_piV2','indicou')=0 and pg_temp.tem('user_piV1','indicado')=0,'indicação de volta não vale');
+
+-- 8. Suspeitas: aparelho e internet de quem indicou
+select pg_temp.codigo('user_piEva') as eva \gset
+select premiado_marcar_origem('user_piEva','aparelho-eva','203.0.113.7') \g /dev/null
+select premiado_marcar_origem('user_piEva',null,null) \g /dev/null
+select pg_temp.confere((select aparelho='aparelho-eva' and ip='203.0.113.7' and codigo=:'eva' from premiado_codigos where usuario_id='user_piEva'),'marcar sem dado não apaga o que havia');
+select pg_temp.conta('user_piS'||n) from generate_series(1,9) n \g /dev/null
+select pg_temp.confere(pg_temp.indica('user_piEva','user_piS1','aparelho-eva','198.51.100.1')='registrada' and pg_temp.suspeitas('user_piS1')='mesmo_aparelho' and pg_temp.situacao('user_piS1')='aguardando_whatsapp','mesmo aparelho');
+select pg_temp.confere(pg_temp.indica('user_piEva','user_piS2','outro','203.0.113.7')='registrada' and pg_temp.suspeitas('user_piS2')='mesma_internet','mesma internet');
+update perfis set criado_ip='192.0.2.55' where id='user_piEva';
+select pg_temp.confere(pg_temp.indica('user_piEva','user_piS3','outro','192.0.2.55')='registrada' and pg_temp.suspeitas('user_piS3')='mesma_internet','internet do cadastro de quem indicou');
+-- Sem dado de um lado ou dos dois, nunca é suspeito
+select pg_temp.codigo('user_piRita') \g /dev/null
+select pg_temp.confere(pg_temp.indica('user_piRita','user_piS4',null,null)='registrada' and pg_temp.indica('user_piRita','user_piS5','x','203.0.113.7')='registrada' and pg_temp.indica('user_piEva','user_piS6',null,null)='registrada'
+  and pg_temp.suspeitas('user_piS4')='' and pg_temp.suspeitas('user_piS5')='' and pg_temp.suspeitas('user_piS6')='','sem dado não é suspeito');
+update premiado_codigos set aparelho='' where usuario_id='user_piRita';
+select pg_temp.confere(pg_temp.indica('user_piRita','user_piS7','','203.0.113.8')='registrada' and pg_temp.suspeitas('user_piS7')='','aparelho vazio não é igual a vazio');
+-- IPv6: a mesma casa muda o final do endereço; vale o começo (/64)
+select premiado_marcar_origem('user_piRita',null,'2001:db8:1:2::aaaa') \g /dev/null
+select pg_temp.confere(pg_temp.indica('user_piRita','user_piS8',null,'2001:db8:1:2:9:9:9:9')='registrada' and pg_temp.indica('user_piRita','user_piS9',null,'2001:db8:1:3::aaaa')='registrada'
+  and pg_temp.suspeitas('user_piS8')='mesma_internet' and pg_temp.suspeitas('user_piS9')='','mesma rede em IPv6');
+-- Confirmou: os números dos dois ficam em análise
+select pg_temp.confirma('user_piS1','5589999943121'), pg_temp.confirma('user_piS2','5589999943122'), pg_temp.confirma('user_piS3','5589999943123'), pg_temp.confirma('user_piS6','5589999943126') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piS1')='em_analise' and pg_temp.tem('user_piS1','indicado','em_analise')=2 and pg_temp.tem('user_piS1','indicado')=0
+  and pg_temp.tem('user_piEva','indicou','em_analise')=15 and pg_temp.tem('user_piEva','indicou')=5 and pg_temp.situacao('user_piS6')='valendo','suspeitas em análise, a limpa valendo');
+
+-- 9. Muitas no dia: acima do limite do painel, a seguinte vai para análise
+select pg_temp.ajuste('indicacoes_dia_alerta','2') \g /dev/null
+select pg_temp.conta('user_piM'||n) from generate_series(1,6) n \g /dev/null
+select pg_temp.indica('user_piFabi','user_piM'||n) from generate_series(1,6) n \g /dev/null
+select pg_temp.confirma('user_piM1','5589999943131'), pg_temp.confirma('user_piM2','5589999943132'), pg_temp.confirma('user_piM3','5589999943133') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piM1')='valendo' and pg_temp.situacao('user_piM2')='valendo' and pg_temp.situacao('user_piM3')='em_analise'
+  and (select suspeitas=array['muitas_no_dia'] from premiado_indicacoes where indicado_id='user_piM3'),'a terceira passa de duas');
+-- Recusada não conta; dia seguinte começa do zero
+update premiado_indicacoes set confirmado_em=confirmado_em-interval '1 day' where indicador_id='user_piFabi' and confirmado_em is not null;
+select pg_temp.confirma('user_piM4','5589999943105') \g /dev/null
+select pg_temp.confirma('user_piM5','5589999943135'), pg_temp.confirma('user_piM6','5589999943136') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piM4')='recusada:whatsapp_repetido' and pg_temp.situacao('user_piM5')='valendo' and pg_temp.situacao('user_piM6')='valendo','outro dia, e a recusada não conta');
+-- Limite estragado no painel vale 10
+select pg_temp.ajuste('indicacoes_dia_alerta','"abc"'), pg_temp.conta('user_piM7'), pg_temp.indica('user_piFabi','user_piM7'), pg_temp.confirma('user_piM7','5589999943137') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piM7')='valendo','limite estragado vale 10');
+select pg_temp.ajuste('indicacoes_dia_alerta','10') \g /dev/null
+
+-- 10. Decisão no painel
+select pg_temp.confere(pg_temp.decide('user_piS1',true)='valendo' and pg_temp.tem('user_piS1','indicado')=2 and pg_temp.tem('user_piEva','indicou')=10 and pg_temp.tem('user_piEva','indicou','em_analise')=10,'aprovar põe os números dos dois para valer');
+select pg_temp.confere(pg_temp.decide('user_piS2',false,'  Mesma pessoa  ')='recusada' and pg_temp.situacao('user_piS2')='recusada:Mesma pessoa' and pg_temp.tem('user_piS2','indicado','cancelado')=2 and pg_temp.tem('user_piEva','indicou','cancelado')=5
+  and pg_temp.dados('user_piS2','n.motivo=''indicacao_recusada''')=7 and pg_temp.dados('user_piS2','true')=7,'recusar cancela os números dos dois');
+select pg_temp.confere((select bool_and(decidido_por='user_piAdmin' and decidido_em is not null) and count(*)=2 from premiado_indicacoes where indicado_id in ('user_piS1','user_piS2')),'guarda quem decidiu e quando');
+select pg_temp.confere((select count(*)=2 and bool_and(usuario_id='user_piAdmin' and acao='UPDATE' and dados_antes->>'estado'='em_analise') and bool_or(dados_depois->>'estado'='recusada' and dados_depois->>'motivo'='Mesma pessoa') and bool_or(dados_depois->>'estado'='valendo')
+  from logs_atividade where tabela='premiado_indicacoes' and registro_id in (pg_temp.ind('user_piS1')::text,pg_temp.ind('user_piS2')::text)),'decisão no registro de atividade');
+select pg_temp.recusa_decisao('user_piS1',false,'22023','já foi decidida'), pg_temp.recusa_decisao('user_piS2',true,'22023','já foi decidida'), pg_temp.recusa_decisao('user_piR2',true,'22023','já foi decidida'), pg_temp.recusa_decisao('user_piQuase',true,'22023','ainda não confirmou') \g /dev/null
+select pg_temp.recusa($q$select pg_temp.como('user_piAdmin','select admin_premiado_decidir(gen_random_uuid(),true,null)')$q$,'P0002','não encontrada') \g /dev/null
+select pg_temp.recusa($q$select pg_temp.como('user_piAdmin','select admin_premiado_decidir('''||pg_temp.ind('user_piS3')||''',null,null)')$q$,'22023','Escolha') \g /dev/null
+-- Recusada no painel: refazer a conta com o mesmo número não rende
+delete from perfis where id='user_piS2';
+select pg_temp.conta('user_piS2b') \g /dev/null
+select pg_temp.indica('user_piBia','user_piS2b'), pg_temp.confirma('user_piS2b','5589999943122') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piS2b')='recusada:whatsapp_repetido','número de indicação recusada não rende de novo');
+-- Período fechado: nem aprova, nem recusa; quem ficou em análise não concorre
+savepoint fechado;
+update premiado_edicoes set sabado='2020-02-01',abre_em='2020-01-04 00:00-03',fecha_em='2020-02-01 00:00-03' where microrregiao_id=:'reg';
+select pg_temp.recusa_decisao('user_piS3',true,'55000','Este período já fechou.'), pg_temp.recusa_decisao('user_piS3',false,'55000','Este período já fechou.') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piS3')='em_analise' and pg_temp.tem('user_piS3','indicado','em_analise')=2 and pg_temp.tem('user_piS3','indicado')=0,'continua em análise, fora do sorteio');
+select pg_temp.confere((select (x->>'aberta')='false' from jsonb_array_elements(pg_temp.lista()) x where x->>'id'=pg_temp.ind('user_piS3')::text),'a lista diz que não dá mais para decidir');
+rollback to fechado;
+update premiado_edicoes set status='confirmada' where microrregiao_id=:'reg';
+select pg_temp.recusa_decisao('user_piS3',true,'55000','Este período já fechou.') \g /dev/null
+rollback to fechado;
+-- Lista: o que o painel precisa, sem IP, aparelho, telefone nem ID de conta
+select pg_temp.lista(:'reg','em_analise') as l \gset
+select pg_temp.confere(jsonb_array_length(:'l'::jsonb)=2 and (select bool_and(x->>'estado'='em_analise') from jsonb_array_elements(:'l'::jsonb) x),'só as em análise: '||:'l');
+select pg_temp.confere((select x->>'indicador'='Pessoa user_piEva' and x->>'indicado'='Pessoa user_piS3' and x->'suspeitas'='["mesma_internet"]' and (x->>'numeros')::int=7 and (x->>'aberta')::boolean and (x->>'fecha_em')::timestamptz>now()
+   and (select array_agg(k order by k)=array['aberta','confirmado_em','criado_em','decidido_em','decidido_por','estado','fecha_em','id','indicado','indicador','motivo','numeros','suspeitas'] from jsonb_object_keys(x) k)
+  from jsonb_array_elements(:'l'::jsonb) x where x->>'id'=pg_temp.ind('user_piS3')::text),'campos da lista: '||:'l');
+select pg_temp.confere(pg_temp.lista()::text !~ '203\.0|aparelho-|2001:db8|5589999|[0-9a-f]{64}','nada de IP, aparelho, telefone ou resumo');
+select pg_temp.confere(jsonb_array_length(pg_temp.lista(:'outra'))=0 and jsonb_array_length(pg_temp.lista())=(select count(*) from premiado_indicacoes),'região e estado vazios trazem tudo');
+select pg_temp.confere((select bool_or(x->>'indicado' is null) from jsonb_array_elements(pg_temp.lista(:'reg')) x),'conta apagada continua na lista, sem nome');
+
+-- 11. Programa desligado na hora de confirmar: recusada, mesmo que religue depois
+select pg_temp.conta('user_piD1'), pg_temp.indica('user_piGil','user_piD1'), pg_temp.ajuste('ligado','false') \g /dev/null
+select pg_temp.confirma('user_piD1','5589999943141') \g /dev/null
+select pg_temp.ajuste('ligado','true') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piD1')='recusada:programa_desligado' and pg_temp.indica('user_piGil','user_piD1')='ja_tinha' and pg_temp.tem('user_piGil','indicou')=0 and pg_temp.tem('user_piD1','indicado')=0,'desligado na confirmação: recusada');
+-- Cada um na sua região: só quem tem o programa ligado ganha, no período da própria região
+select pg_temp.conta('user_piO1',null,clock_timestamp(),'premiado-indica'), pg_temp.conta('user_piO2',null,clock_timestamp(),'premiado-indica'), pg_temp.conta('user_piO3',null,clock_timestamp(),'premiado-indica'), pg_temp.conta('user_piO4') \g /dev/null
+select pg_temp.indica('user_piGil','user_piO1'), pg_temp.confirma('user_piO1','5589999943142') \g /dev/null
+select pg_temp.confere(pg_temp.tem('user_piGil','indicou')=5 and pg_temp.tem('user_piO1','indicado')=2
+  and (select count(distinct e.microrregiao_id)=2 and bool_and(e.microrregiao_id=p.microrregiao_id) from premiado_numeros n join premiado_edicoes e on e.id=n.edicao_id join perfis p on p.id=n.usuario_id where n.origem=pg_temp.ind('user_piO1')::text),'cada um no período da sua região');
+insert into configuracoes (chave,microrregiao_id,valor,grupo,publico,descricao) values ('premiado.ligado',:'outra','false','premiado',true,'Desligado só nesta região'),
+  ('premiado.numeros_indicado',:'outra','4','premiado',true,'Quantidade só desta região');
+select pg_temp.confere(pg_temp.indica('user_piGil','user_piO2')='registrada','programa ligado para quem indicou: registra');
+select pg_temp.confirma('user_piO2','5589999943143') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piO2')='valendo' and pg_temp.tem('user_piGil','indicou')=10 and pg_temp.tem('user_piO2','indicado')=0,'desligado só na região do amigo: ganha só quem indicou');
+-- Quem indica está na região desligada: o código não conta clique nem sai, mas a indicação que chegar vale para o amigo
+update perfis set microrregiao_id=:'outra' where id='user_piSol';
+select pg_temp.confere(pg_temp.codigo('user_piSol') is null,'região desligada não recebe código');
+update configuracoes set valor='true' where chave='premiado.ligado' and microrregiao_id=:'outra';
+select pg_temp.codigo('user_piSol') as sol \gset
+update configuracoes set valor='false' where chave='premiado.ligado' and microrregiao_id=:'outra';
+select pg_temp.confere(not premiado_contar_clique(:'sol') and premiado_registrar_indicacao('user_piO3',:'sol',null,null)='desligado' and premiado_registrar_indicacao('user_piO4',:'sol',null,null)='registrada','desligado nas duas regiões não registra; em uma, registra');
+select pg_temp.confirma('user_piO4','5589999943144') \g /dev/null
+select pg_temp.confere(pg_temp.tem('user_piSol','indicou')=0 and pg_temp.tem('user_piO4','indicado')=2 and pg_temp.situacao('user_piO4')='valendo','desligado só para quem indicou: ganha só o amigo');
+update configuracoes set valor='true' where chave='premiado.ligado' and microrregiao_id=:'outra';
+select pg_temp.confere(premiado_registrar_indicacao('user_piO3',:'sol',null,null)='registrada','ligou: registra');
+select pg_temp.confirma('user_piO3','5589999943145') \g /dev/null
+select pg_temp.confere(pg_temp.tem('user_piO3','indicado')=4 and pg_temp.tem('user_piSol','indicou')=5,'quantidade da região de cada um');
+-- Quantidade zero não dá número e não recusa; quem indicou e deixou de participar não ganha, o amigo sim
+select pg_temp.ajuste('numeros_indicou','0'), pg_temp.conta('user_piZ1'), pg_temp.indica('user_piRita','user_piZ1'), pg_temp.confirma('user_piZ1','5589999943146'), pg_temp.ajuste('numeros_indicou','5') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piZ1')='valendo' and pg_temp.tem('user_piRita','indicou')=0 and pg_temp.tem('user_piZ1','indicado')=2,'quantidade zero');
+select pg_temp.conta('user_piZ2'), pg_temp.indica('user_piRita','user_piZ2') \g /dev/null
+insert into equipe (usuario_id,papel,ativo) values ('user_piRita','suporte',true);
+select pg_temp.confirma('user_piZ2','5589999943147') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piZ2')='valendo' and pg_temp.tem('user_piRita','indicou')=0 and pg_temp.tem('user_piZ2','indicado')=2,'quem indicou virou equipe');
+delete from equipe where usuario_id='user_piRita';
+-- Amigo que é da equipe não rende para ninguém
+select pg_temp.conta('user_piZ3'), pg_temp.indica('user_piRita','user_piZ3') \g /dev/null
+insert into equipe (usuario_id,papel,ativo) values ('user_piZ3','suporte',true);
+select pg_temp.confirma('user_piZ3','5589999943148') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piZ3')='recusada:amigo_nao_participa' and pg_temp.tem('user_piRita','indicou')=0,'amigo da equipe');
+-- Quem indicou apagou a conta: o amigo ganha, e o código some
+select pg_temp.conta('user_piQ1','5589999943149'), pg_temp.conta('user_piQ2') \g /dev/null
+select pg_temp.codigo('user_piQ1') as q1 \gset
+select pg_temp.indica('user_piQ1','user_piQ2') \g /dev/null
+delete from perfis where id='user_piQ1';
+select pg_temp.confirma('user_piQ2','5589999943150') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piQ2')='valendo' and pg_temp.tem('user_piQ2','indicado')=2 and not premiado_contar_clique(:'q1') and premiado_registrar_indicacao('user_piO2',:'q1',null,null)='invalida','quem indicou apagou a conta');
+
+-- 12. Exigência de ação real do amigo
+select pg_temp.ajuste('exigir_acao_real','true') \g /dev/null
+insert into vitrines_lojas (dono_id,microrregiao_id,slug,nome,cidade,tipo,plano,plano_expira_em) select id,microrregiao_id,'pi-ana','Vitrine pi Ana','Corrente','pf','full',now()+interval '90 days' from perfis where id='user_piAna';
+create or replace function pg_temp.anuncio(p_dono text, p_status text default 'rascunho') returns uuid language sql as $$
+  insert into anuncios (vitrine_id,categoria_id,titulo,cidade,preco_centavos,atributos,fotos,status)
+  select v.id,c.id,'Sofá de teste','Corrente',10000,'{"estado":"novo"}',array['https://abc.supabase.co/storage/v1/object/public/anuncios/'||p_dono||'/x/1.webp'],p_status::status_anuncio
+    from vitrines_lojas v, categorias c where v.dono_id=p_dono and c.slug='sofas-e-poltronas' returning id $$;
+select pg_temp.anuncio('user_piAna','ativo') as a_ana \gset
+select pg_temp.conta('user_piE'||n) from generate_series(1,7) n \g /dev/null
+select pg_temp.indica('user_piCida','user_piE'||n), pg_temp.confirma('user_piE'||n,'558999994316'||n) from generate_series(1,5) n \g /dev/null
+select pg_temp.confere((select count(*)=5 and bool_and(estado='aguardando_acao' and motivo is null and confirmado_em is not null) from premiado_indicacoes where indicado_id like 'user\_piE_') and pg_temp.tem('user_piCida','indicou')=0 and pg_temp.tem('user_piE1','indicado')=0,'espera a ação');
+-- Favorito
+insert into favoritos (usuario_id,anuncio_id) values ('user_piE1',:'a_ana');
+select pg_temp.confere(pg_temp.situacao('user_piE1')='valendo' and pg_temp.tem('user_piCida','indicou')=5 and pg_temp.tem('user_piE1','indicado')=2,'favoritar completa');
+delete from favoritos where usuario_id='user_piE1';
+insert into favoritos (usuario_id,anuncio_id) values ('user_piE1',:'a_ana');
+select pg_temp.confere(pg_temp.tem('user_piCida','indicou')=5,'favoritar de novo não repete');
+-- Pedido no Radar: em análise não conta, aberto conta
+insert into radar_pedidos (comprador_id,microrregiao_id,titulo,cidade,status) values ('user_piE2',:'reg','Procuro sofá de teste','Corrente','em_analise');
+select pg_temp.confere(pg_temp.situacao('user_piE2')='aguardando_acao','pedido em conferência ainda não é ação');
+update radar_pedidos set status='aberto' where comprador_id='user_piE2';
+select pg_temp.confere(pg_temp.situacao('user_piE2')='valendo' and pg_temp.tem('user_piE2','indicado')=2,'pedido aprovado completa');
+-- Anúncio: rascunho não conta, no ar conta
+insert into vitrines_lojas (dono_id,microrregiao_id,slug,nome,cidade,tipo,plano,plano_expira_em) select id,microrregiao_id,'pi-e3','Vitrine pi E3','Corrente','pf','full',now()+interval '90 days' from perfis where id='user_piE3';
+select pg_temp.anuncio('user_piE3') as a_e3 \gset
+select pg_temp.confere(pg_temp.situacao('user_piE3')='aguardando_acao','rascunho não é ação');
+select pg_temp.como('user_piE3',format('select publicar_anuncio(%L)',:'a_e3')) \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piE3')='valendo' and pg_temp.tem('user_piE3','indicado')=2 and pg_temp.tem('user_piE3','anuncio')=5,'publicar completa e o anúncio rende como sempre');
+-- Desligado na hora da ação: continua esperando, e a próxima ação completa
+select pg_temp.ajuste('ligado','false') \g /dev/null
+insert into favoritos (usuario_id,anuncio_id) values ('user_piE4',:'a_ana');
+select pg_temp.confere(pg_temp.situacao('user_piE4')='aguardando_acao','desligado: continua esperando');
+select pg_temp.ajuste('ligado','true') \g /dev/null
+insert into favoritos (usuario_id,anuncio_id) values ('user_piE4',:'a_e3');
+select pg_temp.confere(pg_temp.situacao('user_piE4')='valendo','religado: a próxima ação completa');
+-- Quem está esperando a ação pode ser aprovado ou recusado no painel
+select pg_temp.confere(pg_temp.decide('user_piE5',true)='valendo' and pg_temp.tem('user_piE5','indicado')=2 and pg_temp.tem('user_piCida','indicou')=25,'aprovado sem a ação');
+-- Já favoritou antes de confirmar: completa na confirmação. Suspeito e número repetido seguem as mesmas regras
+insert into favoritos (usuario_id,anuncio_id) values ('user_piE6',:'a_ana');
+select premiado_marcar_origem('user_piCida','aparelho-cida',null), pg_temp.indica('user_piCida','user_piE6','aparelho-cida'), pg_temp.confirma('user_piE6','5589999943166') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piE6')='em_analise' and pg_temp.tem('user_piE6','indicado','em_analise')=2,'ação feita antes de confirmar, com suspeita');
+select pg_temp.indica('user_piCida','user_piE7'), pg_temp.confirma('user_piE7','5589999943104') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piE7')='recusada:whatsapp_repetido','número repetido é recusado sem esperar a ação');
+-- Dois amigos esperando com o mesmo número, um depois do outro: só um rende
+select pg_temp.conta('user_piF1'), pg_temp.conta('user_piF2') \g /dev/null
+select pg_temp.indica('user_piGil','user_piF1'), pg_temp.indica('user_piGil','user_piF2'), pg_temp.confirma('user_piF1','5589999943167') \g /dev/null
+update perfis set whatsapp=null,whatsapp_verificado_em=null where id='user_piF1';
+insert into favoritos (usuario_id,anuncio_id) values ('user_piF1',:'a_ana');
+select pg_temp.confere(pg_temp.situacao('user_piF1')='aguardando_acao','sem WhatsApp na hora da ação: espera');
+select pg_temp.confirma('user_piF2','5589999943167') \g /dev/null
+insert into favoritos (usuario_id,anuncio_id) values ('user_piF2',:'a_ana');
+update perfis set whatsapp=null,whatsapp_verificado_em=null where id='user_piF2';
+select pg_temp.confirma('user_piF1','5589999943167') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piF2')='valendo' and pg_temp.situacao('user_piF1')='recusada:whatsapp_repetido' and pg_temp.tem('user_piGil','indicou')=15,'o mesmo número nas duas contas: uma rende');
+select pg_temp.ajuste('exigir_acao_real','false') \g /dev/null
+
+-- 13. Acesso: o site usa só o próprio código; ninguém descobre quem indicou
+set local role authenticated;
+set local request.jwt.claim.role='authenticated';
+set local request.jwt.claim.sub='user_piX2';
+select pg_temp.recusa(format('select %s',f),'42501','permission denied') from unnest(array[
+  $q$premiado_marcar_origem('user_piX2','x',null)$q$, $q$premiado_contar_clique('ABCDEFG')$q$, $q$premiado_registrar_indicacao('user_piX2','ABCDEFG',null,null)$q$,
+  $q$premiado_codigo_de('user_piAna')$q$, $q$premiado_resumo_telefone('5589999943103')$q$, $q$premiado_registrar_telefone('5589999943103')$q$, $q$premiado_mesma_internet('203.0.113.7','203.0.113.7')$q$,
+  $q$premiado_tem_acao_real('user_piAna')$q$, $q$premiado_travar_indicacao(gen_random_uuid())$q$, $q$premiado_creditar_indicacao(gen_random_uuid())$q$, $q$premiado_tentar_indicacao('user_piX2')$q$]) f \g /dev/null
+select pg_temp.recusa(format('select * from %s',t),'42501','permission denied'), pg_temp.recusa(format('delete from %s',t),'42501','permission denied'), pg_temp.recusa(format('update %s set %s',t,c),'42501','permission denied')
+  from (values ('premiado_codigos','cliques=0'),('premiado_indicacoes','motivo=null'),('premiado_telefones','usado_em=null')) x(t,c) \g /dev/null
+select pg_temp.recusa('select origem from premiado_numeros','42501','permission denied'), pg_temp.recusa('select motivo from premiado_numeros','42501','permission denied') \g /dev/null
+select pg_temp.recusa('select admin_premiado_decidir(gen_random_uuid(),true,null)','42501','Acesso restrito'), pg_temp.recusa('select * from admin_premiado_indicacoes(null,null)','42501','Acesso restrito') \g /dev/null
+set local request.jwt.claim.sub='user_piEquipe';
+select pg_temp.recusa('select admin_premiado_decidir(gen_random_uuid(),true,null)','42501','Acesso restrito'), pg_temp.recusa('select * from admin_premiado_indicacoes(null,null)','42501','Acesso restrito') \g /dev/null
+set local role anon;
+set local request.jwt.claim.role='anon';
+set local request.jwt.claim.sub='';
+select pg_temp.recusa(format('select %s',f),'42501','permission denied') from unnest(array['premiado_meu_codigo()','admin_premiado_decidir(gen_random_uuid(),true,null)','admin_premiado_indicacoes(null,null)',
+  $q$premiado_contar_clique('ABCDEFG')$q$,$q$premiado_registrar_indicacao('user_piX2','ABCDEFG',null,null)$q$]) f \g /dev/null
+-- O servidor do site chama as três dele e não lê o registro de números de telefone
+set local role service_role;
+set local request.jwt.claim.role='service_role';
+select pg_temp.confere(premiado_contar_clique(:'ana') and premiado_registrar_indicacao('user_piX2',:'ana','x','203.0.113.7')='ja_tinha','servidor do site');
+select premiado_marcar_origem('user_piAna','aparelho-ana','203.0.113.9') \g /dev/null
+select pg_temp.recusa('select * from premiado_telefones','42501','permission denied') \g /dev/null
+reset role;
+select set_config('request.jwt.claim.role','',true) \g /dev/null
+select pg_temp.confere((select relrowsecurity from pg_class where oid='premiado_codigos'::regclass) and (select relrowsecurity from pg_class where oid='premiado_indicacoes'::regclass) and (select relrowsecurity from pg_class where oid='premiado_telefones'::regclass),'RLS ligada');
+
+-- 14. Troca do ID da conta no Clerk: código, indicação e decisão vão junto, e nada rende de novo
+select admin_trocar_id_usuario('user_piX2','user_piX2novo'), admin_trocar_id_usuario('user_piAna','user_piAnaNova'), admin_trocar_id_usuario('user_piAdmin','user_piAdminNovo') \g /dev/null
+select pg_temp.confere((select indicador_id='user_piAnaNova' and estado='valendo' from premiado_indicacoes where indicado_id='user_piX2novo') and pg_temp.codigo('user_piAnaNova')=:'ana' and pg_temp.tem('user_piAnaNova','indicou')=5
+  and (select bool_and(decidido_por='user_piAdminNovo') from premiado_indicacoes where decidido_por is not null),'troca de ID');
+select admin_trocar_id_usuario('user_piAdminNovo','user_piAdmin') \g /dev/null
+
+-- 15. Falha no crédito: a confirmação do WhatsApp vale, e a indicação fica em análise até dar certo
+create function pg_temp.quebra() returns trigger language plpgsql as $$ begin if new.acao=tg_argv[0] then raise exception 'falha de teste'; end if; return new; end $$;
+create trigger quebra before insert on premiado_numeros for each row execute function pg_temp.quebra('indicou');
+select count(*) as falhas from premiado_falhas \gset
+select pg_temp.conta('user_piK'||n) from generate_series(1,6) n \g /dev/null
+select pg_temp.codigo('user_piBia') \g /dev/null
+select count(*) as bia_tinha from premiado_numeros where usuario_id='user_piBia' and acao='indicou' \gset
+select pg_temp.indica('user_piBia','user_piK'||n), pg_temp.confirma('user_piK'||n,'558999994317'||n) from generate_series(1,4) n \g /dev/null
+select pg_temp.confere((select count(*)=4 from perfis where id like 'user\_piK_' and whatsapp_verificado_em is not null),'com falha, o WhatsApp é confirmado');
+select pg_temp.confere((select count(*)=4 and bool_and(estado='em_analise' and motivo='falha_no_credito' and confirmado_em is not null) from premiado_indicacoes where indicado_id in ('user_piK1','user_piK2','user_piK3','user_piK4'))
+  and (select count(*)=0 from premiado_numeros where usuario_id like 'user\_piK_') and pg_temp.tem('user_piBia','indicou')=:bia_tinha,'nenhum dos dois recebe pela metade');
+select pg_temp.confere((select count(*)=:falhas+4 and count(*) filter (where acao='indicacao' and erro like '%falha de teste%' and codigo='P0001')=4 from premiado_falhas)
+  and exists(select 1 from premiado_falhas where usuario_id='user_piK1' and origem=pg_temp.ind('user_piK1')::text),'a falha fica anotada');
+select pg_temp.confere((select x->>'motivo'='falha_no_credito' and (x->>'aberta')::boolean and (x->>'numeros')::int=0 from jsonb_array_elements(pg_temp.lista(:'reg','em_analise')) x where x->>'id'=pg_temp.ind('user_piK1')::text),'aparece na lista de análise do painel');
+-- Falhou de novo na decisão: o painel recebe o erro e nada muda
+select pg_temp.recusa_decisao('user_piK1',true,'P0001','falha de teste') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piK1')='em_analise:falha_no_credito','continua esperando');
+-- Registrar também sobrevive à falha
+select pg_temp.confirma('user_piK5','5589999943175') \g /dev/null
+select pg_temp.confere(pg_temp.indica('user_piBia','user_piK5')='registrada' and pg_temp.situacao('user_piK5')='em_analise:falha_no_credito','registro com falha no crédito');
+drop trigger quebra on premiado_numeros;
+-- Quatro saídas: o painel aprova, o site registra de novo, o amigo age no site, o amigo confirma outro número
+select pg_temp.confere(pg_temp.decide('user_piK1',true)='valendo' and pg_temp.tem('user_piK1','indicado')=2 and pg_temp.tem('user_piBia','indicou')=:bia_tinha+5,'o painel aprova e dá os números');
+select pg_temp.confere(pg_temp.indica('user_piBia','user_piK2')='ja_tinha' and pg_temp.situacao('user_piK2')='valendo' and pg_temp.tem('user_piK2','indicado')=2,'o registro de novo completa');
+insert into favoritos (usuario_id,anuncio_id) values ('user_piK3',:'a_ana');
+select pg_temp.confere(pg_temp.situacao('user_piK3')='valendo' and pg_temp.tem('user_piK3','indicado')=2,'favoritar completa');
+select pg_temp.confirma('user_piK4','5589999943181') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piK4')='valendo' and pg_temp.tem('user_piK4','indicado')=2 and pg_temp.tem('user_piBia','indicou')=:bia_tinha+20,'confirmar outro número completa');
+-- Nenhuma das saídas, nem todas juntas, dá duas vezes
+select pg_temp.recusa_decisao('user_piK2',true,'22023','já foi decidida'), pg_temp.indica('user_piBia','user_piK1'), pg_temp.confirma('user_piK3','5589999943182') \g /dev/null
+insert into favoritos (usuario_id,anuncio_id) values ('user_piK1',:'a_ana'),('user_piK2',:'a_ana'),('user_piK4',:'a_ana');
+select pg_temp.confere((select bool_and(pg_temp.tem('user_piK'||n,'indicado')=2) from generate_series(1,4) n) and pg_temp.tem('user_piBia','indicou')=:bia_tinha+20,'só uma vez');
+-- O período fechou no meio: a falha não tem número, então a aprovação dá no período aberto
+savepoint virada;
+update premiado_edicoes set sabado='2020-02-01',abre_em='2020-01-04 00:00-03',fecha_em='2020-02-01 00:00-03' where microrregiao_id=:'reg';
+select pg_temp.confere(pg_temp.decide('user_piK5',true)='valendo' and pg_temp.dados('user_piK5','e.fecha_em>now()')=7 and pg_temp.dados('user_piK5','true')=7,'aprovada depois da virada: vale no período aberto');
+rollback to virada;
+-- O amigo passou o número adiante antes da aprovação: o número só rende uma vez
+update perfis set whatsapp=null,whatsapp_verificado_em=null where id='user_piK5';
+select pg_temp.recusa_decisao('user_piK5',true,'22023','ainda não confirmou') \g /dev/null
+select pg_temp.indica('user_piBia','user_piK6'), pg_temp.confirma('user_piK6','5589999943175') \g /dev/null
+update perfis set whatsapp=null,whatsapp_verificado_em=null where id='user_piK6';
+select pg_temp.confirma('user_piK5','5589999943175') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piK6')='valendo' and pg_temp.situacao('user_piK5')='recusada:whatsapp_repetido' and pg_temp.tem('user_piK5','indicado')=0,'número passado adiante rende uma vez');
+-- Recusar uma falha não deixa número para trás; aprovar com o programa desligado avisa
+create trigger quebra before insert on premiado_numeros for each row execute function pg_temp.quebra('indicado');
+select pg_temp.conta('user_piL1'), pg_temp.conta('user_piL2') \g /dev/null
+select pg_temp.indica('user_piBia','user_piL1'), pg_temp.confirma('user_piL1','5589999943191'), pg_temp.indica('user_piBia','user_piL2'), pg_temp.confirma('user_piL2','5589999943192') \g /dev/null
+drop trigger quebra on premiado_numeros;
+select pg_temp.confere(pg_temp.decide('user_piL1',false)='recusada' and pg_temp.situacao('user_piL1')='recusada:recusada_no_painel' and pg_temp.dados('user_piL1','true')=0,'recusar a falha');
+select pg_temp.ajuste('ligado','false') \g /dev/null
+select pg_temp.recusa_decisao('user_piL2',true,'22023','desligado') \g /dev/null
+select pg_temp.ajuste('ligado','true') \g /dev/null
+-- Nem o registro do número, nem tudo quebrado ao mesmo tempo, impede a confirmação
+create function pg_temp.quebra_tudo() returns trigger language plpgsql as $$ begin raise exception 'falha de teste'; end $$;
+create trigger quebra before insert on premiado_falhas for each row execute function pg_temp.quebra_tudo();
+create trigger quebra before insert on premiado_telefones for each row execute function pg_temp.quebra_tudo();
+create trigger quebra before update on premiado_indicacoes for each row execute function pg_temp.quebra_tudo();
+select pg_temp.conta('user_piL3') \g /dev/null
+select pg_temp.indica('user_piBia','user_piL3'), pg_temp.confirma('user_piL3','5589999943193') \g /dev/null
+select pg_temp.confere((select whatsapp_verificado_em is not null from perfis where id='user_piL3') and pg_temp.situacao('user_piL3')='aguardando_whatsapp','tudo quebrado: o WhatsApp é confirmado e a indicação continua esperando');
+insert into favoritos (usuario_id,anuncio_id) values ('user_piL3',:'a_ana');
+drop trigger quebra on premiado_falhas; drop trigger quebra on premiado_telefones; drop trigger quebra on premiado_indicacoes;
+select pg_temp.confere(pg_temp.decide('user_piL3',true)='valendo' and pg_temp.tem('user_piL3','indicado')=2,'e o painel ainda consegue aprovar');
+
+-- 16. Conta final: cada número confirmado rendeu no máximo uma indicação
+select pg_temp.confere((select max(c)=1 from (select count(*) as c from premiado_numeros where acao='indicado' and ordem=1 group by origem) x)
+  and (select count(*) from premiado_indicacoes where estado='valendo' or (estado='em_analise' and motivo is null) or exists(select 1 from premiado_numeros n where n.origem=premiado_indicacoes.id::text))
+    <=(select count(*) from premiado_telefones where usado_em is not null),'um número, no máximo uma indicação');
+rollback;

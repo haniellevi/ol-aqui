@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 A, B = 'user_pcA', 'user_pcB'
 
 
-def verificar_premiado(sql, checked):
+def ferramentas(sql, checked):
     def juntos(*comandos):
         """Cada comando na sua transação, todas ao mesmo tempo. Nenhuma ação principal pode falhar."""
         with ThreadPoolExecutor(max_workers=len(comandos)) as pool:
@@ -15,6 +15,14 @@ def verificar_premiado(sql, checked):
 
     def confere(condicao, caso):
         checked(sql(f"do $$ begin assert ({condicao}), '{caso}'; end $$;"))
+
+    def ajuste(nome, valor):
+        checked(sql(f"update public.configuracoes set valor='{valor}' where chave='premiado.{nome}' and microrregiao_id is null;"))
+    return juntos, confere, ajuste
+
+
+def verificar_premiado(sql, checked):
+    juntos, confere, ajuste = ferramentas(sql, checked)
 
     def anuncios(dono, *ids, status='rascunho'):
         checked(sql(f"""insert into public.anuncios(id,vitrine_id,categoria_id,titulo,cidade,preco_centavos,atributos,fotos,status)
@@ -28,9 +36,6 @@ def verificar_premiado(sql, checked):
 
     def publicar(n):
         return f"update public.anuncios set status='ativo' where id='{chave(n)}'"
-
-    def ajuste(nome, valor):
-        checked(sql(f"update public.configuracoes set valor='{valor}' where chave='premiado.{nome}' and microrregiao_id is null;"))
 
     def anotou(caso):
         """Quem ficou sem número por espera aparece na lista de falhas, com a pessoa, e no cartão da tela Hoje."""
@@ -124,3 +129,177 @@ def verificar_premiado(sql, checked):
       delete from public.perfis where id like 'user_pc%';"""))
     ajuste('ligado', 'false')
     ajuste('dias_captura', '[1, 5]')
+
+
+# Contas que já existiam quando a migração da indicação chegou (o teste 942 confere o registro dos números).
+PRE_INDICACAO = """insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em,criado_em)
+  select x.id,m.id,'Conta anterior','Corrente',x.zap,x.confirmou,x.criou from public.microrregioes m,
+    (values ('user_pre942a','5589999942901',timestamptz '2026-03-04 05:06:07-03',timestamptz '2026-03-01 00:00-03'),
+            ('user_pre942b','5589999942902',null,timestamptz '2026-03-01 00:00-03'),
+            ('user_pre942c','5589999942903',timestamptz '2026-03-04 05:59:59.5-03',timestamptz '2026-03-04 06:00-03')) x(id,zap,confirmou,criou)
+   where m.slug='corrente-pi';"""
+
+
+def verificar_indicacao(sql, checked):
+    """Indicação: confirmações, registros e decisões ao mesmo tempo. Nunca rende duas vezes e nunca derruba a confirmação."""
+    juntos, confere, ajuste = ferramentas(sql, checked)
+    R1, R2, ADM = 'user_pdR1', 'user_pdR2', 'user_pdAdmin'
+
+    def zap(n):
+        return f'55899999{44000 + n:05d}'
+
+    def conta(pessoa, numero=None, regiao='corrente-pi', dias=0):
+        checked(sql(f"""insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em,criado_em)
+          select '{pessoa}',id,'Pessoa Indicada','Corrente',{f"'{zap(numero)}',now()" if numero else 'null,null'},now()-interval '{dias} days'
+            from public.microrregioes where slug='{regiao}';"""))
+
+    def registrar(quem, amigo):
+        return f"select 'resposta:'||public.premiado_registrar_indicacao('{amigo}',(select codigo from public.premiado_codigos where usuario_id='{quem}'),null,null)"
+
+    def indicar(quem, *amigos):
+        for amigo in amigos:
+            conta(amigo)
+            checked(sql(registrar(quem, amigo)))
+
+    def confirmar(pessoa, numero):
+        """O mesmo caminho do site: código enviado e digitado."""
+        resumo = 'b' * 64
+        checked(sql(f"insert into public.whatsapp_desafios(id,usuario_id,numero,resumo,envio) values (gen_random_uuid(),'{pessoa}','{zap(numero)}','{resumo}','enviado');"))
+        return f"""select 'resposta:'||public.confirmar_codigo_whatsapp('{pessoa}',(select id from public.whatsapp_desafios
+          where usuario_id='{pessoa}' and consumido_em is null order by criado_em desc limit 1),'{resumo}')"""
+
+    def respostas(resultados):
+        return sorted(r.stdout.split('resposta:')[1].split()[0] for r in resultados)
+
+    def decidir(amigo, aprovar='true'):
+        return f"""set local request.jwt.claim.role='authenticated'; set local request.jwt.claim.sub='{ADM}';
+          select 'resposta:'||public.admin_premiado_decidir((select id from public.premiado_indicacoes where indicado_id='{amigo}'),{aprovar},null)"""
+
+    def tem(pessoa, acao, estado='valendo'):
+        return f"(select count(*) from public.premiado_numeros where usuario_id='{pessoa}' and acao='{acao}' and estado='{estado}')"
+
+    def situacao(amigo):
+        return f"(select estado||coalesce(':'||motivo,'') from public.premiado_indicacoes where indicado_id='{amigo}')"
+
+    def zerar():
+        checked(sql("""delete from public.premiado_falhas; delete from public.falhas_sistema where tipo='premiado_numero'; delete from public.premiado_indicacoes;
+          delete from public.premiado_numeros; delete from public.premiado_telefones; delete from public.perfis where id like 'user_pdA_' or id like 'user_pdN_';"""))
+
+    checked(sql("""insert into public.microrregioes(slug,nome) values ('premiado-corrida','Região de teste da corrida');"""))
+    conta(R1, 1, dias=30)
+    conta(R2, 2, 'premiado-corrida', dias=30)
+    conta(ADM, 3, dias=30)
+    checked(sql(f"update public.perfis set e_admin=true where id='{ADM}';"))
+    ajuste('ligado', 'true')
+    for quem in (R1, R2):
+        checked(sql(f"begin; set local request.jwt.claim.role='authenticated'; set local request.jwt.claim.sub='{quem}'; select public.premiado_meu_codigo(); commit;"))
+
+    # 1. Duas contas confirmam o mesmo número juntas: uma confirma, a outra é recusada, e rende uma vez
+    indicar(R1, 'user_pdA1', 'user_pdA2')
+    r = respostas(juntos(confirmar('user_pdA1', 10), confirmar('user_pdA2', 10)))
+    assert r == ['confirmado', 'numero_vinculado'], r
+    confere(f"{tem(R1, 'indicou')}=5 and (select count(*) from public.premiado_numeros where acao='indicado')=2", 'mesmo número junto: rende uma vez')
+    zerar()
+
+    # 2. O mesmo celular com e sem o 9, em duas contas ao mesmo tempo: para o site são dois, para o Premiado é um
+    indicar(R1, 'user_pdA1', 'user_pdA2')
+    sem9 = zap(11)[:4] + zap(11)[5:]
+    juntos(confirmar('user_pdA1', 11), f"update public.perfis set whatsapp='{sem9}',whatsapp_verificado_em=clock_timestamp() where id='user_pdA2'")
+    confere("(select count(*) from public.premiado_telefones)=1 and (select count(*) from public.premiado_numeros where acao='indicado')<=2 "
+            "and (select count(*) from public.premiado_indicacoes where estado='valendo')<=1", 'com e sem o 9 junto: no máximo uma')
+    zerar()
+
+    # 3. Número passado adiante: uma conta solta enquanto a outra confirma
+    indicar(R1, 'user_pdA1', 'user_pdA2')
+    juntos(confirmar('user_pdA1', 12))
+    soltar, pegar = confirmar('user_pdA1', 13), confirmar('user_pdA2', 12)
+    juntos(soltar, f"select pg_sleep(0.1); {pegar}")
+    confere(f"{situacao('user_pdA2')}='recusada:whatsapp_repetido' and {tem(R1, 'indicou')}=5", 'número solto e pego junto: rende uma vez')
+    zerar()
+
+    # 4. Registrar a indicação e confirmar o WhatsApp juntos, nas duas ordens: sempre um crédito
+    for antes, depois in ((0, 0.05), (0.05, 0)):
+        conta('user_pdA1')
+        confirma = confirmar('user_pdA1', 14)
+        r = respostas(juntos(f"select pg_sleep({antes}); {registrar(R1, 'user_pdA1')}", f"select pg_sleep({depois}); {confirma}"))
+        assert r == ['confirmado', 'registrada'], r
+        confere(f"{situacao('user_pdA1')}='valendo' and {tem(R1, 'indicou')}=5 and {tem('user_pdA1', 'indicado')}=2", 'registro e confirmação juntos')
+        zerar()
+
+    # 5. Dois links ao mesmo tempo: vale um
+    conta('user_pdA1', 15)
+    r = respostas(juntos(registrar(R1, 'user_pdA1'), registrar(R2, 'user_pdA1')))
+    assert r == ['ja_tinha', 'registrada'], r
+    confere(f"{tem(R1, 'indicou')}+{tem(R2, 'indicou')}=5 and {tem('user_pdA1', 'indicado')}=2", 'dois links juntos')
+    zerar()
+
+    # 6. Três amigos da mesma pessoa confirmam juntos: todos rendem, e o alerta do dia conta certo
+    ajuste('indicacoes_dia_alerta', '2')
+    indicar(R1, 'user_pdA1', 'user_pdA2', 'user_pdA3')
+    checked(sql("begin; select public.premiado_edicao_atual(id) from public.microrregioes where slug='corrente-pi'; commit;"))
+    comandos = [confirmar(f'user_pdA{n}', 15 + n) for n in (1, 2, 3)]
+    with ThreadPoolExecutor(max_workers=3) as pool:      # sem a pausa: as três só se cruzam pelo tempo da própria confirmação
+        for r in pool.map(lambda c: sql(f'begin; {c}; commit;'), comandos):
+            checked(r)
+    confere(f"{tem(R1, 'indicou')}=10 and {tem(R1, 'indicou', 'em_analise')}=5 and (select count(*) from public.premiado_indicacoes where suspeitas=array['muitas_no_dia'])=1", 'três juntos, alerta acima de dois')
+    ajuste('indicacoes_dia_alerta', '10')
+    zerar()
+
+    # 7. Quem indicou está preso por outra transação: a confirmação não espera, a indicação fica guardada e a
+    #    aprovação, a ação do amigo e o registro repetido, todos juntos, dão os números uma vez só
+    indicar(R1, 'user_pdA1')
+    confirma = confirmar('user_pdA1', 20)
+    juntos(f"select 1 from public.perfis where id='{R1}' for update; select pg_sleep(1.2)",
+           f"select pg_sleep(0.3); {confirma}; do $$ begin assert clock_timestamp()-now()<interval '1 second', 'a confirmação esperou'; end $$")
+    confere(f"{situacao('user_pdA1')}='em_analise:falha_no_credito' and (select whatsapp_verificado_em is not null from public.perfis where id='user_pdA1') "
+            "and (select count(*) from public.premiado_numeros)=0", 'pessoa presa: confirmou e a indicação ficou guardada')
+    confere("(select count(*) from public.premiado_falhas where codigo='55P03' and acao='indicacao' and usuario_id='user_pdA1')=1", 'pessoa presa: falha anotada')
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        resultados = list(pool.map(lambda c: sql(f'begin; {c}; commit;'), [decidir('user_pdA1'), decidir('user_pdA1'), registrar(R1, 'user_pdA1'), registrar(R1, 'user_pdA1')]))
+    for r in resultados:
+        assert r.returncode == 0 or 'já foi decidida' in r.stderr, r.stderr
+    confere(f"{situacao('user_pdA1')}='valendo' and {tem(R1, 'indicou')}=5 and {tem('user_pdA1', 'indicado')}=2", 'todas as saídas juntas: uma vez só')
+    zerar()
+
+    # 8. Travas cruzadas: cada transação confirma um amigo de uma região e depois um da outra, em ordem trocada.
+    #    Nenhuma confirmação é cancelada pelo banco, e o que não rendeu na hora é aprovado depois
+    indicar(R1, 'user_pdA1', 'user_pdA2')
+    indicar(R2, 'user_pdN1', 'user_pdN2')
+    c = {p: confirmar(p, n) for p, n in (('user_pdA1', 21), ('user_pdA2', 22), ('user_pdN1', 23), ('user_pdN2', 24))}
+    juntos(f"{c['user_pdA1']}; select pg_sleep(0.3); {c['user_pdN1']}", f"{c['user_pdN2']}; select pg_sleep(0.3); {c['user_pdA2']}")
+    confere("(select count(*) from public.perfis where (id like 'user_pdA_' or id like 'user_pdN_') and whatsapp_verificado_em is not null)=4", 'ordem trocada: todos confirmados')
+    for amigo in c:
+        r = sql(f'begin; {decidir(amigo)}; commit;')
+        assert r.returncode == 0 or 'já foi decidida' in r.stderr, r.stderr
+    confere(f"{tem(R1, 'indicou')}=10 and {tem(R2, 'indicou')}=10 and (select count(*) from public.premiado_numeros where acao='indicado')=8", 'ordem trocada: nada se perdeu')
+    zerar()
+
+    # 9. Registros cruzados entre duas regiões, com todo mundo já confirmado: nenhum trava o outro
+    for n, regiao in ((1, 'premiado-corrida'), (2, 'premiado-corrida'), (3, 'corrente-pi'), (4, 'corrente-pi')):
+        conta(f'user_pdN{n}', 24 + n, regiao)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for r in pool.map(lambda x: sql(f'begin; {registrar(*x)}; commit;'), [(R1, 'user_pdN1'), (R2, 'user_pdN3'), (R1, 'user_pdN2'), (R2, 'user_pdN4')]):
+            checked(r)
+    confere(f"(select count(*) from public.premiado_indicacoes where estado='valendo')=4 and {tem(R1, 'indicou')}=10 and {tem(R2, 'indicou')}=10", 'registros cruzados')
+    zerar()
+
+    # 10. Quem indicou apaga a conta enquanto o amigo confirma: as duas coisas acontecem
+    conta('user_pdA9', 30)
+    checked(sql("begin; set local request.jwt.claim.role='authenticated'; set local request.jwt.claim.sub='user_pdA9'; select public.premiado_meu_codigo(); commit;"))
+    indicar('user_pdA9', 'user_pdA1')
+    confirma = confirmar('user_pdA1', 31)
+    juntos("delete from public.perfis where id='user_pdA9'", f"select pg_sleep(0.05); {confirma}")
+    confere("not exists (select 1 from public.perfis where id='user_pdA9') and (select whatsapp_verificado_em is not null from public.perfis where id='user_pdA1')", 'apagar e confirmar juntos')
+    juntos(registrar(R1, 'user_pdA1'))
+    confere(f"{situacao('user_pdA1')}='valendo' and {tem('user_pdA1', 'indicado')}=2", 'apagar e confirmar juntos: o amigo ganha')
+    zerar()
+
+    # 11. O amigo apaga a conta enquanto o site registra a indicação: não há o que registrar, e não é erro
+    conta('user_pdA1')
+    r = juntos("delete from public.perfis where id='user_pdA1'", f"select pg_sleep(0.1); {registrar(R1, 'user_pdA1')}")
+    assert respostas(r[1:]) == ['invalida'], r[1].stdout
+    zerar()
+
+    checked(sql("""delete from public.premiado_edicoes; delete from public.perfis where id like 'user_pd%';
+      delete from public.microrregioes where slug='premiado-corrida';"""))
+    ajuste('ligado', 'false')
