@@ -143,13 +143,17 @@ Gatilhos `after`, com nome `zz_premiado_*`. Todos envolvem o trabalho em `begin 
 | `anuncios` | mesmo evento | Loja `tipo = 'loja'`, `status = 'ativa'`, com anúncios `ativo` ou `vendido` ≥ mínimo: `loja`, origem = id da loja |
 | `anuncios` | status vira `vendido` | `vendido`, origem = id, se a pessoa tem menos que o máximo no período |
 | `anuncios` | vira `excluido` vindo de status diferente de `vendido`, com número dado há menos dias que o mínimo | Cancela os números `anuncio` dessa origem, se o período ainda está aberto |
-| `anuncios` | sai de `excluido` com o período aberto | Devolve os números cancelados por esse motivo |
+| `anuncios` | sai de `excluido` com o período aberto | Devolve os números cancelados por esse motivo. Se a pessoa já tem outro número de `anuncio` valendo no período, devolve só a quantidade `outros` |
 | `anuncios` | vira `congelado` | Cancela, sem olhar os dias, com o período aberto |
-| `radar_pedidos` | inserido como `aberto` ou vira `aberto` | `radar`, origem = id do período |
+| `anuncios` | sai de `congelado` para `ativo`, `pausado` ou `vendido` com o período aberto | Devolve, com a mesma regra da volta do `excluido` |
+| `vitrines_lojas` | inserida ou mudada para `tipo = 'loja'` e `status = 'ativa'` | Mesma conferência do mínimo de anúncios; `loja`, origem = id da loja |
+| `radar_pedidos` | inserido como `aberto` ou vira `aberto` | `radar`, origem = o `sabado` do período |
+
+"O período" para contar primeiro anúncio, vendidos e Radar é o mesmo `sabado` em qualquer região: trocar de cidade não rende de novo.
 
 Quem recebe é sempre `vitrines_lojas.dono_id` (ou `comprador_id`), mesmo quando o ajudante publica. A região é a do perfil de quem recebe.
 
-- [ ] **Step 1: Teste** `941_premiado_acoes.sql`, um `confere` para cada linha da tabela acima, mais: primeiro anúncio do período dá 5 e o segundo dá 1; pausar e reativar não dá de novo; anúncio antigo, de antes do programa, que volta do `pausado` não dá; loja com 2 anúncios não dá e com 3 dá 5 uma vez; sexto vendido não dá; apagar no 6º dia tira e no 8º mantém; segundo pedido no Radar não dá; `premiado_capturar` na terça devolve `fora_do_dia`. Para testar dias, extrair `premiado_capturar_em(p_usuario text, p_quando timestamptz)` sem grant e fazer `premiado_capturar()` chamá-la com `now()`.
+- [ ] **Step 1: Teste** `941_premiado_acoes.sql`, um `confere` para cada linha da tabela acima, mais: primeiro anúncio do período dá 5 e o segundo dá 1; pausar e reativar não dá de novo; apagar o primeiro, publicar outro e restaurar o primeiro não dá dois bônus de primeiro; descongelar devolve; quem já tem 3 anúncios e vira loja ganha 5; trocar de região não repete Radar nem primeiro anúncio; anúncio antigo, de antes do programa, que volta do `pausado` não dá; loja com 2 anúncios não dá e com 3 dá 5 uma vez; sexto vendido não dá; apagar no 6º dia tira e no 8º mantém; segundo pedido no Radar não dá; `premiado_capturar` na terça devolve `fora_do_dia`. Para testar dias, extrair `premiado_capturar_em(p_usuario text, p_quando timestamptz)` sem grant e fazer `premiado_capturar()` chamá-la com `now()`.
 - [ ] **Step 2: Falha não derruba.** No mesmo teste, trocar `premiado_dar_numeros` por uma versão que dá erro e conferir que o anúncio publica, o pedido entra e o vendido grava.
 - [ ] **Step 3: Concorrência.** `premiado_concorrencia.py`, no molde de `autosservico_concorrencia.py`: duas conexões chamam a captura da mesma pessoa no mesmo dia. Esperado: um `pegou`, um `ja_pegou`, uma linha.
 - [ ] **Step 4:** `npm run test:db`. Esperado: FALHA.
@@ -168,7 +172,9 @@ premiado_codigos(usuario_id text pk, codigo text unique check (codigo ~ '^[A-HJ-
 premiado_indicacoes(id uuid pk, indicador_id text null, indicado_id text null unique, suspeitas text[] default '{}',
   estado text in ('aguardando_whatsapp','aguardando_acao','valendo','em_analise','recusada'),
   motivo text, decidido_por text, decidido_em timestamptz, criado_em, confirmado_em)
-premiado_telefones(resumo text pk, criado_em)            -- sha256 do número que já rendeu indicação; sem FK: sobrevive à conta
+premiado_telefones(resumo text pk, visto_em timestamptz, usado_em timestamptz null)  -- sha256 do número; sem FK: sobrevive à conta
+-- visto_em = primeira vez que qualquer conta confirmou o número (gravado mesmo com o programa desligado; a migração registra os já confirmados)
+-- usado_em = quando o número rendeu uma indicação
 premiado_meu_codigo() returns text                       -- authenticated; cria na primeira vez
 premiado_marcar_origem(p_usuario text, p_aparelho text, p_ip inet) returns void      -- service_role
 premiado_contar_clique(p_codigo text) returns boolean    -- service_role; false = código não existe ou desligado
@@ -182,12 +188,13 @@ Regras fixadas:
 - Conta nova = `perfis.criado_em` há menos de 24 horas. Uma indicação por pessoa, para sempre.
 - O crédito sai quando `whatsapp_verificado_em` passa a ter valor (gatilho `after insert or update` em `perfis`) **ou** dentro de `premiado_registrar_indicacao`, se o WhatsApp já estava confirmado.
 - Suspeitas: `mesmo_aparelho`, `mesma_internet` (`ip` igual a `premiado_codigos.ip` ou a `perfis.criado_ip` de quem indicou), `muitas_no_dia` (acima de `premiado.indicacoes_dia_alerta`). Com suspeita: estado `em_analise` e números dos dois em `em_analise`.
-- WhatsApp cujo resumo já está em `premiado_telefones`: `recusada`, sem números.
+- WhatsApp repetido: `recusada`, sem números. Repetido = `usado_em` preenchido, ou `visto_em` anterior ao `perfis.criado_em` do indicado (o número já era de outra conta).
+- Programa desligado na hora de confirmar o WhatsApp: `recusada`, motivo `programa_desligado`.
 - `exigir_acao_real` ligado: `aguardando_acao` até o primeiro anúncio ativo, pedido no Radar ou favorito.
 - Decidir só com o período dos números aberto. Depois: erro `55000`, "Este período já fechou.".
 - Aprovar põe os números em `valendo`. Recusar põe em `cancelado`. Grava em `logs_atividade`, como as outras decisões do painel.
 
-- [ ] **Step 1: Teste** com um caso para cada regra acima, e mais: indicar a si mesmo devolve `propria`; conta de 25 horas devolve `conta_antiga`; confirmar o WhatsApp dá 5 e 2; trocar de WhatsApp depois não dá de novo; conta apagada e refeita com o mesmo número fica `recusada`; falha dentro do gatilho não impede a confirmação do WhatsApp; quem não é administrador recebe `42501` ao decidir.
+- [ ] **Step 1: Teste** com um caso para cada regra acima, e mais: indicar a si mesmo devolve `propria`; conta de 25 horas devolve `conta_antiga`; confirmar o WhatsApp dá 5 e 2; trocar de WhatsApp depois não dá de novo; conta apagada e refeita com o mesmo número fica `recusada`, tenha ela vindo de indicação ou não; um número passado por três contas criadas antes rende uma vez só; quem confirma o WhatsApp antes de a indicação ser registrada ganha normalmente; falha dentro do gatilho não impede a confirmação do WhatsApp; quem não é administrador recebe `42501` ao decidir.
 - [ ] **Step 2:** `npm run test:db`. Esperado: FALHA.
 - [ ] **Step 3:** Escrever a migração.
 - [ ] **Step 4:** `npm run test:db`. Esperado: `PASS: Mercado Premiado: indicação, suspeitos e decisão`.
