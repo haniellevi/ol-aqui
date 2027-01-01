@@ -78,7 +78,7 @@ test('o destino do Radar recupera os filtros ou abre o pedido já recebido', () 
 
 test('adiar os termos no assistente volta ao início sem repetir a mesma etapa', async () => {
   const React = require('react');
-  const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', { 'next/navigation': {}, '@/lib/conta-exclusao': { contaEmExclusao: async () => false },
+  const { default: pagina } = carregar('src/app/completar-perfil/page.tsx', { '@/lib/premiado/indicacao': { temIndicacao: async () => false }, 'next/navigation': {}, '@/lib/conta-exclusao': { contaEmExclusao: async () => false },
     '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_a' }) },
     '@/lib/perfil': { garantirPerfil: async () => 'user_a' },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { whatsapp: 'teste', whatsapp_verificado_em: 'hoje' } }) },

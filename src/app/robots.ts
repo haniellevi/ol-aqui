@@ -21,6 +21,7 @@ export default function robots(): MetadataRoute.Robots {
         "/completar-perfil",
         "/convite-loja",
         "/receber-loja",
+        "/i/",
       ],
     },
     sitemap: `${SITE}/sitemap.xml`,

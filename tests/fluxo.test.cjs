@@ -299,7 +299,7 @@ test('login e cadastro preservam destino passando pela conclusão de perfil',asy
   }
 });
 test('perfil sem sessão mantém o destino original ao pedir login',async()=>{
-  const pagina=carregar('src/app/completar-perfil/page.tsx',{ '@/lib/conta-exclusao': { contaEmExclusao: async () => false }, '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/headers': { headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, getAll: () => [], set() {} }) },
+  const pagina=carregar('src/app/completar-perfil/page.tsx',{ '@/lib/premiado/indicacao': { temIndicacao: async () => false }, '@/lib/conta-exclusao': { contaEmExclusao: async () => false }, '@/lib/falhas': { registrarFalha: async () => {} }, '@/lib/supabase/server': { createClient: async () => { throw new Error('banco não usado neste teste'); } }, 'next/headers': { headers: async () => new Headers(), cookies: async () => ({ get: () => undefined, getAll: () => [], set() {} }) },
     'next/image':{},'next/link':{},'lucide-react':{},
     'next/navigation':{redirect:(url)=>{throw Error(url);}},
     '@clerk/nextjs/server':{auth:async()=>({userId:null})},

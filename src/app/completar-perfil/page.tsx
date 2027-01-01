@@ -8,6 +8,7 @@ import { ExternalLink } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { garantirPerfil } from "@/lib/perfil";
+import { temIndicacao } from "@/lib/premiado/indicacao";
 import { termosPendentes } from "@/lib/dados/paginas";
 import { linkDocumentoLegal, LINK_ENTRAR_PERFIL } from "@/lib/rotas";
 import { NOME_DOCUMENTO } from "@/lib/tipos-paginas";
@@ -29,13 +30,16 @@ function destinoSeguro(v: string | string[] | undefined) {
   return t && !t.startsWith(LINK_ENTRAR_PERFIL) && !t.startsWith("/entrar") ? t : "/";
 }
 
-export default async function CompletarPerfil({ searchParams }: { searchParams: Promise<{ redirect_url?: string | string[] }> }) {
-  const destino = destinoSeguro((await searchParams).redirect_url);
+export default async function CompletarPerfil({ searchParams }: { searchParams: Promise<{ redirect_url?: string | string[]; indicacao?: string | string[] }> }) {
+  const parametros = await searchParams;
+  const destino = destinoSeguro(parametros.redirect_url);
   const { userId } = await auth();
   if (!userId) redirect(`/entrar?redirect_url=${encodeURIComponent(destino)}`);
   // Conta na lixeira não volta para cá: sem essa checagem, o celular e o aceite girariam em círculo.
   if (await contaEmExclusao(userId)) redirect("/conta-em-exclusao");
   await garantirPerfil(); // 1º acesso: cria o perfil se o webhook do Clerk ainda não chegou
+  // Veio pelo link de um amigo: registra antes de tudo, numa rota, porque página não apaga cookie. Sem indicação, sem parada.
+  if (!parametros.indicacao && (await temIndicacao())) redirect(`/completar-perfil/indicacao?redirect_url=${encodeURIComponent(destino)}`);
   const conta = await meuPerfilEVitrine(true);
   if (!conta?.perfil.whatsapp || !conta.perfil.whatsapp_verificado_em) redirect(`/confirmar-celular?destino=${encodeURIComponent(`/completar-perfil?redirect_url=${encodeURIComponent(destino)}`)}`);
   const pendentes = await termosPendentes();
