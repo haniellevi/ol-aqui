@@ -31,6 +31,41 @@ export function maisProximo(numeros: string[], resultado: string): string | null
   return melhor;
 }
 
+/** Por que dá ou não para pegar o número agora (premiado_meus_numeros, campo situacao_hoje). */
+export const SITUACOES_HOJE = ["pode", "ja_pegou", "fora_do_dia", "limite", "sem_captura", "nao_participa"] as const;
+export type SituacaoHoje = (typeof SITUACOES_HOJE)[number];
+
+const DIA_MS = 86_400_000;
+const diaFortaleza = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza", year: "numeric", month: "2-digit", day: "2-digit" });
+// Dias puros (AAAA-MM-DD) viram meia-noite em UTC: a conta entre dois dias não depende de fuso.
+const diaDe = (quando: Date) => Date.parse(diaFortaleza.format(quando));
+const semanaDe = (dia: number) => new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: "UTC" }).format(dia).replace("-feira", "");
+const diaEMes = (dia: number) => new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" }).format(dia);
+/** A lista fecha quando o sábado começa: para a pessoa, o último dia é a sexta. */
+const ultimoDia = (fechaEm: string) => diaDe(new Date(Date.parse(fechaEm) - 1));
+
+/** "sexta, 5 de fevereiro" */
+export const ultimoDiaDaLista = (fechaEm: string) => `${semanaDe(ultimoDia(fechaEm))}, ${diaEMes(ultimoDia(fechaEm))}`;
+
+/** "fecha hoje", "fecha amanhã", "fecha em 5 dias", em dias do calendário de Fortaleza. */
+export function quandoFecha(fechaEm: string, agora = new Date()): string {
+  const dias = Math.round((ultimoDia(fechaEm) - diaDe(agora)) / DIA_MS);
+  return dias <= 0 ? "fecha hoje" : dias === 1 ? "fecha amanhã" : `fecha em ${dias} dias`;
+}
+
+/** Quando dá para pegar outro número: "amanhã", "na sexta", "no próximo sábado". Recebe AAAA-MM-DD. */
+export function voltaEm(proximoDia: string, agora = new Date()): string {
+  const dia = Date.parse(proximoDia);
+  const dias = Math.round((dia - diaDe(agora)) / DIA_MS);
+  if (dias === 1) return "amanhã";
+  const semana = semanaDe(dia);
+  const masculino = semana === "sábado" || semana === "domingo";
+  return `${masculino ? "no" : "na"} ${dias >= 7 ? (masculino ? "próximo " : "próxima ") : ""}${semana}`;
+}
+
+/** "6 de janeiro", de AAAA-MM-DD. */
+export const diaDoMes = (dia: string) => diaEMes(Date.parse(dia));
+
 // ---------------------------------------------------------------------------
 // Painel (/admin/premiado)
 // ---------------------------------------------------------------------------

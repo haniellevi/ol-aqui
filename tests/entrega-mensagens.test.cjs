@@ -206,6 +206,7 @@ test('prévia aberta tenta de novo ao reconectar e consulta novidades apenas na 
     'next/navigation': { usePathname:()=>'/busca' },
     '@clerk/nextjs': { useClerk:()=>({}) },
     '@/components/conta/botoes-aviso': {},
+    '@/components/premiado/aviso-numeros': {},
     '@/hooks/use-contagem': {
       useContagem:()=>({total:1,falhou:false}),
       lerResumo:async (rota,signal)=>{
@@ -223,7 +224,7 @@ test('prévia aberta tenta de novo ao reconectar e consulta novidades apenas na 
       if (previa) return previa;
     }
   }
-  const sino = SinoAvisos();
+  const [sino] = SinoAvisos().props.children;
   const previa = achar(sino.type(sino.props));
   previa.type(previa.props);
   await tela.montar();

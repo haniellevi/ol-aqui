@@ -95,6 +95,7 @@ test('resumo exige login, não usa cache público e distingue falha de zero', as
   function rota(login, count, minhasNotificacoes) { return carregar('src/app/api/notificacoes/resumo/route.ts', {
     '@clerk/nextjs/server': { auth: async () => ({userId:login?'user_teste':null}) },
     '@/lib/dados/radar': { minhasNotificacoes, avisosNaoLidos: async () => { if(count === null) throw new Error('Falha'); return count; } },
+    '@/lib/dados/premiado': { numerosNovos: async () => null },
   }); }
   const resumo = new Request('http://localhost/api/notificacoes/resumo');
   const previa = new Request(resumo.url + '?previa=1');

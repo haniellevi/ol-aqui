@@ -425,37 +425,48 @@ as $$ select * from public.premiado_capturar_em(public.usuario_id(), now()) $$;
 
 -- Os números da pessoa no período aberto, em qualquer região. Só lê: período que ainda não existe vem
 -- com edicao_id nulo. proximo_dia é sempre depois de hoje.
+-- situacao_hoje diz por que dá ou não para pegar o número agora, na ordem de premiado_capturar_em:
+-- 'nao_participa' | 'sem_captura' (quantidade zero ou nenhum dia marcado) | 'fora_do_dia' | 'ja_pegou' | 'limite' | 'pode'.
+-- Só 'nao_participa' sobe para o começo: quem é da equipe lê isso mesmo quando não há captura.
 create function public.premiado_meus_numeros()
 returns jsonb language plpgsql stable security definer
 set search_path = public, extensions
 as $$
 declare
-  v_eu     text := public.usuario_id();
-  v_hoje   date := (now() at time zone 'America/Fortaleza')::date;
-  v_regiao uuid;
-  v_pegou  boolean;
-  v_limite integer;
-  c        record;
+  v_eu       text := public.usuario_id();
+  v_hoje     date := (now() at time zone 'America/Fortaleza')::date;
+  v_regiao   uuid;
+  v_proximo  date;
+  v_situacao text;
+  v_limite   integer;
+  c          record;
 begin
   select p.microrregiao_id into v_regiao from public.perfis p where p.id = v_eu;
   if not found or not public.premiado_ligado(v_regiao) then
-    return jsonb_build_object('edicao_id', null, 'fecha_em', null, 'pode_pegar_hoje', false, 'ja_pegou_hoje', false,
-                              'proximo_dia', null, 'numeros', '[]'::jsonb);
+    return jsonb_build_object('edicao_id', null, 'fecha_em', null, 'situacao_hoje', null, 'pode_pegar_hoje', false,
+                              'ja_pegou_hoje', false, 'proximo_dia', null, 'numeros', '[]'::jsonb);
   end if;
   select * into c from public.premiado_calendario(now());
-  v_pegou := exists (select 1 from public.premiado_numeros n
-                      where n.usuario_id = v_eu and n.acao = 'captura' and n.origem = v_hoje::text);
   v_limite := public.premiado_config_inteiro('premiado.limite_periodo', v_regiao);   -- zero é sem limite
+  -- Os sete dias seguintes passam por todos os dias da semana: nulo é nenhum dia marcado.
+  v_proximo := (select min(v_hoje + g) from generate_series(1, 7) g where public.premiado_dia_de_captura(v_hoje + g, v_regiao));
+  v_situacao := case
+    when not public.premiado_participa(v_eu) then 'nao_participa'
+    when v_proximo is null or public.premiado_config_inteiro('premiado.numeros_captura', v_regiao) = 0 then 'sem_captura'
+    when not public.premiado_dia_de_captura(v_hoje, v_regiao) then 'fora_do_dia'
+    when exists (select 1 from public.premiado_numeros n
+                  where n.usuario_id = v_eu and n.acao = 'captura' and n.origem = v_hoje::text) then 'ja_pegou'
+    when v_limite > 0 and v_limite <= (
+           select count(*) from public.premiado_numeros n join public.premiado_edicoes e on e.id = n.edicao_id
+            where n.usuario_id = v_eu and n.estado <> 'cancelado' and e.sabado = c.sabado) then 'limite'
+    else 'pode' end;
   return jsonb_build_object(
     'edicao_id', (select e.id from public.premiado_edicoes e where e.microrregiao_id = v_regiao and e.sabado = c.sabado),
     'fecha_em', c.fecha_em,
-    'pode_pegar_hoje', not v_pegou and public.premiado_dia_de_captura(v_hoje, v_regiao) and public.premiado_participa(v_eu)
-                       and public.premiado_config_inteiro('premiado.numeros_captura', v_regiao) > 0
-                       and (v_limite = 0 or v_limite > (
-                         select count(*) from public.premiado_numeros n join public.premiado_edicoes e on e.id = n.edicao_id
-                          where n.usuario_id = v_eu and n.estado <> 'cancelado' and e.sabado = c.sabado)),
-    'ja_pegou_hoje', v_pegou,
-    'proximo_dia', (select min(v_hoje + g) from generate_series(1, 7) g where public.premiado_dia_de_captura(v_hoje + g, v_regiao)),
+    'situacao_hoje', v_situacao,
+    'pode_pegar_hoje', v_situacao = 'pode',
+    'ja_pegou_hoje', v_situacao = 'ja_pegou',
+    'proximo_dia', v_proximo,
     'numeros', coalesce((
       select jsonb_agg(jsonb_build_object('numero', n.numero, 'acao', n.acao, 'estado', n.estado, 'criado_em', n.criado_em)
                        order by n.criado_em desc, n.acao, n.origem, n.ordem)
@@ -463,6 +474,23 @@ begin
        where n.usuario_id = v_eu and e.sabado = c.sabado), '[]'::jsonb));
 end $$;
 
+-- Quantos números a pessoa ganhou e ainda não viu, para o aviso "Você ganhou". Só os que valem no período
+-- aberto: em análise ainda não ganhou, e o de período fechado já zerou. O sino chama a cada minuto: a busca
+-- entra pelo índice único de premiado_numeros, que começa na pessoa.
+create function public.premiado_numeros_novos()
+returns integer language sql stable security definer
+set search_path = public, extensions
+as $$
+  select count(*)::integer
+    from public.premiado_numeros n
+    join public.premiado_edicoes e on e.id = n.edicao_id
+    join public.perfis p on p.id = n.usuario_id
+   where n.usuario_id = public.usuario_id() and n.visto_em is null and n.estado = 'valendo'
+     and e.sabado = (select c.sabado from public.premiado_calendario(now()) c)
+     and public.premiado_ligado(p.microrregiao_id)
+$$;
+
+-- O que está em análise continua sem visto: se for aprovado depois, o aviso ainda aparece.
 -- Número que outra transação está mudando fica para a próxima vez: a tela não espera.
 create function public.premiado_marcar_vistos()
 returns integer language plpgsql security definer
@@ -472,7 +500,8 @@ declare v_quantos integer;
 begin
   update public.premiado_numeros n set visto_em = now()
    where n.id in (select x.id from public.premiado_numeros x
-                   where x.usuario_id = public.usuario_id() and x.visto_em is null for update skip locked);
+                   where x.usuario_id = public.usuario_id() and x.visto_em is null and x.estado <> 'em_analise'
+                     for update skip locked);
   get diagnostics v_quantos = row_count;
   return v_quantos;
 end $$;
@@ -485,6 +514,7 @@ revoke all on function
   public.premiado_tirar_anuncio(uuid, text), public.premiado_tem_outro_anuncio(text, date, text), public.premiado_devolver_anuncio(uuid, text),
   public.premiado_ao_mudar_anuncio(), public.premiado_ao_abrir_loja(), public.premiado_ao_pedir_radar(),
   public.premiado_capturar_em(text, timestamptz), public.premiado_capturar(),
-  public.premiado_meus_numeros(), public.premiado_marcar_vistos()
+  public.premiado_meus_numeros(), public.premiado_numeros_novos(), public.premiado_marcar_vistos()
   from public, anon, authenticated;
-grant execute on function public.premiado_capturar(), public.premiado_meus_numeros(), public.premiado_marcar_vistos() to authenticated;
+grant execute on function public.premiado_capturar(), public.premiado_meus_numeros(), public.premiado_numeros_novos(),
+  public.premiado_marcar_vistos() to authenticated;

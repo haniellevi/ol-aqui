@@ -65,6 +65,8 @@ export function AcoesAnuncio({ id, status, titulo, temPagamento = false, maisAco
           return;
         }
         if (acao === "excluir") void descartarFila(id).catch(() => undefined);
+        // Vender pode dar número da sorte: o aviso do sino não espera a próxima leitura.
+        if (acao === "vendido-sim" || acao === "vendido-nao") window.dispatchEvent(new Event("olaki:avisos"));
         dialogo.current?.close("concluido");
         const restaurando = acao === "restaurar";
         const resultado = restaurando ? "restaurado" : r.dados;

@@ -13,6 +13,7 @@ import { linkAnuncio, preco, tempoRelativo } from "@/lib/formato";
 import { CLASSE_TOM, dataHoraCurta, FOCO_LINK, faixaPreco, resumoPropostas, rotuloSituacao, textoPrecoProposta } from "@/components/radar/util";
 import { TEXTO_VISIBILIDADE, diasParaVencer, mostrarPedirDeNovo, textoVencimento } from "@/components/radar/passos-pedido";
 import { PropostasRecebidas } from "@/components/radar/propostas-recebidas";
+import { AvisarSino } from "@/components/premiado/avisar-sino";
 import { AcoesPedido, DestaquePrazo } from "@/components/radar/acoes-pedido";
 import { Botao } from "@/components/ui/botao";
 import type { IndicacaoRadar } from "@/lib/tipos-radar";
@@ -70,6 +71,7 @@ export default async function MeuPedidoPage({
   return (
     <main className="@container mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 py-2 [overflow-wrap:anywhere] sm:gap-4 sm:px-6">
       {tentativa && userId && <ConcluirAssistente dono={userId} tentativa={tentativa} />}
+      {novo === "1" && pedido.status === "aberto" && <AvisarSino />}
       <Link href={`${LINK_RADAR}?aba=meus${arquivado ? "&arquivo=1" : ""}`} className={`inline-flex min-h-toque w-fit max-w-full items-center gap-1 text-base font-semibold text-laranja-escuro hover:underline ${FOCO_LINK}`}>
         <ChevronLeft className="size-5" aria-hidden />
         {arquivado ? "Arquivados" : "Meus pedidos"}

@@ -19,12 +19,15 @@ import {
   ShieldCheck,
   Store,
   Tag,
+  Ticket,
 } from "lucide-react";
-import { LINK_ATENDIMENTO, LINK_CONFIGURACOES, LINK_CONVERSAS } from "@/lib/rotas";
+import { LINK_ATENDIMENTO, LINK_CONFIGURACOES, LINK_CONVERSAS, LINK_NUMEROS } from "@/lib/rotas";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { conversasLigadas } from "@/lib/dados/conversas";
 import { atalhoLoja } from "@/lib/dados/navegacao-lojista";
+import { meusNumeros } from "@/lib/dados/premiado";
 import { avisosNaoLidos } from "@/lib/dados/radar";
+import { quantosNumeros } from "@/lib/premiado/regras";
 import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
 import { PaginaConta } from "@/components/conta/topo-conta";
@@ -36,11 +39,12 @@ type Item = { href: string; nome: string; icone: React.ReactNode; detalhe?: stri
 
 export default async function PaginaMinhaConta() {
   // A mesma leitura estrita do layout é compartilhada apenas nesta renderização.
-  const [conta, naoLidos, loja, comConversas] = await Promise.all([
+  const [conta, naoLidos, loja, comConversas, premiado] = await Promise.all([
     meuPerfilEVitrine(true),
     avisosNaoLidos().catch(() => null),
     atalhoLoja(),
     conversasLigadas().catch(() => false),
+    meusNumeros(),
   ]);
   if (!conta) {
     return (
@@ -81,6 +85,7 @@ export default async function PaginaMinhaConta() {
     ...(vitrine && !ehLoja ? [{ href: "/minha-conta/verificacao", nome: "Verificação de vendedor", icone: <ShieldCheck /> }] : []),
   ];
   const comprasEConversas: Item[] = [
+    ...(premiado?.ligado ? [{ href: LINK_NUMEROS, nome: "Meus números", icone: <Ticket />, detalhe: premiado.total > 0 ? quantosNumeros(premiado.total) : undefined }] : []),
     { href: "/minha-conta/favoritos", nome: "Favoritos", icone: <Heart /> },
     { href: "/radar", nome: "Radar", icone: <Radar /> },
     ...(comConversas ? [{ href: LINK_CONVERSAS, nome: "Conversas", icone: <MessagesSquare /> }] : []),

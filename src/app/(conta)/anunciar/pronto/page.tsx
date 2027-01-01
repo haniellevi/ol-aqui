@@ -10,6 +10,7 @@ import { anuncioDaLoja } from "@/lib/dados/anuncios";
 import { contaDaLoja } from "@/lib/dados/conta";
 import { ehUuid, linkAnuncio, urlAbsoluta } from "@/lib/formato";
 import { Botao } from "@/components/ui/botao";
+import { AvisarSino } from "@/components/premiado/avisar-sino";
 import { BotaoNovoRascunho } from "@/components/anunciar/botao-novo-rascunho";
 import { urlPasso } from "@/components/anunciar/passos";
 import { linkDestacar } from "@/lib/rotas";
@@ -48,6 +49,7 @@ export default async function PaginaPronto({ searchParams }: { searchParams: Par
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col gap-4 px-4 py-4 sm:px-6 sm:py-7">
       {conclusao}
+      {ativo && <AvisarSino />}
       <header className="flex flex-col gap-1">
         <h1 className="flex items-center gap-2 text-titulo font-semibold text-beringela">
           {ativo ? <CheckCircle2 className="size-6 shrink-0 text-verde-escuro" aria-hidden /> : <Clock className="size-6 shrink-0 text-aviso" aria-hidden />}

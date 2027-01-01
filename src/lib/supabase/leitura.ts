@@ -3,7 +3,7 @@ const FUNCOES_PUBLICAS = new Set([
   "anuncios_vitrine", "buscar_anuncios", "buscar_anuncios_com_facetas", "catalogo_anuncios",
   "catalogo_lojas", "catalogo_lojas_busca", "categoria_escondida", "categorias_do_caminho",
   "config_publica", "contagem_categorias_regiao", "contatos_da_loja", "faixa_preco_regiao",
-  "recursos_da_loja", "vitrine_publica", "voucher_promocao_ativa",
+  "premiado_resumo", "recursos_da_loja", "vitrine_publica", "voucher_promocao_ativa",
 ]);
 
 /** As RPCs permitidas foram conferidas como STABLE; PostgREST usa transação READ ONLY. */

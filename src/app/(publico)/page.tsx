@@ -12,7 +12,9 @@ import { buscarAnuncios } from "@/lib/dados/anuncios";
 import { favoritosEntre } from "@/lib/dados/favoritos";
 import { escolherCidade } from "./cidades/actions";
 import { regiaoAtual } from "@/lib/dados/regiao";
+import { meusNumeros, resumoPremiado } from "@/lib/dados/premiado";
 import { seguro } from "@/lib/dados/seguro";
+import { PAGINA_PUBLICA_PRONTA } from "@/lib/premiado/regras";
 import { EntradaAssistente } from "@/components/assistente/entrada";
 import { CampoBusca } from "@/components/busca/campo-busca";
 import { lugarDaRegiao } from "@/components/busca/parametros";
@@ -20,6 +22,7 @@ import { CoracaoCard } from "@/components/anuncio/coracao-card";
 import { GradeAnuncios } from "@/components/anuncio/grade-anuncios";
 import { SalvarAoVoltar } from "@/components/anuncio/salvar-ao-voltar";
 import { VistosRecentemente } from "@/components/anuncio/vistos-recentemente";
+import { FaixaPremiado } from "@/components/premiado/faixa-premiado";
 import { Botao } from "@/components/ui/botao";
 import { Chip } from "@/components/ui/chip";
 import { Vazio } from "@/components/ui/vazio";
@@ -65,10 +68,17 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Inicio({ searchParams }: { searchParams: Promise<Params> }) {
   // Falha de leitura: undefined (região) ou null (categorias). Sem região de verdade é null.
   const regiaoPendente = seguro(regiaoAtual, undefined);
-  const [regiaoLida, todasLidas, blocos, params, { userId }, atalho, contagem] = await Promise.all([
-    regiaoPendente, seguro(() => listarCategorias("menu"), null), blocosHome(), searchParams, auth(),
+  const sessao = auth();
+  const [regiaoLida, todasLidas, blocos, params, { userId }, atalho, contagem, premiado] = await Promise.all([
+    regiaoPendente, seguro(() => listarCategorias("menu"), null), blocosHome(), searchParams, sessao,
     atalhoPrecoInicio(regiaoPendente.then((r) => r?.id ?? null)),
     regiaoPendente.then((r) => r ? totaisCategorias(r.id, r.cidade) : null),
+    // Mercado Premiado: com conta, os números da pessoa; visitante, o resumo da região que ele está vendo.
+    sessao.then(async ({ userId: dono }) => {
+      if (dono) return { conta: await meusNumeros() };
+      const r = PAGINA_PUBLICA_PRONTA ? await regiaoPendente : null;
+      return r ? { resumo: await resumoPremiado(r.id) } : {};
+    }),
   ]);
   const logado = !!userId;
   const pagina = typeof params.pagina === "string" && /^\d{1,4}$/.test(params.pagina) ? Math.max(1, Number(params.pagina)) : 1;
@@ -154,6 +164,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
           <CriarAnuncioInicio />
         </div>
       </div>
+      <FaixaPremiado {...premiado} />
 
       <main className="mx-auto grid w-full max-w-6xl items-start gap-2 px-3 pb-3 md:gap-5 md:px-4 md:py-4 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <Suspense fallback={null}>

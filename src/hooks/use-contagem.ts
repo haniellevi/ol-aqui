@@ -35,6 +35,8 @@ export function useContagem(url: Resumo, evento: string, pagina: string) {
   const router = useRouter();
   const [total, setTotal] = useState<number | null>(null);
   const [falhou, setFalhou] = useState(false);
+  // Objeto novo a cada leitura: ganhar a mesma quantia outra vez também avisa.
+  const [numerosNovos, setNumerosNovos] = useState<{ quantos: number } | null>(null);
   useEffect(() => {
     let ativo = true;
     let anterior: number | null = null;
@@ -54,6 +56,7 @@ export function useContagem(url: Resumo, evento: string, pagina: string) {
         if (!Number.isSafeInteger(dados.naoLidas) || dados.naoLidas < 0) throw new Error("Contagem inválida");
         if (ativo && controlador === requisicao && !requisicao.signal.aborted) {
           setTotal(dados.naoLidas);
+          setNumerosNovos(Number.isSafeInteger(dados.numerosNovos) && dados.numerosNovos > 0 ? { quantos: dados.numerosNovos } : null);
           setFalhou(false);
           if (url === "/api/conversas/resumo") {
             window.dispatchEvent(new CustomEvent(EVENTO_RESUMO_CONVERSAS, { detail: dados.naoLidas }));
@@ -82,5 +85,5 @@ export function useContagem(url: Resumo, evento: string, pagina: string) {
       document.removeEventListener("visibilitychange", atualizar);
     };
   }, [clerk, evento, naPagina, router, url]);
-  return { total, falhou };
+  return { total, falhou, numerosNovos };
 }

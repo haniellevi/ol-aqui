@@ -94,6 +94,10 @@ export const linkPedidoRadarLoja = (pedidoId: string) => `/radar/${pedidoId}`;
 export const LINK_CONFIGURACOES = "/minha-conta/privacidade";
 export const LINK_AVISOS = "/minha-conta/notificacoes";
 
+/** Mercado Premiado: os números da pessoa e a página do programa (esta só existe com PAGINA_PUBLICA_PRONTA). */
+export const LINK_NUMEROS = "/minha-conta/numeros";
+export const LINK_PREMIADO = "/mercado-premiado";
+
 /** Páginas e textos: ajuda, termos, privacidade, Merc em tela cheia, aceite no 1º acesso e painel (tela 12). */
 export const LINK_AJUDA = "/ajuda";
 export const LINK_TERMOS = "/termos";

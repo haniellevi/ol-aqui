@@ -87,6 +87,7 @@ test('Minha conta mantém Sair na coluna de Perfil e suporte em todos os tipos d
       '@/lib/dados/navegacao-lojista': { atalhoLoja: async () => gerente ? lojaA : null },
       '@/lib/dados/radar': { avisosNaoLidos: async () => 0 },
       '@/lib/dados/conversas': { conversasLigadas: async () => true },
+      '@/lib/dados/premiado': { meusNumeros: async () => null },
       '@/components/conta/resumo-plano': { resumoPlano: () => null },
     });
     const pagina = await Pagina();
@@ -113,6 +114,7 @@ async function contaRenderizada({ vitrine = null, promocional, conversasLigadas 
     '@/lib/dados/navegacao-lojista': { atalhoLoja: async () => null },
     '@/lib/dados/radar': { avisosNaoLidos: async () => 2 },
     '@/lib/dados/conversas': { conversasLigadas },
+    '@/lib/dados/premiado': { meusNumeros: async () => null },
   });
   return renderToStaticMarkup(await Pagina());
 }

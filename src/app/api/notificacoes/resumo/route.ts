@@ -1,4 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
+import { numerosNovos } from "@/lib/dados/premiado";
 import { avisosNaoLidos, minhasNotificacoes } from "@/lib/dados/radar";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,9 @@ export async function GET(request: Request) {
       const { avisos } = await minhasNotificacoes(1, false, 5);
       return Response.json({ avisos }, { headers });
     }
-    return Response.json({ naoLidas: await avisosNaoLidos() }, { headers });
+    // Números da sorte novos são um extra: sem essa leitura, a resposta sai só com a contagem do sino.
+    const [naoLidas, novos] = await Promise.all([avisosNaoLidos(), numerosNovos()]);
+    return Response.json(novos === null ? { naoLidas } : { naoLidas, numerosNovos: novos }, { headers });
   } catch {
     return Response.json({ erro: "Não foi possível atualizar os avisos." }, { status: 503, headers });
   }

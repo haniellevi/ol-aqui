@@ -64,11 +64,11 @@ export async function registrarIndicacao(userId: string): Promise<void> {
 }
 
 /**
- * O único jeito de o site obter o código da pessoa logada (userId é o da sessão). Grava antes o aparelho e a
- * internet dela, que o banco compara com os do amigo: sem origem, sem link. Nulo também com o programa desligado
- * ou para quem não participa. Só funciona em ação do servidor ou rota, porque página não grava cookie.
+ * Grava o aparelho e a internet da pessoa logada, que o banco compara com os de quem ela indicar. Cria o cookie
+ * do aparelho se faltar. Nunca lança: `false` = não gravou. Só em ação do servidor ou rota, porque página não
+ * grava cookie.
  */
-export async function codigoParaCompartilhar(userId: string): Promise<string | null> {
+export async function marcarOrigem(userId: string): Promise<boolean> {
   try {
     const guardados = await cookies();
     let aparelho = guardados.get(COOKIE_APARELHO)?.value;
@@ -82,7 +82,21 @@ export async function codigoParaCompartilhar(userId: string): Promise<string | n
     const { error: semOrigem } = await supabaseAdmin().rpc("premiado_marcar_origem", {
       p_usuario: userId, p_aparelho: aparelho, p_ip: internet,
     }).abortSignal(AbortSignal.timeout(ESPERA_MAXIMA_MS));
-    if (semOrigem) { avisar("origem", semOrigem); return null; }
+    if (semOrigem) avisar("origem", semOrigem);
+    return !semOrigem;
+  } catch {
+    avisar("origem");
+    return false;
+  }
+}
+
+/**
+ * O único jeito de o site obter o código da pessoa logada (userId é o da sessão). Grava antes a origem dela:
+ * sem origem, sem link. Nulo também com o programa desligado ou para quem não participa.
+ */
+export async function codigoParaCompartilhar(userId: string): Promise<string | null> {
+  if (!(await marcarOrigem(userId))) return null;
+  try {
     const { data, error } = await (await createClient()).rpc("premiado_meu_codigo").abortSignal(AbortSignal.timeout(ESPERA_MAXIMA_MS));
     if (error) avisar("codigo", error);
     return typeof data === "string" && CODIGO_INDICACAO.test(data) ? data : null;

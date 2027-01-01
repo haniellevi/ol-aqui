@@ -432,23 +432,40 @@ set local role authenticated;
 set local request.jwt.claim.role='authenticated';
 set local request.jwt.claim.sub='user_paA';
 select pg_temp.confere(m->>'edicao_id' is not null and (m->>'fecha_em')::timestamptz>now() and m->'pode_pegar_hoje'='true' and m->'ja_pegou_hoje'='false'
-  and (m->>'proximo_dia')::date=(now() at time zone 'America/Fortaleza')::date+1 and m->'numeros'='[]','antes de pegar: '||m::text) from premiado_meus_numeros() m;
+  and (m->>'proximo_dia')::date=(now() at time zone 'America/Fortaleza')::date+1 and m->'numeros'='[]' and m->>'situacao_hoje'='pode','antes de pegar: '||m::text) from premiado_meus_numeros() m;
+select pg_temp.confere(premiado_numeros_novos()=0,'antes de pegar, nenhum número novo: os da captura de fevereiro de 2038 são de outro período');
 select pg_temp.confere((select resultado='pegou' from premiado_capturar()),'pega pelo site');
 select pg_temp.confere((select resultado='ja_pegou' from premiado_capturar()),'segundo toque');
 select pg_temp.confere(m->'pode_pegar_hoje'='false' and m->'ja_pegou_hoje'='true' and jsonb_array_length(m->'numeros')=1
   and m#>>'{numeros,0,acao}'='captura' and m#>>'{numeros,0,estado}'='valendo' and m#>>'{numeros,0,numero}' ~ '^[0-9]{5}$' and (m#>>'{numeros,0,criado_em}')::timestamptz=now()
-  and (select count(*)=4 from jsonb_object_keys(m#>'{numeros,0}')),'depois de pegar: '||m::text) from premiado_meus_numeros() m;
+  and (select count(*)=4 from jsonb_object_keys(m#>'{numeros,0}')) and m->>'situacao_hoje'='ja_pegou','depois de pegar: '||m::text) from premiado_meus_numeros() m;
+select pg_temp.confere(premiado_numeros_novos()=1 and premiado_numeros_novos()=1,'um número novo, e contar não marca como visto');
 -- Quem já chegou ao limite por pessoa não vê o botão
 reset role; select pg_temp.ajuste('limite_periodo','5'), pg_temp.anuncio('user_paM','ativo'); set local role authenticated;
 set local request.jwt.claim.sub='user_paM';
-select pg_temp.confere(m->'pode_pegar_hoje'='false' and m->'ja_pegou_hoje'='false','no limite não pode pegar: '||m::text) from premiado_meus_numeros() m;
+select pg_temp.confere(m->'pode_pegar_hoje'='false' and m->'ja_pegou_hoje'='false' and m->>'situacao_hoje'='limite','no limite não pode pegar: '||m::text) from premiado_meus_numeros() m;
 select pg_temp.confere((select resultado='esgotado' from premiado_capturar()),'e o toque diz que acabou');
 reset role; select pg_temp.ajuste('limite_periodo','6'); set local role authenticated;
-select pg_temp.confere(m->'pode_pegar_hoje'='true','abaixo do limite pode pegar: '||m::text) from premiado_meus_numeros() m;
+select pg_temp.confere(m->'pode_pegar_hoje'='true' and m->>'situacao_hoje'='pode','abaixo do limite pode pegar: '||m::text) from premiado_meus_numeros() m;
 reset role; select pg_temp.ajuste('limite_periodo','0'); set local role authenticated;
 set local request.jwt.claim.sub='user_paA';
 -- Dois da captura de fevereiro e um de hoje; só os meus
 select pg_temp.confere(premiado_marcar_vistos()=3 and premiado_marcar_vistos()=0,'marca os próprios como vistos uma vez');
+select pg_temp.confere(premiado_numeros_novos()=0,'visto não é novo');
+-- Em análise não é novidade e continua sem visto: aprovado depois, ainda avisa. Cancelado nunca avisa.
+reset role;
+insert into premiado_numeros (edicao_id,numero,usuario_id,acao,origem,ordem,estado)
+ select e.id,(select lpad(g::text,5,'0') from generate_series(0,99999) g where not exists (select 1 from premiado_numeros n where n.edicao_id=e.id and n.numero=lpad(g::text,5,'0')) offset x.o limit 1),'user_paA','indicou','novo-'||x.estado,1,x.estado
+   from premiado_edicao_atual(:'reg') e, (values (0,'em_analise'),(1,'cancelado')) x(o,estado);
+set local role authenticated;
+select pg_temp.confere(premiado_numeros_novos()=0,'em análise e cancelado não são números ganhos');
+select pg_temp.confere(premiado_marcar_vistos()=1,'marca o cancelado e pula o que está em análise');
+reset role;
+select pg_temp.confere((select visto_em is null from premiado_numeros where usuario_id='user_paA' and origem='novo-em_analise'),'em análise segue sem visto');
+update premiado_numeros set estado='valendo' where usuario_id='user_paA' and origem='novo-em_analise';
+set local role authenticated;
+select pg_temp.confere(premiado_numeros_novos()=1 and premiado_marcar_vistos()=1,'aprovado: avisa');
+select pg_temp.confere(premiado_numeros_novos()=0,'uma vez só');
 select pg_temp.recusa($q$select premiado_capturar_em('user_paB',now())$q$,'42501','permission denied');
 select pg_temp.recusa($q$select premiado_dar_loja('user_paA',gen_random_uuid())$q$,'42501','permission denied');
 select pg_temp.recusa($q$select premiado_pessoa_regiao('user_paA')$q$,'42501','permission denied');
@@ -465,24 +482,38 @@ select pg_temp.confere((select count(*)>0 and bool_and(visto_em is null) from pr
 select pg_temp.ajuste('dias_captura',format('[%s]',(extract(dow from now() at time zone 'America/Fortaleza')::integer+2)%7));
 set local role authenticated;
 set local request.jwt.claim.sub='user_paB';
-select pg_temp.confere(m->'pode_pegar_hoje'='false' and m->'ja_pegou_hoje'='false' and (m->>'proximo_dia')::date=(now() at time zone 'America/Fortaleza')::date+2,'próximo dia da lista: '||m::text) from premiado_meus_numeros() m;
+select pg_temp.confere(m->'pode_pegar_hoje'='false' and m->'ja_pegou_hoje'='false' and (m->>'proximo_dia')::date=(now() at time zone 'America/Fortaleza')::date+2 and m->>'situacao_hoje'='fora_do_dia','próximo dia da lista: '||m::text) from premiado_meus_numeros() m;
+-- Sem captura: nenhum dia marcado ou quantidade zero
+reset role; select pg_temp.ajuste('dias_captura','[]'); set local role authenticated;
+select pg_temp.confere(m->>'situacao_hoje'='sem_captura' and m->'pode_pegar_hoje'='false' and m->>'proximo_dia' is null,'nenhum dia marcado: '||m::text) from premiado_meus_numeros() m;
+reset role; select pg_temp.ajuste('dias_captura','[0,1,2,3,4,5,6]'), pg_temp.ajuste('numeros_captura','0'); set local role authenticated;
+select pg_temp.confere(m->>'situacao_hoje'='sem_captura' and m->'pode_pegar_hoje'='false','quantidade zero: '||m::text) from premiado_meus_numeros() m;
+-- Equipe não participa nem quando não há captura: a tela não oferece o link de indicação
+set local request.jwt.claim.sub='user_paEquipe';
+select pg_temp.confere(premiado_meus_numeros()->>'situacao_hoje'='nao_participa','equipe, sem captura');
+reset role; select pg_temp.ajuste('numeros_captura','1'), pg_temp.ajuste('dias_captura',format('[%s]',(extract(dow from now() at time zone 'America/Fortaleza')::integer+2)%7)); set local role authenticated;
 -- Números de outra cidade no mesmo período continuam na lista
 set local request.jwt.claim.sub='user_paN';
 select pg_temp.confere(exists(select 1 from jsonb_array_elements(premiado_meus_numeros()->'numeros') n where n->>'acao'='anuncio'),'lista os números da pessoa');
 -- Quem não participa não pode pegar
 set local request.jwt.claim.sub='user_paEquipe';
-select pg_temp.confere(premiado_meus_numeros()->'pode_pegar_hoje'='false','equipe não pode pegar');
+select pg_temp.confere(m->'pode_pegar_hoje'='false' and m->>'situacao_hoje'='nao_participa','equipe não pode pegar, e não lê "volte na sexta"') from premiado_meus_numeros() m;
+-- Desligado: nem com número novo guardado há aviso
+set local request.jwt.claim.sub='user_paN';
+select pg_temp.confere(premiado_numeros_novos()>0,'ligado: os números do anúncio são novos');
 reset role;
 select pg_temp.ligar('false');
 set local role authenticated;
+select pg_temp.confere(premiado_numeros_novos()=0,'desligado: sem aviso');
 set local request.jwt.claim.sub='user_paB';
-select pg_temp.confere(premiado_meus_numeros()='{"edicao_id":null,"fecha_em":null,"pode_pegar_hoje":false,"ja_pegou_hoje":false,"proximo_dia":null,"numeros":[]}'::jsonb,'desligado não mostra nada');
+select pg_temp.confere(premiado_meus_numeros()='{"edicao_id":null,"fecha_em":null,"pode_pegar_hoje":false,"ja_pegou_hoje":false,"situacao_hoje":null,"proximo_dia":null,"numeros":[]}'::jsonb,'desligado não mostra nada');
 set local role anon;
 set local request.jwt.claim.role='anon';
 set local request.jwt.claim.sub='';
 select pg_temp.recusa('select premiado_capturar()','42501','permission denied');
 select pg_temp.recusa('select premiado_meus_numeros()','42501','permission denied');
 select pg_temp.recusa('select premiado_marcar_vistos()','42501','permission denied');
+select pg_temp.recusa('select premiado_numeros_novos()','42501','permission denied');
 select pg_temp.recusa('select * from premiado_falhas','42501','permission denied');
 reset role;
 select set_config('request.jwt.claim.role','',true) \g /dev/null

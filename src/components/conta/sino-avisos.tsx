@@ -9,14 +9,18 @@ import { Popover } from "@base-ui/react/popover";
 import { Bell, X } from "lucide-react";
 import { LINK_AVISOS } from "@/lib/rotas";
 import type { Notificacao } from "@/lib/tipos-radar";
+import { AvisoNumeros } from "@/components/premiado/aviso-numeros";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LinhaAviso } from "./botoes-aviso";
 
 export function SinoAvisos() {
   const caminho = usePathname();
-  const { total, falhou } = useContagem("/api/notificacoes/resumo", "olaki:avisos", LINK_AVISOS);
+  const { total, falhou, numerosNovos } = useContagem("/api/notificacoes/resumo", "olaki:avisos", LINK_AVISOS);
   const nome = falhou ? "Notificações. Não foi possível atualizar a contagem." : total === null ? "Notificações" : `Notificações: ${total} ${total === 1 ? "não lida" : "não lidas"}`;
-  return <PreviaAvisos key={caminho} nome={nome} total={falhou ? null : total} />;
+  return <>
+    <PreviaAvisos key={caminho} nome={nome} total={falhou ? null : total} />
+    <AvisoNumeros novos={numerosNovos} />
+  </>;
 }
 
 function PreviaAvisos({ nome, total }: { nome: string; total: number | null }) {
