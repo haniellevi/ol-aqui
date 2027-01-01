@@ -38,6 +38,20 @@ Ativar a versão que foi enviada é um passo separado, feito pelo dono, depois d
 
 O script grava o hash das migrações do banco (`supabase/migrations`) junto com a versão. Ele aparece no resumo do ensaio e na mensagem do envio, como `migrações <hash>`. Anote esse hash junto com o registro da publicação: ele diz quais migrações o código desta versão espera. O hash não fica no banco; o script só o mostra.
 
+## Lembrete do Mercado Premiado no celular (chaves)
+
+O lembrete do número do dia chega no celular só se o servidor tiver duas chaves: `PREMIADO_VAPID_PUBLICA` e `PREMIADO_VAPID_PRIVADA`. Sem elas o site funciona igual, o lembrete aparece só no sino e o botão "Ligar lembrete" não aparece.
+
+Gere as duas uma única vez, no seu computador:
+
+```
+node -e 'const c=require("node:crypto"),k=c.generateKeyPairSync("ec",{namedCurve:"prime256v1"}).privateKey.export({format:"jwk"}),b=t=>Buffer.from(t,"base64url");console.log("PREMIADO_VAPID_PUBLICA="+Buffer.concat([Buffer.from([4]),b(k.x),b(k.y)]).toString("base64url")+"\nPREMIADO_VAPID_PRIVADA="+k.d)'
+```
+
+- Guarde as duas no cofre do dono e cadastre as duas como segredos do site na Cloudflare. Nunca no repositório, no chat ou num registro.
+- **Não troque as chaves depois.** Trocar desliga o lembrete no celular de todo mundo, e cada pessoa precisa ligar de novo. Só troque se a chave privada vazar.
+- O banco precisa da migração `20270102060000` antes do código. Ela cria a rotina das 9h às 11h.
+
 ## Ambiente de desenvolvimento local
 
 As travas de cobrança ficam ligadas quando não há `MDR_AMBIENTE` (padrão seguro). Os arquivos `wrangler` de produção já definem `MDR_AMBIENTE=producao`. No seu computador, para testar cobrança, defina `MDR_AMBIENTE=desenvolvimento` no arquivo de ambiente local (nunca no repositório). Sem essa variável, a cobrança mostra "Pagamento em breve" e o webhook do Asaas responde 503 em desenvolvimento.

@@ -515,3 +515,51 @@ def verificar_sorteio(sql, checked):
       delete from public.perfis where id like 'user_pe%';"""))
     ajuste('ligado', 'false')
     return demorou
+
+
+def verificar_lembrete(sql, checked):
+    """Lembrete: duas rotinas juntas e dois aparelhos ligados juntos."""
+    juntos, confere, ajuste = ferramentas(sql, checked)
+    QUANDO = "'2031-03-10 09:30-03'"   # segunda-feira
+
+    def endereco(n):
+        return f'https://web.push.apple.com/corrida{n}'
+
+    def salvar(n):
+        return f"""set local role authenticated; set local request.jwt.claim.role='authenticated';
+          set local request.jwt.claim.sub='user_plcA'; select public.premiado_salvar_aparelho('{endereco(n)}')"""
+
+    def pegar(limite):
+        return f"select 'aparelho:'||endpoint from public.premiado_lembretes_pegar_em({QUANDO},{limite})"
+
+    def enviados(resultados):
+        return sorted(linha.split('aparelho:')[1].strip() for r in resultados for linha in r.stdout.splitlines() if 'aparelho:' in linha)
+
+    checked(sql("""insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em)
+      select x.id,m.id,'Pessoa Lembrada','Corrente',x.zap,now() from public.microrregioes m,
+        (values ('user_plcA','5589999945901'),('user_plcB','5589999945902')) x(id,zap) where m.slug='corrente-pi';"""))
+    ajuste('ligado', 'true')
+    ajuste('dias_captura', '[1,5]')
+
+    # Com 4 guardados, dois novos ao mesmo tempo: ficam 5, e os dois novos entram
+    checked(sql("""insert into public.premiado_aparelhos(usuario_id,endpoint,criado_em)
+      select 'user_plcA','https://web.push.apple.com/corrida'||g,now()-make_interval(days=>10-g) from generate_series(1,4) g;"""))
+    juntos(salvar(5), salvar(6))
+    confere("(select string_agg(right(endpoint,1),'' order by endpoint)='23456' from public.premiado_aparelhos)", 'dois aparelhos ligados juntos')
+
+    # Duas rotinas juntas: cada aparelho sai uma vez só
+    checked(sql(f"insert into public.premiado_aparelhos(usuario_id,endpoint) values ('user_plcB','{endereco(7)}');"))
+    todos = [endereco(n) for n in range(2, 8)]
+    assert enviados(juntos(pegar(200), pegar(200))) == todos, 'duas rotinas juntas: aparelho repetido ou esquecido'
+    assert enviados(juntos(pegar(200), pegar(200))) == [], 'segunda rodada do dia'
+    checked(sql("update public.premiado_aparelhos set ultimo_envio=null;"))
+    metades = juntos(pegar(3), pegar(3))
+    assert enviados(metades) == todos and all(len(enviados([m])) == 3 for m in metades), 'em partes, ao mesmo tempo'
+
+    # O sino feito por duas rotinas juntas: um por pessoa
+    juntos(f"select public.premiado_lembrar_sino_em({QUANDO})", f"select public.premiado_lembrar_sino_em({QUANDO})")
+    confere("(select count(*)=2 and count(distinct usuario_id)=2 from public.notificacoes where tipo='premiado_lembrete' and usuario_id like 'user_plc%')", 'um lembrete por pessoa no sino')
+
+    checked(sql("""delete from public.notificacoes where tipo='premiado_lembrete'; delete from public.perfis where id like 'user_plc%';"""))
+    confere("not exists (select 1 from public.premiado_aparelhos)", 'aparelho sem dono')
+    ajuste('ligado', 'false')

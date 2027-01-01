@@ -197,7 +197,7 @@ function acoes({ userId = 'user_a', capturar, vistos = { data: 1, error: null },
       codigoParaCompartilhar: async (id) => { chamadas.push(['codigo', id]); return codigo(); },
     },
     '@/lib/dados/conta': { meuPerfilEVitrine: conta },
-    '@/lib/supabase/server': { createClient: async () => ({ rpc: (nome) => { chamadas.push([nome]); return resposta(nome === 'premiado_capturar' ? capturar ?? pegou : vistos); } }) },
+    '@/lib/supabase/server': { createClient: async () => ({ rpc: (nome, args) => { chamadas.push(args ? [nome, args] : [nome]); return resposta(nome === 'premiado_capturar' ? capturar ?? pegou : vistos); } }) },
   });
   return { ...modulo, chamadas, paginas };
 }
@@ -302,16 +302,19 @@ test('só a indicação lê o código da pessoa: nenhuma tela chama premiado_meu
 // ---------------------------------------------------------------- Meus números
 
 const CINCO_E_DOIS = { 'premiado.numeros_indicou': 5, 'premiado.numeros_indicado': 2, 'premiado.exigir_acao_real': false };
-async function paginaNumeros(numeros, { resumoDaRegiao = SEM_RESUMO, config = CINCO_E_DOIS, pronta = false } = {}) {
+async function paginaNumeros(numeros, { resumoDaRegiao = SEM_RESUMO, config = CINCO_E_DOIS, pronta = false, chavePush = null } = {}) {
   const { default: Pagina } = carregar('src/app/(conta)/minha-conta/numeros/page.tsx', {
     'next/navigation': { redirect: (para) => { throw Error(`NEXT_REDIRECT:${para}`); } },
     '@/lib/premiado/regras': { ...regras(), PAGINA_PUBLICA_PRONTA: pronta },
     '@/lib/dados/premiado': { meusNumeros: async () => numeros, resumoPremiado: async (r) => { assert.equal(r, REGIAO); return resumoDaRegiao; } },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { microrregiao_id: REGIAO } }) },
     '@/lib/dados/config': Object.fromEntries(['lerConfig', 'lerConfigNumero'].map((ler) => [ler, async (chave, r) => { assert.equal(r, REGIAO); return config[chave] ?? null; }])),
+    '@/lib/premiado/push': { chavesPush: () => chavePush && { publica: chavePush, privada: 'nunca vai para a tela', contato: '' } },
     [ACOES]: {},
   });
-  return renderToStaticMarkup(await Pagina());
+  const html = renderToStaticMarkup(await Pagina());
+  assert.doesNotMatch(html, /nunca vai para a tela/);
+  return html;
 }
 const laranjas = (html) => html.split('bg-laranja ').length - 1;
 
@@ -1001,4 +1004,208 @@ test('anúncio publicado e pedido no ar chamam o sino; em análise, não', async
     const html = renderToStaticMarkup(await Pedido({ params: Promise.resolve({ id }), searchParams: Promise.resolve({ novo }) }));
     assert.equal(html.includes('data-sino'), esperado, `${status} ${novo}`);
   }
+});
+
+// ---------------------------------------------------------------- lembrete no aparelho
+
+const CHAVE = Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]);
+const ANDROID = 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36';
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
+const ENDERECO = 'https://web.push.apple.com/teste';
+
+/** Um navegador de mentira. `passos` guarda a ordem do que foi pedido a ele e ao servidor. */
+function lembrete(t, { ua = ANDROID, toques = 5, suporte = true, instalado = false, permissao = 'default', resposta = 'granted', inscrito = null, servidor = {}, falhaInscrever = false } = {}) {
+  let LigarLembrete;
+  const passos = [];
+  const fazerInscricao = (chave) => ({ endpoint: ENDERECO, options: { applicationServerKey: new Uint8Array(chave).buffer }, unsubscribe: async () => { passos.push('sai do navegador'); atual = null; return true; } });
+  let atual = inscrito && fazerInscricao(inscrito);
+  const registro = { pushManager: {
+    getSubscription: async () => atual,
+    subscribe: async (o) => { passos.push('inscreve'); assert.equal(o.userVisibleOnly, true); if (falhaInscrever) throw new Error('serviço fora'); atual = fazerInscricao(o.applicationServerKey); return atual; },
+  } };
+  const navegador = { userAgent: ua, maxTouchPoints: toques, standalone: instalado };
+  if (suporte) navegador.serviceWorker = { getRegistration: async () => (inscrito ? registro : undefined), register: async (arquivo) => { passos.push(`instala ${arquivo}`); return registro; }, ready: Promise.resolve(registro) };
+  const antes = Object.getOwnPropertyDescriptor(global, 'navigator');
+  Object.defineProperty(global, 'navigator', { configurable: true, value: navegador });
+  const p = palco(t, () => React.createElement(LigarLembrete, { chave: CHAVE.toString('base64url') }));
+  const Notificacao = { permission: permissao, requestPermission: () => { passos.push('pergunta'); return Promise.resolve(resposta).then((r) => { Notificacao.permission = r; return r; }); } };
+  window.matchMedia = () => ({ matches: instalado });
+  if (suporte) { window.PushManager = function PushManager() {}; window.Notification = Notificacao; global.Notification = Notificacao; }
+  document.body = {};
+  t.after(() => { Object.defineProperty(global, 'navigator', antes); delete global.Notification; });
+  const acao = (nome, padrao) => async (endpoint) => { assert.equal(endpoint, ENDERECO); passos.push(nome); const r = servidor[nome] ?? padrao; if (r instanceof Error) throw r; return r; };
+  ({ LigarLembrete } = comPecas('src/components/premiado/ligar-lembrete.tsx', { react: p.react, [ACOES]: { ligarLembrete: acao('guarda', true), desligarLembrete: acao('tira', true), lembreteLigado: acao('confere', true) } }));
+  const abrir = async () => { await p.desenhar(); return p.desenhar(); };
+  const tocar = async (nome) => { (await p.desenhar()).controle(nome).onClick(); for (let i = 0; i < 4; i++) await turno(); return p.desenhar(); };
+  return { ...p, passos, abrir, tocar, inscricao: () => atual };
+}
+const CONVITE = 'Receba um lembrete nos dias de pegar número.';
+
+test('lembrete: enquanto confere, nenhum texto nem botão, mas o lugar já está guardado', (t) => {
+  const { LigarLembrete } = carregar('src/components/premiado/ligar-lembrete.tsx', { [ACOES]: {} });
+  const html = renderToStaticMarkup(React.createElement(LigarLembrete, { chave: CHAVE.toString('base64url') }));
+  assert.equal(html.replace(/<[^>]+>/g, ''), '');
+  assert.match(html, /min-h-toque/);
+  assert.doesNotMatch(html, /<button|<details/);
+});
+
+test('lembrete: desligado convida, sem pedir permissão nem instalar nada ao abrir a tela', async (t) => {
+  const l = lembrete(t);
+  const tela = await l.abrir();
+  assert.match(tela.texto, new RegExp(CONVITE));
+  assert.ok(tela.controle('Ligar lembrete'));
+  assert.doesNotMatch(tela.texto, /ligado neste aparelho/);
+  assert.deepEqual(l.passos, []);
+});
+
+test('lembrete: só diz "ligado" se o servidor confirmar este aparelho nesta conta', async (t) => {
+  const sim = lembrete(t, { permissao: 'granted', inscrito: CHAVE });
+  const tela = await sim.abrir();
+  assert.match(tela.texto, /Lembrete ligado neste aparelho\./);
+  assert.ok(tela.controle('Desligar') && !tela.controle('Ligar lembrete'));
+  for (const mais of [{ servidor: { confere: false } }, { servidor: { confere: new Error('rede') } }, { inscrito: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 9)]) }, { permissao: 'default' }]) {
+    const nao = await lembrete(t, { permissao: 'granted', inscrito: CHAVE, ...mais }).abrir();
+    assert.ok(nao.controle('Ligar lembrete'), JSON.stringify(mais));
+    assert.doesNotMatch(nao.texto, /ligado neste aparelho/);
+  }
+});
+
+test('lembrete: bloqueado no navegador explica e não mostra botão que não funciona', async (t) => {
+  const tela = await lembrete(t, { permissao: 'denied' }).abrir();
+  assert.match(tela.texto, /Os avisos deste site estão bloqueados neste aparelho\. Libere nas configurações do navegador e volte aqui\./);
+  assert.ok(!tela.achar('Botao'));
+});
+
+test('lembrete: iPhone e iPad fora da Tela de Início veem os passos, recolhidos', async (t) => {
+  const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15';
+  for (const ua of [IPHONE, IPAD]) {
+    const tela = await lembrete(t, { ua, suporte: false }).abrir();
+    const details = tela.achar('details');
+    assert.ok(details && !details.props.open, ua);
+    assert.match(tela.texto, /Como receber lembrete no iPhone/);
+    for (const passo of [/Compartilhar/, /Adicionar à Tela de Início/, /ícone/, /Entre na sua conta/, /Meus números/]) assert.match(tela.texto, passo);
+    assert.ok(!tela.achar('Botao'));
+  }
+  // Aberto pela Tela de Início, o iPhone liga como os outros
+  assert.ok((await lembrete(t, { ua: IPHONE, instalado: true }).abrir()).controle('Ligar lembrete'));
+});
+
+test('lembrete: onde não funciona, nada aparece', async (t) => {
+  for (const [nome, opcoes] of Object.entries({
+    instagramAndroid: { ua: `${ANDROID} Instagram 300.0`, suporte: false },
+    instagramIphone: { ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0', suporte: false },
+    iphoneAntigo: { ua: IPHONE.replace('18_6', '16_3'), suporte: false },
+    iphoneAntigoInstalado: { ua: IPHONE.replace('18_6', '16_3'), suporte: false, instalado: true },
+    macSemToque: { ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Safari/605.1.15', toques: 0, suporte: false },
+  })) {
+    const tela = await lembrete(t, opcoes).abrir();
+    assert.equal(tela.texto.trim(), '', nome);
+    assert.ok(!tela.achar('Botao') && !tela.achar('details'), nome);
+  }
+});
+
+test('lembrete: ligar pergunta no próprio toque, antes de qualquer espera, e só então instala e guarda', async (t) => {
+  const l = lembrete(t);
+  const botao = (await l.abrir()).controle('Ligar lembrete');
+  botao.onClick();
+  assert.deepEqual(l.passos, ['pergunta']); // ainda dentro do toque: o iPhone não aceita depois
+  for (let i = 0; i < 4; i++) await turno();
+  assert.deepEqual(l.passos, ['pergunta', 'instala /sw.js', 'inscreve', 'guarda']);
+  const tela = await l.desenhar();
+  assert.match(tela.texto, /Lembrete ligado neste aparelho\./);
+  assert.match(tela.achar('p', (x) => x.role === 'status').props.className, /text-sm/); // anunciado, e à vista
+  assert.equal(tela.texto.match(/Lembrete ligado/g).length, 1);
+  assert.ok(tela.controle('Desligar'));
+});
+
+test('lembrete: fechar a pergunta sem responder não é erro; negar explica', async (t) => {
+  const fechou = lembrete(t, { resposta: 'default' });
+  await fechou.abrir();
+  const depois = await fechou.tocar('Ligar lembrete');
+  assert.ok(depois.controle('Ligar lembrete'));
+  assert.match(depois.texto, new RegExp(CONVITE));
+  assert.doesNotMatch(depois.texto, /Não conseguimos|bloqueados/);
+  assert.deepEqual(fechou.passos, ['pergunta']);
+  const negou = lembrete(t, { resposta: 'denied' });
+  await negou.abrir();
+  const bloqueado = await negou.tocar('Ligar lembrete');
+  assert.match(bloqueado.texto, /bloqueados neste aparelho/);
+  assert.equal(bloqueado.texto.match(/bloqueados/g).length, 1);
+  assert.ok(!bloqueado.achar('Botao'));
+});
+
+test('lembrete: se o servidor não guardar, desfaz no navegador, diz que não deu e o botão continua', async (t) => {
+  for (const mais of [{ servidor: { guarda: false } }, { servidor: { guarda: new Error('rede') } }, { falhaInscrever: true }]) {
+    const l = lembrete(t, mais);
+    await l.abrir();
+    const tela = await l.tocar('Ligar lembrete');
+    assert.match(tela.texto, /Não conseguimos ligar o lembrete\. Tente de novo\./);
+    assert.match(tela.achar('p', (x) => x.role === 'status').props.className, /text-perigo/);
+    assert.ok(tela.controle('Ligar lembrete'));
+    assert.equal(l.inscricao(), null);
+  }
+});
+
+test('lembrete: inscrição feita com outra chave é refeita ao ligar', async (t) => {
+  const l = lembrete(t, { permissao: 'granted', inscrito: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 9)]) });
+  await l.abrir();
+  await l.tocar('Ligar lembrete');
+  assert.deepEqual(l.passos, ['pergunta', 'instala /sw.js', 'sai do navegador', 'inscreve', 'guarda']);
+  assert.deepEqual(Buffer.from(l.inscricao().options.applicationServerKey), CHAVE);
+});
+
+test('lembrete: desligar tira do servidor primeiro; se não der, continua ligado e diz', async (t) => {
+  const l = lembrete(t, { permissao: 'granted', inscrito: CHAVE });
+  await l.abrir();
+  const tela = await l.tocar('Desligar');
+  assert.deepEqual(l.passos, ['confere', 'tira', 'sai do navegador']);
+  assert.match(tela.texto, /Lembrete desligado neste aparelho\./);
+  assert.ok(tela.controle('Ligar lembrete'));
+  const ruim = lembrete(t, { permissao: 'granted', inscrito: CHAVE, servidor: { tira: false } });
+  await ruim.abrir();
+  const erro = await ruim.tocar('Desligar');
+  assert.match(erro.texto, /Não conseguimos desligar o lembrete\. Tente de novo\./);
+  assert.ok(erro.controle('Desligar') && ruim.inscricao());
+});
+
+test('lembrete: o foco do teclado vai para o resultado quando o botão o perde, sem roubar de outro lugar', async (t) => {
+  for (const [perdido, esperado] of [[true, 1], [false, 0]]) {
+    const l = lembrete(t);
+    let focos = 0;
+    document.activeElement = {};
+    const antes = await l.abrir();
+    const recado = antes.achar('p', (x) => x.role === 'status').props;
+    assert.equal(recado.tabIndex, -1);
+    recado.ref.current = { focus: () => { focos++; } };
+    if (perdido) document.activeElement = document.body;
+    await l.tocar('Ligar lembrete');
+    await l.desenhar();
+    assert.equal(focos, esperado);
+  }
+});
+
+test('Meus números: o lembrete vem logo depois de pegar o número, só para quem participa e com a chave no servidor', async () => {
+  const numeros = meus();
+  const com = await paginaNumeros(numeros, { chavePush: CHAVE.toString('base64url') });
+  assert.ok(com.indexOf('Pegar meu número') < com.indexOf('data-lembrete') && com.indexOf('data-lembrete') < com.indexOf('Indique um amigo'));
+  assert.equal(laranjas(com), 1);
+  assert.doesNotMatch(await paginaNumeros(numeros), /data-lembrete/); // sem chave
+  assert.doesNotMatch(await paginaNumeros(meus({ situacao: 'nao_participa' }), { chavePush: CHAVE.toString('base64url') }), /data-lembrete/);
+});
+
+test('ações do lembrete: sem sessão não chamam o banco; erro vira false, nunca exceção', async () => {
+  const casos = [['ligarLembrete', 'premiado_salvar_aparelho'], ['desligarLembrete', 'premiado_tirar_aparelho'], ['lembreteLigado', 'premiado_aparelho_ligado']];
+  for (const [acao, funcao] of casos) {
+    const certo = acoes({ vistos: { data: funcao === 'premiado_aparelho_ligado' ? true : null, error: null } });
+    assert.equal(await certo[acao](ENDERECO), true, acao);
+    assert.deepEqual(certo.chamadas, [[funcao, { p_endpoint: ENDERECO }]]);
+    assert.equal(await acoes({ vistos: { data: null, error: { code: '42501' } } })[acao](ENDERECO), false);
+    assert.equal(await acoes({ vistos: new Error('rede') })[acao](ENDERECO), false);
+    const visitante = acoes({ userId: null });
+    assert.equal(await visitante[acao](ENDERECO), false);
+    const estranho = acoes();
+    for (const x of [null, {}, 5]) assert.equal(await estranho[acao](x), false);
+    assert.deepEqual([visitante.chamadas, estranho.chamadas], [[], []]);
+  }
+  assert.equal(await acoes({ vistos: { data: false, error: null } }).lembreteLigado(ENDERECO), false);
 });

@@ -78,7 +78,7 @@ select pg_temp.confere(bool_and(p.prosecdef and p.proconfig @> array['search_pat
 select pg_temp.confere(string_agg(p.proname,',' order by p.proname)='admin_premiado_confirmar,admin_premiado_digitar_resultado,admin_premiado_entrega,admin_premiado_previa,admin_premiado_sorteios','painel: '||string_agg(p.proname,','))
   from pg_proc p where p.pronamespace='public'::regnamespace and has_function_privilege('authenticated',p.oid,'execute')
    and (p.proname like 'admin\_premiado\_%' or p.proname like 'premiado\_%') and p.proname not in ('premiado_resumo','premiado_meus_numeros','premiado_capturar','premiado_numeros_novos',
-     'premiado_marcar_vistos','premiado_meu_codigo','admin_premiado_indicacoes','admin_premiado_decidir','admin_premiado_resumo','admin_premiado_salvar_premio');
+     'premiado_marcar_vistos','premiado_meu_codigo','premiado_salvar_aparelho','premiado_tirar_aparelho','premiado_aparelho_ligado','admin_premiado_indicacoes','admin_premiado_decidir','admin_premiado_resumo','admin_premiado_salvar_premio');
 select pg_temp.confere(bool_and(has_function_privilege('service_role',p.oid,'execute')) and count(*)=4,'servidor: '||string_agg(p.proname,','))
   from pg_proc p where p.pronamespace='public'::regnamespace and p.proname in ('premiado_esperando_resultado','premiado_guardar_resultado','premiado_anotar_busca','premiado_disparar');
 select pg_temp.confere(has_function_privilege('anon','premiado_resumo(uuid)','execute') and has_function_privilege('authenticated','premiado_meus_numeros()','execute'),'grants das recriadas');

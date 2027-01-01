@@ -73,3 +73,30 @@ export async function marcarNumerosVistos(): Promise<boolean> {
     return false;
   }
 }
+
+// Lembrete no aparelho. `endpoint` é o endereço que o navegador deu; quem confere se ele presta é o banco.
+async function aparelho(funcao: "premiado_salvar_aparelho" | "premiado_tirar_aparelho" | "premiado_aparelho_ligado", endpoint: string) {
+  try {
+    const { userId } = await auth();
+    if (!userId || typeof endpoint !== "string") return null;
+    const { data, error } = await (await createClient()).rpc(funcao, { p_endpoint: endpoint });
+    return error ? null : { data: data as unknown };
+  } catch {
+    return null;
+  }
+}
+
+/** Guarda o aparelho para receber o lembrete. `false` = não guardou. */
+export async function ligarLembrete(endpoint: string): Promise<boolean> {
+  return (await aparelho("premiado_salvar_aparelho", endpoint)) !== null;
+}
+
+/** Tira o aparelho. `false` = não deu para tirar, ele continua recebendo. */
+export async function desligarLembrete(endpoint: string): Promise<boolean> {
+  return (await aparelho("premiado_tirar_aparelho", endpoint)) !== null;
+}
+
+/** Este aparelho recebe o lembrete desta conta? Sem certeza, `false`. */
+export async function lembreteLigado(endpoint: string): Promise<boolean> {
+  return (await aparelho("premiado_aparelho_ligado", endpoint))?.data === true;
+}

@@ -135,6 +135,13 @@ test('apagarConta: conta que fica sem dados também solta o sorteio ganho, antes
   assert.ok(solta < passos.findIndex((p) => p.storage === 'list'), 'a foto sai do banco antes de o arquivo ser conferido');
 });
 
+test('apagarConta: os aparelhos que recebem o lembrete saem junto', async () => {
+  const { db, passos } = bancoAnotado();
+  await modulo(db).apagarConta('user_novo1');
+  const [passo] = passos.filter((p) => p.tabela === 'premiado_aparelhos');
+  assert.deepEqual([passo?.acao, passo?.filtros], ['delete', [['eq', 'usuario_id', 'user_novo1']]]);
+});
+
 test('apagarDaFila: apaga o arquivo na hora e só então o tira da fila; em uso fica; se o armazenamento falhar, a fila guarda', async () => {
   const url = 'https://x/storage/v1/object/public/anuncios/user_novo1/premiado/admin-1.webp';
   const certo = bancoAnotado();

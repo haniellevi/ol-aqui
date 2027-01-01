@@ -394,6 +394,7 @@ Rótulo longo quebra linha e o botão cresce; nunca cortar o texto para caber.
 | Rodapé | `RodapeInicio` | `src/components/paginas/rodape-inicio.tsx` |
 | Faixa do Mercado Premiado | `FaixaPremiado` | `src/components/premiado/faixa-premiado.tsx` |
 | Aviso de número ganho | `AvisoNumeros` | `src/components/premiado/aviso-numeros.tsx` |
+| Lembrete do número do dia, no aparelho | `LigarLembrete` | `src/components/premiado/ligar-lembrete.tsx` |
 | Simulador do sorteio (números de exemplo, só na página do Mercado Premiado) | `Simulador` | `src/components/premiado/simulador.tsx` |
 
 Página para ver as peças: `/admin/pecas`.
@@ -412,6 +413,7 @@ Página para ver as peças: `/admin/pecas`.
 - **`BarraInferior`:** Início · Buscar · [+ Anunciar] · Radar · Conta. Ícone com nome em 12 px. Some a partir de 768 px.
 - **`FaixaPremiado`:** só no Início, entre a busca e o título. Altura de 44 px, com o texto em uma linha (duas se não couber); cresce se a letra for ampliada, fundo `selecao`, texto beringela, ícone com palavras, inteira tocável e **sem laranja** (o botão principal da tela é outro). Com conta: quantos números e quando a lista fecha. Visitante: o prêmio do período. Desligado, com falha de leitura ou em conta que não participa, não aparece nem deixa espaço.
 - **`AvisoNumeros`:** aviso rápido (Toast do Base UI) ao lado do sino: "Você ganhou 5 números da sorte" com o link "Ver". Acima da barra de baixo no celular e no rodapé no computador. Aparece uma vez por ganho, em qualquer tela menos em Meus números: lá a própria tela se atualiza e mostra o número.
+- **`LigarLembrete`:** só em Meus números, logo abaixo de pegar o número. Uma linha com a frase e o botão, sem cartão, sem título e **sem laranja**. A altura de 44 px fica guardada desde o começo, para nada pular. Onde o navegador não recebe notificação, fica sem texto nem botão.
 - **Tela vazia:** `Vazio` com uma frase e uma saída ("Pedir no Radar", "Anunciar").
 - **Carregando:** esqueleto no formato final da tela.
 

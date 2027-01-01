@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ChevronDown, Ticket } from "lucide-react";
 import { Aviso } from "@/components/conta/aviso";
 import { PaginaConta, TopoConta } from "@/components/conta/topo-conta";
+import { LigarLembrete } from "@/components/premiado/ligar-lembrete";
 import { LinkIndicacao } from "@/components/premiado/link-indicacao";
 import { PegarNumero } from "@/components/premiado/pegar-numero";
 import { EsperandoResultado, resumoRecolhido, UltimoSorteio } from "@/components/premiado/ultimo-sorteio";
@@ -12,6 +13,7 @@ import { Vazio } from "@/components/ui/vazio";
 import { lerConfig, lerConfigNumero } from "@/lib/dados/config";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { meusNumeros, resumoPremiado, type NumeroDaSorte } from "@/lib/dados/premiado";
+import { chavesPush } from "@/lib/premiado/push";
 import { NOME_ACAO, PAGINA_PUBLICA_PRONTA, quantosNumeros, ultimoDiaDaLista, voltaEm, type AcaoPremiada } from "@/lib/premiado/regras";
 import { LINK_NUMEROS, LINK_PREMIADO, linkPedirRadar } from "@/lib/rotas";
 
@@ -42,6 +44,8 @@ export default async function PaginaNumeros() {
     participa ? lerConfigNumero("premiado.numeros_indicado", regiao) : null,
     participa ? lerConfig<unknown>("premiado.exigir_acao_real", regiao) : null,
   ]);
+  // Sem as chaves no servidor, nenhum aparelho recebe: o botão não aparece.
+  const chaveLembrete = participa ? chavesPush()?.publica : null;
   const grupos = (Object.keys(NOME_ACAO) as AcaoPremiada[])
     .map((acao) => ({ acao, numeros: meus.numeros.filter((n) => n.acao === acao) }))
     .filter((g) => g.numeros.length > 0);
@@ -65,6 +69,7 @@ export default async function PaginaNumeros() {
             volta={meus.proximoDia ? voltaEm(meus.proximoDia) : null}
             temOutro={meus.numeros.some((n) => n.acao === "captura")}
           />
+          {chaveLembrete && <LigarLembrete chave={chaveLembrete} />}
           <LinkIndicacao indicou={indicou} indicado={indicado} exigeAcao={typeof exigeAcao === "boolean" ? exigeAcao : null} />
         </>
       ) : (

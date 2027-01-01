@@ -125,7 +125,9 @@ export async function apagarConta(id: string) {
   ok(await db.from("whatsapp_desafios").delete().eq("usuario_id", id));
   ok(await db.from("favoritos").delete().eq("usuario_id", id));
   ok(await db.from("notificacoes").delete().eq("usuario_id", id));
-  // Mercado Premiado: o sorteio fica, sem a conta. O banco tira a foto junto (premiado_foto_sai_com_a_conta).
+  // Mercado Premiado: os aparelhos que recebem o lembrete saem.
+  ok(await db.from("premiado_aparelhos").delete().eq("usuario_id", id));
+  // O sorteio fica, sem a conta. O banco tira a foto junto (premiado_foto_sai_com_a_conta).
   ok(await db.from("premiado_edicoes").update({ ganhador_id: null }).eq("ganhador_id", id));
   ok(await db.from("lixeira_contas").delete().eq("usuario_id", id));
   ok(

@@ -1,6 +1,6 @@
 -- Mercado Premiado, regulamento e dúvidas. Regras em docs/gestao/MERCADO-PREMIADO.md.
 -- ORDEM DE SUBIDA: esta migração entra DEPOIS do código novo no ar. As 20270102010000 a 20270102030000 e a
--- 20270102050000 (sorteio) entram antes dele.
+-- 20270102050000 (sorteio) e 20270102060000 (lembrete) entram antes dele.
 -- O site antigo mostraria o assunto na Ajuda, com links para uma página que não existe. O código novo funciona sem ela:
 -- a página fica sem dúvidas e o regulamento aparece como ainda não publicado.
 -- VOLTA DO SITE: antes de voltar à versão anterior, ocultar o assunto "Mercado Premiado" em /admin/textos, aba Ajuda.
@@ -8,6 +8,8 @@
 --    por isso as respostas apontam para a tabela da página. O site esconde o assunto com o programa desligado.
 -- 2) O regulamento vira um tipo de documento, publicado no painel como os Termos, mas ninguém precisa aceitar:
 --    sem o filtro em termos_pendentes(), publicar o regulamento pediria aceite ao site inteiro e travaria o Radar.
+-- 3) O lembrete do número do dia entra nos avisos que a pessoa liga e desliga em Preferências. O site antigo mostraria o
+--    código do aviso no lugar do nome: por isso vem aqui, e não na 20270102060000.
 -- Pode rodar de novo: as dúvidas só entram junto com o assunto. Com ele no banco, dúvida mudada ou apagada no painel
 -- fica como está. Se o assunto inteiro foi apagado no painel, rodar de novo cria outra vez o assunto e as dez dúvidas.
 -- Funções recriadas (partiram da definição no ar; o create or replace mantém os grants):
@@ -197,7 +199,13 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
--- 4. Tipo novo na tabela (por último: é o que segura a tabela). "aceites" continua só com termos e privacidade.
+-- 4. Lembrete do número do dia em Preferências
+-- ---------------------------------------------------------------------
+update public.configuracoes set valor = valor || '["premiado_lembrete"]'::jsonb
+ where chave = 'radar.avisos_escolha' and jsonb_typeof(valor) = 'array' and not (valor ? 'premiado_lembrete');
+
+-- ---------------------------------------------------------------------
+-- 5. Tipo novo na tabela (por último: é o que segura a tabela). "aceites" continua só com termos e privacidade.
 -- ---------------------------------------------------------------------
 alter table public.documentos_legais drop constraint if exists documentos_legais_tipo_check;
 alter table public.documentos_legais add constraint documentos_legais_tipo_check check (tipo in ('termos', 'privacidade', 'premiado'));

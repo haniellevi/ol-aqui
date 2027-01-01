@@ -191,6 +191,29 @@ test('preferências do Radar identificam lembretes de prazo e indicações', asy
   assert.ok(opcoes.every(p => p.explicacao));
 });
 
+test('preferências: o lembrete do número do dia só aparece com o programa ligado na região da pessoa', async () => {
+  const preferencias = async ({ ligado, perfil = { data: [{ id: 'user_comprador', microrregiao_id: 'regiao-1' }], error: null }, tipos = ['premiado_lembrete', 'vai_vencer'] }) => {
+    const pedidos = [];
+    const consulta = { then: (r) => Promise.resolve({ data: [], error: null }).then(r) };
+    for (const k of ['select', 'eq']) consulta[k] = () => consulta;
+    const d = carregar('src/lib/dados/radar.ts', { '@/lib/falhas': { registrarFalha: async () => {} }, 'next/navigation': { unstable_rethrow: () => {} },
+      '@clerk/nextjs/server': { auth: async () => ({ userId: 'user_comprador' }) }, '@/lib/dados/config': {},
+      '@/lib/supabase/server': { createClient: async () => ({ from: () => consulta, rpc: async (nome, args) => {
+        pedidos.push([nome, args?.p_chave, args?.p_microrregiao]);
+        return nome === 'meu_perfil' ? perfil : args.p_chave === 'premiado.ligado' ? ligado : { data: tipos, error: null };
+      } }) } });
+    return { lista: (await d.minhasPreferenciasAvisos()).map((p) => [p.nome, p.explicacao]), pedidos };
+  };
+  const LEMBRETE = ['Número da sorte do dia', 'Nos dias de pegar número. Desligar vale para o sino e para o celular.'];
+  const ligado = await preferencias({ ligado: { data: true, error: null } });
+  assert.deepEqual(ligado.lista[0], LEMBRETE);
+  assert.deepEqual(ligado.pedidos.at(-1), ['config_publica', 'premiado.ligado', 'regiao-1']);
+  for (const caso of [{ ligado: { data: false, error: null } }, { ligado: { data: null, error: { message: 'Falha' } } }, { ligado: { data: true, error: null }, perfil: { data: null, error: { message: 'Falha' } } }, { ligado: { data: true, error: null }, perfil: { data: [], error: null } }]) {
+    assert.deepEqual((await preferencias(caso)).lista.map(([nome]) => nome), ['Pedido perto de vencer'], JSON.stringify(caso)); // as outras continuam
+  }
+  assert.equal((await preferencias({ tipos: ['vai_vencer'] })).pedidos.length, 1); // sem o tipo na lista, nenhuma leitura a mais
+});
+
 test('preferências preservam o retorno a Configurações e separam os canais por abas', async () => {
   const { html } = await tela({ preferencias: '1', origem: 'configuracoes' });
   assert.match(html, /href="\/minha-conta\/privacidade"/);

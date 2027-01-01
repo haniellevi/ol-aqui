@@ -53,6 +53,15 @@ export function quandoFecha(fechaEm: string, agora = new Date()): string {
   return dias <= 0 ? "fecha hoje" : dias === 1 ? "fecha amanhã" : `fecha em ${dias} dias`;
 }
 
+/** A lista fecha quando o primeiro sábado do mês começa: hoje é a sexta, véspera dele? Mesma conta de premiado_calendario. */
+export function ehUltimoDiaDaLista(agora = new Date()): boolean {
+  const amanha = new Date(diaDe(agora) + DIA_MS);
+  return amanha.getUTCDay() === 6 && amanha.getUTCDate() <= 7;
+}
+
+/** Segundos que faltam para o dia acabar em Fortaleza (3 horas atrás do horário universal, sem horário de verão). */
+export const segundosAteMeiaNoite = (agora = new Date()) => Math.ceil((diaDe(agora) + DIA_MS + 3 * 3_600_000 - agora.getTime()) / 1000);
+
 /** Quando dá para pegar outro número: "amanhã", "na sexta", "no próximo sábado". Recebe AAAA-MM-DD. */
 export function voltaEm(proximoDia: string, agora = new Date()): string {
   const dia = Date.parse(proximoDia);

@@ -220,7 +220,17 @@ const NOMES_AVISO: Record<string, { nome: string; explicacao: string }> = {
   resumo_semanal: { nome: "Resumo semanal da loja", explicacao: "Para lojas: toda segunda, as visitas, os cliques e as dicas da semana." },
   favorito_radar: { nome: "Lembrete dos meus favoritos", explicacao: "Quando um favorito sai do ar ou fica parado, sugerimos pedir parecido no Radar." },
   radar_novidade: { nome: "Anúncio novo parecido com meu pedido", explicacao: "No máximo 1 aviso por dia para cada pedido aberto." },
+  premiado_lembrete: { nome: "Número da sorte do dia", explicacao: "Nos dias de pegar número. Desligar vale para o sino e para o celular." },
 };
+
+/** O Mercado Premiado está ligado na região da pessoa? Sem certeza, não: a escolha do lembrete só some da tela. */
+async function premiadoLigadoParaMim(db: Awaited<ReturnType<typeof createClient>>): Promise<boolean> {
+  const perfil = await db.rpc("meu_perfil");
+  const regiao = Array.isArray(perfil.data) ? perfil.data[0]?.microrregiao_id : null;
+  if (perfil.error || !regiao) return false;
+  const { data, error } = await db.rpc("config_publica", { p_chave: "premiado.ligado", p_microrregiao: regiao, p_padrao: false });
+  return !error && data === true;
+}
 
 /** Avisos que a pessoa pode ligar ou desligar, com o que ela já escolheu (sem linha = ligado). */
 export async function minhasPreferenciasAvisos(): Promise<PreferenciaAviso[]> {
@@ -233,7 +243,9 @@ export async function minhasPreferenciasAvisos(): Promise<PreferenciaAviso[]> {
   ]);
   if (config.error || !Array.isArray(config.data) || preferencias.error || !Array.isArray(preferencias.data)) throw new Error("Não foi possível carregar suas preferências.");
   const desligados = new Set(preferencias.data.filter((p) => p.ligado === false).map((p) => p.tipo as string));
-  return [...new Set(config.data.filter((t): t is string => typeof t === "string" && /^[a-z0-9_]{3,40}$/.test(t)))]
+  const tipos = new Set(config.data.filter((t): t is string => typeof t === "string" && /^[a-z0-9_]{3,40}$/.test(t)));
+  if (tipos.has("premiado_lembrete") && !await premiadoLigadoParaMim(db)) tipos.delete("premiado_lembrete");
+  return [...tipos]
     .map((tipo) => ({ tipo, nome: NOMES_AVISO[tipo]?.nome ?? tipo.replace(/_/g, " "), explicacao: NOMES_AVISO[tipo]?.explicacao ?? "", ligado: !desligados.has(tipo) }));
 }
 
