@@ -216,7 +216,10 @@ export function maisProximo(numeros: string[], resultado: string): string | null
 export const COOKIE_INDICACAO = "mdr_indicacao";   // 30 dias, httpOnly, lax
 export const COOKIE_APARELHO = "mdr_aparelho";     // uuid, 1 ano, httpOnly, lax
 export async function registrarIndicacao(userId: string): Promise<void>;  // nunca lança
+export async function codigoParaCompartilhar(userId: string): Promise<string | null>;  // grava a origem e devolve o código
 ```
+
+`codigoParaCompartilhar` é **o único jeito de o site obter o código da pessoa**: cria o cookie do aparelho se faltar, chama `premiado_marcar_origem` com aparelho e IP e só então devolve o código. Só roda em Server Action ou rota, porque página não grava cookie. Sem isso, duas das três suspeitas não funcionam: `perfis.criado_ip` guarda o IP do servidor do site, não o da pessoa. Falha ao gravar a origem devolve `null`: sem origem, sem link.
 
 `GET /i/[codigo]`: aceita minúsculas; conta o clique; grava os dois cookies e responde 307 para `/mercado-premiado?convite=1`. Código inválido ou programa desligado: 307 para `/`, sem cookie. Prévia do WhatsApp e outros robôs (`user-agent` com `bot|crawler|spider|preview|WhatsApp|facebookexternalhit`) redirecionam sem contar.
 
@@ -268,6 +271,7 @@ export async function pegarNumero(): Promise<{ ok: true; numero: string } | { ok
 ```
 
 - **Meus números**, de cima para baixo: total e fechamento ("Você tem 12 números · a lista fecha sexta, 5 de fevereiro"), botão laranja "Pegar meu número" (fora do dia: texto "Volte na sexta para pegar outro"), `LinkIndicacao` (botão do sistema de compartilhar, copiar e QR com o pacote `qrcode` já instalado), números agrupados por ação com "Em análise" escrito, `UltimoSorteio`, links para regras e regulamento. Lista vazia usa `Vazio`.
+- `LinkIndicacao` recebe o código por uma Server Action que usa `codigoParaCompartilhar`. Nenhuma tela lê `premiado_meu_codigo` direto; um teste procura por isso em `src/`. Código nulo mostra "Confirme seu WhatsApp para indicar amigos" ou "Tente de novo", conforme o caso.
 - `pegarNumero` também chama `premiado_marcar_origem`, com o cookie do aparelho e o IP, e cria o cookie se faltar.
 - **Faixa:** uma linha, 44 px, fundo `selecao`, sem laranja, inteira tocável. Com conta: "12 números da sorte · fecha em 5 dias". Visitante: "Ganhe números e concorra a {prêmio}" → `/mercado-premiado`. Sem prêmio: "Participe do Mercado Premiado".
 - **Aviso ao ganhar:** `/api/notificacoes/resumo` passa a devolver também `numerosNovos` (não vistos). `useContagem` continua validando só `naoLidas`. `AvisoNumeros`, montado junto do sino, usa o Toast do Base UI, diz "Você ganhou {n} número(s) da sorte", com link "Ver", e chama `premiado_marcar_vistos` quando aparece. Depois de publicar, vender, pedir ou pegar número, disparar o evento `olaki:avisos` para não esperar um minuto.
@@ -374,7 +378,7 @@ Regras fixadas:
 
 ### Task 10: Dados da pessoa e conferência final
 
-**Files:** Modify `src/app/(conta)/minha-conta/privacidade/baixar/route.ts`, `tests/exportacao-dados.test.cjs`, `supabase/testes/jornadas.py`. Create `docs/auditoria/mercado-premiado-2027-01.md`, `docs/preparacao-piloto/privacidade-trecho-premiado.md`.
+**Files:** Modify `src/app/(conta)/minha-conta/privacidade/baixar/route.ts`, `src/lib/conta-exclusao.ts` (conta anonimizada perde a linha de `premiado_codigos` e o ID em `premiado_falhas`), `tests/exportacao-dados.test.cjs`, `supabase/testes/jornadas.py`. Create `docs/auditoria/mercado-premiado-2027-01.md`, `docs/preparacao-piloto/privacidade-trecho-premiado.md`.
 
 - [ ] **Step 1: Teste:** "baixar meus dados" traz números, código e indicações da pessoa, sem nome nem id de quem foi indicado.
 - [ ] **Step 2:** Implementar a exportação. Conta apagada: números do período aberto deixam de concorrer; vencedor já publicado mantém só primeiro nome e cidade.
