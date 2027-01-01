@@ -255,6 +255,15 @@ Abas, nesta ordem: **Período** (região, fechamento, prêmio, loja, foto, os n�
 
 ---
 
+> **Parte 1 pronta em 01/01/2027**, no ramo local `mercado-premiado`, revisada e com todos os testes passando. Nada publicado. Para as próximas partes:
+>
+> - **Tarefa 6:** o código do link só sai por `codigoParaCompartilhar`, e é nulo para quem não confirmou o WhatsApp. `numero` da captura pode trazer vários, separados por vírgula.
+> - **Tarefa 7:** trocar `PAGINA_PUBLICA_PRONTA` (`src/lib/premiado/regras.ts`) só na entrega que tem a página. Ela também precisa abrir bem com o programa desligado, porque robôs chegam lá.
+> - **Tarefa 8:** conferir de novo `premiado_participa` na hora do sorteio. Pular conta apagada, bloqueada ou na lixeira e número `em_analise`. Mostrar ao administrador se o anúncio do número vencedor foi apagado ou marcado como vendido.
+> - **Tarefa 10:** limpar `premiado_falhas` (90 dias e conta apagada) e `premiado_codigos` de conta anonimizada. Incluir `premiado_falhas.usuario_id` e `premiado_edicoes.confirmado_por` na troca de ID do Clerk. A política precisa citar os dois cookies, a comparação de aparelho e internet e o resumo do WhatsApp.
+> - **Publicação:** cópia do banco terminada, as três migrações na ordem, depois o site. Até o site novo entrar, e em qualquer volta de versão, não abrir `/admin/configuracoes?grupo=premiado`: o painel antigo liga sem trava. Ligar em hora calma.
+> - **Decisões do Raniel antes de ligar:** limite contra anúncios repetidos (publicar, vender ou pausar e repetir rende sem teto); números de anúncio recusado pela equipe depois de denúncia; loja apagada e recomeçada no mesmo período rende 1 por anúncio, não 5.
+
 ## Parte 2 · Telas do usuário
 
 ### Task 6: Meus números, faixa do Início e aviso ao ganhar

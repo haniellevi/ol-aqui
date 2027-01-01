@@ -31,7 +31,7 @@ Todas as quantidades mudam no painel.
 | Pegar número na segunda e na sexta | 1 por dia | Um toque por dia, no horário de Fortaleza |
 | Indicar um amigo | 5 | Uma vez por amigo |
 | Entrar por indicação | 2 | Uma vez na vida, só conta nova |
-| Anunciar | 5 no primeiro do período, 1 nos outros | Anúncio aprovado. Apagou antes de 7 dias: perde. Marcar como vendido não tira |
+| Anunciar | 5 no primeiro do período, 1 nos outros | Anúncio aprovado. Apagou antes de 7 dias, com o período ainda aberto e sem ter vendido: perde. Marcar como vendido não tira |
 | Criar loja | 5 | Uma vez por loja, com 3 anúncios aprovados |
 | Pedido no Radar | 3 | 1 vez por período |
 | Marcar como vendido | 1 | Até 5 por período |
