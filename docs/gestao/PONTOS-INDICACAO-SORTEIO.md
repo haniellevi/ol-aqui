@@ -1,5 +1,7 @@
 # Mercado da Região · Sorte da Região (números da sorte, indicação e sorteio)
 
+> **Substituído em 01/01/2027 por [Mercado Premiado](MERCADO-PREMIADO.md).** As regras abaixo não valem mais. O documento fica como histórico e pela pesquisa da seção 2.
+
 Data: 13/11/2026. Origem: entrevista (grill-me 3 de 6) com o Raniel. **Resumo confirmado pelo Raniel em 13/11/2026.**
 Já decidido antes e não rediscutido aqui: `docs/PLANO-CRESCIMENTO-2026-11-11.md` (Etapas 3 e 5) e
 `docs/gestao/NEGOCIO-PLANO-COMERCIAL.md` (plano único de R$ 99,90 e anual). Nada foi programado, publicado ou alterado em produção.

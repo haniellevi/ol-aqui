@@ -16,7 +16,7 @@ fica aqui, com histórico no GitHub. Abra a pasta `docs/` como cofre no **Obsidi
 
 1. [Negócio e plano comercial](NEGOCIO-PLANO-COMERCIAL.md)
 2. [Operação com agentes de IA](OPERACAO-AGENTES.md) — inclui o desenho deste cérebro (seção 3)
-3. [Sorte da Região](PONTOS-INDICACAO-SORTEIO.md)
+3. [Mercado Premiado](MERCADO-PREMIADO.md) — substitui a [Sorte da Região](PONTOS-INDICACAO-SORTEIO.md) de 13/11/2026
 4. [Marketing e tráfego pago](MARKETING-TRAFEGO.md)
 5. [Assistente do lojista](ASSISTENTE-LOJISTA.md)
 6. [MCP do sistema](MCP-SISTEMA.md) — a seção 10 junta as pendências de todas as sessões

@@ -8,7 +8,7 @@
 | Merc | O robô do app (antigo Aki): atende, ajuda a cadastrar e lê fotos |
 | JEV | IA que classifica e confere (categoria, antifraude) |
 | Subir | Destaque que leva o anúncio para o topo uma vez |
-| Sorte da Região | Números da sorte e sorteio mensal (só com autorização da SPA) |
+| Mercado Premiado | Números da sorte, indicação e sorteio mensal por região. Substitui a "Sorte da Região" |
 | SPA | Secretaria de Prêmios e Apostas, do Ministério da Fazenda, que autoriza sorteios |
 | Asaas | Serviço que emite Pix, boleto e cartão da mensalidade |
 | Evolution | Programa que conecta o número de WhatsApp ao app |

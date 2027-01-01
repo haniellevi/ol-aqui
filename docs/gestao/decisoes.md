@@ -17,3 +17,11 @@ Uma linha por decisão, a mais nova no fim. Formato: `AAAA-MM-DD · tema · deci
 - 2026-11-13 · marketing · A IA não publica nada sozinha; o Raniel aprova a semana no domingo · [Marketing §1](MARKETING-TRAFEGO.md)
 - 2026-11-13 · assistente · Encarte, planilha e fotos viram anúncios só depois do toque do dono ou gerente · [Assistente](ASSISTENTE-LOJISTA.md)
 - 2026-11-13 · MCP · Admin primeiro e só leitura na 1ª versão; roda dentro do app na Vercel; login do próprio site · [MCP §1](MCP-SISTEMA.md)
+
+## 01/01/2027 — Mercado Premiado
+
+- 2027-01-01 · premiado · Nome "Mercado Premiado" no lugar de "Sorte da Região"; só números da sorte, sem limite por pessoa · [Premiado §1](MERCADO-PREMIADO.md)
+- 2027-01-01 · premiado · Indicação vale com o WhatsApp confirmado; quem indica ganha 5 e o amigo 2 · [Premiado §2](MERCADO-PREMIADO.md)
+- 2027-01-01 · premiado · Ganha o número mais próximo do 1º prêmio da Loteria Federal; 1 ganhador por região; prêmio é produto de loja local · [Premiado §3](MERCADO-PREMIADO.md)
+- 2027-01-01 · premiado · Construir o sistema completo já; a parte legal o Raniel resolve depois · [Premiado §1](MERCADO-PREMIADO.md)
+- 2027-01-01 · fila · Mercado Premiado entra antes da etapa 3 da otimização e do banner do portal · [Premiado §1](MERCADO-PREMIADO.md)
