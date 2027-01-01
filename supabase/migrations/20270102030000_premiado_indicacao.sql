@@ -9,10 +9,12 @@
 -- Como nada se perde: se o crédito falhar (em geral, por espera de trava), os dois ficam sem número e a indicação
 -- vai para a lista de análise do painel com o motivo 'falha_no_credito'. Dali ela rende quando o painel aprova ou,
 -- sozinha, na próxima ação do amigo (anunciar, pedir no Radar, favoritar, confirmar outro número, abrir o link de novo).
+-- Se acabaram os números do período e ninguém ganharia nada, é igual, com o motivo 'numeros_acabaram': o WhatsApp do
+-- amigo não é gasto à toa, e a indicação rende no período seguinte. Não é falha, então não vai para premiado_falhas.
 --
 -- Motivos que o banco escreve em premiado_indicacoes.motivo (texto diferente destes foi escrito no painel):
 --   recusada:   'whatsapp_repetido', 'programa_desligado', 'amigo_nao_participa', 'recusada_no_painel'
---   em_analise: 'falha_no_credito' (sem números ainda); nulo quando a razão está em suspeitas
+--   em_analise: 'falha_no_credito' e 'numeros_acabaram' (sem números ainda); nulo quando a razão está em suspeitas
 -- Nos números, a recusa do painel usa o motivo 'indicacao_recusada', que nenhuma outra parte devolve.
 
 -- ---------------------------------------------------------------------
@@ -191,6 +193,8 @@ end $$;
 -- Confere as regras e dá os números dos dois. Devolve o estado em que a indicação ficou; se ainda falta alguma
 -- coisa (o WhatsApp, a ação), devolve o estado em que ela já estava. Indicação resolvida não muda. Com p_aprovada
 -- (decisão do painel), as suspeitas e a falta de ação não seguram; número de WhatsApp repetido recusa sempre.
+-- Quem já está no próprio limite não ganha, e a indicação vale do mesmo jeito. Mas, se faltou número no período e
+-- ninguém ganhou, ela fica em análise, o WhatsApp continua sem uso e a resposta é 'numeros_acabaram'.
 -- Espera até 150 ms por trava. As esperas possíveis são seis (o número, no gatilho e aqui, quem indicou, a indicação
 -- e os dois períodos), mais 50 ms em premiado_tentar_indicacao para anotar a falha. Somadas, 950 ms: menos que o
 -- 1 segundo em que o Postgres escolhe quem cancelar. Quem desiste é o Premiado.
@@ -205,11 +209,12 @@ declare
   v_regiao   uuid;      -- de quem indicou; nula se a conta foi apagada
   v_resumo   text;
   v_recusa   text;
+  v_deram    integer := 0;
   p          record;
 begin
   i := public.premiado_travar_indicacao(p_id);
   if i.id is null or i.estado in ('valendo', 'recusada')
-     or (i.estado = 'em_analise' and i.motivo is distinct from 'falha_no_credito') then
+     or (i.estado = 'em_analise' and coalesce(i.motivo, '') not in ('falha_no_credito', 'numeros_acabaram')) then
     return i.estado;
   end if;
   select * into amigo from public.perfis x where x.id = i.indicado_id;
@@ -250,18 +255,24 @@ begin
       i.suspeitas := i.suspeitas || 'muitas_no_dia'::text;
     end if;
     i.estado := case when p_aprovada or i.suspeitas = '{}' then 'valendo' else 'em_analise' end;
-    update public.premiado_telefones t set usado_em = now() where t.resumo = v_resumo;
+    perform set_config('premiado.esgotado', '', true);
     -- Cada um no período da própria região, e só se o programa está ligado lá (premiado_dar_numeros confere).
     -- Em ordem de região: duas indicações cruzadas entre regiões travam os períodos na mesma ordem.
     for p in select x.id, x.microrregiao_id, case when x.id = i.indicado_id then 'indicado' else 'indicou' end as acao
                from public.perfis x where x.id in (i.indicador_id, i.indicado_id) order by x.microrregiao_id, x.id loop
-      perform public.premiado_dar_numeros(p.id, p.acao, i.id::text,
-                public.premiado_config_inteiro('premiado.numeros_' || p.acao, p.microrregiao_id), i.estado);
+      v_deram := v_deram + cardinality(public.premiado_dar_numeros(p.id, p.acao, i.id::text,
+                   public.premiado_config_inteiro('premiado.numeros_' || p.acao, p.microrregiao_id), i.estado));
     end loop;
+    if v_deram = 0 and current_setting('premiado.esgotado', true) = '1' then
+      i.estado := 'em_analise';
+      i.motivo := 'numeros_acabaram';
+    else
+      update public.premiado_telefones t set usado_em = now() where t.resumo = v_resumo;
+    end if;
   end if;
   update public.premiado_indicacoes x
      set estado = i.estado, motivo = i.motivo, suspeitas = i.suspeitas, confirmado_em = i.confirmado_em where x.id = i.id;
-  return i.estado;
+  return case when i.motivo = 'numeros_acabaram' then i.motivo else i.estado end;
 end $$;
 
 -- Tenta o crédito do amigo e nunca dá erro: é o que os gatilhos e o registro chamam. Sem indicação esperando, é só
@@ -276,7 +287,7 @@ declare v_id uuid;
 begin
   select i.id into v_id from public.premiado_indicacoes i join public.perfis p on p.id = i.indicado_id
    where i.indicado_id = p_usuario and p.whatsapp is not null and p.whatsapp_verificado_em is not null
-     and (i.estado in ('aguardando_whatsapp', 'aguardando_acao') or (i.estado = 'em_analise' and i.motivo = 'falha_no_credito'));
+     and (i.estado in ('aguardando_whatsapp', 'aguardando_acao') or (i.estado = 'em_analise' and i.motivo in ('falha_no_credito', 'numeros_acabaram')));
   if not found then return; end if;
   perform public.premiado_creditar_indicacao(v_id);
 exception when others then
@@ -418,19 +429,13 @@ as $$
 begin
   if not public.e_admin() then raise exception 'Acesso restrito.' using errcode = '42501'; end if;
   return (
-    with lista as (
-      select i.id, i.criado_em, i.estado,
-             i.estado not in ('valendo', 'recusada') and coalesce(n.aberto, true) as aberta,
-             jsonb_build_object('id', i.id, 'estado', i.estado, 'motivo', i.motivo, 'suspeitas', i.suspeitas,
-               'indicador', quem.nome, 'indicado', amigo.nome,
-               'numeros_indicador', n.do_indicador, 'numeros_indicado', n.do_indicado, 'fecha_em', n.fecha_em,
-               'aberta', i.estado not in ('valendo', 'recusada') and coalesce(n.aberto, true),
-               'criado_em', i.criado_em, 'confirmado_em', i.confirmado_em,
-               'decidido_em', i.decidido_em, 'decidido_por', adm.nome) as dados
+    -- O estado filtra antes de contar números e procurar nomes: a tela Hoje só quer o total dos que esperam decisão.
+    with filtradas as (
+      select i.*, n.do_indicador, n.do_indicado, n.fecha_em,
+             i.estado not in ('valendo', 'recusada') and coalesce(n.aberto, true) as aberta
         from public.premiado_indicacoes i
         left join public.perfis quem on quem.id = i.indicador_id
         left join public.perfis amigo on amigo.id = i.indicado_id
-        left join public.perfis adm on adm.id = i.decidido_por
         cross join lateral (
           select count(*) filter (where x.acao = 'indicou' and x.estado <> 'cancelado') as do_indicador,
                  count(*) filter (where x.acao = 'indicado' and x.estado <> 'cancelado') as do_indicado,
@@ -438,21 +443,30 @@ begin
                  bool_or(e.microrregiao_id = p_regiao) as da_regiao
             from public.premiado_numeros x join public.premiado_edicoes e on e.id = x.edicao_id
            where x.origem = i.id::text and x.acao in ('indicou', 'indicado')) n
-       where p_regiao is null or p_regiao in (quem.microrregiao_id, amigo.microrregiao_id) or n.da_regiao),
-    filtradas as (
-      select * from lista l
-       where p_estado is null or l.estado = p_estado or (p_estado = 'para_decidir' and l.estado = 'em_analise' and l.aberta))
+       where (p_estado is null or i.estado = case p_estado when 'para_decidir' then 'em_analise' else p_estado end)
+         and (p_estado is distinct from 'para_decidir' or coalesce(n.aberto, true))
+         and (p_regiao is null or p_regiao in (quem.microrregiao_id, amigo.microrregiao_id) or n.da_regiao)),
+    pagina as (
+      select * from filtradas order by criado_em desc, id
+       limit 30 offset (greatest(1, least(coalesce(p_pagina, 1), 100000)) - 1) * 30)
     select jsonb_build_object('total', (select count(*) from filtradas), 'itens', coalesce((
-      select jsonb_agg(f.dados order by f.criado_em desc, f.id)
-        from (select * from filtradas order by criado_em desc, id
-               limit 30 offset (greatest(1, least(coalesce(p_pagina, 1), 100000)) - 1) * 30) f), '[]'::jsonb)));
+      select jsonb_agg(jsonb_build_object('id', f.id, 'estado', f.estado, 'motivo', f.motivo, 'suspeitas', f.suspeitas,
+               'indicador', quem.nome, 'indicado', amigo.nome,
+               'numeros_indicador', f.do_indicador, 'numeros_indicado', f.do_indicado, 'fecha_em', f.fecha_em,
+               'aberta', f.aberta, 'criado_em', f.criado_em, 'confirmado_em', f.confirmado_em,
+               'decidido_em', f.decidido_em, 'decidido_por', adm.nome) order by f.criado_em desc, f.id)
+        from pagina f
+        left join public.perfis quem on quem.id = f.indicador_id
+        left join public.perfis amigo on amigo.id = f.indicado_id
+        left join public.perfis adm on adm.id = f.decidido_por), '[]'::jsonb)));
 end $$;
 
 -- Aprova ou recusa uma indicação ainda não resolvida, com o período dos números aberto. A que não tem números
--- (falhou, ou espera a ação do amigo) rende agora, no período aberto. Devolve como ela ficou: aprovar pode
--- terminar em 'recusada', se o WhatsApp do amigo já rendeu em outra conta.
+-- (falhou, ou espera a ação do amigo) rende agora, no período aberto. Devolve {estado, numeros_indicador,
+-- numeros_indicado}: como ela ficou e quantos números valendo cada um tem por ela. Aprovar pode terminar em
+-- 'recusada', se o WhatsApp do amigo já rendeu em outra conta, e em zero números para quem já está no próprio limite.
 create function public.admin_premiado_decidir(p_id uuid, p_aprovar boolean, p_motivo text)
-returns text language plpgsql security definer
+returns jsonb language plpgsql security definer
 set search_path = public, extensions
 set lock_timeout = '450ms'
 as $$
@@ -474,8 +488,12 @@ begin
     raise exception 'Este período já fechou.' using errcode = '55000';
   end if;
 
-  if p_aprovar and (v_antes <> 'em_analise' or i.motivo = 'falha_no_credito') then
+  if p_aprovar and (v_antes <> 'em_analise' or i.motivo in ('falha_no_credito', 'numeros_acabaram')) then
     v_estado := public.premiado_creditar_indicacao(i.id, true);
+    -- O erro desfaz tudo: a indicação continua como estava, sem decisão.
+    if v_estado = 'numeros_acabaram' then
+      raise exception 'Acabaram os números deste período, e ninguém ganharia nada. A indicação continua esperando: aprove quando abrir o próximo período.' using errcode = '55000';
+    end if;
     if v_estado not in ('valendo', 'recusada') then
       if exists (select 1 from public.perfis p where p.id = i.indicado_id and p.whatsapp is not null and p.whatsapp_verificado_em is not null) then
         raise exception 'O Mercado Premiado está desligado na região destas pessoas.' using errcode = '22023';
@@ -498,7 +516,11 @@ begin
   insert into public.logs_atividade (tabela, registro_id, acao, usuario_id, ip, user_agent, dados_antes, dados_depois)
   select 'premiado_indicacoes', i.id::text, 'UPDATE', public.usuario_id(), public.ip_requisicao(), public.user_agent_requisicao(),
          jsonb_build_object('estado', v_antes), jsonb_build_object('estado', i.estado, 'motivo', i.motivo, 'aprovar', p_aprovar);
-  return i.estado;
+  return (
+    select jsonb_build_object('estado', i.estado, 'numeros_indicador', count(*) filter (where n.acao = 'indicou'),
+             'numeros_indicado', count(*) filter (where n.acao = 'indicado'))
+      from public.premiado_numeros n
+     where n.origem = i.id::text and n.acao in ('indicou', 'indicado') and n.estado = 'valendo');
 exception when lock_not_available then
   raise exception 'Outra ação destas pessoas está em andamento. Tente de novo em instantes.' using errcode = '55P03';
 end $$;
@@ -507,7 +529,9 @@ end $$;
 -- sem ID e zerado.
 --   numeros: entregues, sem os cancelados (em_analise está dentro). ocupados: todos, porque o cancelado não volta a
 --     sair; em 100 mil o período acaba.
---   confirmados: amigos que confirmaram o WhatsApp no período e valem, pela região de quem indicou.
+--   confirmados: indicações valendo com os números neste período (os de quem indicou; sem eles, os do amigo). Assim a
+--     conta não muda depois e combina com os participantes. A que não deu número a ninguém conta pela data da
+--     confirmação e pela região de quem indicou.
 create function public.admin_premiado_resumo(p_regiao uuid, p_edicao uuid default null)
 returns jsonb language plpgsql stable security definer
 set search_path = public, extensions
@@ -541,8 +565,14 @@ begin
     from public.premiado_indicacoes i
     left join public.perfis quem on quem.id = i.indicador_id
     left join public.perfis amigo on amigo.id = i.indicado_id
-   where i.estado = 'valendo' and i.confirmado_em >= e.abre_em and i.confirmado_em < e.fecha_em
-     and coalesce(quem.microrregiao_id, amigo.microrregiao_id) = p_regiao;
+    left join lateral (
+      select x.edicao_id from public.premiado_numeros x
+       where x.origem = i.id::text and x.acao in ('indicou', 'indicado') and x.estado <> 'cancelado'
+       order by x.acao = 'indicou' desc limit 1) n_dela on true
+   where i.estado = 'valendo'
+     and case when n_dela.edicao_id is not null then n_dela.edicao_id = e.id
+              else i.confirmado_em >= e.abre_em and i.confirmado_em < e.fecha_em
+                   and coalesce(quem.microrregiao_id, amigo.microrregiao_id) = p_regiao end;
 
   return jsonb_build_object(
     'edicao', jsonb_build_object('id', e.id, 'sabado', e.sabado, 'abre_em', e.abre_em, 'fecha_em', e.fecha_em,

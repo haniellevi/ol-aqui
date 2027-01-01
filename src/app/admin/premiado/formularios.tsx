@@ -1,15 +1,16 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { criarExcecao, salvarConfig } from "@/app/admin/configuracoes/actions";
 import { CampoBusca, type OpcaoBusca } from "@/components/admin/campo-busca";
 import { CampoGestao, RetornoGestao, useGestaoForm } from "@/components/admin/form-gestao";
 import { ImagemGestao } from "@/components/admin/imagem-gestao";
+import { Alert } from "@/components/ui/alert";
 import { Botao } from "@/components/ui/botao";
 import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
-import { AVISO_PAGINA_PUBLICA, perguntaDoBotao } from "@/lib/premiado/regras";
-import { decidirIndicacao, salvarPremio } from "./actions";
+import { AVISO_PAGINA_PUBLICA, perguntaDoBotao, quantosNumeros } from "@/lib/premiado/regras";
+import { decidirIndicacao, salvarPremio, type RetornoDecisao } from "./actions";
 
 export type Premio = { titulo: string | null; texto: string | null; foto: string | null; loja: string | null };
 
@@ -44,11 +45,31 @@ export function FormPremio({ regiao, sabado, premio, lojas, avisoLojas }: {
   );
 }
 
-/** Aprovar ou recusar. Depois da decisão, os botões dão lugar ao que aconteceu. */
-export function FormDecisao({ id, nomes, podeAprovar }: { id: string; nomes: string; podeAprovar: boolean }) {
+type NumerosDaIndicacao = { indicador: number; indicado: number; valendo: boolean };
+
+/** Quantos números cada um tem pela indicação e, na que está valendo, por que alguém ficou sem. */
+export function DadosIndicacao({ numeros, children }: { numeros: NumerosDaIndicacao; children?: ReactNode }) {
+  const { indicador, indicado, valendo } = numeros;
+  const semNumero = !indicador && !indicado ? "Os dois ficaram sem número." : !indicador ? "Quem indicou ficou sem número." : !indicado ? "O amigo ficou sem número." : null;
+  return <>
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
+      <dt className="text-texto-suave">Quem indicou</dt><dd className="text-beringela tabular-nums">{quantosNumeros(indicador)}</dd>
+      <dt className="text-texto-suave">O amigo</dt><dd className="text-beringela tabular-nums">{quantosNumeros(indicado)}</dd>
+      {children}
+    </dl>
+    {valendo && semNumero && <p className="text-sm text-texto-suave">
+      {semNumero} Acontece quando a pessoa já chegou ao máximo do período ou não pode participar, quando o programa está desligado na região dela ou quando os números do período acabaram.
+    </p>}
+  </>;
+}
+
+/** Aprovar ou recusar. Depois da decisão, os botões dão lugar ao que aconteceu e os números do cartão mudam junto. */
+export function FormDecisao({ id, nomes, podeAprovar, numeros, children }: {
+  id: string; nomes: string; podeAprovar: boolean; numeros: NumerosDaIndicacao; children?: ReactNode;
+}) {
   const confirmar = useConfirmar();
   const [motivo, setMotivo] = useState("");
-  const [retorno, setRetorno] = useState<Awaited<ReturnType<typeof decidirIndicacao>> | null>(null);
+  const [retorno, setRetorno] = useState<RetornoDecisao | null>(null);
   const [decidindo, setDecidindo] = useState<"aprovar" | "recusar" | null>(null);
   const [pendente, comecar] = useTransition();
   const caixa = useRef<HTMLDivElement>(null);
@@ -72,7 +93,9 @@ export function FormDecisao({ id, nomes, podeAprovar }: { id: string; nomes: str
     });
   }
 
-  return (
+  return <>
+    <DadosIndicacao numeros={retorno?.numeros ?? numeros}>{children}</DadosIndicacao>
+    {!podeAprovar && !encerrada && <p className="text-sm text-texto-suave">Dá para aprovar depois que o amigo confirmar o WhatsApp.</p>}
     <div ref={caixa} tabIndex={-1} className="space-y-2 rounded-campo">
       {!encerrada && <>
         <CampoGestao rotulo="Motivo (opcional)" dica="Fica registrado no painel." name="motivo" maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
@@ -83,9 +106,9 @@ export function FormDecisao({ id, nomes, podeAprovar }: { id: string; nomes: str
             disabled={pendente} carregando={pendente && decidindo === "recusar"} textoCarregando="Recusando..." onClick={() => decidir(false)}>Recusar</Botao>
         </div>
       </>}
-      <RetornoGestao estado={retorno} />
+      {retorno?.atencao ? <Alert variant="warning" role="status">{retorno.atencao}</Alert> : <RetornoGestao estado={retorno} />}
     </div>
-  );
+  </>;
 }
 
 /**

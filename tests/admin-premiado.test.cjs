@@ -133,22 +133,53 @@ test('período fechado e espera demais chegam como o banco escreveu; o resto nã
   assert.doesNotMatch(interno.erro, /relation|premiado_x/);
 });
 
+const decisao = (estado, numeros_indicador, numeros_indicado) => ({ estado, numeros_indicador, numeros_indicado });
 test('decisão: aprovar e recusar dizem o que aconteceu, e aprovar que termina recusada não parece sucesso', async () => {
-  const a = acoes({ data: 'valendo' });
-  assert.match((await a.decidirIndicacao(ID, true, '')).ok, /valem|valendo/);
+  const a = acoes({ data: decisao('valendo', 5, 1) });
+  assert.deepEqual(await a.decidirIndicacao(ID, true, ''), { ok: 'Indicação aprovada. Quem indicou: 5 números. O amigo: 1 número.', encerrada: true, numeros: { indicador: 5, indicado: 1, valendo: true } });
   assert.deepEqual(a.chamadas[0], { nome: 'admin_premiado_decidir', args: { p_id: ID, p_aprovar: true, p_motivo: null } });
-  const b = acoes({ data: 'recusada' });
+  const b = acoes({ data: decisao('recusada', 0, 0) });
   assert.match((await b.decidirIndicacao(ID, false, ' Mesma pessoa ')).ok, /[Rr]ecusada/);
   assert.equal(b.chamadas[0].args.p_motivo, 'Mesma pessoa');
-  const c = await acoes({ data: 'recusada' }).decidirIndicacao(ID, true, '');
+  const c = await acoes({ data: decisao('recusada', 0, 0) }).decidirIndicacao(ID, true, '');
   assert.equal(c.ok, undefined);
   assert.match(c.erro, /recusada/);
   assert.match(c.erro, /WhatsApp/);
+  assert.deepEqual(c.numeros, { indicador: 0, indicado: 0, valendo: false });
   assert.equal(c.encerrada, true, 'já está decidida: os botões saem da tela');
   const d = acoes();
   assert.ok((await d.decidirIndicacao('x', true, '')).erro);
   assert.ok((await d.decidirIndicacao(ID, 'sim', '')).erro);
   assert.deepEqual(d.chamadas, []);
+});
+
+test('decisão: aprovar com alguém em zero não parece sucesso, e a mensagem diz quem ficou sem', async () => {
+  for (const [quem, amigo, trecho] of [[0, 2, /^Indicação aprovada, mas quem indicou ficou sem número\. Quem indicou: 0 números\. O amigo: 2 números\.$/],
+    [5, 0, /^Indicação aprovada, mas o amigo ficou sem número\. Quem indicou: 5 números\. O amigo: 0 números\.$/],
+    [0, 0, /^Indicação aprovada, mas ninguém ganhou número\.$/]]) {
+    const r = await acoes({ data: decisao('valendo', quem, amigo) }).decidirIndicacao(ID, true, '');
+    assert.equal(r.ok, undefined);
+    assert.equal(r.erro, undefined, 'a decisão foi gravada: não é erro');
+    assert.match(r.atencao, trecho);
+    assert.equal(r.encerrada, true);
+    assert.deepEqual(r.numeros, { indicador: quem, indicado: amigo, valendo: true });
+  }
+  const acabou = 'Acabaram os números deste período, e ninguém ganharia nada. A indicação continua esperando.';
+  const r = await acoes({ erro: { code: '55000', message: acabou } }).decidirIndicacao(ID, true, '');
+  assert.deepEqual(r, { erro: acabou }, 'sem números no período: continua aberta, com os botões');
+});
+
+test('decisão: o cartão troca os números pelos da resposta e explica o zero como depois de recarregar', () => {
+  const { DadosIndicacao } = carregar('src/app/admin/premiado/formularios.tsx', { '@/app/admin/configuracoes/actions': {}, './actions': {}, '@/app/admin/imagens-actions': {} });
+  const ver = (numeros) => visivel(renderToStaticMarkup(React.createElement(DadosIndicacao, { numeros }))).replace(/\s+/g, ' ');
+  assert.match(ver({ indicador: 5, indicado: 2, valendo: true }), /Quem indicou 5 números O amigo 2 números/);
+  assert.doesNotMatch(ver({ indicador: 5, indicado: 2, valendo: true }), /sem número/);
+  assert.match(ver({ indicador: 0, indicado: 2, valendo: true }), /Quem indicou ficou sem número/);
+  assert.match(ver({ indicador: 5, indicado: 0, valendo: true }), /O amigo ficou sem número/);
+  assert.match(ver({ indicador: 0, indicado: 0, valendo: true }), /Os dois ficaram sem número/);
+  assert.doesNotMatch(ver({ indicador: 0, indicado: 0, valendo: false }), /sem número/, 'só explica a que está valendo');
+  const fonte = require('node:fs').readFileSync('src/app/admin/premiado/formularios.tsx', 'utf8');
+  assert.match(fonte, /retorno\?\.numeros \?\? /, 'a decisão atualiza os números do cartão');
 });
 
 test('Período: abre primeiro, com as abas na ordem, o fechamento, o prêmio e os números da seção 6', async () => {
@@ -228,7 +259,7 @@ test('Suspeitos: cada motivo que o banco escreve tem palavra simples, e o texto 
   const sql = require('node:fs').readFileSync('supabase/migrations/20270102030000_premiado_indicacao.sql', 'utf8');
   const cabecalho = sql.slice(0, sql.indexOf('-- 1. Tabelas'));
   const doBanco = [...cabecalho.matchAll(/^--\s+(?:recusada|em_analise):\s+(.*)$/gm)].flatMap((m) => [...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]));
-  assert.deepEqual(doBanco.sort(), ['amigo_nao_participa', 'falha_no_credito', 'programa_desligado', 'recusada_no_painel', 'whatsapp_repetido']);
+  assert.deepEqual(doBanco.sort(), ['amigo_nao_participa', 'falha_no_credito', 'numeros_acabaram', 'programa_desligado', 'recusada_no_painel', 'whatsapp_repetido']);
   for (const m of doBanco) assert.ok(MOTIVO_INDICACAO[m], m);
   const marcas = [...sql.match(/suspeitas <@ array\[([^\]]+)\]/)[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
   assert.equal(marcas.length, 3);
@@ -249,6 +280,11 @@ test('Suspeitos: mostra quantos números cada um recebeu, quem ficou com zero, e
     indicacao({ id: LOJA, aberta: false, indicado: null }),
   ] } } });
   assert.match(html, /Quem indicou ficou sem número/);
+  for (const [quem, amigo, frase] of [[5, 0, /O amigo ficou sem número/], [0, 0, /Os dois ficaram sem número/]]) {
+    const outra = await tela({ aba: 'suspeitos', situacao: 'valendo' }, { funcoes: { admin_premiado_indicacoes: { total: 1, itens: [
+      indicacao({ estado: 'valendo', suspeitas: [], numeros_indicador: quem, numeros_indicado: amigo, aberta: false })] } } });
+    assert.match(outra.html, frase, 'depois de recarregar, a explicação é a mesma');
+  }
   assert.match(html, /Conta apagada/);
   assert.match(html, /Este período já fechou/);
   assert.doesNotMatch(html, />Aprovar<|>Recusar</);
@@ -291,6 +327,7 @@ test('Números que não saíram: some quando vazia; com itens diz quem, o que pe
   assert.deepEqual(consulta.filtros.find((f) => f[0] === 'range'), ['range', 30, 59]);
   assert.deepEqual(pedidos.find((p) => p.tabela === 'perfis').filtros.find((f) => f[0] === 'in')[2], ['u1', 'u9']);
   const lista = html.slice(html.indexOf('id="falhas"'));
+  assert.match(lista, /de todas as regiões/, 'a lista não segue o filtro de região, e diz isso');
   assert.match(lista, /Antônia Ferreira/);
   assert.match(lista, /Conta apagada/);
   assert.match(lista, /não recebeu os números do anúncio/i);

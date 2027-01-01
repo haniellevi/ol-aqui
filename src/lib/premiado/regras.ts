@@ -47,6 +47,9 @@ export const AVISO_PAGINA_PUBLICA =
 export const NUMEROS_DO_PERIODO = 100_000;
 export const NUMEROS_PERTO_DO_FIM = 90_000;
 
+/** "1 número", "1.540 números". */
+export const quantosNumeros = (n: number) => `${n.toLocaleString("pt-BR")} ${n === 1 ? "número" : "números"}`;
+
 /** Pergunta do botão de ligar e desligar uma região. */
 export function perguntaDoBotao(regiao: string, ligar: boolean): { titulo: string; texto: string; acao: string; perigo?: boolean } {
   return ligar
@@ -64,6 +67,7 @@ export const NOME_SUSPEITA: Record<string, string> = {
 /** Motivos que o banco escreve em premiado_indicacoes.motivo. Texto fora desta lista foi escrito no painel. */
 export const MOTIVO_INDICACAO: Record<string, string> = {
   falha_no_credito: "Não deu certo na hora; aprovar dá os números.",
+  numeros_acabaram: "Os números do período tinham acabado. Aprove quando abrir o próximo período.",
   whatsapp_repetido: "O WhatsApp do amigo já tinha sido usado em outra conta.",
   programa_desligado: "O Mercado Premiado estava desligado quando o amigo confirmou o WhatsApp.",
   amigo_nao_participa: "O amigo não pode participar: é da equipe, está bloqueado ou a conta está na lixeira.",

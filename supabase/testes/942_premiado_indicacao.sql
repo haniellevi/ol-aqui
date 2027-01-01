@@ -38,8 +38,13 @@ begin execute format('select count(*) from premiado_numeros n join premiado_edic
 create or replace function pg_temp.ind(p_amigo text) returns uuid language sql as $$ select id from premiado_indicacoes where indicado_id=p_amigo $$;
 create or replace function pg_temp.tem(p_pessoa text, p_acao text, p_estado text default 'valendo') returns integer language sql as $$
   select count(*)::integer from premiado_numeros where usuario_id=p_pessoa and acao=p_acao and estado=p_estado $$;
+-- A resposta da decisão: estado e quantos números valendo cada um tem por ela
+create or replace function pg_temp.decisao(p_amigo text, p_aprovar boolean, p_motivo text default null) returns jsonb language sql as $$
+  select pg_temp.como('user_piAdmin',format('select admin_premiado_decidir(%L,%L,%L)',pg_temp.ind(p_amigo),p_aprovar,p_motivo))::jsonb $$;
 create or replace function pg_temp.decide(p_amigo text, p_aprovar boolean, p_motivo text default null) returns text language sql as $$
-  select pg_temp.como('user_piAdmin',format('select admin_premiado_decidir(%L,%L,%L)',pg_temp.ind(p_amigo),p_aprovar,p_motivo)) $$;
+  select pg_temp.decisao(p_amigo,p_aprovar,p_motivo)->>'estado' $$;
+create or replace function pg_temp.zap_usado(p_zap text) returns boolean language sql as $$
+  select exists(select 1 from premiado_telefones where resumo=encode(sha256(p_zap::bytea),'hex') and usado_em is not null) $$;
 create or replace function pg_temp.recusa_decisao(p_amigo text, p_aprovar boolean, codigo text, trecho text) returns void language sql as $$
   select pg_temp.recusa(format('select pg_temp.decide(%L,%L)',p_amigo,p_aprovar),codigo,trecho) $$;
 create or replace function pg_temp.pagina(p_regiao uuid, p_estado text, p_pagina integer default 1) returns jsonb language sql as $$
@@ -56,6 +61,10 @@ begin
   if jsonb_array_length(r)<>(p->>'total')::int then raise exception 'FALHOU: total % e % itens',p->>'total',jsonb_array_length(r); end if;
   return r;
 end $$;
+-- O mesmo, como a lista do painel mostra depois de recarregar
+create or replace function pg_temp.na_lista(p_amigo text) returns jsonb language sql as $$
+  select jsonb_build_object('estado',x->'estado','numeros_indicador',x->'numeros_indicador','numeros_indicado',x->'numeros_indicado')
+    from jsonb_array_elements(pg_temp.lista()) x where x->>'id'=pg_temp.ind(p_amigo)::text $$;
 create or replace function pg_temp.resumo(p_regiao uuid, p_edicao uuid default null) returns jsonb language sql as $$
   select pg_temp.como('user_piAdmin',format('select admin_premiado_resumo(%L,%L)',p_regiao,p_edicao))::jsonb $$;
 create or replace function pg_temp.sabado() returns date language sql as $$ select sabado from premiado_calendario(now()) $$;
@@ -296,6 +305,21 @@ insert into premiado_numeros (edicao_id,numero,usuario_id,acao,origem) values (:
 select pg_temp.resumo(:'reg',:'velho') as r \gset
 select pg_temp.confere((:'r'::jsonb->>'numeros')::int=1 and (:'r'::jsonb->>'participantes')::int=1 and (:'r'::jsonb->>'cliques')::int=9 and (:'r'::jsonb->>'confirmados')::int=0 and (:'r'::jsonb->>'por_participante')::numeric=0
   and not (:'r'::jsonb->'edicao'->>'aberta')::boolean and jsonb_array_length(:'r'::jsonb->'periodos')=2,'período anterior: '||:'r');
+-- Amigos confirmados: conta no período que tem os números da indicação, não no da data da confirmação
+select (pg_temp.resumo(:'reg')->>'confirmados')::int as antes \gset
+update premiado_indicacoes set confirmado_em='2020-01-10 12:00-03' where estado='valendo';
+select pg_temp.confere((pg_temp.resumo(:'reg')->>'confirmados')::int=:antes and (pg_temp.resumo(:'reg',:'velho')->>'confirmados')::int=0,'confirmou num período e os números saíram no outro: conta no dos números');
+-- Quem indicou trocou de região depois: o período em que ele participou não muda
+update perfis set microrregiao_id=:'outra' where id='user_piAna';
+select pg_temp.confere((pg_temp.resumo(:'reg')->>'confirmados')::int=:antes and (pg_temp.resumo(:'outra')->>'confirmados')::int=0,'trocar de região não muda o que já contou');
+-- Os números de quem indicou mandam; só os do amigo valem quando ele ficou sem
+update premiado_numeros set edicao_id=:'velho' where origem=pg_temp.ind('user_piX2')::text and acao='indicado';
+select pg_temp.confere((pg_temp.resumo(:'reg')->>'confirmados')::int=:antes and (pg_temp.resumo(:'reg',:'velho')->>'confirmados')::int=0,'cada indicação conta uma vez, onde quem indicou participa');
+delete from premiado_numeros where origem=pg_temp.ind('user_piX2')::text and acao='indicou';
+select pg_temp.confere((pg_temp.resumo(:'reg')->>'confirmados')::int=:antes-1 and (pg_temp.resumo(:'reg',:'velho')->>'confirmados')::int=1,'quem indicou sem número: conta onde o amigo participa');
+-- Ninguém com número: vale a data
+insert into premiado_indicacoes (indicador_id,estado,confirmado_em) values ('user_piGil','valendo',now()),('user_piGil','valendo','2020-01-10 12:00-03'),('user_piGil','valendo','2019-12-10 12:00-03');
+select pg_temp.confere((pg_temp.resumo(:'reg')->>'confirmados')::int=:antes and (pg_temp.resumo(:'reg',:'velho')->>'confirmados')::int=2,'sem números: conta pela data da confirmação');
 select pg_temp.recusa(format('select pg_temp.resumo(%L,%L)',:'outra',:'velho'),'P0002','Período não encontrado'), pg_temp.recusa('select pg_temp.resumo(gen_random_uuid())','P0002','Região não encontrada') \g /dev/null
 rollback to fila;
 
@@ -530,6 +554,75 @@ select pg_temp.confere((select whatsapp_verificado_em is not null from perfis wh
 insert into favoritos (usuario_id,anuncio_id) values ('user_piL3',:'a_ana');
 drop trigger quebra on premiado_falhas; drop trigger quebra on premiado_telefones; drop trigger quebra on premiado_indicacoes;
 select pg_temp.confere(pg_temp.decide('user_piL3',true)='valendo' and pg_temp.tem('user_piL3','indicado')=2,'e o painel ainda consegue aprovar');
+
+-- 15b. A decisão diz quantos números cada um ganhou, e a lista recarregada diz o mesmo
+savepoint contas;
+-- Bia já trouxe mais de dez amigos hoje: sem isto, as próximas iriam para análise por outro motivo
+select pg_temp.ajuste('indicacoes_dia_alerta','100') \g /dev/null
+select pg_temp.ajuste('exigir_acao_real','true'), pg_temp.conta('user_piN'||n) from generate_series(1,6) n \g /dev/null
+select pg_temp.indica('user_piBia','user_piN'||n), pg_temp.confirma('user_piN'||n,'558999994320'||n) from generate_series(1,5) n \g /dev/null
+select pg_temp.confere((select count(*)=5 from premiado_indicacoes where indicado_id like 'user\_piN_' and estado='aguardando_acao'),'cinco esperando a ação');
+select pg_temp.decisao('user_piN1',true) as d \gset
+select pg_temp.confere(:'d'::jsonb='{"estado":"valendo","numeros_indicador":5,"numeros_indicado":2}' and pg_temp.na_lista('user_piN1')=:'d'::jsonb,'os dois ganham: '||:'d');
+select pg_temp.decisao('user_piN5',false) as d \gset
+select pg_temp.confere(:'d'::jsonb='{"estado":"recusada","numeros_indicador":0,"numeros_indicado":0}' and pg_temp.na_lista('user_piN5')=:'d'::jsonb,'recusada: ninguém tem número: '||:'d');
+-- Cada um no próprio limite simplesmente não ganha: a indicação vale do mesmo jeito e o WhatsApp fica usado
+savepoint limite;
+select pg_temp.ajuste('limite_periodo','2') \g /dev/null
+select pg_temp.decisao('user_piN2',true) as d \gset
+select pg_temp.confere(:'d'::jsonb='{"estado":"valendo","numeros_indicador":0,"numeros_indicado":2}' and pg_temp.na_lista('user_piN2')=:'d'::jsonb,'quem indicou no limite: '||:'d');
+select premiado_dar_numeros('user_piN3','captura','2027-01-01',2) \g /dev/null
+select pg_temp.decisao('user_piN3',true) as d \gset
+select pg_temp.confere(:'d'::jsonb='{"estado":"valendo","numeros_indicador":0,"numeros_indicado":0}' and pg_temp.na_lista('user_piN3')=:'d'::jsonb and pg_temp.zap_usado('5589999943203'),'os dois no limite: '||:'d');
+-- Só o amigo sem número
+select pg_temp.ajuste('limite_periodo','0'), pg_temp.ajuste('numeros_indicado','0') \g /dev/null
+select pg_temp.decisao('user_piN4',true) as d \gset
+select pg_temp.confere(:'d'::jsonb='{"estado":"valendo","numeros_indicador":5,"numeros_indicado":0}' and pg_temp.na_lista('user_piN4')=:'d'::jsonb,'o amigo sem número: '||:'d');
+rollback to limite;
+-- Em análise com números: aprovar conta os que passaram a valer
+select premiado_marcar_origem('user_piBia','aparelho-bia',null), pg_temp.ajuste('exigir_acao_real','false') \g /dev/null
+select pg_temp.indica('user_piBia','user_piN6','aparelho-bia'), pg_temp.confirma('user_piN6','5589999943206') \g /dev/null
+select pg_temp.confere(pg_temp.decisao('user_piN6',true)='{"estado":"valendo","numeros_indicador":5,"numeros_indicado":2}','a suspeita aprovada também diz as contas');
+
+-- 15c. Acabaram os 100 mil números do período: ninguém ganharia nada, então a indicação espera e o WhatsApp não é gasto
+select id as cheio from premiado_edicoes where microrregiao_id=:'reg' and sabado=pg_temp.sabado() \gset
+insert into premiado_numeros (edicao_id,numero,acao,origem,ordem)
+  select :'cheio',lpad(g::text,5,'0'),'captura','cheio',g from generate_series(0,99999) g on conflict do nothing;
+select pg_temp.recusa_decisao('user_piN2',true,'55000','Acabaram os números deste período') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piN2')='aguardando_acao' and not pg_temp.zap_usado('5589999943202') and (select decidido_em is null from premiado_indicacoes where indicado_id='user_piN2'),'aprovar sem número nenhum: continua sem decisão');
+-- No crédito automático também: vai para a lista do painel, sem contar como falha
+select count(*) as falhas from premiado_falhas \gset
+select pg_temp.conta('user_piP'||n), pg_temp.indica('user_piBia','user_piP'||n), pg_temp.confirma('user_piP'||n,'558999994321'||n) from generate_series(1,3) n \g /dev/null
+select pg_temp.confere((select count(*)=3 and bool_and(i.estado='em_analise' and i.motivo='numeros_acabaram' and i.confirmado_em is not null and p.whatsapp_verificado_em is not null) from premiado_indicacoes i join perfis p on p.id=i.indicado_id where p.id like 'user\_piP_')
+  and not pg_temp.zap_usado('5589999943211') and (select count(*)=0 from premiado_numeros where usuario_id like 'user\_piP_') and (select count(*)=:falhas from premiado_falhas),'automático: espera na lista, WhatsApp guardado');
+select pg_temp.confere(exists(select 1 from notificacoes where usuario_id='user_piAdmin' and chave='premiado:esgotado:'||:'cheio'),'e o administrador é avisado de que acabou');
+select pg_temp.confere((select (x->>'aberta')::boolean and x->>'motivo'='numeros_acabaram' from jsonb_array_elements(pg_temp.lista(:'reg','para_decidir')) x where x->>'id'=pg_temp.ind('user_piP1')::text),'dá para decidir no painel');
+select pg_temp.recusa_decisao('user_piP1',true,'55000','Acabaram os números deste período') \g /dev/null
+insert into favoritos (usuario_id,anuncio_id) values ('user_piP1',:'a_ana');
+select pg_temp.confere(pg_temp.situacao('user_piP1')='em_analise:numeros_acabaram' and not pg_temp.zap_usado('5589999943211'),'tentar de novo com tudo acabado não muda nada');
+select pg_temp.confere(pg_temp.decide('user_piP3',false)='recusada' and pg_temp.situacao('user_piP3')='recusada:recusada_no_painel','recusar continua possível');
+-- Programa desligado depois: o aviso é o de desligado, não o de números acabados
+select pg_temp.ajuste('ligado','false') \g /dev/null
+select pg_temp.recusa_decisao('user_piP1',true,'22023','desligado') \g /dev/null
+select pg_temp.ajuste('ligado','true') \g /dev/null
+-- Quem está no próprio limite não receberia nem se houvesse número: vale a regra de sempre
+savepoint limite;
+select pg_temp.ajuste('limite_periodo','1') \g /dev/null
+update premiado_numeros set usuario_id='user_piN3' where edicao_id=:'cheio' and origem='cheio' and ordem=(select min(ordem) from premiado_numeros where edicao_id=:'cheio' and origem='cheio');
+select pg_temp.confere(pg_temp.decisao('user_piN3',true)='{"estado":"valendo","numeros_indicador":0,"numeros_indicado":0}' and pg_temp.zap_usado('5589999943203'),'os dois no limite, com os números acabados');
+rollback to limite;
+-- Sobrou um número só: um dos dois ganha, e a indicação vale
+savepoint sobra;
+delete from premiado_numeros where id=(select id from premiado_numeros where edicao_id=:'cheio' and origem='cheio' limit 1);
+select pg_temp.decisao('user_piN3',true) as d \gset
+select pg_temp.confere(:'d'::jsonb->>'estado'='valendo' and (:'d'::jsonb->>'numeros_indicador')::int+(:'d'::jsonb->>'numeros_indicado')::int=1 and pg_temp.zap_usado('5589999943203'),'o último número: '||:'d');
+rollback to sobra;
+-- Abriu o período seguinte: o painel aprova, ou a próxima ação do amigo completa
+update premiado_edicoes set sabado='2020-02-01',abre_em='2020-01-04 00:00-03',fecha_em='2020-02-01 00:00-03' where id=:'cheio';
+select pg_temp.confere(pg_temp.decisao('user_piP1',true)='{"estado":"valendo","numeros_indicador":5,"numeros_indicado":2}' and pg_temp.zap_usado('5589999943211'),'no período seguinte, aprovar dá os números');
+insert into favoritos (usuario_id,anuncio_id) values ('user_piP2',:'a_ana');
+select pg_temp.confere(pg_temp.na_lista('user_piP2')='{"estado":"valendo","numeros_indicador":5,"numeros_indicado":2}' and pg_temp.dados('user_piP2','e.fecha_em>now()')=7,'ou a próxima ação do amigo');
+rollback to contas;
 
 -- 16. Conta final: cada número confirmado rendeu no máximo uma indicação
 select pg_temp.confere((select max(c)=1 from (select count(*) as c from premiado_numeros where acao='indicado' and ordem=1 group by origem) x)

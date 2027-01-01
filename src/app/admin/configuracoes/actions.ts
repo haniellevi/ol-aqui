@@ -41,7 +41,7 @@ export async function salvarConfig(_: EstadoForm, form: FormData): Promise<Estad
     if (error) return { erro: error.message };
     if (!gravado) return { erro: "Outra pessoa mudou este ajuste agora há pouco. Atualize a página." };
     revalidatePath("/", "layout");
-    return { ok: "Salvo." };
+    return { ok: (await avisoDoPremiado(supabase, atual.chave, valor, atual.microrregiao_id)) ?? "Salvo." };
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Erro ao salvar." };
   }
@@ -65,7 +65,7 @@ export async function criarExcecao(_: EstadoForm, form: FormData): Promise<Estad
       .insert({ chave, microrregiao_id, valor, grupo: base?.grupo, descricao: base?.descricao, publico: base?.publico, atualizado_por: userId });
     if (error) return { erro: error.code === "23505" ? "Essa região já tem uma exceção para esta configuração." : error.message };
     revalidatePath("/", "layout");
-    return { ok: "Exceção criada para a região." };
+    return { ok: (await avisoDoPremiado(supabase, chave, valor, microrregiao_id)) ?? "Exceção criada para a região." };
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Erro ao criar." };
   }
@@ -73,11 +73,28 @@ export async function criarExcecao(_: EstadoForm, form: FormData): Promise<Estad
 
 export async function removerExcecao(_: EstadoForm, form: FormData): Promise<EstadoForm> {
   const { supabase } = await exigirAdmin();
+  const id = String(form.get("id"));
+  const falhou = { erro: "Não foi possível remover a exceção. Atualize a página e tente de novo." };
+  const { data: atual, error: erroLeitura } = await supabase.from("configuracoes").select("id, chave").eq("id", id).not("microrregiao_id", "is", null).maybeSingle();
+  if (erroLeitura || !atual) return falhou;
+  if (atual.chave === "premiado.ligado" && !PAGINA_PUBLICA_PRONTA) {
+    // Sem a exceção vale o geral: se ele estiver ligado, remover ligaria a região.
+    const { data: geral, error: erroGeral } = await supabase.from("configuracoes").select("valor").eq("chave", atual.chave).is("microrregiao_id", null).maybeSingle();
+    if (erroGeral) return falhou;
+    if (geral?.valor === true) return { erro: AVISO_PAGINA_PUBLICA };
+  }
   const { data, error } = await supabase.from("configuracoes").delete()
-    .eq("id", String(form.get("id"))).not("microrregiao_id", "is", null).select("id").maybeSingle();
-  if (error || !data) return { erro: "Não foi possível remover a exceção. Atualize a página e tente de novo." };
+    .eq("id", id).not("microrregiao_id", "is", null).select("id").maybeSingle();
+  if (error || !data) return falhou;
   revalidatePath("/", "layout");
   return { ok: "A região voltou a usar o valor geral." };
+}
+
+/** Ligar e desligar o Mercado Premiado numa região diz o que mudou e onde; os outros ajustes usam a frase comum. */
+async function avisoDoPremiado(supabase: SupabaseClient, chave: string, valor: unknown, regiao: string | null): Promise<string | null> {
+  if (chave !== "premiado.ligado" || !regiao) return null;
+  const { data } = await supabase.from("microrregioes").select("nome").eq("id", regiao).maybeSingle();
+  return `Mercado Premiado ${valor === true ? "ligado" : "desligado"} ${data?.nome ? `em ${data.nome}` : "nesta região"}.`;
 }
 
 function valorDaConfig(chave: string, atual: unknown, form: FormData): unknown {

@@ -173,7 +173,7 @@ def verificar_indicacao(sql, checked):
 
     def decidir(amigo, aprovar='true'):
         return f"""set local request.jwt.claim.role='authenticated'; set local request.jwt.claim.sub='{ADM}';
-          select 'resposta:'||public.admin_premiado_decidir((select id from public.premiado_indicacoes where indicado_id='{amigo}'),{aprovar},null)"""
+          select 'resposta:'||(public.admin_premiado_decidir((select id from public.premiado_indicacoes where indicado_id='{amigo}'),{aprovar},null)->>'estado')"""
 
     def tem(pessoa, acao, estado='valendo'):
         return f"(select count(*) from public.premiado_numeros where usuario_id='{pessoa}' and acao='{acao}' and estado='{estado}')"

@@ -204,6 +204,7 @@ $$;
 
 -- Dá até p_quantos números ao acaso e devolve os que deu. Devolve vazio se o programa está desligado
 -- na região da pessoa, se ela não participa ou se esta origem já rendeu (mesmo em outro período).
+-- Se faltou número no período, deixa o recado 'premiado.esgotado' = '1' na transação, para quem chamou.
 create or replace function public.premiado_dar_numeros(
   p_usuario text, p_acao text, p_origem text, p_quantos integer,
   p_estado text default 'valendo', p_quando timestamptz default now())
@@ -264,6 +265,7 @@ begin
        order by gen_random_bytes(8) limit 1;
     end if;
     if v_numero is null then
+      perform set_config('premiado.esgotado', '1', true);
       perform public.notificar(p.id, 'premiado_esgotado', 'Acabaram os números da sorte',
                 format('Todos os números deste período em %s já foram entregues. Quem participar agora não recebe número até o próximo período.',
                        (select m.nome from public.microrregioes m where m.id = v_regiao)),

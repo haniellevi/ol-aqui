@@ -15,9 +15,9 @@ import { inteiro, quando } from "@/lib/admin/formato";
 import { ehUuid } from "@/lib/formato";
 import {
   ESTADO_INDICACAO, MOTIVO_INDICACAO, NOME_ACAO, NOME_FALHA_PREMIADO, NOME_SUSPEITA, NUMEROS_DO_PERIODO, NUMEROS_PERTO_DO_FIM,
-  PAGINA_PUBLICA_PRONTA, SITUACAO_INDICACAO,
+  PAGINA_PUBLICA_PRONTA, quantosNumeros, SITUACAO_INDICACAO,
 } from "@/lib/premiado/regras";
-import { FormDecisao, FormLigar, FormPremio } from "./formularios";
+import { DadosIndicacao, FormDecisao, FormLigar, FormPremio } from "./formularios";
 
 export const metadata = { title: "Mercado Premiado" };
 
@@ -59,7 +59,6 @@ const dia = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", ye
 /** O período fecha quando o sábado começa: para a pessoa, é o fim da sexta. */
 const ultimoDia = (fecha: string) => new Date(Date.parse(fecha) - 60_000);
 const fechamento = (sabado: string) => `${sabado}T00:00:00-03:00`;
-const numeros = (n: number) => `${inteiro(n)} ${n === 1 ? "número" : "números"}`;
 
 function endereco({ aba, situacao, regiao, edicao, pagina, falhas }: Endereco) {
   const q = new URLSearchParams({ aba });
@@ -229,7 +228,7 @@ async function AbaPeriodo({ supabase, regioes, regiao, ligado, edicao }: {
         {r.por_acao.map((a) => (
           <li key={a.acao} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2 text-sm">
             <span className="min-w-0 text-beringela">{NOME_ACAO[a.acao as keyof typeof NOME_ACAO] ?? "Outra ação"}</span>
-            <span className="text-texto-suave tabular-nums">{`${numeros(a.numeros)} · ${inteiro(a.pessoas)} ${a.pessoas === 1 ? "pessoa" : "pessoas"}`}</span>
+            <span className="text-texto-suave tabular-nums">{`${quantosNumeros(a.numeros)} · ${inteiro(a.pessoas)} ${a.pessoas === 1 ? "pessoa" : "pessoas"}`}</span>
           </li>
         ))}
       </ul>
@@ -303,23 +302,20 @@ function ItemIndicacao({ i }: { i: Indicacao }) {
     ...(i.motivo ? [MOTIVO_INDICACAO[i.motivo] ?? `Motivo escrito no painel: ${i.motivo}`] : []),
   ];
   const decidida = i.estado === "valendo" || i.estado === "recusada";
+  const numerosDela = { indicador: i.numeros_indicador, indicado: i.numeros_indicado, valendo: i.estado === "valendo" };
+  const datas = <>
+    <dt className="text-texto-suave">WhatsApp</dt><dd className="text-beringela tabular-nums">{i.confirmado_em ? `Confirmado em ${quando(i.confirmado_em)}` : "Ainda não confirmado"}</dd>
+    {i.decidido_em && <><dt className="text-texto-suave">Decisão</dt><dd className="text-beringela tabular-nums">{`${i.decidido_por ?? SEM_CONTA}, ${quando(i.decidido_em)}`}</dd></>}
+  </>;
   return (
     <ItemRevisao tipo="indicação" titulo={nomes} abrir={i.aberta ? undefined : "Ver"} resumo={<>
       <span>{ESTADO_INDICACAO[i.estado] ?? "Situação desconhecida"} · <time dateTime={i.criado_em}>{quando(i.criado_em)}</time></span>
       {razoes.map((r) => <span key={r} className="text-beringela">{r}</span>)}
     </>}>
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
-        <dt className="text-texto-suave">Quem indicou</dt><dd className="text-beringela tabular-nums">{numeros(i.numeros_indicador)}</dd>
-        <dt className="text-texto-suave">O amigo</dt><dd className="text-beringela tabular-nums">{numeros(i.numeros_indicado)}</dd>
-        <dt className="text-texto-suave">WhatsApp</dt><dd className="text-beringela tabular-nums">{i.confirmado_em ? `Confirmado em ${quando(i.confirmado_em)}` : "Ainda não confirmado"}</dd>
-        {i.decidido_em && <><dt className="text-texto-suave">Decisão</dt><dd className="text-beringela tabular-nums">{`${i.decidido_por ?? SEM_CONTA}, ${quando(i.decidido_em)}`}</dd></>}
-      </dl>
-      {i.estado === "valendo" && i.numeros_indicador === 0 && <p className="text-sm text-texto-suave">
-        Quem indicou ficou sem número. Acontece quando a pessoa já chegou ao máximo do período ou o programa estava desligado na região dela.
-      </p>}
-      {i.estado === "aguardando_whatsapp" && i.aberta && <p className="text-sm text-texto-suave">Dá para aprovar depois que o amigo confirmar o WhatsApp.</p>}
-      {i.aberta ? <FormDecisao id={i.id} nomes={nomes} podeAprovar={i.estado !== "aguardando_whatsapp"} />
-        : !decidida && <p className="text-sm text-texto-suave">Este período já fechou. Os números desta indicação não valem.</p>}
+      {i.aberta
+        ? <FormDecisao id={i.id} nomes={nomes} podeAprovar={i.estado !== "aguardando_whatsapp"} numeros={numerosDela}>{datas}</FormDecisao>
+        : <DadosIndicacao numeros={numerosDela}>{datas}</DadosIndicacao>}
+      {!i.aberta && !decidida && <p className="text-sm text-texto-suave">Este período já fechou. Os números desta indicação não valem.</p>}
     </ItemRevisao>
   );
 }
@@ -334,7 +330,7 @@ async function Falhas({ supabase, itens, total, pagina, href }: { supabase: Db; 
     <section id="falhas" aria-labelledby="titulo-falhas" className="scroll-mt-3 space-y-2">
       <div>
         <h2 id="titulo-falhas" className="text-base font-semibold text-beringela">Números que não saíram</h2>
-        <p className="max-w-[70ch] text-sm text-texto-suave">A ação da pessoa deu certo, mas o sistema falhou na hora de mexer nos números.</p>
+        <p className="max-w-[70ch] text-sm text-texto-suave">A ação da pessoa deu certo, mas o sistema falhou na hora de mexer nos números. Aqui aparecem as falhas de todas as regiões.</p>
       </div>
       <Cartao className="py-0">
         <ul className="divide-y divide-borda">
