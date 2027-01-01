@@ -32,16 +32,16 @@ async function mostrar() {
   });
 }
 
+// Só reaproveita uma aba que já está na tela certa, e a recarrega: a de ontem diria que hoje não é dia. As outras ficam
+// como estão, porque podem ter um formulário pela metade. Focar gasta a permissão do toque: depois disso não dá para
+// abrir outra aba, então a escolha é feita antes.
 async function abrir(link) {
   const destino = enderecoInterno(link);
-  const abas = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).filter((a) => new URL(a.url).origin === destino.origin);
-  const aba = abas.find((a) => new URL(a.url).pathname === destino.pathname) ?? abas[0];
-  if (aba) {
-    try {
-      await aba.focus();
-      await aba.navigate(destino.href); // mesmo já estando lá: a tela de ontem diria que hoje não é dia
-      return;
-    } catch { /* esta aba não aceita: abre outra */ }
+  const abas = await self.clients.matchAll({ type: "window" }); // só as que este arquivo controla: as outras não recarregam
+  const aba = abas.find((a) => new URL(a.url).pathname === destino.pathname);
+  if (aba && await aba.focus().then(() => true, () => false)) {
+    await aba.navigate(destino.href).catch(() => null);
+    return;
   }
   await self.clients.openWindow(destino.href);
 }

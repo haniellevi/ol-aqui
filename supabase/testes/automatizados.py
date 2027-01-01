@@ -73,7 +73,7 @@ try:
               commit;"""))
         if p.name == '20270102030000_premiado_indicacao.sql':
             checked(sql(PRE_INDICACAO))
-        ultima = {'20270102010000_premiado_base.sql':'vitrines_lojas', '20270102020000_premiado_acoes.sql':'falhas_sistema', '20270102030000_premiado_indicacao.sql':'favoritos', '20270102040000_premiado_regulamento_ajuda.sql':'documentos_legais', '20270102050000_premiado_sorteio.sql':'premiado_edicoes', '20270102060000_premiado_avisos.sql':'perfis'}.get(p.name)
+        ultima = {'20270102010000_premiado_base.sql':'vitrines_lojas', '20270102020000_premiado_acoes.sql':'falhas_sistema', '20270102030000_premiado_indicacao.sql':'favoritos', '20270102040000_premiado_regulamento_ajuda.sql':'documentos_legais', '20270102050000_premiado_sorteio.sql':'premiado_edicoes', '20270102060000_premiado_avisos.sql':'notificacoes'}.get(p.name)
         if ultima:
             # Como no editor SQL do Supabase: o arquivo inteiro numa consulta só, sem begin nem commit.
             def colar(texto): return run('docker','exec',container,'psql','-X','-q','-U','postgres','-d','olaki','-v','ON_ERROR_STOP=1','-c',texto)

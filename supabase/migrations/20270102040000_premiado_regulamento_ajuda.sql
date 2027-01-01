@@ -3,7 +3,10 @@
 -- 20270102050000 (sorteio) e 20270102060000 (lembrete) entram antes dele.
 -- O site antigo mostraria o assunto na Ajuda, com links para uma página que não existe. O código novo funciona sem ela:
 -- a página fica sem dúvidas e o regulamento aparece como ainda não publicado.
--- VOLTA DO SITE: antes de voltar à versão anterior, ocultar o assunto "Mercado Premiado" em /admin/textos, aba Ajuda.
+-- VOLTA DO SITE: antes de voltar à versão anterior, ocultar o assunto "Mercado Premiado" em /admin/textos, aba Ajuda,
+-- e tirar o lembrete de Preferências, onde o site antigo mostraria o código dele. No editor SQL:
+--   update public.configuracoes set valor = valor - 'premiado_lembrete' where chave = 'radar.avisos_escolha';
+-- A escolha de cada pessoa fica guardada. Para pôr de volta, rode este arquivo outra vez.
 -- 1) Assunto "Mercado Premiado" na Ajuda, com dez perguntas. As quantidades, os dias e os prazos mudam no painel:
 --    por isso as respostas apontam para a tabela da página. O site esconde o assunto com o programa desligado.
 -- 2) O regulamento vira um tipo de documento, publicado no painel como os Termos, mas ninguém precisa aceitar:

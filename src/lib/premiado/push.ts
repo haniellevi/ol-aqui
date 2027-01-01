@@ -13,6 +13,9 @@ const VALIDADE_S = 12 * 3600;
 // A mesma lista do banco (premiado_endereco_aceito, em 20270102060000): mudou aqui, muda lá. O teste confere.
 const ENDERECO = /^https:\/\/(fcm\.googleapis\.com|([a-z0-9-]+\.)+(push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com))\/[!-~]*$/;
 
+/** De qual dos quatro serviços é o endereço ("push.apple.com"). Recusa de um serviço inteiro não é problema do aparelho. */
+export const servicoDe = (endpoint: string) => { const m = ENDERECO.exec(endpoint); return m?.[3] ?? m?.[1] ?? ""; };
+
 export const enderecoAceito = (endpoint: string) => endpoint.length <= 2048 && ENDERECO.test(endpoint);
 
 const bytes = (texto: string | undefined) => (texto && /^[A-Za-z0-9_-]+$/.test(texto) ? Buffer.from(texto, "base64url") : null);
@@ -42,9 +45,15 @@ async function assinar(destino: string, { publica, privada, contato }: ChavesPus
   return `${pedido}.${base64url(assinatura)}`;
 }
 
-/** "apagar": o serviço disse que o aparelho não existe mais. "falha": todo o resto que não deu certo. Nunca lança. */
-export async function enviarPush(endpoint: string, chaves: ChavesPush): Promise<"ok" | "apagar" | "falha"> {
-  if (!enderecoAceito(endpoint)) return "falha";
+/**
+ * "apagar": o serviço disse que o aparelho não existe mais. "recusado": não aceitou este pedido. "fora": o serviço está
+ * cheio, com erro ou não respondeu, e isso nunca é culpa do aparelho.
+ */
+export type Envio = "ok" | "apagar" | "recusado" | "fora";
+
+/** Avisa um aparelho. Nunca lança. */
+export async function enviarPush(endpoint: string, chaves: ChavesPush): Promise<Envio> {
+  if (!enderecoAceito(endpoint)) return "recusado";
   try {
     const resposta = await fetch(endpoint, {
       method: "POST",
@@ -56,13 +65,15 @@ export async function enviarPush(endpoint: string, chaves: ChavesPush): Promise<
         TTL: String(segundosAteMeiaNoite()),
         Urgency: "normal",
         // Um lembrete ainda não entregue é trocado pelo novo, em vez de chegarem os dois.
-        Topic: "premiado-lembrete",
+        // 16 letras do base64url: se o serviço decodificar o nome, a conta fecha certa.
+        Topic: "premiado-numero1",
       },
     });
     await resposta.body?.cancel(); // solta a conexão: a Cloudflare só abre 6 por vez
     if (resposta.ok) return "ok";
-    return resposta.status === 404 || resposta.status === 410 ? "apagar" : "falha";
+    if (resposta.status === 404 || resposta.status === 410) return "apagar";
+    return resposta.status === 429 || resposta.status >= 500 ? "fora" : "recusado";
   } catch {
-    return "falha";
+    return "fora";
   }
 }

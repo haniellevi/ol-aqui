@@ -43,7 +43,7 @@ test('envio: pedido vazio, com token que a chave pública confere e prazo até o
   assert.deepEqual([pedidos.length, p.url, p.method, p.body, p.redirect], [1, FCM, 'POST', undefined, 'manual']);
   assert.ok(p.signal instanceof AbortSignal);
   assert.deepEqual([p.headers.TTL, p.headers.Urgency], [String(14.5 * 3600), 'normal']);
-  assert.match(p.headers.Topic, /^[A-Za-z0-9_-]{1,32}$/);
+  assert.match(p.headers.Topic, /^[A-Za-z0-9_-]{16}$/);
   const [, token, k] = p.headers.Authorization.match(/^vapid t=([^,]+), ?k=(.+)$/);
   assert.equal(k, chaves.publica);
   const [cabeca, corpo, assinatura] = token.split('.');
@@ -55,14 +55,22 @@ test('envio: pedido vazio, com token que a chave pública confere e prazo até o
   assert.ok(dados.exp > agora && dados.exp <= agora + 12 * 3600 && Number.isInteger(dados.exp));
 });
 
-test('envio: 404 e 410 mandam apagar; redirecionamento, recusa, erro do serviço e queda de rede são falha', async (t) => {
+test('envio: 404 e 410 mandam apagar; recusa é do aparelho; serviço cheio, com erro ou sem resposta é "fora"', async (t) => {
   const chaves = await novasChaves();
-  for (const [status, resultado] of [[200, 'ok'], [202, 'ok'], [404, 'apagar'], [410, 'apagar'], [301, 'falha'], [307, 'falha'], [400, 'falha'], [401, 'falha'], [403, 'falha'], [429, 'falha'], [500, 'falha']]) {
+  for (const [status, resultado] of [[200, 'ok'], [202, 'ok'], [404, 'apagar'], [410, 'apagar'], [301, 'recusado'], [307, 'recusado'], [400, 'recusado'], [401, 'recusado'], [403, 'recusado'], [429, 'fora'], [500, 'fora'], [503, 'fora']]) {
     comRede(t, () => resposta(status));
     assert.equal(await push().enviarPush(FCM, chaves), resultado, String(status));
   }
   comRede(t, () => { throw new TypeError('rede'); });
-  assert.equal(await push().enviarPush(FCM, chaves), 'falha');
+  assert.equal(await push().enviarPush(FCM, chaves), 'fora');
+  comRede(t, () => { throw new DOMException('prazo', 'TimeoutError'); });
+  assert.equal(await push().enviarPush(FCM, chaves), 'fora');
+});
+
+test('envio: cada endereço é de um dos quatro serviços', () => {
+  const { servicoDe } = push();
+  assert.deepEqual([FCM, 'https://updates.push.services.mozilla.com/a', 'https://wns2-by3p.notify.windows.com/a', 'https://wns2-am3p.notify.windows.com/b', 'https://web.push.apple.com/a'].map(servicoDe),
+    ['fcm.googleapis.com', 'push.services.mozilla.com', 'notify.windows.com', 'notify.windows.com', 'push.apple.com']);
 });
 
 test('envio: endereço fora da lista nunca recebe pedido, e a lista é a mesma do banco', async (t) => {
@@ -73,7 +81,7 @@ test('envio: endereço fora da lista nunca recebe pedido, e a lista é a mesma d
     'https://pessoa' + '@' + 'fcm.googleapis.com/a', 'https://fcm.googleapis.com' + '@' + 'evil.com/a', 'https://evil.com/.push.apple.com/a', 'https://evil.com\\.push.apple.com/a', 'https://evil.com#.push.apple.com/a',
     'https://web.push.apple.com/a b', 'https://web.push.apple.com/a\n', 'https://127.0.0.1/a', `https://fcm.googleapis.com/${'a'.repeat(2049 - 27)}`]) {
     assert.equal(enderecoAceito(url), false, url.slice(0, 60));
-    assert.equal(await enviarPush(url, chaves), 'falha');
+    assert.equal(await enviarPush(url, chaves), 'recusado');
   }
   assert.equal(pedidos.length, 0);
   for (const url of [FCM, 'https://updates.push.services.mozilla.com/wpush/v2/gAAA', 'https://wns2-by3p.notify.windows.com/w/?token=BQYA%2b', 'https://web.push.apple.com/QGx', `https://fcm.googleapis.com/${'a'.repeat(2048 - 27)}`]) assert.equal(enderecoAceito(url), true, url.slice(0, 60));
@@ -102,7 +110,7 @@ function rotaLembrete(t, { aparelhos = [], erroAoPegar = null, erroNoResultado =
   comAmbiente(t, { MODERACAO_IA_SECRET: SEGREDO });
   const chamadas = [], falhas = [], enviados = [];
   const { POST } = carregar('src/app/api/interno/premiado/lembrete/route.ts', {
-    '@/lib/premiado/push': { chavesPush: () => chaves, enviarPush: async (endpoint, c) => { assert.equal(c, chaves); enviados.push(endpoint); return enviar(endpoint); } },
+    '@/lib/premiado/push': { chavesPush: () => chaves, servicoDe: push().servicoDe, enviarPush: async (endpoint, c) => { assert.equal(c, chaves); enviados.push(endpoint); return enviar(endpoint); } },
     '@/lib/falhas': { registrarFalha: async (tipo) => { falhas.push(tipo); } },
     '@/lib/moderacao-ia': { segredoModeracaoConfere: (h) => h === `Bearer ${SEGREDO}` },
     '@/lib/supabase/admin': { supabaseAdmin: () => ({ rpc: async (nome, args) => {
@@ -128,7 +136,7 @@ test('rota do lembrete: sem chave não pega aparelho, para não gastar o envio d
 });
 
 test('rota do lembrete: envia o lote e devolve o resultado de uma vez só', async (t) => {
-  const r = rotaLembrete(t, { aparelhos: ['a', 'b', 'c', 'd'].map(aparelho), enviar: async (e) => ({ b: 'apagar', c: 'falha' })[e.slice(-1)] ?? 'ok' });
+  const r = rotaLembrete(t, { aparelhos: ['a', 'b', 'c', 'd'].map(aparelho), enviar: async (e) => ({ b: 'apagar', c: 'recusado' })[e.slice(-1)] ?? 'ok' });
   const res = await r.chamar();
   assert.deepEqual([res.status, await res.json()], [200, { ok: true, enviados: 2, apagados: 1, falharam: 1 }]);
   assert.deepEqual(r.chamadas, [['premiado_lembretes_pegar', { p_limite: 200 }], ['premiado_lembretes_resultado', { p_ok: ['a', 'd'], p_apagar: ['b'], p_falha: ['c'] }]]);
@@ -139,14 +147,36 @@ test('rota do lembrete: ninguém para avisar termina ali; lote inteiro falhando 
   const vazio = rotaLembrete(t);
   assert.equal((await vazio.chamar()).status, 200);
   assert.deepEqual([vazio.chamadas.length, vazio.falhas], [1, []]);
-  const ruim = rotaLembrete(t, { aparelhos: [aparelho('a'), aparelho('b')], enviar: async () => 'falha' });
+  const ruim = rotaLembrete(t, { aparelhos: [aparelho('a'), aparelho('b')], enviar: async () => 'recusado' });
   assert.equal((await ruim.chamar()).status, 503);
   assert.deepEqual(ruim.falhas, ['rotina_respondeu_erro']);
-  assert.deepEqual(ruim.chamadas[1][1], { p_ok: [], p_apagar: [], p_falha: ['a', 'b'] });
+  assert.deepEqual(ruim.chamadas[1][1], { p_ok: [], p_apagar: [], p_falha: [] });
   // Só endereços que não existem mais: é limpeza, não é problema da chave
   const antigos = rotaLembrete(t, { aparelhos: [aparelho('a')], enviar: async () => 'apagar' });
   assert.equal((await antigos.chamar()).status, 200);
   assert.deepEqual(antigos.falhas, []);
+});
+
+test('rota do lembrete: um serviço que recusa tudo não perde aparelhos calado, mesmo com os outros funcionando', async (t) => {
+  const google = (id) => ({ id, endpoint: `https://fcm.googleapis.com/fcm/send/${id}` });
+  const rodar = async (aparelhos, respostas) => {
+    const r = rotaLembrete(t, { aparelhos, enviar: async (e) => respostas[e.split('/').at(-1)] ?? 'ok' });
+    return { status: (await r.chamar()).status, falhas: r.falhas, resultado: r.chamadas[1][1] };
+  };
+  // A Apple recusa três e não aceita nenhum: nada conta contra os aparelhos, e o painel fica sabendo
+  const tres = await rodar([google('g1'), aparelho('a1'), aparelho('a2'), aparelho('a3')], { a1: 'recusado', a2: 'recusado', a3: 'recusado' });
+  assert.deepEqual(tres, { status: 503, falhas: ['rotina_respondeu_erro'], resultado: { p_ok: ['g1'], p_apagar: [], p_falha: [] } });
+  // Fora do ar também é problema do serviço
+  const fora = await rodar([google('g1'), aparelho('a1'), aparelho('a2'), aparelho('a3')], { a1: 'fora', a2: 'fora', a3: 'recusado' });
+  assert.deepEqual([fora.falhas, fora.resultado.p_falha], [['rotina_respondeu_erro'], []]);
+  // Duas são poucas para acusar o serviço, e ainda assim não contam
+  const duas = await rodar([google('g1'), aparelho('a1'), aparelho('a2')], { a1: 'recusado', a2: 'recusado' });
+  assert.deepEqual([duas.status, duas.falhas, duas.resultado.p_falha], [200, [], []]);
+  // O mesmo serviço aceitou outro: aí a recusa é do aparelho. Serviço cheio ou fora do ar nunca é
+  const misto = await rodar([google('g1'), google('g2'), google('g3'), aparelho('a1')], { g2: 'recusado', g3: 'fora', a1: 'recusado' });
+  assert.deepEqual([misto.status, misto.resultado], [200, { p_ok: ['g1'], p_apagar: [], p_falha: ['g2'] }]);
+  // Nada deu certo, mesmo com um aparelho só
+  assert.deepEqual((await rodar([aparelho('a1')], { a1: 'fora' })).falhas, ['rotina_respondeu_erro']);
 });
 
 test('rota do lembrete: erro do banco ao pegar ou ao guardar o resultado vira 503 e falha no painel', async (t) => {
@@ -200,7 +230,11 @@ function aparelhoCom({ buscar = async () => Response.json(TEXTO), abas = [] } = 
     location: new URL('/sw.js', SITE),
     addEventListener: (nome, fn) => { ouvintes[nome] = fn; },
     registration: { showNotification: async (titulo, opcoes) => { mostradas.push({ titulo, ...opcoes }); } },
-    clients: { matchAll: async (o) => { assert.deepEqual({ ...o }, { type: 'window', includeUncontrolled: true }); return abas; }, openWindow: async (url) => { abertas.push(url); } },
+    // Como no Chromium: sem includeUncontrolled só vêm as abas que este arquivo controla, e focar gasta a permissão do toque.
+    clients: {
+      matchAll: async (o) => { assert.equal(o.type, 'window'); return abas.filter((a) => o.includeUncontrolled || a.controlada); },
+      openWindow: async (url) => { if (abas.some((a) => a.passos.includes('foco'))) throw new Error('InvalidAccessError'); abertas.push(url); },
+    },
   };
   vm.runInNewContext(fs.readFileSync('public/sw.js', 'utf8'), { self, clients: self.clients, URL, AbortSignal, fetch: async (...a) => { buscas.push(a); return buscar(); } });
   const disparar = async (nome, evento = {}) => { let espera; ouvintes[nome]({ ...evento, waitUntil: (p) => { espera = p; } }); await espera; };
@@ -248,10 +282,11 @@ test('no aparelho: link de fora do site é trocado, na hora de mostrar e na hora
   }
 });
 
-test('no aparelho: o toque usa a aba aberta do site; sem aba, ou se ela não deixa, abre uma nova', async () => {
-  const aba = (url, { navega = true } = {}) => {
+test('no aparelho: o toque só reaproveita a aba que já está em Meus números; nas outras não encosta', async () => {
+  const destino = `${SITE}/minha-conta/numeros`;
+  const aba = (url, { controlada = true, navega = true, foca = true } = {}) => {
     const passos = [];
-    return { url, passos, focus: async () => { passos.push('foco'); }, navigate: async (para) => { passos.push(para); if (!navega) throw new TypeError('sem controle'); } };
+    return { url, controlada, passos, focus: async () => { if (!foca) throw new TypeError('aba fechada'); passos.push('foco'); }, navigate: async (para) => { passos.push(para); if (!navega) throw new TypeError('não deixou'); } };
   };
   const tocar = async (abas) => {
     let fechou = 0;
@@ -260,14 +295,31 @@ test('no aparelho: o toque usa a aba aberta do site; sem aba, ou se ela não dei
     assert.equal(fechou, 1);
     return a.abertas;
   };
-  const destino = `${SITE}/minha-conta/numeros`;
   assert.deepEqual(await tocar([]), [destino]);
-  const outra = aba(`${SITE}/anuncio/1`), certa = aba(destino), deFora = aba('https://outro.example.test/');
-  assert.deepEqual(await tocar([deFora, outra, certa]), []);
-  assert.deepEqual([deFora.passos, outra.passos, certa.passos], [[], [], ['foco', destino]]); // a de Meus números primeiro, recarregada
-  const so = aba(`${SITE}/`);
-  assert.deepEqual(await tocar([so]), []);
-  assert.deepEqual(so.passos, ['foco', destino]);
-  assert.deepEqual(await tocar([deFora]), [destino]);
-  assert.deepEqual(await tocar([aba(`${SITE}/`, { navega: false })]), [destino]);
+  const anunciar = aba(`${SITE}/anunciar`); // formulário pela metade
+  assert.deepEqual(await tocar([anunciar]), [destino]);
+  assert.deepEqual(anunciar.passos, []);
+  const certa = aba(`${destino}?x=1`);
+  assert.deepEqual(await tocar([anunciar, certa]), []);
+  assert.deepEqual([anunciar.passos, certa.passos], [[], ['foco', destino]]); // recarregada: a tela de ontem diria que hoje não é dia
+  const semControle = aba(destino, { controlada: false });
+  assert.deepEqual(await tocar([semControle]), [destino]);
+  assert.deepEqual(semControle.passos, []);
+  assert.deepEqual(await tocar([aba(destino, { navega: false })]), []); // já está na frente, na tela certa
+  assert.deepEqual(await tocar([aba(destino, { foca: false })]), [destino]);
+});
+
+// ---------------------------------------------------------------- comando do runbook
+
+test('runbook: o comando diz se as duas chaves são um par, sem mostrar nenhuma', async () => {
+  const { execFileSync } = require('node:child_process');
+  const linha = fs.readFileSync('docs/runbooks/publicar.md', 'utf8').split('\n').find((l) => l.startsWith('node --env-file'));
+  assert.ok(linha, 'o comando existe');
+  const comando = linha.replace(/--env-file=\S+/, '');
+  const [a, b] = [await novasChaves(), await novasChaves()];
+  for (const [publica, privada, combina] of [[a.publica, a.privada, true], [a.publica, b.privada, false], [a.publica, 'estragada', false], [a.publica, '', false]]) {
+    const saida = execFileSync('bash', ['-c', `${comando} 2>&1`], { env: { PATH: process.env.PATH, PREMIADO_VAPID_PUBLICA: publica, PREMIADO_VAPID_PRIVADA: privada } }).toString();
+    assert.match(saida, combina ? /^As chaves combinam\.\n$/ : /^As chaves NÃO combinam\.\n$/);
+    for (const chave of [publica, privada].filter(Boolean)) assert.ok(!saida.includes(chave));
+  }
 });

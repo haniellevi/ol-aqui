@@ -105,15 +105,22 @@ select pg_temp.confere(pg_temp.como('user_plB','select salvar_preferencia_aviso(
 select pg_temp.confere(pg_temp.quem('2031-03-10 09:30-03')='A','desligado em Preferências');
 delete from preferencias_avisos where usuario_id like 'user\_pl%';
 
--- 3. Sino: um por dia, o de ontem some, e quem já pegou fica com ele lido
+-- 3. Sino: um por dia; o de outro dia some na primeira rodada, seja qual for o dia; quem já pegou fica com ele lido
 select pg_temp.confere(premiado_lembrar_sino_em('2031-03-10 08:59-03')=0 and pg_temp.sino()='','antes da hora, nenhum');
 select pg_temp.confere(premiado_lembrar_sino_em('2031-03-10 09:00-03')>=2 and pg_temp.sino()='A:2031-03-10,B:2031-03-10','sino da segunda: '||pg_temp.sino());
 select pg_temp.confere(premiado_lembrar_sino_em('2031-03-10 09:05-03')=0 and pg_temp.sino()='A:2031-03-10,B:2031-03-10','a segunda rodada não repete');
 select pg_temp.confere(titulo='Hoje é dia de pegar seu número' and texto='Toque para pegar seu número da sorte.' and link='/minha-conta/numeros','texto do sino')
   from notificacoes where usuario_id='user_plA' and chave='premiado:lembrete:2031-03-10';
 insert into notificacoes (usuario_id,tipo,titulo,texto,chave) values ('user_plA','proposta_nova','Chegou proposta','Outro aviso da pessoa.','outro-aviso');
+savepoint segunda;
+select pg_temp.confere(premiado_lembrar_sino_em('2031-03-11 08:59-03')=0 and pg_temp.sino()='A:2031-03-10,B:2031-03-10','antes das 9h nada é mexido');
+select pg_temp.confere(premiado_lembrar_sino_em('2031-03-11 09:00-03')=0 and pg_temp.sino()='','terça, sem número para pegar: o de segunda some: '||pg_temp.sino());
+rollback to segunda;
+select pg_temp.ajuste('ligado','false') \g /dev/null
+select pg_temp.confere(premiado_lembrar_sino_em('2031-03-14 09:00-03')=0 and pg_temp.sino()='','programa desligado: o antigo some também: '||pg_temp.sino());
+rollback to segunda;
 insert into preferencias_avisos (usuario_id,tipo,ligado) values ('user_plB','premiado_lembrete',false);
-select pg_temp.confere(premiado_lembrar_sino_em('2031-03-14 09:00-03')>=1 and pg_temp.sino()='A:2031-03-14,B:2031-03-10','o de segunda some para quem recebe o novo: '||pg_temp.sino());
+select pg_temp.confere(premiado_lembrar_sino_em('2031-03-14 09:00-03')>=1 and pg_temp.sino()='A:2031-03-14','o de segunda some também para quem desligou o aviso: '||pg_temp.sino());
 select pg_temp.confere(exists(select 1 from notificacoes where usuario_id='user_plA' and tipo='proposta_nova'),'os outros avisos ficam');
 delete from preferencias_avisos where usuario_id like 'user\_pl%';
 select premiado_lembrar_sino_em('2031-04-04 09:00-03') \g /dev/null
@@ -126,14 +133,19 @@ select pg_temp.confere(pg_temp.sino()='A:2031-04-04,B:2031-04-04:lido','quem peg
 create function public.pl_estraga() returns trigger language plpgsql as $$ begin raise exception 'estragado de propósito'; end $$;
 create trigger pl_estraga before insert on public.notificacoes for each row when (new.usuario_id='user_plA' and new.chave='premiado:lembrete:2031-04-07') execute function public.pl_estraga();
 select premiado_lembrar_sino_em('2031-04-07 09:00-03') \g /dev/null
-select pg_temp.confere(pg_temp.sino()='A:2031-04-04,B:2031-04-07','o erro de uma pessoa fica só nela: '||pg_temp.sino());
+select pg_temp.confere(pg_temp.sino()='B:2031-04-07','o erro de uma pessoa fica só nela: '||pg_temp.sino());
 
--- 4. Pegar o número marca o lembrete de hoje como lido, e uma falha nisso não tira o número de ninguém
+-- 4. Pegar o número marca os lembretes da pessoa como lidos, o de hoje e o de outro dia, e uma falha nisso não tira o número de ninguém
 select pg_temp.ajuste('dias_captura','[0,1,2,3,4,5,6]') \g /dev/null
 select (now() at time zone 'America/Fortaleza')::date as hoje \gset
 delete from notificacoes where tipo='premiado_lembrete';
 insert into notificacoes (usuario_id,tipo,titulo,texto,chave) select p,'premiado_lembrete','Hoje é dia de pegar seu número','Toque.','premiado:lembrete:'||:'hoje' from unnest(array['user_plA','user_plB']) p;
 select pg_temp.confere(pg_temp.como('user_plA','select resultado from premiado_capturar()')='pegou' and pg_temp.sino()=format('A:%s:lido,B:%s',:'hoje',:'hoje'),'pegou, lembrete lido: '||pg_temp.sino());
+savepoint cedo; -- às 8h50 de sexta ainda é o de segunda que está no sino
+update notificacoes set chave='premiado:lembrete:2031-03-10', lida_em=null where usuario_id='user_plA' and tipo='premiado_lembrete';
+select pg_temp.confere(pg_temp.como('user_plA','select resultado from premiado_capturar()')='ja_pegou' and pg_temp.sino()=format('A:2031-03-10:lido,B:%s',:'hoje'),'o de outro dia também fica lido: '||pg_temp.sino());
+select pg_temp.confere(lida_em is null,'os outros avisos da pessoa continuam por ler') from notificacoes where usuario_id='user_plA' and chave='outro-aviso';
+rollback to cedo;
 create trigger pl_estraga_leitura before update on public.notificacoes for each row when (new.usuario_id='user_plB') execute function public.pl_estraga();
 select pg_temp.confere(pg_temp.como('user_plB','select resultado from premiado_capturar()')='pegou' and pg_temp.sino()=format('A:%s:lido,B:%s',:'hoje',:'hoje'),'falha no lembrete não derruba quem pega o número');
 drop trigger pl_estraga_leitura on public.notificacoes;

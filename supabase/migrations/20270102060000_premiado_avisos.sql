@@ -13,7 +13,7 @@
 
 -- Espera curta: ver o começo de 20270102010000_premiado_base.sql. Rode o arquivo inteiro de uma vez.
 set local lock_timeout = '3s';
-lock table public.perfis in share row exclusive mode;
+lock table public.perfis, public.notificacoes in share row exclusive mode;
 
 -- ---------------------------------------------------------------------
 -- 1. Aparelhos
@@ -121,18 +121,24 @@ end $$;
 -- ---------------------------------------------------------------------
 -- 3. Sino
 -- ---------------------------------------------------------------------
--- Um por dia. O novo tira os de dias anteriores, que já não servem. O erro com uma pessoa não tira o das outras.
+-- Um por dia. A primeira rodada do dia tira os de outros dias, de todo mundo: lembrete vencido não serve nem para quem
+-- desligou o aviso, nem com o programa desligado, nem em dia sem número para pegar. O erro com uma pessoa não tira o das outras.
+create index notificacoes_lembrete_idx on public.notificacoes (chave) where tipo = 'premiado_lembrete';
+
 create function public.premiado_lembrar_sino_em(p_quando timestamptz)
 returns integer language plpgsql security definer
 set search_path = public, extensions
 as $$
 declare
-  v_dia    text := (p_quando at time zone 'America/Fortaleza')::date::text;
+  v_local  timestamp := p_quando at time zone 'America/Fortaleza';
+  v_dia    text := v_local::date::text;
   v_chave  text := 'premiado:lembrete:' || v_dia;
   v_feitos integer := 0;
   v_erro   boolean := false;
   r        record;
 begin
+  if v_local::time < time '09:00' or v_local::time >= time '11:00' then return 0; end if;
+  delete from public.notificacoes a where a.tipo = 'premiado_lembrete' and a.chave is distinct from v_chave;
   -- Quem pegou o número enquanto a rodada anterior gravava: o lembrete dela não serve mais.
   update public.notificacoes a set lida_em = now()
    where a.tipo = 'premiado_lembrete' and a.chave = v_chave and a.lida_em is null
@@ -146,7 +152,6 @@ begin
            case when r.ultimo_dia then 'É o último dia desta lista. ' else '' end || 'Toque para pegar seu número da sorte.',
            '/minha-conta/numeros', v_chave) then
         v_feitos := v_feitos + 1;
-        delete from public.notificacoes a where a.usuario_id = r.usuario_id and a.tipo = 'premiado_lembrete' and a.chave is distinct from v_chave;
       end if;
     exception when others then
       v_erro := true;
@@ -162,7 +167,7 @@ returns integer language sql security definer
 set search_path = public, extensions
 as $$ select public.premiado_lembrar_sino_em(now()) $$;
 
--- Pegar o número deixa o lembrete de hoje como lido. Um erro nisso não tira o número de ninguém.
+-- Pegar o número deixa os lembretes da pessoa como lidos: o de hoje e, antes das 9h, o que sobrou de outro dia. Um erro nisso não tira o número de ninguém.
 create or replace function public.premiado_capturar()
 returns table(resultado text, numero text) language plpgsql security definer
 set search_path = public, extensions
@@ -172,8 +177,7 @@ begin
   if resultado in ('pegou', 'ja_pegou') then
     begin
       update public.notificacoes a set lida_em = now()
-       where a.usuario_id = public.usuario_id() and a.lida_em is null
-         and a.chave = 'premiado:lembrete:' || (now() at time zone 'America/Fortaleza')::date;
+       where a.usuario_id = public.usuario_id() and a.lida_em is null and a.tipo = 'premiado_lembrete';
     exception when others then raise warning 'Mercado Premiado: lembrete não marcado como lido: % (%)', sqlerrm, sqlstate;
     end;
   end if;
@@ -206,7 +210,8 @@ set search_path = public, extensions
 as $$ select * from public.premiado_lembretes_pegar_em(now(), p_limite) $$;
 
 -- p_apagar: o serviço disse que o endereço não existe mais (404 e 410). A falha só conta contra o aparelho se outro
--- envio do mesmo lote deu certo: o lote inteiro falhando é problema da chave ou do serviço. Cinco seguidas apagam.
+-- envio do mesmo lote deu certo: o lote inteiro falhando é problema da chave ou do serviço. O site faz a mesma conta por
+-- serviço e só manda em p_falha o que é do aparelho. Cinco seguidas apagam.
 create function public.premiado_lembretes_resultado(p_ok uuid[], p_apagar uuid[], p_falha uuid[])
 returns void language plpgsql security definer
 set search_path = public, extensions

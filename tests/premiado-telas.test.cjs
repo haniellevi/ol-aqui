@@ -1014,14 +1014,14 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebK
 const ENDERECO = 'https://web.push.apple.com/teste';
 
 /** Um navegador de mentira. `passos` guarda a ordem do que foi pedido a ele e ao servidor. */
-function lembrete(t, { ua = ANDROID, toques = 5, suporte = true, instalado = false, permissao = 'default', resposta = 'granted', inscrito = null, servidor = {}, falhaInscrever = false } = {}) {
+function lembrete(t, { ua = ANDROID, toques = 5, suporte = true, instalado = false, permissao = 'default', resposta = 'granted', inscrito = null, servidor = {}, falhaInscrever = false, demora = null } = {}) {
   let LigarLembrete;
   const passos = [];
   const fazerInscricao = (chave) => ({ endpoint: ENDERECO, options: { applicationServerKey: new Uint8Array(chave).buffer }, unsubscribe: async () => { passos.push('sai do navegador'); atual = null; return true; } });
   let atual = inscrito && fazerInscricao(inscrito);
   const registro = { pushManager: {
     getSubscription: async () => atual,
-    subscribe: async (o) => { passos.push('inscreve'); assert.equal(o.userVisibleOnly, true); if (falhaInscrever) throw new Error('serviço fora'); atual = fazerInscricao(o.applicationServerKey); return atual; },
+    subscribe: async (o) => { passos.push('inscreve'); assert.equal(o.userVisibleOnly, true); if (falhaInscrever) throw new Error('serviço fora'); await demora; atual = fazerInscricao(o.applicationServerKey); return atual; },
   } };
   const navegador = { userAgent: ua, maxTouchPoints: toques, standalone: instalado };
   if (suporte) navegador.serviceWorker = { getRegistration: async () => (inscrito ? registro : undefined), register: async (arquivo) => { passos.push(`instala ${arquivo}`); return registro; }, ready: Promise.resolve(registro) };
@@ -1037,23 +1037,29 @@ function lembrete(t, { ua = ANDROID, toques = 5, suporte = true, instalado = fal
   ({ LigarLembrete } = comPecas('src/components/premiado/ligar-lembrete.tsx', { react: p.react, [ACOES]: { ligarLembrete: acao('guarda', true), desligarLembrete: acao('tira', true), lembreteLigado: acao('confere', true) } }));
   const abrir = async () => { await p.desenhar(); return p.desenhar(); };
   const tocar = async (nome) => { (await p.desenhar()).controle(nome).onClick(); for (let i = 0; i < 4; i++) await turno(); return p.desenhar(); };
-  return { ...p, passos, abrir, tocar, inscricao: () => atual };
+  const voltar = async (nova) => { Notificacao.permission = nova; document.dispatchEvent(new Event('visibilitychange')); await turno(); await turno(); return p.desenhar(); };
+  return { ...p, passos, abrir, tocar, voltar, inscricao: () => atual };
 }
 const CONVITE = 'Receba um lembrete nos dias de pegar número.';
 
-test('lembrete: enquanto confere, nenhum texto nem botão, mas o lugar já está guardado', (t) => {
+test('lembrete: enquanto confere, guarda o lugar do convite sem mostrar, sem foco e sem ler em voz alta', (t) => {
   const { LigarLembrete } = carregar('src/components/premiado/ligar-lembrete.tsx', { [ACOES]: {} });
   const html = renderToStaticMarkup(React.createElement(LigarLembrete, { chave: CHAVE.toString('base64url') }));
-  assert.equal(html.replace(/<[^>]+>/g, ''), '');
-  assert.match(html, /min-h-toque/);
-  assert.doesNotMatch(html, /<button|<details/);
+  const [, frase] = html.match(/(<p [^>]*>)Receba um lembrete/), [botao] = html.match(/<button [^>]*>/);
+  for (const peca of [frase, botao]) {
+    assert.match(peca, /aria-hidden="true"/);
+    assert.match(peca, /class="[^"]*\binvisible\b/);
+  }
+  assert.match(botao, /tabindex="-1"/i);
+  assert.doesNotMatch(html, /<details/);
 });
 
 test('lembrete: desligado convida, sem pedir permissão nem instalar nada ao abrir a tela', async (t) => {
   const l = lembrete(t);
   const tela = await l.abrir();
   assert.match(tela.texto, new RegExp(CONVITE));
-  assert.ok(tela.controle('Ligar lembrete'));
+  const botao = tela.controle('Ligar lembrete');
+  assert.ok(!botao['aria-hidden'] && botao.tabIndex !== -1 && !/invisible/.test(botao.className ?? ''));
   assert.doesNotMatch(tela.texto, /ligado neste aparelho/);
   assert.deepEqual(l.passos, []);
 });
@@ -1076,6 +1082,45 @@ test('lembrete: bloqueado no navegador explica e não mostra botão que não fun
   assert.ok(!tela.achar('Botao'));
 });
 
+test('lembrete: quem libera os avisos nas configurações e volta vê a tela atualizada', async (t) => {
+  const l = lembrete(t, { resposta: 'denied' });
+  await l.abrir();
+  assert.match((await l.tocar('Ligar lembrete')).texto, /bloqueados/);
+  assert.match((await l.voltar('denied')).texto, /bloqueados/); // voltou sem liberar
+  const tela = await l.voltar('default');
+  assert.doesNotMatch(tela.texto, /bloqueados/);
+  assert.ok(tela.controle('Ligar lembrete'));
+  const ligado = lembrete(t, { permissao: 'denied', inscrito: CHAVE });
+  await ligado.abrir();
+  assert.ok((await ligado.voltar('granted')).controle('Desligar'));
+  await ligado.voltar('granted'); // fora do "bloqueado" ninguém fica ouvindo
+  assert.deepEqual(ligado.passos, ['confere']);
+});
+
+test('lembrete: ligar desiste em 15 segundos, devolve o botão, e a resposta atrasada não muda a tela', async (t) => {
+  let chegar;
+  const l = lembrete(t, { demora: new Promise((r) => { chegar = r; }) });
+  await l.abrir();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  assert.ok((await l.tocar('Ligar lembrete')).achar('Botao').props.carregando);
+  t.mock.timers.tick(14_000);
+  await turno();
+  assert.ok((await l.desenhar()).achar('Botao').props.carregando);
+  t.mock.timers.tick(1_500);
+  await turno();
+  const conferirErro = (tela) => {
+    assert.match(tela.texto, /Não conseguimos ligar o lembrete\. Tente de novo\./);
+    assert.ok(tela.controle('Ligar lembrete') && !tela.achar('Botao').props.carregando);
+  };
+  conferirErro(await l.desenhar());
+  chegar();
+  for (let i = 0; i < 4; i++) await turno();
+  conferirErro(await l.desenhar());
+  assert.ok(!l.passos.includes('guarda')); // o servidor não manda nada para este aparelho: "desligado" é verdade
+  await l.tocar('Ligar lembrete'); // tentar de novo aproveita a que chegou tarde
+  assert.match((await l.desenhar()).texto, /Lembrete ligado neste aparelho\./);
+});
+
 test('lembrete: iPhone e iPad fora da Tela de Início veem os passos, recolhidos', async (t) => {
   const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15';
   for (const ua of [IPHONE, IPAD]) {
@@ -1094,6 +1139,8 @@ test('lembrete: onde não funciona, nada aparece', async (t) => {
   for (const [nome, opcoes] of Object.entries({
     instagramAndroid: { ua: `${ANDROID} Instagram 300.0`, suporte: false },
     instagramIphone: { ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0', suporte: false },
+    ...Object.fromEntries(['GSA/380.0.1', 'Instagram 300.0', '[FBAN/FBIOS;FBAV/480.0]', '[FBAV/480.0]', 'LinkedInApp/9.30', 'Line/14.1.0', 'Snapchat/12.90', 'BytedanceWebview/d8a21c6', 'musical_ly_35.1.0', 'Pinterest/iOS']
+      .map((app) => [app, { ua: IPHONE.replace('Version/18.6', app), suporte: false }])),
     iphoneAntigo: { ua: IPHONE.replace('18_6', '16_3'), suporte: false },
     iphoneAntigoInstalado: { ua: IPHONE.replace('18_6', '16_3'), suporte: false, instalado: true },
     macSemToque: { ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Safari/605.1.15', toques: 0, suporte: false },

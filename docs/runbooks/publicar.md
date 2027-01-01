@@ -48,6 +48,14 @@ Gere as duas uma única vez, no seu computador:
 node -e 'const c=require("node:crypto"),k=c.generateKeyPairSync("ec",{namedCurve:"prime256v1"}).privateKey.export({format:"jwk"}),b=t=>Buffer.from(t,"base64url");console.log("PREMIADO_VAPID_PUBLICA="+Buffer.concat([Buffer.from([4]),b(k.x),b(k.y)]).toString("base64url")+"\nPREMIADO_VAPID_PRIVADA="+k.d)'
 ```
 
+Antes de cadastrar, confira se as duas são um par. Com elas num arquivo de texto fora do repositório (uma por linha, como o comando acima mostra), rode isto com o caminho dele. A resposta diz só se combinam, sem mostrar as chaves:
+
+```
+node --env-file=<caminho-do-arquivo> -e 'const e=process.env;let ok=false;try{const c=require("node:crypto").createECDH("prime256v1");c.setPrivateKey(Buffer.from(e.PREMIADO_VAPID_PRIVADA,"base64url"));ok=c.getPublicKey("base64url")===e.PREMIADO_VAPID_PUBLICA}catch{}console.log(ok?"As chaves combinam.":"As chaves NÃO combinam.")'
+```
+
+Se não combinarem, nenhum lembrete chega no celular. Apague o arquivo depois de guardar as chaves no cofre.
+
 - Guarde as duas no cofre do dono e cadastre as duas como segredos do site na Cloudflare. Nunca no repositório, no chat ou num registro.
 - **Não troque as chaves depois.** Trocar desliga o lembrete no celular de todo mundo, e cada pessoa precisa ligar de novo. Só troque se a chave privada vazar.
 - O banco precisa da migração `20270102060000` antes do código. Ela cria a rotina das 9h às 11h.

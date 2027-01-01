@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { registrarFalha } from "@/lib/falhas";
 import { segredoModeracaoConfere } from "@/lib/moderacao-ia";
-import { chavesPush, enviarPush } from "@/lib/premiado/push";
+import { chavesPush, enviarPush, servicoDe, type Envio } from "@/lib/premiado/push";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +13,7 @@ export const maxDuration = 60;
 const LOTE = 200;
 const JUNTOS = 6; // a Cloudflare abre no máximo 6 conexões por vez
 const PRAZO_MS = 45_000; // a rotina do banco espera 60 segundos pela resposta
+const FALHAS_DO_SERVICO = 3; // com tantas falhas e nenhum envio certo no lote, o problema é do serviço ou da chave
 
 // Chamada pela rotina do banco (premiado_lembrete_disparar), com o mesmo segredo interno da moderação. O banco escolhe os
 // aparelhos e já marca o dia neles: o que falhar aqui não é tentado de novo hoje.
@@ -22,7 +23,9 @@ export async function POST(req: Request) {
   const chaves = chavesPush();
   if (!chaves) return NextResponse.json({ ok: true, enviados: 0 });
   const fim = Date.now() + PRAZO_MS;
-  const ids = { ok: [] as string[], apagar: [] as string[], falha: [] as string[] };
+  // Por serviço (Google, Mozilla, Windows, Apple): a recusa de um não diz nada sobre os aparelhos do outro.
+  const servicos = new Map<string, Record<Envio, string[]>>();
+  const todos = (...tipos: Envio[]) => [...servicos.values()].flatMap((s) => tipos.flatMap((tipo) => s[tipo]));
   let problema = false;
   try {
     const banco = supabaseAdmin();
@@ -34,12 +37,23 @@ export async function POST(req: Request) {
       while (Date.now() < fim) {
         const aparelho = fila.shift();
         if (!aparelho) return;
-        ids[await enviarPush(aparelho.endpoint, chaves)].push(aparelho.id);
+        const envio = await enviarPush(aparelho.endpoint, chaves);
+        const nome = servicoDe(aparelho.endpoint);
+        const servico = servicos.get(nome) ?? { ok: [], apagar: [], recusado: [], fora: [] };
+        servicos.set(nome, servico);
+        servico[envio].push(aparelho.id);
       }
     }));
-    const guardou = await banco.rpc("premiado_lembretes_resultado", { p_ok: ids.ok, p_apagar: ids.apagar, p_falha: ids.falha });
-    // Nenhum envio deu certo e algum falhou: é a chave ou o serviço, não o aparelho. Sobrou gente na fila: faltou tempo.
-    problema = Boolean(guardou.error) || (ids.ok.length === 0 && ids.falha.length > 0) || fila.length > 0;
+    const guardou = await banco.rpc("premiado_lembretes_resultado", {
+      p_ok: todos("ok"),
+      p_apagar: todos("apagar"),
+      // Só conta contra o aparelho se o mesmo serviço aceitou outro agora.
+      p_falha: [...servicos.values()].flatMap((s) => (s.ok.length > 0 ? s.recusado : [])),
+    });
+    const servicoParado = [...servicos.values()].some((s) => s.ok.length === 0 && s.recusado.length + s.fora.length >= FALHAS_DO_SERVICO);
+    const nadaDeuCerto = todos("ok").length === 0 && todos("recusado", "fora").length > 0;
+    // Sobrou gente na fila: faltou tempo.
+    problema = Boolean(guardou.error) || servicoParado || nadaDeuCerto || fila.length > 0;
   } catch {
     problema = true;
   }
@@ -47,5 +61,5 @@ export async function POST(req: Request) {
     await registrarFalha("rotina_respondeu_erro");
     return NextResponse.json({ ok: false }, { status: 503 });
   }
-  return NextResponse.json({ ok: true, enviados: ids.ok.length, apagados: ids.apagar.length, falharam: ids.falha.length });
+  return NextResponse.json({ ok: true, enviados: todos("ok").length, apagados: todos("apagar").length, falharam: todos("recusado", "fora").length });
 }
