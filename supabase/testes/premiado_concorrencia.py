@@ -32,8 +32,13 @@ def verificar_premiado(sql, checked):
     def ajuste(nome, valor):
         checked(sql(f"update public.configuracoes set valor='{valor}' where chave='premiado.{nome}' and microrregiao_id is null;"))
 
+    def anotou(caso):
+        """Quem ficou sem número por espera aparece na lista de falhas, com a pessoa, e no cartão da tela Hoje."""
+        confere(f"exists (select 1 from public.premiado_falhas where codigo='55P03' and usuario_id in ('{A}','{B}')) "
+                "and (select contagem>0 from public.falhas_sistema where tipo='premiado_numero')", caso)
+
     def zerar():
-        checked(sql("delete from public.premiado_numeros; delete from public.anuncios where id::text like '94100000-%';"))
+        checked(sql("delete from public.premiado_falhas; delete from public.falhas_sistema where tipo='premiado_numero'; delete from public.premiado_numeros; delete from public.anuncios where id::text like '94100000-%';"))
 
     def conta(pessoa, acao):
         return f"(select count(*) from public.premiado_numeros where usuario_id='{pessoa}' and acao='{acao}' and estado='valendo')"
@@ -92,6 +97,7 @@ def verificar_premiado(sql, checked):
     assert any('WARNING:  Mercado Premiado' in r.stderr for r in resultados), 'as transações não chegaram a se travar'
     confere(f"(select count(*) from public.radar_pedidos where comprador_id in ('{A}','{B}') and status='aberto')=4", 'ordem trocada: tudo aprovado')
     confere(f"{conta(A, 'radar')} in (0,3) and {conta(B, 'radar')} in (0,3)", 'ordem trocada: o prêmio sai inteiro ou não sai')
+    anotou('ordem trocada: a falha fica anotada')
     zerar()
 
     # 6. Publicar quatro anúncios de uma vez enquanto outra transação já segura a conta e espera por um deles,
@@ -103,6 +109,16 @@ def verificar_premiado(sql, checked):
                         f"select 1 from public.perfis where id='{A}' for update; select pg_sleep(0.1); {mexer}")
     assert 'WARNING:  Mercado Premiado' in resultados[0].stderr, 'a publicação não chegou a esperar a conta'
     confere("(select count(*) from public.anuncios where id::text like '94100000-%' and status='ativo')=4", 'conta presa: tudo publicado')
+    anotou('conta presa: a falha fica anotada')
+    confere("(select count(*) from public.premiado_falhas where acao='anuncio')=4", 'conta presa: uma anotação por anúncio')
+    zerar()
+
+    # 7. O cartão da tela Hoje preso por outra transação não segura a publicação: a lista anota assim mesmo
+    anuncios(A, 1)
+    juntos(f"select 1 from public.perfis where id='{A}' for update; select public.registrar_falha('premiado_numero'); select pg_sleep(1.2)",
+           f"select pg_sleep(0.3); {publicar(1)}; do $$ begin assert clock_timestamp()-now()<interval '1 second', 'esperou o cartão'; end $$")
+    confere(f"(select status='ativo' from public.anuncios where id='{chave(1)}') and (select count(*) from public.premiado_falhas where origem='{chave(1)}' and usuario_id='{A}')=1", 'cartão preso: publicou e anotou')
+    zerar()
 
     checked(sql("""delete from public.premiado_numeros; delete from public.premiado_edicoes;
       delete from public.perfis where id like 'user_pc%';"""))

@@ -27,12 +27,15 @@ function carregarFalhas(cliente) {
 
 const migracao = fs.readFileSync('supabase/migrations/20261227030000_falhas_sistema.sql', 'utf8');
 
+// A lista de tipos mais nova: o Mercado Premiado trocou a tabela e a função para incluir o tipo dele.
+const ultimaLista = fs.readFileSync('supabase/migrations/20270102020000_premiado_acoes.sql', 'utf8');
+
 test('a lista de tipos do código é a mesma do banco (tabela e função de registro)', () => {
   const { TIPOS_FALHA } = carregarFalhas(clienteFalso());
-  const listasNoBanco = [...migracao.matchAll(/(?:tipo|p_tipo) (?:not )?in \(([^)]*)\)/g)].map((m) => [...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]));
+  const listasNoBanco = [...ultimaLista.matchAll(/(?:tipo|p_tipo) (?:not )?in \(([^)]*)\)/g)].map((m) => [...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]));
   assert.equal(listasNoBanco.length, 2);
   for (const lista of listasNoBanco) assert.deepEqual([...lista].sort(), [...TIPOS_FALHA].sort());
-  assert.equal(TIPOS_FALHA.length, 15);
+  assert.equal(TIPOS_FALHA.length, 16);
 });
 
 test('registrar falha manda o tipo ao banco pela função única, com quantidade e estado', async () => {

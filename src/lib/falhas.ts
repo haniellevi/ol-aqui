@@ -1,12 +1,12 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
-// Lista fechada de tipos de falha. Tem de ser igual à do banco (migração 20261227030000); o teste confere.
+// Lista fechada de tipos de falha. Tem de ser igual à do banco (última migração que mexe na lista: 20270102020000); o teste confere.
 export const TIPOS_FALHA = [
   "cobranca_webhook", "cobranca_criacao", "limpeza_lixeira", "limpeza_documento_pf",
   "whatsapp_travada", "whatsapp_incerta", "whatsapp_webhook", "rotina_nao_rodou",
   "rotina_respondeu_erro", "funil", "medicao", "erro_tela", "erro_pagina_global",
-  "leitura_banco", "webhook_conta",
+  "leitura_banco", "webhook_conta", "premiado_numero",
 ] as const;
 export type TipoFalha = (typeof TIPOS_FALHA)[number];
 

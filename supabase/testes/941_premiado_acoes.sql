@@ -35,12 +35,28 @@ create or replace function pg_temp.apagar(p_anuncio uuid) returns text language 
 create or replace function pg_temp.restaurar(p_anuncio uuid) returns text language sql as $$ select format('select restaurar_anuncio(%L)',p_anuncio) $$;
 create or replace function pg_temp.vender(p_anuncio uuid) returns text language sql as $$ select format('select marcar_vendido(%L)',p_anuncio) $$;
 
+-- Números que contam de uma pessoa em anúncios, e em quantos anúncios estão
+create or replace function pg_temp.conta_anuncios(p_pessoa text, out numeros integer, out anuncios integer, out com_bonus integer) language sql as $$
+  select coalesce(sum(q),0)::integer, count(*)::integer, (count(*) filter (where q>1))::integer
+    from (select count(*) as q from premiado_numeros where usuario_id=p_pessoa and acao='anuncio' and estado<>'cancelado' group by origem) x $$;
+-- A regra que vale em todo momento: um anúncio só com o bônus de primeiro (5) e os outros com 1
+create or replace function pg_temp.um_bonus_so(p_pessoa text, caso text) returns void language plpgsql as $$
+declare c record;
+begin
+  select * into c from pg_temp.conta_anuncios(p_pessoa);
+  perform pg_temp.confere(c.com_bonus<=1 and c.numeros<=greatest(0,5+(c.anuncios-1)),
+    format('%s: %s números em %s anúncios, %s com bônus',caso,c.numeros,c.anuncios,c.com_bonus));
+end $$;
+-- Falhas do Premiado anotadas para uma pessoa
+create or replace function pg_temp.anotadas(p_pessoa text, p_acao text, p_origem text) returns integer language plpgsql as $$
+begin return (select count(*)::integer from premiado_falhas where usuario_id=p_pessoa and acao=p_acao and origem=p_origem and erro like '%falha de teste%' and codigo='P0001'); end $$;
+
 -- Dados fictícios (prefixo pa). Todos com vitrine de pessoa física, sem limite de anúncios; a L é loja.
 select id as reg from microrregioes where slug='corrente-pi' \gset
 insert into microrregioes (slug,nome) values ('premiado-acoes','Região de teste das ações') returning id as outra \gset
 insert into perfis (id,microrregiao_id,nome,whatsapp,whatsapp_verificado_em,cidade,e_admin)
  select 'user_pa'||n,:'reg','Pessoa '||n||' de teste','55899999410'||lpad(o::text,2,'0'),now(),'Corrente',n='Admin'
-   from unnest(array['A','B','C','D','E','F','G','H','I','J','K','L','M','N','P','Equipe','Ajuda','Admin','Cap']) with ordinality x(n,o);
+   from unnest(array['A','B','C','D','E','F','G','H','I','J','K','L','M','N','P','Equipe','Ajuda','Admin','Cap','Q','R','S','T','U']) with ordinality x(n,o);
 insert into perfis (id,microrregiao_id,nome,whatsapp,whatsapp_verificado_em,cidade) values ('user_paSemZap',:'reg','Conta sem WhatsApp','5589999941099',null,'Corrente');
 insert into equipe (usuario_id,papel,ativo) values ('user_paEquipe','moderador',true);
 insert into vitrines_lojas (dono_id,microrregiao_id,slug,nome,cidade,whatsapp,tipo,plano,plano_expira_em)
@@ -89,14 +105,26 @@ select pg_temp.ajuste('numeros_anuncio_primeiro','0');
 select pg_temp.confere(pg_temp.vale(pg_temp.anuncio('user_paC','ativo'))=0,'quantidade zero não dá');
 select pg_temp.ajuste('numeros_anuncio_primeiro','5');
 
--- 3. Anúncio de antes do programa: só vale se ainda era rascunho que nunca foi ao ar
-select pg_temp.anuncio('user_paD','pausado','2020-01-10') as d_pausado, pg_temp.anuncio('user_paD','ativo','2020-01-10') as d_ativo, pg_temp.anuncio('user_paD','em_analise','2020-01-10') as d_analise, pg_temp.anuncio('user_paD','rascunho','2020-01-10') as d_rascunho \gset
-update anuncios set status='ativo' where id in (:'d_pausado',:'d_analise');
+-- 3. Anúncio de antes do programa: só vale se nunca tinha ido ao ar
+select pg_temp.anuncio('user_paD','pausado','2020-01-10') as d_pausado, pg_temp.anuncio('user_paD','ativo','2020-01-10') as d_ativo,
+  pg_temp.anuncio('user_paD','em_analise','2020-01-10') as d_analise, pg_temp.anuncio('user_paD','rascunho','2020-01-10') as d_rascunho, pg_temp.anuncio('user_paD','rascunho','2020-01-10') as d_termo \gset
+update anuncios set status='ativo' where id=:'d_pausado';
 select pg_temp.confere(pg_temp.tem('user_paD','anuncio')=0,'anúncio antigo que volta ao ar não dá');
 update anuncios set status='rascunho' where id=:'d_ativo'; update anuncios set status='ativo' where id=:'d_ativo';
 select pg_temp.confere(pg_temp.vale(:'d_ativo')=0,'anúncio antigo que já foi ao ar não vira novo passando por rascunho');
+update anuncios set status='em_analise' where id=:'d_ativo';
+select pg_temp.como('user_paEquipe',format('select moderar_anuncio(%L,%L)',:'d_ativo','aprovar')) \g /dev/null
+select pg_temp.confere(pg_temp.status(:'d_ativo')='ativo' and pg_temp.vale(:'d_ativo')=0,'anúncio antigo que já foi ao ar não vira novo passando pela conferência');
+-- Rascunho antigo que a conferência segura na primeira publicação vale igual ao que passa direto
+update anuncios set titulo='Sofá com quadro de nudez' where id=:'d_termo';
+select pg_temp.como('user_paD',pg_temp.publicar(:'d_termo')) \g /dev/null
+select pg_temp.confere(pg_temp.status(:'d_termo')='em_analise' and pg_temp.vale(:'d_termo')=0 and (select publicado_em is null from anuncios where id=:'d_termo'),'rascunho antigo segurado na conferência ainda não foi ao ar');
+select pg_temp.como('user_paEquipe',format('select moderar_anuncio(%L,%L)',:'d_termo','aprovar')) \g /dev/null
+select pg_temp.confere(pg_temp.status(:'d_termo')='ativo' and pg_temp.vale(:'d_termo')=5,'rascunho antigo aprovado pela equipe dá');
 select pg_temp.como('user_paD',pg_temp.publicar(:'d_rascunho')) \g /dev/null
-select pg_temp.confere(pg_temp.vale(:'d_rascunho')=5,'rascunho antigo publicado agora dá');
+select pg_temp.confere(pg_temp.vale(:'d_rascunho')=1,'rascunho antigo publicado agora dá');
+update anuncios set status='ativo' where id=:'d_analise';
+select pg_temp.confere(pg_temp.vale(:'d_analise')=1,'anúncio que esperava a primeira conferência desde antes do programa dá');
 
 -- 4. Apagar cedo tira; a venda e os dias mínimos protegem
 select pg_temp.anuncio('user_paE','ativo') as e1, pg_temp.anuncio('user_paE','ativo') as e2, pg_temp.anuncio('user_paE','ativo') as e3 \gset
@@ -152,8 +180,12 @@ select pg_temp.confere(pg_temp.vale(:'h1')=5 and pg_temp.tem('user_paH','vendido
 -- Liberado, mas a equipe ainda confere: só volta com a aprovação
 update anuncios set status='congelado' where id=:'h1'; update anuncios set status='em_analise' where id=:'h1';
 select pg_temp.confere(pg_temp.vale(:'h1')=0,'liberado para análise ainda não devolve');
-update anuncios set status='ativo' where id=:'h1';
-select pg_temp.confere(pg_temp.vale(:'h1')=5,'aprovado depois de liberado devolve');
+select pg_temp.como('user_paEquipe',format('select moderar_anuncio(%L,%L,%L)',:'h1','recusar','Foto ruim')) \g /dev/null
+select pg_temp.confere(pg_temp.status(:'h1')='pausado' and pg_temp.vale(:'h1')=0,'recusado depois de liberado não devolve');
+select pg_temp.como('user_paH',pg_temp.publicar(:'h1')) \g /dev/null
+select pg_temp.confere(pg_temp.status(:'h1')='em_analise' and pg_temp.vale(:'h1')=0,'recusado que o dono publica de novo volta para a conferência');
+select pg_temp.como('user_paEquipe',format('select moderar_anuncio(%L,%L)',:'h1','aprovar')) \g /dev/null
+select pg_temp.confere(pg_temp.status(:'h1')='ativo' and pg_temp.vale(:'h1')=5,'aprovado depois de liberado devolve');
 -- Com outro valendo, volta só 1
 update anuncios set status='congelado' where id=:'h1';
 select pg_temp.confere(pg_temp.vale(pg_temp.anuncio('user_paH','ativo'))=5,'com o primeiro congelado, o próximo é o primeiro');
@@ -231,6 +263,101 @@ select pg_temp.confere(pg_temp.vale(:'m1')=5 and pg_temp.vale(:'m2')=1 and pg_te
 select pg_temp.como('user_paF','select pedir_exclusao_conta(''EXCLUIR'')'), pg_temp.como('user_paF','select cancelar_exclusao_conta()') \g /dev/null
 select pg_temp.confere(pg_temp.vale(:'f1')=1 and pg_temp.tem('user_paF','anuncio')=6,'volta da conta não recria o segundo bônus');
 
+-- 10b. Apagar a loja não abre espaço para outro bônus: o que saiu com ela conta como "já tem outro"
+select pg_temp.anuncio('user_paQ') as q1, pg_temp.anuncio('user_paQ') as q2, pg_temp.anuncio('user_paQ') as q3, pg_temp.anuncio('user_paQ') as q4 \gset
+select pg_temp.como('user_paQ',pg_temp.publicar(q)), pg_temp.confere(pg_temp.vale(q)=5,'sozinho, cada um é o primeiro'), pg_temp.como('user_paQ',pg_temp.apagar(q))
+  from unnest(array[:'q1',:'q2',:'q3']::uuid[]) q \g /dev/null
+select pg_temp.como('user_paQ',pg_temp.publicar(:'q4')) \g /dev/null
+select pg_temp.confere(pg_temp.vale(:'q4')=5 and pg_temp.tem('user_paQ','anuncio')=5,'três apagados e um valendo');
+select pg_temp.como('user_paQ','select excluir_minha_loja(''EXCLUIR'')') \g /dev/null
+select pg_temp.confere(pg_temp.tem('user_paQ','anuncio')=0,'a loja saiu com o número do quarto');
+select pg_temp.como('user_paQ',pg_temp.restaurar(:'q1')) \g /dev/null
+select pg_temp.confere(pg_temp.status(:'q1')='pausado' and pg_temp.vale(:'q1')=1,'restaurado com a loja na lixeira: o bônus está guardado com a loja');
+select pg_temp.como('user_paQ','select restaurar_minha_loja()') \g /dev/null
+select pg_temp.confere(pg_temp.vale(:'q4')=5 and pg_temp.tem('user_paQ','anuncio')=6,'a loja volta com o bônus dela');
+select pg_temp.como('user_paQ','select excluir_minha_loja(''EXCLUIR'')'), pg_temp.como('user_paQ',pg_temp.restaurar(q)), pg_temp.como('user_paQ','select restaurar_minha_loja()')
+  from unnest(array[:'q2',:'q3']::uuid[]) q \g /dev/null
+select pg_temp.confere(pg_temp.vale(:'q4')=5 and pg_temp.vale(:'q1')=1 and pg_temp.vale(:'q2')=1 and pg_temp.vale(:'q3')=1 and pg_temp.tem('user_paQ','anuncio')=8,'repetir com os outros: 5+1+1+1');
+-- O mesmo para o congelado que é liberado, com a conta na lixeira
+select pg_temp.anuncio('user_paS','ativo') as s1 \gset
+update anuncios set status='congelado' where id=:'s1';
+select pg_temp.anuncio('user_paS','ativo') as s2 \gset
+select pg_temp.confere(pg_temp.vale(:'s2')=5,'primeiro congelado: o bônus passa para o segundo');
+select pg_temp.como('user_paS','select pedir_exclusao_conta(''EXCLUIR'')') \g /dev/null
+update anuncios set status='pausado' where id=:'s1';
+select pg_temp.confere(pg_temp.vale(:'s1')=1,'liberado com a conta na lixeira volta com 1');
+select pg_temp.como('user_paS','select cancelar_exclusao_conta()') \g /dev/null
+select pg_temp.confere(pg_temp.vale(:'s2')=5 and pg_temp.tem('user_paS','anuncio')=6,'a conta volta com o bônus dela');
+-- Loja que trocou de dono: os números ficam com quem anunciou, e a vitrine nova dele não ganha outro bônus
+delete from vitrines_lojas where dono_id='user_paU';
+select pg_temp.anuncio('user_paT','ativo') as t1, pg_temp.anuncio('user_paT','ativo') as t2 \gset
+update vitrines_lojas set dono_id='user_paU',whatsapp=(select whatsapp from perfis where id='user_paU') where dono_id='user_paT';
+insert into vitrines_lojas (dono_id,microrregiao_id,slug,nome,cidade,whatsapp,tipo,plano,plano_expira_em)
+ select id,:'reg','pa-t2','Vitrine T2 premiado','Corrente',whatsapp,'pf','full',now()+interval '90 days' from perfis where id='user_paT';
+select pg_temp.como('user_paU','select excluir_minha_loja(''EXCLUIR'')') \g /dev/null
+select pg_temp.confere(pg_temp.tem('user_paT','anuncio')=0,'a loja saiu com os números do dono antigo');
+select pg_temp.confere(pg_temp.vale(pg_temp.anuncio('user_paT','ativo'))=1,'anúncio novo em outra vitrine, com a loja na lixeira, dá 1');
+select pg_temp.como('user_paU','select restaurar_minha_loja()') \g /dev/null
+select pg_temp.confere(pg_temp.vale(:'t1')=5 and pg_temp.vale(:'t2')=1 and pg_temp.tem('user_paT','anuncio')=7,'a loja volta e o dono antigo fica com 5+1+1');
+
+-- 10c. Passos ao acaso, sempre iguais (semente fixa): publicar, apagar, restaurar, vender, congelar, liberar, conferir,
+-- loja e conta na lixeira e de volta, e o tempo passando. Depois de cada passo, um bônus só.
+savepoint acaso;
+do $$
+declare
+  ids uuid[]; alvos uuid[]; quem uuid; op text; sorte float; feitos jsonb := '{}'; maior integer := 0;
+  -- Em que situação o anúncio precisa estar para o passo valer
+  serve jsonb := '{"publicar":["rascunho","pausado"],"apagar":["rascunho","ativo","pausado","em_analise","vendido","congelado"],"restaurar":["excluido"],"vender":["ativo"],
+    "congelar":["ativo","pausado","em_analise"],"liberar":["congelado"],"analisar":["ativo","rascunho"],"aprovar":["em_analise"],"recusar":["em_analise"]}';
+  ops text[] := array['publicar','publicar','publicar','publicar','apagar','apagar','apagar','restaurar','restaurar','restaurar','congelar','liberar','analisar','aprovar','aprovar','recusar','recusar',
+    'loja_sai','loja_sai','loja_volta','loja_volta','conta_sai','conta_volta','conta_volta','vender','tempo','novo'];
+begin
+  perform setseed(0.93);
+  for rodada in 1..20 loop
+    delete from premiado_numeros where usuario_id='user_paR';
+    select array_agg(pg_temp.anuncio('user_paR')) into ids from generate_series(1,3);
+    for passo in 1..60 loop
+      op := ops[1+floor(random()*array_length(ops,1))::integer];
+      select array_agg(x.i order by x.o) into alvos from unnest(ids) with ordinality x(i,o) join anuncios a on a.id=x.i where not serve ? op or serve->op ? a.status::text;
+      sorte := random();
+      -- Vender, passar dos dias e anunciar mais deixam número que não sai mais, e aí quase não há disputa
+      -- pelo bônus: só em uma rodada de cada quatro.
+      continue when alvos is null or (op in ('vender','tempo','novo') and rodada%4<>0);
+      quem := alvos[1+floor(sorte*array_length(alvos,1))::integer];
+      begin
+        case op
+          when 'publicar' then perform pg_temp.como('user_paR',pg_temp.publicar(quem));
+          when 'apagar' then perform pg_temp.como('user_paR',pg_temp.apagar(quem));
+          when 'restaurar' then perform pg_temp.como('user_paR',pg_temp.restaurar(quem));
+          when 'vender' then perform pg_temp.como('user_paR',pg_temp.vender(quem));
+          when 'congelar' then perform pg_temp.como('user_paAdmin',format('select congelar_anuncio(%L,%L)',quem,'Prova de teste'));
+          when 'liberar' then update anuncios set status=(array['ativo','pausado','em_analise'])[1+floor(random()*3)::integer]::status_anuncio,congelado_motivo=null where id=quem and status='congelado';
+          when 'analisar' then update anuncios set status='em_analise' where id=quem and status='ativo';
+          when 'aprovar' then perform pg_temp.como('user_paEquipe',format('select moderar_anuncio(%L,%L)',quem,'aprovar'));
+          when 'recusar' then perform pg_temp.como('user_paEquipe',format('select moderar_anuncio(%L,%L)',quem,'recusar'));
+          when 'loja_sai' then perform pg_temp.como('user_paR','select excluir_minha_loja(''EXCLUIR'')');
+          when 'loja_volta' then perform pg_temp.como('user_paR','select restaurar_minha_loja()');
+          when 'conta_sai' then perform pg_temp.como('user_paR','select pedir_exclusao_conta(''EXCLUIR'')');
+          when 'conta_volta' then perform pg_temp.como('user_paR','select cancelar_exclusao_conta()');
+          when 'tempo' then update premiado_numeros set criado_em=criado_em-interval '8 days' where acao='anuncio' and origem=quem::text;
+          when 'novo' then if array_length(ids,1)<6 then ids := ids || pg_temp.anuncio('user_paR','ativo'); end if;
+        end case;
+        feitos := jsonb_set(feitos,array[op],to_jsonb(coalesce((feitos->>op)::integer,0)+1));
+      exception when others then null;   -- o site não deixa dar esse passo agora
+      end;
+      perform pg_temp.um_bonus_so('user_paR',format('rodada %s, passo %s (%s)',rodada,passo,op));
+      maior := greatest(maior,(select numeros from pg_temp.conta_anuncios('user_paR')));
+    end loop;
+    -- Devolve a conta e a loja para a próxima rodada
+    begin perform pg_temp.como('user_paR','select cancelar_exclusao_conta()'); exception when others then null; end;
+    begin perform pg_temp.como('user_paR','select restaurar_minha_loja()'); exception when others then null; end;
+    perform pg_temp.um_bonus_so('user_paR',format('rodada %s, fim',rodada));
+  end loop;
+  perform pg_temp.confere((select bool_and(coalesce((feitos->>o)::integer,0)>=2) from unnest(ops) o),'todo tipo de passo aconteceu: '||feitos::text);
+  perform pg_temp.confere(maior>=7,'chegou a ter vários anúncios valendo juntos: '||maior);
+end $$;
+rollback to acaso;
+
 -- 11. Radar: 3 números, uma vez por período
 select pg_temp.confere(pg_temp.pedido('user_paN','em_analise') is not null and pg_temp.tem('user_paN','radar')=0,'pedido em análise não dá');
 update radar_pedidos set status='aberto' where comprador_id='user_paN';
@@ -303,13 +430,27 @@ select pg_temp.confere((select resultado='ja_pegou' from premiado_capturar()),'s
 select pg_temp.confere(m->'pode_pegar_hoje'='false' and m->'ja_pegou_hoje'='true' and jsonb_array_length(m->'numeros')=1
   and m#>>'{numeros,0,acao}'='captura' and m#>>'{numeros,0,estado}'='valendo' and m#>>'{numeros,0,numero}' ~ '^[0-9]{5}$' and (m#>>'{numeros,0,criado_em}')::timestamptz=now()
   and (select count(*)=4 from jsonb_object_keys(m#>'{numeros,0}')),'depois de pegar: '||m::text) from premiado_meus_numeros() m;
+-- Quem já chegou ao limite por pessoa não vê o botão
+reset role; select pg_temp.ajuste('limite_periodo','5'), pg_temp.anuncio('user_paM','ativo'); set local role authenticated;
+set local request.jwt.claim.sub='user_paM';
+select pg_temp.confere(m->'pode_pegar_hoje'='false' and m->'ja_pegou_hoje'='false','no limite não pode pegar: '||m::text) from premiado_meus_numeros() m;
+select pg_temp.confere((select resultado='esgotado' from premiado_capturar()),'e o toque diz que acabou');
+reset role; select pg_temp.ajuste('limite_periodo','6'); set local role authenticated;
+select pg_temp.confere(m->'pode_pegar_hoje'='true','abaixo do limite pode pegar: '||m::text) from premiado_meus_numeros() m;
+reset role; select pg_temp.ajuste('limite_periodo','0'); set local role authenticated;
+set local request.jwt.claim.sub='user_paA';
 -- Dois da captura de fevereiro e um de hoje; só os meus
 select pg_temp.confere(premiado_marcar_vistos()=3 and premiado_marcar_vistos()=0,'marca os próprios como vistos uma vez');
 select pg_temp.recusa($q$select premiado_capturar_em('user_paB',now())$q$,'42501','permission denied');
 select pg_temp.recusa($q$select premiado_dar_loja('user_paA',gen_random_uuid())$q$,'42501','permission denied');
 select pg_temp.recusa($q$select premiado_pessoa_regiao('user_paA')$q$,'42501','permission denied');
 select pg_temp.recusa($q$select premiado_tirar_anuncio(gen_random_uuid(),'x')$q$,'42501','permission denied');
-select pg_temp.recusa($q$select premiado_devolver_anuncio(gen_random_uuid(),'x',true)$q$,'42501','permission denied');
+select pg_temp.recusa($q$select premiado_devolver_anuncio(gen_random_uuid(),'x')$q$,'42501','permission denied');
+select pg_temp.recusa($q$select premiado_tem_outro_anuncio('user_paA',current_date,'x')$q$,'42501','permission denied');
+select pg_temp.recusa($q$select premiado_travar_pessoa('user_paA')$q$,'42501','permission denied');
+select pg_temp.recusa($q$select premiado_falhou('user_paA','anuncio','x','x','x')$q$,'42501','permission denied');
+select pg_temp.recusa($q$select premiado_dia_de_captura(current_date,gen_random_uuid())$q$,'42501','permission denied');
+select pg_temp.recusa($q$insert into premiado_falhas (usuario_id,acao,origem,erro,codigo) values ('user_paA','anuncio','x','x','x')$q$,'42501','permission denied');
 reset role;
 select pg_temp.confere((select count(*)>0 and bool_and(visto_em is null) from premiado_numeros where usuario_id='user_paB'),'não marca os de outra pessoa');
 -- Só o dia da semana de hoje fora da lista: não pode pegar; próximo é o dia certo da semana
@@ -334,6 +475,7 @@ set local request.jwt.claim.sub='';
 select pg_temp.recusa('select premiado_capturar()','42501','permission denied');
 select pg_temp.recusa('select premiado_meus_numeros()','42501','permission denied');
 select pg_temp.recusa('select premiado_marcar_vistos()','42501','permission denied');
+select pg_temp.recusa('select * from premiado_falhas','42501','permission denied');
 reset role;
 select set_config('request.jwt.claim.role','',true) \g /dev/null
 select pg_temp.ligar('true');
@@ -357,4 +499,21 @@ select pg_temp.como('user_paA',pg_temp.apagar(:'a3')) \g /dev/null
 select pg_temp.confere(pg_temp.status(:'a3')='excluido','com falha, o anúncio vai para a lixeira');
 select pg_temp.como('user_paA',pg_temp.restaurar(:'a4')) \g /dev/null
 select pg_temp.confere(pg_temp.status(:'a4')='pausado' and pg_temp.vale(:'a4')=0,'com falha, o anúncio volta da lixeira');
+-- Cada falha fica anotada: quem, o quê, de onde e o erro; e o cartão da tela Hoje conta
+select pg_temp.confere(pg_temp.anotadas('user_paA','anuncio',:'a2')=1,'anotou o anúncio');
+select pg_temp.confere(pg_temp.anotadas('user_paA','vendido',:'a2')=1,'anotou a venda');
+select pg_temp.confere((select count(*)=1 from premiado_falhas f join radar_pedidos r on r.id::text=f.origem where f.acao='radar' and f.usuario_id='user_paB' and r.comprador_id='user_paB'),'anotou o pedido');
+select pg_temp.confere((select pg_temp.anotadas('user_paP','loja',id::text)=1 from vitrines_lojas where dono_id='user_paP'),'anotou a loja');
+select pg_temp.confere(pg_temp.anotadas('user_paA','tirar',:'a3')=1 and pg_temp.anotadas('user_paA','devolver',:'a4')=1,'anotou o que era para tirar e para devolver');
+select pg_temp.confere((select count(*)=6 from premiado_falhas) and (select contagem=6 and resolvida_em is null from falhas_sistema where tipo='premiado_numero' and dia=(now() at time zone 'America/Fortaleza')::date),'seis falhas anotadas e contadas');
+select pg_temp.como('user_paAdmin',$q$select pg_temp.confere((select contagem=6 from admin_falhas_abertas() where tipo='premiado_numero') and (select count(*)=6 from premiado_falhas),'o administrador vê o cartão e os detalhes')$q$) \g /dev/null
+select pg_temp.como('user_paA',$q$select pg_temp.confere((select count(*)=0 from premiado_falhas),'a pessoa não vê as falhas')$q$) \g /dev/null
+-- Nem a própria anotação derruba a ação: primeiro o cartão quebra, depois a lista também
+create or replace function registrar_falha(p_tipo text, p_quantidade integer default 1, p_estado boolean default false) returns void language plpgsql security definer set search_path = public as $$ begin raise exception 'cartão quebrado'; end $$;
+select pg_temp.anuncio('user_paA') as a5, pg_temp.anuncio('user_paA') as a6 \gset
+select pg_temp.como('user_paA',pg_temp.publicar(:'a5')) \g /dev/null
+select pg_temp.confere(pg_temp.status(:'a5')='ativo' and pg_temp.anotadas('user_paA','anuncio',:'a5')=1,'cartão quebrado: o anúncio publica e a lista anota');
+create trigger quebra before insert on premiado_falhas for each row execute function pg_temp.quebra();
+select pg_temp.como('user_paA',pg_temp.publicar(:'a6')) \g /dev/null
+select pg_temp.confere(pg_temp.status(:'a6')='ativo' and (select count(*)=7 from premiado_falhas),'sem cartão e sem lista, o anúncio publica');
 rollback;

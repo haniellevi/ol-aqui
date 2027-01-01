@@ -19,7 +19,7 @@ const NOME_FALHA: Record<string, string> = {
   rotina_respondeu_erro: "Rotina que respondeu com erro", funil: "Funil de captação",
   medicao: "Medição de visitas", erro_tela: "Página que não abriu",
   erro_pagina_global: "Erro geral do site", leitura_banco: "Leitura do banco que falhou",
-  webhook_conta: "Aviso de conta",
+  webhook_conta: "Aviso de conta", premiado_numero: "Falha nos números do Mercado Premiado",
 };
 
 const dataLonga = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Fortaleza" });
