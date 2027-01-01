@@ -109,13 +109,15 @@ async function AbaPeriodo({ supabase, regioes, regiao, ligado, edicao }: {
   if (edicao && error?.code === "P0002") redirect(endereco({ aba: "periodo", regiao: regiao.id }));
   const r = data as Resumo | null;
   const e = r?.edicao;
-  const agora = Date.now();
-  const anteriores = (r?.periodos ?? []).filter((p) => p.id === edicao || Date.parse(fechamento(p.sabado)) <= agora);
+  const fechou = (p: { sabado: string }) => Date.parse(fechamento(p.sabado)) <= Date.now();
+  // O aberto vem primeiro e sem ID no endereço. Num anterior, só se sabe a data do aberto se ele já nasceu no banco.
+  const aberto = edicao ? r?.periodos.find((p) => !fechou(p)) : e;
+  const anteriores = (r?.periodos ?? []).filter((p) => p.id !== aberto?.id && (p.id === edicao || fechou(p)));
   const filtro = (
     <Filtro aba="periodo">
       <Escolha rotulo="Região" name="regiao" valor={regiao.id} opcoes={regioes} />
-      <Escolha rotulo="Período" name="edicao" valor={edicao ?? ""} opcoes={[
-        { id: "", nome: "Período atual" },
+      <Escolha rotulo="Lista até" name="edicao" valor={edicao && edicao !== aberto?.id ? edicao : ""} opcoes={[
+        { id: "", nome: aberto ? nomeDoPeriodo(aberto.sabado) : "Atual" },
         ...anteriores.map((p) => ({ id: p.id, nome: nomeDoPeriodo(p.sabado) })),
       ]} />
     </Filtro>

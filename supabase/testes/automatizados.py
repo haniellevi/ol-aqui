@@ -749,7 +749,7 @@ try:
     assert 'WARNING:  Mercado Premiado: aviso do resultado' in sorteio.stderr, 'aviso que falhou sem registro no banco'
     print('PASS: Mercado Premiado: resultado da Loteria Federal, prévia, confirmação e entrega', flush=True)
     demorou = verificar_sorteio(sql, checked)
-    print(f'PASS: Mercado Premiado: confirmações, correções e bloqueios juntos não trocam o ganhador (5 mil avisos em {demorou:.1f} s)', flush=True)
+    print(f'PASS: Mercado Premiado: confirmação junto com outro toque, correção, busca, bloqueio e exclusão da conta não troca o ganhador (5 mil avisos em {demorou:.1f} s)', flush=True)
 
 finally:
     run('docker','stop',container)

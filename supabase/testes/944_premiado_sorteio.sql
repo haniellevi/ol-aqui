@@ -32,12 +32,25 @@ create or replace function pg_temp.da(n integer, p_pessoa text, p_numero text, p
   insert into premiado_numeros (edicao_id,numero,usuario_id,acao,origem,estado) values (pg_temp.ed(n),p_numero,p_pessoa,p_acao,coalesce(p_origem,p_numero||'-'||n),p_estado) $$;
 create or replace function pg_temp.previa(n integer) returns jsonb language sql as $$
   select pg_temp.como('user_psAdmin',format('select admin_premiado_previa(%L)',pg_temp.ed(n)))::jsonb $$;
+-- O resultado gravado agora, no formato em que a tela o devolve; nulo quando não há
+create or replace function pg_temp.visto(n integer) returns jsonb language sql as $$
+  select case when numero_loteria is not null then jsonb_build_object('numero',numero_loteria,'concurso',concurso,'data',extracao_em) end from premiado_edicoes where id=pg_temp.ed(n) $$;
+create or replace function pg_temp.confirma_vendo(n integer, p_numero text, p_visto jsonb) returns text language sql as $$
+  select pg_temp.como('user_psAdmin',format('select admin_premiado_confirmar(%L,%L,%L)',pg_temp.ed(n),p_numero,p_visto)) $$;
+-- Tela que mostrava estes 5 números, com o concurso e a data certos
 create or replace function pg_temp.confirma(n integer, p_numero text, p_resultado text) returns text language sql as $$
-  select pg_temp.como('user_psAdmin',format('select admin_premiado_confirmar(%L,%L,%L)',pg_temp.ed(n),p_numero,p_resultado)) $$;
+  select pg_temp.confirma_vendo(n,p_numero,pg_temp.visto(n)||jsonb_build_object('numero',p_resultado)) $$;
+create or replace function pg_temp.digita_vendo(n integer, p_concurso integer, p_data date, p_numero text, p_visto jsonb) returns void language sql as $$
+  select pg_temp.como('user_psAdmin',format('select admin_premiado_digitar_resultado(%L,%L,%L,%L,%L)',pg_temp.ed(n),p_concurso,p_data,p_numero,p_visto)) $$;
 create or replace function pg_temp.digita(n integer, p_concurso integer, p_data date, p_numero text) returns void language sql as $$
-  select pg_temp.como('user_psAdmin',format('select admin_premiado_digitar_resultado(%L,%L,%L,%L)',pg_temp.ed(n),p_concurso,p_data,p_numero)) $$;
-create or replace function pg_temp.entrega(n integer, p_entregue boolean, p_foto text, p_autorizada boolean) returns void language sql as $$
-  select pg_temp.como('user_psAdmin',format('select admin_premiado_entrega(%L,%L,%L,%L)',pg_temp.ed(n),p_entregue,p_foto,p_autorizada)) $$;
+  select pg_temp.digita_vendo(n,p_concurso,p_data,p_numero,pg_temp.visto(n)) $$;
+create or replace function pg_temp.entrega(n integer, p_entregue boolean, p_foto text, p_autorizada boolean) returns jsonb language sql as $$
+  select pg_temp.como('user_psAdmin',format('select admin_premiado_entrega(%L,%L,%L,%L)',pg_temp.ed(n),p_entregue,p_foto,p_autorizada))::jsonb $$;
+-- Foto enviada pelo painel: pasta da conta, subpasta do programa
+create or replace function pg_temp.foto(p_conta text, n integer) returns text language sql as $$
+  select 'https://abc.supabase.co/storage/v1/object/public/anuncios/'||p_conta||'/premiado/admin-'||pg_temp.ed(n)||'.webp' $$;
+create or replace function pg_temp.na_fila(p_url text) returns boolean language sql as $$ select exists(select 1 from limpeza_arquivos where url=p_url) $$;
+create or replace function pg_temp.foto_no_site() returns text language sql as $$ select premiado_resumo(pg_temp.regiao())#>>'{ultimo,foto_url}' $$;
 create or replace function pg_temp.guarda(n integer, p_concurso integer, p_data date, p_numero text) returns boolean language sql as $$
   select premiado_guardar_resultado(pg_temp.ed(n),p_concurso,p_data,p_numero) $$;
 -- A linha inteira do período, para provar que nada mudou
@@ -55,6 +68,7 @@ select x.id,pg_temp.regiao(),x.nome,'Corrente',x.zap,case when x.zap is not null
 insert into equipe (usuario_id,papel,ativo) values ('user_psEquipe','moderador',true);
 insert into contas_bloqueadas (usuario_id) values ('user_psBloq');
 insert into lixeira_contas (usuario_id,apagar_apos,origem) values ('user_psLixo',now()+interval '30 days','usuario');
+update configuracoes set valor='"https://abc.supabase.co"' where chave='fotos.origem' and microrregiao_id is null;
 select pg_temp.hoje() as hoje, pg_temp.hoje()-11 as sexta, pg_temp.hoje()-10 as sabado \gset
 
 -- 1. Acesso: a rotina só pelo servidor, o painel só por administrador, a conta que apura por ninguém
@@ -69,7 +83,7 @@ select pg_temp.confere(bool_and(has_function_privilege('service_role',p.oid,'exe
   from pg_proc p where p.pronamespace='public'::regnamespace and p.proname in ('premiado_esperando_resultado','premiado_guardar_resultado','premiado_anotar_busca','premiado_disparar');
 select pg_temp.confere(has_function_privilege('anon','premiado_resumo(uuid)','execute') and has_function_privilege('authenticated','premiado_meus_numeros()','execute'),'grants das recriadas');
 select pg_temp.recusa(format('select pg_temp.como(%L,%L)','user_psA',format(c,pg_temp.ed(1))),'42501','Acesso restrito')
-  from unnest(array['select admin_premiado_previa(%L)','select admin_premiado_confirmar(%L,null,null)','select admin_premiado_digitar_resultado(%L,1,current_date,''12345'')','select admin_premiado_entrega(%L,true,null,false)']) c;
+  from unnest(array['select admin_premiado_previa(%L)','select admin_premiado_confirmar(%L,null,null)','select admin_premiado_digitar_resultado(%L,1,current_date,''12345'',null)','select admin_premiado_entrega(%L,true,null,false)']) c;
 select pg_temp.recusa('select pg_temp.como(''user_psEquipe'',''select admin_premiado_sorteios()'')','42501','Acesso restrito');
 
 -- 2. Períodos esperando resultado: fechado, sem resultado, até 45 dias, com número entregue ou programa ligado
@@ -122,6 +136,11 @@ select pg_temp.recusa('select pg_temp.digita(99,6114,pg_temp.hoje(),''56338'')',
 select pg_temp.confere(pg_temp.linha(1)=:'antes'::jsonb and pg_temp.registros(1)=0,'digitação recusada não muda nada');
 select pg_temp.digita(1,6114,:'sabado','03296') \g /dev/null
 select pg_temp.confere(pg_temp.linha(1)=:'antes'::jsonb and pg_temp.registros(1)=0,'digitar o mesmo resultado não troca a origem');
+-- Tela velha não passa por cima do que chegou depois: aberta sem resultado, ou com outro número, concurso ou data
+select pg_temp.recusa(format('select pg_temp.digita_vendo(1,6115,pg_temp.hoje(),''20000'',%L)',v),'40001','O resultado mudou. Confira de novo.')
+  from unnest(array[null,pg_temp.visto(1)||'{"numero":"03297"}',pg_temp.visto(1)||'{"concurso":6113}',pg_temp.visto(1)||jsonb_build_object('data',:'hoje'::date),'{}','{"numero":"03296"}']::jsonb[]) v;
+select pg_temp.recusa('select pg_temp.digita_vendo(5,6115,pg_temp.hoje(),''20000'',''{"numero":"03296","concurso":6114,"data":"2026-12-01"}'')','40001','O resultado mudou');
+select pg_temp.confere(pg_temp.linha(1)=:'antes'::jsonb and pg_temp.registros(1)=0 and pg_temp.visto(5) is null,'tela velha não grava nada');
 select pg_temp.digita(1,6115,:'hoje','20000') \g /dev/null
 select pg_temp.confere(numero_loteria='20000' and concurso=6115 and extracao_em=:'hoje' and resultado_digitado_por='user_psAdmin','corrigiu e marcou quem digitou') from premiado_edicoes where id=pg_temp.ed(1);
 select pg_temp.confere(usuario_id='user_psAdmin' and dados_antes->>'numero_loteria'='03296' and dados_depois->>'numero_loteria'='20000' and (dados_antes->>'concurso')::int=6114,'antes e depois registrados')
@@ -183,6 +202,9 @@ select pg_temp.ajuste('ligado','true') \g /dev/null
 select pg_temp.linha(1) as antes \gset
 select pg_temp.recusa(format('select pg_temp.confirma(1,%L,%L)',n,r),'40001','O resultado mudou. Confira de novo.')
   from (values ('19990','20000'),('10000','20000'),(null,'20000'),('20010','03296'),('20010',null),(null,null),('20010','20001')) x(n,r);
+-- Os mesmos 5 números, de outro concurso ou de outro dia
+select pg_temp.recusa(format('select pg_temp.confirma_vendo(1,''20010'',%L)',v),'40001','O resultado mudou. Confira de novo.')
+  from unnest(array[null,pg_temp.visto(1)||'{"concurso":6114}',pg_temp.visto(1)||jsonb_build_object('data',:'sabado'::date),pg_temp.visto(1)-'data']::jsonb[]) v;
 -- A conta do ganhador foi bloqueada entre a prévia e o toque
 insert into contas_bloqueadas (usuario_id) values ('user_psC');
 select pg_temp.recusa('select pg_temp.confirma(1,''20010'',''20000'')','40001','O resultado mudou');
@@ -198,7 +220,7 @@ create trigger ps_derruba before insert on notificacoes for each row when (new.u
 select pg_temp.registros(1) as registros \gset
 select pg_temp.confere(pg_temp.confirma(1,'20010','20000')='confirmada','confirmou');
 drop trigger ps_derruba on notificacoes;
-select pg_temp.confere(status='confirmada' and numero_ganhador='20010' and ganhador_id='user_psC' and ganhador_nome='Caio Teste' and ganhador_cidade='Corrente' and total_numeros=3 and total_pessoas=3
+select pg_temp.confere(status='confirmada' and numero_ganhador='20010' and ganhador_id='user_psC' and ganhador_nome='Caio' and ganhador_cidade='Corrente' and total_numeros=3 and total_pessoas=3
   and vizinhos=array['20010','19990','10000'] and confirmado_por='user_psAdmin' and confirmado_em is not null and entregue_em is null and foto_ganhador_url is null and numero_loteria='20000','retrato gravado') from premiado_edicoes where id=pg_temp.ed(1);
 select pg_temp.confere(pg_temp.avisos('premiado_ganhador',1)='user_psC' and pg_temp.avisos('premiado_saiu',1)='user_psB','avisos: '||pg_temp.avisos('premiado_ganhador',1)||' / '||pg_temp.avisos('premiado_saiu',1));
 select pg_temp.confere(titulo='Você ganhou o Mercado Premiado!' and link='/minha-conta/numeros' and texto='Seu número 20010 foi o mais próximo do resultado. A equipe vai chamar você pelo WhatsApp confirmado na conta. Você não paga nada nem passa código para receber.','texto do ganhador: '||texto)
@@ -216,8 +238,8 @@ select pg_temp.recusa('select pg_temp.digita(1,6116,pg_temp.hoje(),''55555'')','
 insert into contas_bloqueadas (usuario_id) values ('user_psC');
 update perfis set nome='Nome Trocado' where id='user_psC';
 select pg_temp.confere(pg_temp.linha(1)=:'antes'::jsonb and pg_temp.avisos('premiado_ganhador',1)='user_psC' and pg_temp.avisos('premiado_saiu',1)='user_psB' and pg_temp.registros(1)=:registros+1,'nada mudou e ninguém foi avisado de novo');
-select pg_temp.confere(p->>'situacao'='confirmada' and p#>>'{ganhador,numero}'='20010' and p#>>'{ganhador,nome}'='Caio Teste' and p#>>'{ganhador,id}'='user_psC' and p->'vizinhos'='["20010","19990","10000"]'
-  and (p->>'total_pessoas')::int=3 and p->>'confirmado_por'='Administradora de teste','prévia de confirmado vem do que foi gravado: '||p::text) from pg_temp.previa(1) p;
+select pg_temp.confere(p->>'situacao'='confirmada' and p#>>'{ganhador,numero}'='20010' and p#>>'{ganhador,nome}'='Nome Trocado' and p#>>'{ganhador,cidade}'='Corrente' and p#>>'{ganhador,id}'='user_psC' and p->'vizinhos'='["20010","19990","10000"]'
+  and (p->>'total_pessoas')::int=3 and p->>'confirmado_por'='Administradora de teste','prévia de confirmado vem do gravado, com o nome inteiro lido da conta: '||p::text) from pg_temp.previa(1) p;
 delete from contas_bloqueadas where usuario_id='user_psC';
 
 -- 11. O público: primeiro nome, cidade, números e vizinhos; o período mais antigo sem confirmar continua esperando
@@ -232,16 +254,34 @@ update perfis set whatsapp_verificado_em=now() where id='user_psC';
 -- 12. Entrega: só depois de confirmado, foto só com autorização
 select pg_temp.recusa('select pg_temp.entrega(2,true,null,false)','55000','confirmado'), pg_temp.recusa('select pg_temp.entrega(99,true,null,false)','P0002','Período não encontrado') \g /dev/null
 select pg_temp.recusa(format('select pg_temp.entrega(1,true,%L,true)',u),'22023','link da foto') from unnest(array['http://exemplo.test/a.webp','javascript:alert(1)','https://exemplo.test/a b.webp','https://e.test/'||repeat('a',500)]) u;
-select pg_temp.entrega(1,true,null,false) \g /dev/null
+select pg_temp.confere(pg_temp.entrega(1,true,null,false)='{"foto_no_site":false,"foto_retirada":null}','entrega sem foto não fala de foto');
 select pg_temp.confere(entregue_em is not null and foto_ganhador_url is null and not foto_autorizada,'entregue sem foto') from premiado_edicoes where id=pg_temp.ed(1);
 update premiado_edicoes set entregue_em='2026-01-01 12:00-03' where id=pg_temp.ed(1);
-select pg_temp.entrega(1,true,'https://exemplo.test/foto.webp',true) \g /dev/null
-select pg_temp.confere(entregue_em='2026-01-01 12:00-03' and foto_autorizada and premiado_resumo(microrregiao_id)#>>'{ultimo,foto_url}'='https://exemplo.test/foto.webp','foto autorizada vai para o site, e a data da entrega fica') from premiado_edicoes where id=pg_temp.ed(1);
-select pg_temp.entrega(1,true,'https://exemplo.test/foto.webp',false) \g /dev/null
-select pg_temp.confere(foto_ganhador_url is null and not foto_autorizada and premiado_resumo(microrregiao_id)#>'{ultimo,foto_url}'='null','sem autorização a foto sai e não volta') from premiado_edicoes where id=pg_temp.ed(1);
+select pg_temp.confere(pg_temp.entrega(1,true,pg_temp.foto('user_psC',1),true)='{"foto_no_site":true,"foto_retirada":null}','foto no site');
+select pg_temp.confere(entregue_em='2026-01-01 12:00-03' and foto_autorizada and pg_temp.foto_no_site()=pg_temp.foto('user_psC',1),'foto autorizada vai para o site, e a data da entrega fica') from premiado_edicoes where id=pg_temp.ed(1);
+select pg_temp.confere(urls_sem_uso(array[pg_temp.foto('user_psC',1)])='{}','foto em uso não sai do armazenamento');
+select pg_temp.confere(pg_temp.entrega(1,true,pg_temp.foto('user_psC',1),true)->'foto_retirada'='null' and not pg_temp.na_fila(pg_temp.foto('user_psC',1)),'salvar de novo com a mesma foto não tira o arquivo');
+-- Conta na lixeira: a foto some do site e volta se a conta for restaurada
+insert into lixeira_contas (usuario_id,apagar_apos,origem) values ('user_psC',now()+interval '30 days','usuario');
+select pg_temp.confere(pg_temp.foto_no_site() is null and premiado_resumo(pg_temp.regiao())#>>'{ultimo,nome}'='Caio' and pg_temp.entrega(1,true,pg_temp.foto('user_psC',1),true)='{"foto_no_site":false,"foto_retirada":null}','na lixeira a foto não aparece');
+delete from lixeira_contas where usuario_id='user_psC';
+select pg_temp.confere(pg_temp.foto_no_site()=pg_temp.foto('user_psC',1),'restaurada, a foto volta');
+-- Trocar e retirar a autorização põem o arquivo antigo na fila de limpeza
+select pg_temp.confere(pg_temp.entrega(1,true,pg_temp.foto('user_psC',2),true)->>'foto_retirada'=pg_temp.foto('user_psC',1) and pg_temp.na_fila(pg_temp.foto('user_psC',1)),'trocada, a antiga vai para a fila');
+select pg_temp.confere(pg_temp.entrega(1,true,pg_temp.foto('user_psC',2),false)=jsonb_build_object('foto_no_site',false,'foto_retirada',pg_temp.foto('user_psC',2)) and pg_temp.na_fila(pg_temp.foto('user_psC',2)),'sem autorização, também');
+select pg_temp.confere(foto_ganhador_url is null and not foto_autorizada and pg_temp.foto_no_site() is null,'sem autorização a foto sai e não volta') from premiado_edicoes where id=pg_temp.ed(1);
+-- Só sai arquivo nosso e da pasta do programa: link de fora, foto de perfil, foto do prêmio e pasta disfarçada ficam
+select pg_temp.confere(pg_temp.entrega(1,true,u,true)->>'foto_no_site'='true' and pg_temp.entrega(1,true,null,false)->'foto_retirada'='null' and not pg_temp.na_fila(u),'não é para apagar: '||u)
+  from unnest(array['https://exemplo.test/foto.webp','https://exemplo.test/storage/v1/object/public/anuncios/user_psC/premiado/admin-1.webp','https://abc.supabase.co/storage/v1/object/public/anuncios/user_psC/perfil/admin-1.webp',
+    'https://abc.supabase.co/storage/v1/object/public/anuncios/premiado/'||pg_temp.regiao()||'/admin-1.webp','https://abc.supabase.co/storage/v1/object/public/anuncios/user_psC/premiado/../perfil/admin-1.webp']) u;
+-- A mesma foto em outro sorteio continua em uso
+update premiado_edicoes set foto_ganhador_url=pg_temp.foto('user_psC',3) where id=pg_temp.ed(2);
+select pg_temp.entrega(1,true,pg_temp.foto('user_psC',3),true) \g /dev/null
+select pg_temp.confere(pg_temp.entrega(1,true,null,true)->'foto_retirada'='null' and not pg_temp.na_fila(pg_temp.foto('user_psC',3)),'foto usada em outro sorteio fica');
+update premiado_edicoes set foto_ganhador_url=null where id=pg_temp.ed(2);
 select pg_temp.entrega(1,false,null,null) \g /dev/null
 select pg_temp.confere(pg_temp.linha(1)=:'antes'::jsonb,'a entrega não mexe no resto do sorteio');
-select pg_temp.confere(count(*)=4,'entregas registradas') from logs_atividade where registro_id=pg_temp.ed(1)::text and dados_depois ? 'entregue_em';
+select pg_temp.confere(count(*)>=8 and bool_and(usuario_id='user_psAdmin'),'entregas registradas') from logs_atividade where registro_id=pg_temp.ed(1)::text and dados_depois ? 'entregue_em';
 
 -- 13. Ninguém concorrendo: encerra sem ganhador, só com o resultado na mão. Desligado: só o ganhador é avisado.
 select pg_temp.confere(pg_temp.guarda(5,6101,pg_temp.hoje()-20,'12345') and pg_temp.previa(5)->'ganhador'='null' and (pg_temp.previa(5)->>'total_numeros')::int=0,'ninguém concorre');
@@ -253,6 +293,7 @@ select pg_temp.confere(not exists(select 1 from notificacoes where chave like 'p
 select pg_temp.ajuste('ligado','false') \g /dev/null
 update perfis set nome='   ', cidade='' where id='user_psC';
 select pg_temp.confere(pg_temp.confirma(2,'99999','99990')='confirmada' and pg_temp.avisos('premiado_ganhador',2)='user_psC' and pg_temp.avisos('premiado_saiu',2)='','desligado avisa só o ganhador: '||pg_temp.avisos('premiado_saiu',2));
+select pg_temp.confere(link is null,'desligado, o aviso não leva a uma tela sem o programa: '||coalesce(link,'nulo')) from notificacoes where tipo='premiado_ganhador' and chave like '%'||pg_temp.ed(2);
 select pg_temp.confere(ganhador_nome is null and ganhador_cidade is null,'nome em branco fica vazio, e não "cliente"') from premiado_edicoes where id=pg_temp.ed(2);
 select pg_temp.confere(premiado_resumo(pg_temp.regiao())='{"ligado":false,"fecha_em":null,"premio":null,"ultimo":null,"esperando":null}'::jsonb,'desligado não mostra nada');
 
@@ -263,11 +304,33 @@ update premiado_edicoes set status='aberta' where id=pg_temp.ed(1);
 select pg_temp.recusa(format('select pg_temp.como(''user_psAdmin'',%L)',format('select admin_premiado_decidir(%L,%L,null)',pg_temp.ed(80),s)),'55000','já fechou') from unnest(array[true,false]) s;
 update premiado_edicoes set status='confirmada' where id=pg_temp.ed(1);
 
--- 15. Conta do ganhador apagada depois: o sorteio continua contado
-update premiado_edicoes set ganhador_id=null where id=pg_temp.ed(1);
-select pg_temp.confere(pg_temp.previa(1)#>'{ganhador,id}'='null' and pg_temp.previa(1)#>>'{ganhador,numero}'='20010','ganhador sem conta');
+-- 15. A foto e o nome inteiro não sobrevivem à conta: nem apagada, nem anonimizada (lib/conta-exclusao solta o ganhador)
+select pg_temp.ajuste('ligado','true') \g /dev/null
+select pg_temp.entrega(1,true,pg_temp.foto('user_psC',4),true) \g /dev/null
+select pg_temp.confere(pg_temp.foto_no_site()=pg_temp.foto('user_psC',4),'foto antes de a conta sair');
+savepoint antes_da_conta_sair;
+set local role service_role;
+update premiado_edicoes set ganhador_id=null where ganhador_id='user_psC';
+set local role postgres;
+select pg_temp.linha(1) as anonimizada \gset
+rollback to antes_da_conta_sair;
+delete from vitrines_lojas where dono_id='user_psC';
+delete from perfis where id='user_psC';
+select pg_temp.confere(pg_temp.linha(1)=:'anonimizada'::jsonb and ganhador_id is null and foto_ganhador_url is null and not foto_autorizada and ganhador_nome='Caio' and numero_ganhador='20010' and entregue_em is not null,'sem a conta, só o primeiro nome e o número')
+  from premiado_edicoes where id=pg_temp.ed(1);
+select pg_temp.confere(pg_temp.foto_no_site() is null and urls_sem_uso(array[pg_temp.foto('user_psC',4)])=array[pg_temp.foto('user_psC',4)],'a foto sai do site e o arquivo pode ser apagado');
+select pg_temp.confere(p#>'{ganhador,id}'='null' and p#>>'{ganhador,numero}'='20010' and p#>>'{ganhador,nome}'='Caio' and position('Trocado' in p::text)=0,'painel sem a conta: '||p::text) from pg_temp.previa(1) p;
+select pg_temp.recusa('select pg_temp.entrega(1,true,pg_temp.foto(''user_psC'',5),true)','55000','conta de quem ganhou foi apagada');
+select pg_temp.confere(pg_temp.entrega(1,true,null,false)->>'foto_no_site'='false','sem foto, a entrega ainda pode ser marcada');
 
--- 16. Rotina: só pede à rota com período esperando, pelo endereço e segredo do cofre
+-- 16. O prazo dos avisos conta desde o pedido: o que a espera e a conta gastaram não sobra para avisar
+select pg_temp.periodo(9,15), pg_temp.da(9,'user_psA','10000'), pg_temp.da(9,'user_psB','30000') \g /dev/null
+select pg_temp.confere(pg_temp.guarda(9,6102,pg_temp.hoje()-15,'10001'),'resultado do período 9');
+select pg_temp.confere(pg_temp.como('user_psAdmin',format('select admin_premiado_confirmar(%L,''10000'',%L) from pg_sleep(5.1)',pg_temp.ed(9),pg_temp.visto(9)))='confirmada','confirmou depois de 5 segundos');
+select pg_temp.confere(pg_temp.avisos('premiado_ganhador',9)='user_psA' and pg_temp.avisos('premiado_saiu',9)='','passou do prazo: só o ganhador é avisado: '||pg_temp.avisos('premiado_saiu',9));
+select pg_temp.ajuste('ligado','false') \g /dev/null
+
+-- 17. Rotina: só pede à rota com período esperando, pelo endereço e segredo do cofre
 do $$ begin
   create schema if not exists vault;
   create schema if not exists net;

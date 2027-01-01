@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Vazio } from "@/components/ui/vazio";
 import { inteiro, quando } from "@/lib/admin/formato";
 import { DIAS_SEM_RESULTADO, NOME_ACAO, osMaisProximos, quantosNumeros, SITUACAO_ANUNCIO } from "@/lib/premiado/regras";
+import type { ResultadoVisto } from "./actions";
 import { FormConfirmar, FormEntrega, FormResultado } from "./formularios";
 import { dia, endereco, Escolha, Falha, fechamento, Filtro, link, nomeDoPeriodo, SEM_CONTA, type Db, type Regiao } from "./partes";
 
@@ -29,6 +30,8 @@ type Previa = {
 const hojeEmFortaleza = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" });
 /** Dia puro (AAAA-MM-DD) escrito por extenso. */
 const porExtenso = (data: string) => dia.format(new Date(`${data}T12:00:00-03:00`));
+/** O que a tela mostra do resultado: volta para o banco, que recusa se não for mais este. */
+const visto = (r: NonNullable<Previa["resultado"]>): ResultadoVisto => ({ numero: r.numero, concurso: r.concurso, data: r.data });
 const concorrendo = (p: Previa) =>
   `${quantosNumeros(p.total_numeros ?? 0)} de ${inteiro(p.total_pessoas ?? 0)} ${p.total_pessoas === 1 ? "pessoa" : "pessoas"}`;
 
@@ -46,7 +49,7 @@ export async function AbaSorteio({ supabase, regioes, regiao, ligado, edicao }: 
   const filtro = (
     <Filtro aba="sorteio">
       <Escolha rotulo="Região" name="regiao" valor={regiao.id} opcoes={regioes} />
-      {escolhida && <Escolha rotulo="Período" name="edicao" valor={escolhida.id}
+      {escolhida && <Escolha rotulo="Lista até" name="edicao" valor={escolhida.id}
         opcoes={lista!.map((s) => ({ id: s.id, nome: nomeDoPeriodo(s.sabado) }))} />}
     </Filtro>
   );
@@ -67,12 +70,12 @@ export async function AbaSorteio({ supabase, regioes, regiao, ligado, edicao }: 
   return <>
     {filtro}
     <Resultado key={`resultado:${p.id}`} p={p} fechado={fechado} />
-    {p.resultado && <Ganhador key={`ganhador:${p.id}`} p={p} resultado={p.resultado.numero} fechado={fechado} siteDesligado={ligado ? null : regiao.nome} />}
+    {p.resultado && <Ganhador key={`ganhador:${p.id}`} p={p} resultado={p.resultado} fechado={fechado} siteDesligado={ligado ? null : regiao.nome} />}
     {p.situacao === "confirmada" && (
       <Cartao aria-labelledby="entrega">
         <h2 id="entrega" className="text-base font-semibold text-beringela">Entrega do prêmio</h2>
         {p.entregue_em && <p className="text-sm text-texto-suave">{`Marcado como entregue em ${quando(p.entregue_em)}.`}</p>}
-        <FormEntrega key={p.id} edicao={p.id} regiao={p.regiao_id} entregue={p.entregue_em !== null} foto={p.foto_url} autorizada={p.foto_autorizada} />
+        <FormEntrega key={p.id} edicao={p.id} temConta={!!p.ganhador?.id} entregue={p.entregue_em !== null} foto={p.foto_url} autorizada={p.foto_autorizada} />
       </Cartao>
     )}
   </>;
@@ -105,7 +108,7 @@ function Resultado({ p, fechado }: { p: Previa; fechado: boolean }) {
           Ver na página da Caixa <ExternalLink className="size-4 shrink-0" aria-hidden /><span className="sr-only"> (nova aba)</span>
         </a>
         <FormResultado edicao={p.id} primeiroDia={p.sabado} hoje={hojeEmFortaleza.format(new Date())}
-          aberto={!r && (p.busca_falhou || !p.procurando || demorou)} atual={r && { numero: r.numero, concurso: r.concurso, data: r.data }} />
+          aberto={!r && (p.busca_falhou || !p.procurando || demorou)} atual={r && visto(r)} />
       </>}
     </Cartao>
   );
@@ -116,7 +119,7 @@ const AVISO_ANUNCIO: Record<string, string> = {
   bloqueado: "O anúncio que deu este número foi bloqueado. Abra a ficha da pessoa e confira antes de confirmar.",
 };
 
-function Ganhador({ p, resultado, fechado, siteDesligado }: { p: Previa; resultado: string; fechado: boolean; siteDesligado: string | null }) {
+function Ganhador({ p, resultado, fechado, siteDesligado }: { p: Previa; resultado: NonNullable<Previa["resultado"]>; fechado: boolean; siteDesligado: string | null }) {
   const g = p.ganhador;
   const vizinhos = p.vizinhos ?? [];
   const aviso = !fechado && g?.anuncio ? AVISO_ANUNCIO[g.anuncio] : undefined;
@@ -130,7 +133,8 @@ function Ganhador({ p, resultado, fechado, siteDesligado }: { p: Previa; resulta
       {g ? <>
         <div>
           <p className="text-lg font-semibold text-beringela">{g.nome ?? (g.id ? "Sem nome" : SEM_CONTA)}</p>
-          {g.id && <Link href={`/admin/usuarios/${g.id}`} prefetch={false} className={link}>Ver contato</Link>}
+          {g.id ? <Link href={`/admin/usuarios/${g.id}`} prefetch={false} className={link}>Ver contato</Link>
+            : g.nome && <p className="text-sm text-texto-suave">{SEM_CONTA}</p>}
         </div>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm @max-3xs/painel:block">
           <dt className="text-texto-suave">Número</dt><dd className="font-semibold text-beringela tabular-nums">{g.numero}</dd>
@@ -146,7 +150,7 @@ function Ganhador({ p, resultado, fechado, siteDesligado }: { p: Previa; resulta
       </> : <p className="text-sm text-beringela">{fechado ? "Ninguém concorria neste período." : "Ninguém concorre neste período. Encerre para mostrar o resultado sem ganhador."}</p>}
       {siteDesligado && <p className="text-sm text-texto-suave">{`O Mercado Premiado está desligado em ${siteDesligado}: o site só mostra o resultado quando ele for ligado.`}</p>}
       {aviso && <Alert variant="warning" role="status">{aviso}</Alert>}
-      <FormConfirmar key={p.id} edicao={p.id} numero={g?.numero ?? null} resultado={resultado} aberto={!fechado} />
+      <FormConfirmar key={p.id} edicao={p.id} numero={g?.numero ?? null} resultado={visto(resultado)} aberto={!fechado} />
     </Cartao>
   );
 }

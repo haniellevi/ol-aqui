@@ -7,7 +7,7 @@ import { CampoArquivo } from "@/components/ui/campo-arquivo";
 import { Aviso, estiloCampo } from "./ui";
 
 export function ImagemGestao({ tipo, id, campo, rotulo, valor, onEnvio }: {
-  tipo: "usuario" | "loja" | "premio"; id?: string; campo: string; rotulo: string; valor?: string | null;
+  tipo: "usuario" | "loja" | "premio" | "ganhador"; id?: string; campo: string; rotulo: string; valor?: string | null;
   onEnvio: (enviando: boolean) => void;
 }) {
   const [url, setUrl] = useState(valor ?? "");

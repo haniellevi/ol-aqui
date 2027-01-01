@@ -11,6 +11,7 @@ const PRAZO_BUSCA_MS = 25_000;
 /** Quantos concursos dá para voltar a partir do mais novo. São dois por semana: cobre mais de um mês. */
 const VOLTAS = 12;
 const PREMIOS = 5;
+const ZERADO = "00000";
 
 export type Extracao = { concurso: number; data: string /* AAAA-MM-DD */; numero: string /* 5 dígitos */ };
 /** "ainda_nao": a Caixa respondeu certo e não houve extração depois do fechamento. "falhou": precisa de alguém. */
@@ -36,10 +37,14 @@ export function lerExtracao(json: unknown, agora = new Date()): Extracao | null 
   const data = partes ? `${partes[3]}-${partes[2]}-${partes[1]}` : null;
   if (!diaQueExiste(data) || data > diaFortaleza.format(agora)) return null;
 
-  // A Caixa publica 6 dígitos com zero na frente. Os cinco prêmios iguais são lista ainda não preenchida.
+  // A Caixa publica 6 dígitos com zero na frente.
   if (!Array.isArray(listaDezenas) || listaDezenas.length !== PREMIOS) return null;
-  if (!listaDezenas.every((d): d is string => typeof d === "string" && /^0?\d{5}$/.test(d)) || new Set(listaDezenas).size === 1) return null;
-  return { concurso, data, numero: listaDezenas[0].slice(-5) };
+  if (!listaDezenas.every((d): d is string => typeof d === "string" && /^0?\d{5}$/.test(d))) return null;
+  // Lista ainda não preenchida: prêmios todos iguais, zeros repetidos ou o 1º prêmio zerado. Se um dia o 1º prêmio for
+  // mesmo 00000, alguém digita no painel.
+  const premios = listaDezenas.map((d) => d.slice(-5));
+  if (new Set(premios).size === 1 || premios[0] === ZERADO || premios.filter((d) => d === ZERADO).length > 1) return null;
+  return { concurso, data, numero: premios[0] };
 }
 
 /**

@@ -282,7 +282,7 @@ test('resumo que falhou é nulo para a página e continua "desligado" para quem 
 test('página ligada: lista fechada esperando o resultado tem um cartão curto, antes do último sorteio', async () => {
   const ultimo = { numeroLoteria: '12345', numeroGanhador: '12340', nome: 'Ana', cidade: 'Corrente', foto: null, extracaoEm: '2027-01-06', vizinhos: ['12340', '12351'] };
   const texto = visivel((await pagina({ resumo: { ...LIGADO, ultimo, esperando: '2027-02-05' } })).html);
-  assert.match(texto, /A lista que fechou em 5 de fevereiro está esperando o resultado da Loteria Federal\./);
+  assert.match(texto, /A lista que fechou em 5 de fevereiro está esperando a confirmação do resultado\./);
   assert.ok(texto.indexOf('está esperando') < texto.indexOf('Último sorteio'));
   assert.match(texto, /Ver os 2 números mais próximos/);
   assert.doesNotMatch(visivel((await pagina({ resumo: LIGADO })).html), /está esperando/);

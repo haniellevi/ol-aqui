@@ -79,16 +79,18 @@ async function tela(busca = {}, op = {}) {
 const laranjas = (html) => (html.match(/<(?:button|a)[^>]*\bbg-(?:laranja|primary)\b(?!\/)[^>]*>/g) ?? []).length;
 
 function acoes(op = {}) {
-  const chamadas = [];
+  const chamadas = [], apagadas = [], falhas = [], atualizou = [];
   const modulo = carregar('src/app/admin/premiado/actions.ts', {
     '@/lib/admin/auth': { exigirAdmin: async () => {
       if (op.semPermissao) throw Error('NEXT_NOT_FOUND');
       return { supabase: { rpc: async (nome, args) => { chamadas.push({ nome, args }); return { data: op.data ?? null, error: op.erro ?? null }; } }, userId: 'admin' };
     } },
-    'next/cache': { revalidatePath() {} },
+    '@/lib/conta-exclusao': { apagarDaFila: async (url) => { apagadas.push(url); if (op.arquivoFalha) throw Error('fora do ar'); } },
+    '@/lib/falhas': { registrarFalha: async (tipo) => { falhas.push(tipo); } },
+    'next/cache': { revalidatePath() { atualizou.push(true); } },
     'next/navigation': { unstable_rethrow(e) { if (e.message?.startsWith('NEXT_')) throw e; } },
   });
-  return { ...modulo, chamadas };
+  return { ...modulo, chamadas, apagadas, falhas, atualizou };
 }
 const PREMIO = { regiao: REGIAO, sabado: '2027-02-06', titulo: '  Bicicleta ', texto: 'Aro 29', premio_foto_url: 'https://fotos.test/bici.webp', loja: LOJA };
 
@@ -208,6 +210,26 @@ test('Período anterior: mostra o prêmio e os números, sem formulário para mu
   assert.match(html, /já fechou/);
   assert.doesNotMatch(html, /name="titulo"|Salvar prêmio/);
   assert.equal(pedidos.some((p) => p.tabela === 'vitrines_lojas'), false);
+});
+
+test('o filtro diz "Lista até" e só a data, igual nas duas abas, com o período aberto em primeiro e uma vez só', async () => {
+  const opcoes = (html) => [...html.matchAll(/<option([^>]*)>([^<]*)</g)].map((o) => o[2] + (/selected/.test(o[1]) ? ' *' : '')).filter((o) => /\d|tual/.test(o));
+  const aberto = await tela({ regiao: REGIAO });
+  assert.match(visivel(aberto.html), /Região.*Lista até/s);
+  assert.equal(opcoes(aberto.html)[0], '05/02/2027 *');
+  const fechada = { ...RESUMO, edicao: { ...RESUMO.edicao, id: VELHA, sabado: '2027-01-02', aberta: false } };
+  const velho = await tela({ regiao: REGIAO, edicao: VELHA }, { funcoes: { admin_premiado_resumo: fechada } });
+  assert.deepEqual(opcoes(velho.html), ['05/02/2027', '01/01/2027 *']);
+  assert.match(velho.html, /<option value="">05\/02\/2027/, 'o aberto continua sem ID no endereço');
+  const peloId = await tela({ regiao: REGIAO, edicao: EDICAO });
+  assert.equal(opcoes(peloId.html).filter((o) => o.startsWith('05/02/2027')).length, 1, 'o aberto pedido pelo ID não aparece duas vezes');
+  assert.equal(opcoes(peloId.html)[0], '05/02/2027 *');
+  const semAberto = await tela({ regiao: REGIAO, edicao: VELHA }, { funcoes: { admin_premiado_resumo: { ...fechada, periodos: [{ id: VELHA, sabado: '2026-12-05' }] } } });
+  assert.deepEqual(opcoes(semAberto.html), ['Atual', '04/12/2026 *'], 'período aberto que ainda não nasceu no banco');
+  const sorteado = await sorteio();
+  assert.match(visivel(sorteado.html), /Região.*Lista até/s);
+  assert.deepEqual(opcoes(sorteado.html), ['18/12/2026 *', '06/11/2026']);
+  for (const html of [aberto.html, sorteado.html]) assert.doesNotMatch(html, />Até \d|Período atual/);
 });
 
 test('Período que não é desta região volta ao atual; falha de leitura tem saída e não vira zero', async () => {
@@ -393,7 +415,10 @@ test('foto do prêmio usa o envio do painel, só para administrador e região qu
   const ambiente = (op = {}) => {
     const caminhos = [];
     const modulo = carregar('src/app/admin/imagens-actions.ts', {
-      '@/lib/admin/auth': { exigirAdmin: async () => { if (op.semPermissao) throw Error('NEXT_NOT_FOUND'); return { supabase: { from: (t) => {
+      '@/lib/admin/auth': { exigirAdmin: async () => { if (op.semPermissao) throw Error('NEXT_NOT_FOUND'); return { supabase: { rpc: async (nome, args) => {
+        assert.deepEqual([nome, args], ['admin_premiado_previa', { p_edicao: EDICAO }]);
+        return op.previa?.code ? { data: null, error: op.previa } : { data: { ...PREVIA, situacao: 'confirmada', ...op.previa }, error: null };
+      }, from: (t) => {
         assert.equal(t, 'microrregioes');
         const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: op.semRegiao ? null : { id: REGIAO }, error: null }) };
         return q;
@@ -412,8 +437,16 @@ test('foto do prêmio usa o envio do painel, só para administrador e região qu
     assert.ok((await a.prepararFotoGestao(...args)).erro);
     assert.deepEqual(a.caminhos, []);
   }
+  // A foto de quem ganhou fica na pasta da conta, para sair junto com ela. Quem diz a conta é o banco, não a tela.
   const ganhador = ambiente();
-  assert.ok((await ganhador.prepararFotoGestao('premio', REGIAO, 'foto_ganhador_url', 'webp')).urlEnvio, 'a foto de quem ganhou usa o mesmo caminho');
+  assert.match((await ganhador.prepararFotoGestao('ganhador', EDICAO, 'foto_ganhador_url', 'webp')).urlPublica, /^https:\/\/fotos\.test\/user_g1\/premiado\/admin-[0-9a-f-]+\.webp$/);
+  for (const [op, args] of [[{}, ['ganhador', 'x', 'foto_ganhador_url', 'webp']], [{}, ['ganhador', EDICAO, 'avatar_url', 'webp']], [{}, ['premio', REGIAO, 'foto_ganhador_url', 'webp']],
+    [{ previa: { situacao: 'pronto' } }, ['ganhador', EDICAO, 'foto_ganhador_url', 'webp']], [{ previa: { ganhador: { ...PREVIA.ganhador, id: null } } }, ['ganhador', EDICAO, 'foto_ganhador_url', 'webp']],
+    [{ previa: { ganhador: null } }, ['ganhador', EDICAO, 'foto_ganhador_url', 'webp']], [{ previa: { code: 'P0002', message: 'x' } }, ['ganhador', EDICAO, 'foto_ganhador_url', 'webp']]]) {
+    const b = ambiente(op);
+    assert.ok((await b.prepararFotoGestao(...args)).erro, JSON.stringify([op, args]));
+    assert.deepEqual(b.caminhos, []);
+  }
   const a = ambiente();
   assert.match((await a.prepararFotoGestao('premio', REGIAO, 'premio_foto_url', 'webp')).urlPublica, new RegExp(`^https://fotos.test/premiado/${REGIAO}/admin-[0-9a-f-]+\\.webp$`));
 });
@@ -458,7 +491,7 @@ test('Sorteio: só períodos fechados, abre no que espera confirmação, e o end
   assert.deepEqual(pedidos.find((p) => p.nome === 'admin_premiado_sorteios').args, { p_regiao: REGIAO });
   assert.deepEqual(pedidos.find((p) => p.nome === 'admin_premiado_previa').args, { p_edicao: EDICAO }, 'o pronto vem antes do que ainda espera o resultado');
   assert.ok(!pedidos.some((p) => p.nome === 'admin_premiado_resumo'));
-  assert.match(html, new RegExp(`<option(?=[^>]*value="${EDICAO}")(?=[^>]*selected)[^>]*>Até 18/12/2026<`));
+  assert.match(html, new RegExp(`<option(?=[^>]*value="${EDICAO}")(?=[^>]*selected)[^>]*>18/12/2026<`));
   assert.doesNotMatch(html, /Período atual/);
   assert.deepEqual((await sorteio({}, { busca: { edicao: VELHA } })).pedidos.find((p) => p.nome === 'admin_premiado_previa').args, { p_edicao: VELHA });
   const soEspera = await sorteio({ situacao: 'esperando', resultado: null, ganhador: null, vizinhos: null }, { lista: [SORTEIO(ID, '2027-01-02', 'esperando'), SORTEIO(VELHA, '2026-11-07', 'confirmada')] });
@@ -491,6 +524,7 @@ test('Sorteio esperando: diz o que falta, a última busca e se falhou, com a pá
   assert.doesNotMatch(conteudo(ok.html), /falhou/);
   assert.match(ok.html, /<a(?=[^>]*href="https:\/\/loterias\.caixa\.gov\.br\/Paginas\/Federal\.aspx")(?=[^>]*rel="[^"]*noopener)[^>]*>/);
   for (const campo of ['numero', 'concurso', 'data', 'edicao']) assert.match(ok.html, new RegExp(`name="${campo}"`));
+  assert.match(ok.html, /<input type="hidden" name="visto" value="null"/, 'sem resultado, diz que não viu nenhum');
   assert.match(ok.html, /<input(?=[^>]*name="data")(?=[^>]*min="2026-12-19")/, 'só depois da sexta');
   assert.doesNotMatch(ok.html, /Confirmar ganhador|Encerrar sem ganhador|Corrigir/);
   const falhou = await sorteio({ ...esperando, busca_falhou: true });
@@ -510,6 +544,7 @@ test('Sorteio pronto: resultado com a origem, ganhador com o contato na ficha, t
   assert.match(html, /<button[^>]*>(?:<span[^>]*>)?Confirmar ganhador/);
   assert.equal(laranjas(html), 1, 'um botão laranja');
   assert.match(html, /<summary[^>]*>Corrigir o resultado/);
+  assert.match(html, /<input type="hidden" name="visto" value="\{&quot;numero&quot;:&quot;33701&quot;,&quot;concurso&quot;:6128,&quot;data&quot;:&quot;2026-12-23&quot;\}"/, 'a correção leva o resultado que a tela mostra');
   assert.doesNotMatch(html, /<details[^>]*open=""/, 'corrigir fica recolhido');
   assert.doesNotMatch(t, /apagado|bloqueado|Prêmio entregue|está desligado/);
   assert.match(conteudo((await sorteio({ resultado: { ...PREVIA.resultado, digitado: true, digitado_por: 'Raniel' } })).html), /Digitado por Raniel/);
@@ -549,9 +584,13 @@ test('Sorteio confirmado: o que foi gravado e a entrega; nada mais para mudar no
   assert.match(foto, /<input(?=[^>]*name="entregue")(?=[^>]*checked)/);
   assert.match(foto, /<input(?=[^>]*name="foto_ganhador_url")(?=[^>]*value="https:\/\/fotos\.test\/g\.webp")/);
   assert.match(conteudo(foto), /26\/12\/2026/);
-  const semConta = (await sorteio({ ...fim, ganhador: { ...PREVIA.ganhador, id: null, nome: null, cidade: null } })).html;
-  assert.match(conteudo(semConta), /Conta apagada/);
-  assert.doesNotMatch(semConta, /Ver contato/);
+  for (const nome of [null, 'Antônia']) {
+    const semConta = (await sorteio({ ...fim, ganhador: { ...PREVIA.ganhador, id: null, nome, cidade: null } })).html;
+    assert.match(conteudo(semConta), nome ? /Antônia Conta apagada/ : /Conta apagada/);
+    assert.equal(conteudo(semConta).split('Conta apagada').length, 2, 'uma vez só');
+    assert.doesNotMatch(semConta, /Ver contato|name="autorizada"/, 'sem conta não há foto para mostrar');
+    assert.match(semConta, /name="entregue"/);
+  }
   const sem = (await sorteio({ ...fim, situacao: 'sem_ganhador', ganhador: null, vizinhos: [], total_numeros: 0, total_pessoas: 0 })).html;
   assert.match(conteudo(sem), /Encerrado sem ganhador/);
   assert.doesNotMatch(sem, /name="entregue"|Encerrar sem ganhador|Corrigir/);
@@ -562,8 +601,17 @@ test('digitar o resultado: aceita 5 números ou os 6 da Caixa com zero na frente
   for (const [numero, vai] of [['33701', '33701'], [' 033701 ', '33701'], ['00000', '00000'], ['000000', '00000']]) {
     const a = acoes();
     assert.ok((await a.digitarResultado(null, formulario({ ...CERTO, numero }))).ok);
-    assert.deepEqual(a.chamadas, [{ nome: 'admin_premiado_digitar_resultado', args: { p_edicao: EDICAO, p_concurso: 6128, p_data: '2026-12-23', p_numero: vai } }]);
+    assert.deepEqual(a.chamadas, [{ nome: 'admin_premiado_digitar_resultado', args: { p_edicao: EDICAO, p_concurso: 6128, p_data: '2026-12-23', p_numero: vai, p_resultado_visto: null } }]);
   }
+  // Vai também o resultado que a tela mostrava; recusado porque mudou, a tela se atualiza.
+  const visto = { numero: '56338', concurso: 6127, data: '2026-12-19' };
+  const b = acoes({ erro: { code: '40001', message: 'O resultado mudou. Confira de novo.' } });
+  assert.equal((await b.digitarResultado(null, formulario({ ...CERTO, visto: JSON.stringify(visto) }))).erro, 'O resultado mudou. Confira de novo.');
+  assert.deepEqual(b.chamadas[0].args.p_resultado_visto, visto);
+  assert.ok(b.atualizou.length);
+  const c = acoes();
+  assert.ok((await c.digitarResultado(null, formulario({ ...CERTO, visto: '{quebrado' }))).erro);
+  assert.deepEqual(c.chamadas, []);
   for (const [mais, texto] of [[{ numero: '133701' }, /5 números/], [{ numero: '3701' }, /5 números/], [{ numero: '33.701' }, /5 números/], [{ numero: '' }, /5 números/], [{ concurso: '0' }, /concurso/], [{ concurso: '-5' }, /concurso/],
     [{ concurso: '6128a' }, /concurso/], [{ concurso: '99999999999' }, /concurso/], [{ data: '' }, /data/], [{ data: '2026-02-31' }, /data/], [{ data: '23/12/2026' }, /data/], [{ edicao: 'x' }, /[Pp]eríodo/]]) {
     const a = acoes();
@@ -573,16 +621,19 @@ test('digitar o resultado: aceita 5 números ou os 6 da Caixa com zero na frente
   assert.equal((await acoes({ erro: { code: '55000', message: 'Este sorteio já foi confirmado e não muda mais.' } }).digitarResultado(null, formulario(CERTO))).erro, 'Este sorteio já foi confirmado e não muda mais.');
 });
 
+// O resultado inteiro que a tela mostra: os 5 números, o concurso e a data.
+const VISTO = { numero: '33701', concurso: 6128, data: '2026-12-23' };
+
 test('confirmar: manda o número e o resultado que a tela mostrou, e a recusa chega como o banco escreveu', async () => {
   const a = acoes({ data: 'confirmada' });
-  assert.match((await a.confirmarSorteio(null, { edicao: EDICAO, numero: '33700', resultado: '33701' })).ok, /confirmado/i);
-  assert.deepEqual(a.chamadas, [{ nome: 'admin_premiado_confirmar', args: { p_edicao: EDICAO, p_numero_visto: '33700', p_resultado_visto: '33701' } }]);
+  assert.match((await a.confirmarSorteio(null, { edicao: EDICAO, numero: '33700', resultado: VISTO })).ok, /confirmado/i);
+  assert.deepEqual(a.chamadas, [{ nome: 'admin_premiado_confirmar', args: { p_edicao: EDICAO, p_numero_visto: '33700', p_resultado_visto: VISTO } }]);
   const b = acoes({ data: 'sem_ganhador' });
-  assert.match((await b.confirmarSorteio(null, { edicao: EDICAO, numero: null, resultado: '33701' })).ok, /sem ganhador/);
+  assert.match((await b.confirmarSorteio(null, { edicao: EDICAO, numero: null, resultado: VISTO })).ok, /sem ganhador/);
   assert.equal(b.chamadas[0].args.p_numero_visto, null, 'sem ganhador vai nulo, não texto vazio');
   const mudou = { code: '40001', message: 'O resultado mudou. Confira de novo.' };
-  assert.equal((await acoes({ erro: mudou }).confirmarSorteio(null, { edicao: EDICAO, numero: '33700', resultado: '33701' })).erro, mudou.message);
-  for (const ruim of [{ edicao: 'x', numero: '33700', resultado: '33701' }, { edicao: EDICAO, numero: '3370', resultado: '33701' }, { edicao: EDICAO, numero: '33700', resultado: null }, { edicao: EDICAO, numero: '', resultado: '33701' }]) {
+  assert.equal((await acoes({ erro: mudou }).confirmarSorteio(null, { edicao: EDICAO, numero: '33700', resultado: VISTO })).erro, mudou.message);
+  for (const ruim of [{ edicao: 'x', numero: '33700', resultado: VISTO }, { edicao: EDICAO, numero: '3370', resultado: VISTO }, { edicao: EDICAO, numero: '33700', resultado: null }, { edicao: EDICAO, numero: '33700', resultado: '33701' }, { edicao: EDICAO, numero: '33700', resultado: { ...VISTO, numero: '3370' } }, { edicao: EDICAO, numero: '', resultado: VISTO }]) {
     const c = acoes({ data: 'confirmada' });
     assert.ok((await c.confirmarSorteio(null, ruim)).erro, JSON.stringify(ruim));
     assert.deepEqual(c.chamadas, []);
@@ -598,30 +649,47 @@ test('a janela de confirmar diz o número, e vale o que ela mostrou mesmo que a 
     '@/app/admin/configuracoes/actions': {}, './actions': {}, '@/app/admin/imagens-actions': {},
   });
   const botao = (no) => (!no || typeof no !== 'object' ? null : Array.isArray(no) ? no.map(botao).find(Boolean) : no.props?.onClick ? no : botao(no.props?.children));
-  const props = { edicao: EDICAO, numero: '33700', resultado: '33701', aberto: true };
+  const props = { edicao: EDICAO, numero: '33700', resultado: VISTO, aberto: true };
   const clique = botao(FormConfirmar(props)).props.onClick();
-  props.numero = '11111'; props.resultado = '22222';
+  props.numero = '11111'; props.resultado = { ...VISTO, numero: '22222' };
   assert.match(perguntas[0].titulo, /33700/);
   assert.match(perguntas[0].texto, /Depois de confirmar, o resultado aparece no site e não muda mais\./);
   responder(true);
   await clique;
-  assert.deepEqual(enviados, [{ edicao: EDICAO, numero: '33700', resultado: '33701' }]);
-  const naoQuis = botao(FormConfirmar({ edicao: EDICAO, numero: null, resultado: '33701', aberto: true })).props.onClick();
+  assert.deepEqual(enviados, [{ edicao: EDICAO, numero: '33700', resultado: VISTO }]);
+  const naoQuis = botao(FormConfirmar({ edicao: EDICAO, numero: null, resultado: VISTO, aberto: true })).props.onClick();
   assert.match(perguntas[1].titulo, /sem ganhador/);
   responder(false);
   await naoQuis;
   assert.equal(enviados.length, 1, 'cancelar não envia');
 });
 
-test('entrega: foto só vai com a autorização marcada', async () => {
-  const mandar = async (campos) => { const a = acoes(); const r = await a.salvarEntrega(null, formulario({ edicao: EDICAO, ...campos })); return { r, args: a.chamadas[0]?.args }; };
-  const foto = 'https://fotos.test/g.webp';
-  assert.deepEqual((await mandar({ entregue: 'on', autorizada: 'on', foto_ganhador_url: foto })).args, { p_edicao: EDICAO, p_entregue: true, p_foto: foto, p_autorizada: true });
+test('entrega: foto só vai com a autorização marcada, e a mensagem só fala da foto quando ela está no site', async () => {
+  const mandar = async (campos, data = { foto_no_site: false, foto_retirada: null }, op = {}) => { const a = acoes({ data, ...op }); const r = await a.salvarEntrega(null, formulario({ edicao: EDICAO, ...campos })); return { r, a, args: a.chamadas[0]?.args }; };
+  const foto = 'https://fotos.test/g.webp', comFoto = { entregue: 'on', autorizada: 'on', foto_ganhador_url: foto };
+  assert.deepEqual((await mandar(comFoto)).args, { p_edicao: EDICAO, p_entregue: true, p_foto: foto, p_autorizada: true });
   assert.deepEqual((await mandar({ foto_ganhador_url: foto })).args, { p_edicao: EDICAO, p_entregue: false, p_foto: null, p_autorizada: false });
-  assert.match((await mandar({ entregue: 'on' })).r.ok, /nenhuma foto aparece/i);
+  assert.equal((await mandar(comFoto, { foto_no_site: true, foto_retirada: null })).r.ok, 'Entrega salva. A foto aparece no resultado.');
+  assert.equal((await mandar(comFoto)).r.ok, 'Entrega salva.', 'programa desligado, conta na lixeira ou sorteio mais novo: não promete');
+  assert.equal((await mandar({ entregue: 'on' })).r.ok, 'Entrega salva.');
   const ruim = await mandar({ autorizada: 'on', foto_ganhador_url: 'http://fotos.test/g.webp' });
   assert.match(ruim.r.erro, /https/);
   assert.equal(ruim.args, undefined);
+});
+
+test('entrega: a foto trocada ou retirada é apagada depois de o banco aceitar; se falhar, a entrega continua salva e fica anotado', async () => {
+  const antiga = 'https://fotos.test/user_g1/premiado/admin-1.webp', campos = { edicao: EDICAO, entregue: 'on' };
+  const a = acoes({ data: { foto_no_site: false, foto_retirada: antiga } });
+  assert.ok((await a.salvarEntrega(null, formulario(campos))).ok);
+  assert.deepEqual([a.apagadas, a.falhas], [[antiga], []]);
+  const falhou = acoes({ data: { foto_no_site: false, foto_retirada: antiga }, arquivoFalha: true });
+  assert.equal((await falhou.salvarEntrega(null, formulario(campos))).ok, 'Entrega salva.');
+  assert.deepEqual(falhou.falhas, ['limpeza_lixeira']);
+  for (const op of [{ data: { foto_no_site: true, foto_retirada: null } }, { erro: { code: '55P03', message: 'Este sorteio está sendo mudado agora.' } }]) {
+    const b = acoes(op);
+    await b.salvarEntrega(null, formulario(campos));
+    assert.deepEqual(b.apagadas, [], 'nada saiu do banco, nada sai do armazenamento');
+  }
 });
 
 test('Sorteio: quem não é administrador não digita, não confirma e não registra entrega', async () => {

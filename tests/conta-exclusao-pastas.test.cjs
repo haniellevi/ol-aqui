@@ -99,3 +99,52 @@ test('apagarConta: põe as duas pastas na fila e apaga os arquivos das duas', as
   assert.deepEqual(fila, ['user_novo1', 'user_antigo1']);
   assert.deepEqual(removidos.sort(), ['user_antigo1/b.webp', 'user_novo1/a.webp']);
 });
+
+// Banco falso para a conta que fica sem dados e para a fila de arquivos: anota a ordem do que foi pedido.
+function bancoAnotado(op = {}) {
+  const passos = [];
+  const db = {
+    from(tabela) {
+      const p = { tabela };
+      const q = {
+        then(res) {
+          passos.push(p);
+          if (tabela === 'perfis' && p.acao === 'delete') return res({ error: { code: '55000', message: 'Conteúdo congelado exige revisão' } });
+          return res({ data: [], error: null });
+        },
+      };
+      for (const acao of ['select', 'upsert', 'update', 'delete']) q[acao] = (valores) => { p.acao ??= acao; if (acao !== 'select') p.valores = valores; return q; };
+      for (const filtro of ['eq', 'in', 'neq', 'is', 'or', 'not']) q[filtro] = (...f) => { (p.filtros ??= []).push([filtro, ...f]); return q; };
+      return q;
+    },
+    rpc: async (nome, args) => { passos.push({ rpc: nome }); return { data: nome === 'urls_sem_uso' ? args.p_urls.filter((u) => u !== op.emUso) : null, error: null }; },
+    storage: { from: () => ({
+      list: async () => { passos.push({ storage: 'list' }); return { data: [], error: null }; },
+      getPublicUrl: (c) => ({ data: { publicUrl: `https://x/storage/v1/object/public/anuncios/${c}` } }),
+      remove: async (c) => { passos.push({ storage: 'remove', caminhos: c }); return { error: op.storageErro ? { message: 'fora do ar' } : null }; },
+    }) },
+  };
+  return { db, passos };
+}
+
+test('apagarConta: conta que fica sem dados também solta o sorteio ganho, antes de conferir os arquivos', async () => {
+  const { db, passos } = bancoAnotado();
+  await modulo(db).apagarConta('user_novo1');
+  const solta = passos.findIndex((p) => p.tabela === 'premiado_edicoes');
+  assert.deepEqual(passos[solta], { tabela: 'premiado_edicoes', acao: 'update', valores: { ganhador_id: null }, filtros: [['eq', 'ganhador_id', 'user_novo1']] });
+  assert.ok(solta < passos.findIndex((p) => p.storage === 'list'), 'a foto sai do banco antes de o arquivo ser conferido');
+});
+
+test('apagarDaFila: apaga o arquivo na hora e só então o tira da fila; em uso fica; se o armazenamento falhar, a fila guarda', async () => {
+  const url = 'https://x/storage/v1/object/public/anuncios/user_novo1/premiado/admin-1.webp';
+  const certo = bancoAnotado();
+  await modulo(certo.db).apagarDaFila(url);
+  assert.deepEqual(certo.passos, [{ rpc: 'urls_sem_uso' }, { storage: 'remove', caminhos: ['user_novo1/premiado/admin-1.webp'] },
+    { tabela: 'limpeza_arquivos', acao: 'delete', valores: undefined, filtros: [['eq', 'url', url]] }]);
+  const emUso = bancoAnotado({ emUso: url });
+  await modulo(emUso.db).apagarDaFila(url);
+  assert.equal(emUso.passos.some((p) => p.storage), false);
+  const falhou = bancoAnotado({ storageErro: true });
+  await assert.rejects(modulo(falhou.db).apagarDaFila(url), /fora do ar/);
+  assert.equal(falhou.passos.some((p) => p.tabela === 'limpeza_arquivos'), false, 'continua na fila');
+});

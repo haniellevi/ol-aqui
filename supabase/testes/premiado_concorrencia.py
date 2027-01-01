@@ -391,21 +391,35 @@ def verificar_ligar(sql, checked):
 
 
 def verificar_sorteio(sql, checked):
-    """Sorteio: dois toques em confirmar, correção e bloqueio ao mesmo tempo. Devolve os segundos para confirmar com 5 mil avisos."""
+    """Sorteio: confirmar ao mesmo tempo que outro toque, uma correção, a busca, um bloqueio e a exclusão da conta que ganharia.
+    Devolve os segundos para confirmar com 5 mil avisos. O corte dos avisos em 5 segundos é conferido no 944."""
     juntos, confere, ajuste = ferramentas(sql, checked)
     ADM, ED = 'user_peAdmin', '94490000-0000-4000-a000-000000000001'
 
     def como(comando):
         return f"set local request.jwt.claim.role='authenticated'; set local request.jwt.claim.sub='{ADM}'; {comando}"
 
+    def visto(numero):
+        return f"jsonb_build_object('numero','{numero}','concurso',6200,'data',current_date-10)"
+
     def confirmar(numero, resultado):
-        return como(f"select public.admin_premiado_confirmar('{ED}','{numero}','{resultado}')")
+        return como(f"select public.admin_premiado_confirmar('{ED}','{numero}',{visto(resultado)})")
+
+    def digitar(numero, viu):
+        return como(f"select public.admin_premiado_digitar_resultado('{ED}',6200,current_date-10,'{numero}',{viu})")
+
+    def bloquear(pessoa):
+        return como(f"select public.admin_bloquear_usuario('{pessoa}',true,'Teste do sorteio')")
 
     def transacao(comando, espera=0.5):
         return f"begin; {comando}; select pg_sleep({espera}); commit;"
 
     def abrir():
         checked(sql(f"""delete from public.notificacoes where usuario_id like 'user_pe%'; delete from public.contas_bloqueadas where usuario_id like 'user_pe%';
+          delete from public.contas_revogadas where usuario_id like 'user_pe%';
+          insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em,e_admin)
+            select x.id,m.id,'Pessoa Sorteada','Corrente',x.zap,now(),x.id='{ADM}' from public.microrregioes m,
+              (values ('{ADM}','5589999944901'),('user_peA','5589999944902'),('user_peB','5589999944903')) x(id,zap) where m.slug='corrente-pi' on conflict (id) do nothing;
           delete from public.premiado_numeros; delete from public.premiado_edicoes;
           insert into public.premiado_edicoes(id,microrregiao_id,sabado,abre_em,fecha_em,numero_loteria,concurso,extracao_em)
             select '{ED}',id,current_date-10,now()-interval '40 days',now()-interval '10 days','50000',6200,current_date-10 from public.microrregioes where slug='corrente-pi';
@@ -419,9 +433,6 @@ def verificar_sorteio(sql, checked):
             b = pool.submit(sql, f"begin; {segundo}; commit;")
             return a.result(), b.result()
 
-    checked(sql(f"""insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em,e_admin)
-      select x.id,m.id,'Pessoa Sorteada','Corrente',x.zap,now(),x.id='{ADM}' from public.microrregioes m,
-        (values ('{ADM}','5589999944901'),('user_peA','5589999944902'),('user_peB','5589999944903')) x(id,zap) where m.slug='corrente-pi';"""))
     ajuste('ligado', 'true')
 
     # Dois toques em "Confirmar": um sorteio, um registro e um aviso por pessoa
@@ -433,14 +444,14 @@ def verificar_sorteio(sql, checked):
 
     # A correção entrou primeiro: a tela velha não confirma
     abrir()
-    a, b = atras(como(f"select public.admin_premiado_digitar_resultado('{ED}',6200,current_date-10,'40001')"), confirmar('50001', '50000'))
+    a, b = atras(digitar('40001', visto('50000')), confirmar('50001', '50000'))
     checked(a)
     assert b.returncode and 'O resultado mudou' in b.stderr, b.stderr
     confere(f"(select status='aberta' and numero_loteria='40001' and numero_ganhador is null from public.premiado_edicoes where id='{ED}')", 'correção antes da confirmação')
 
     # A confirmação entrou primeiro: a correção chega tarde
     abrir()
-    a, b = atras(confirmar('50001', '50000'), como(f"select public.admin_premiado_digitar_resultado('{ED}',6200,current_date-10,'40001')"))
+    a, b = atras(confirmar('50001', '50000'), digitar('40001', visto('50000')))
     checked(a)
     assert b.returncode and 'não muda mais' in b.stderr, b.stderr
     confere(f"(select status='confirmada' and numero_loteria='50000' and numero_ganhador='50001' from public.premiado_edicoes where id='{ED}')", 'confirmação antes da correção')
@@ -448,10 +459,41 @@ def verificar_sorteio(sql, checked):
     # A rotina e quem digita ao mesmo tempo: fica o que foi digitado, nunca uma mistura
     abrir()
     checked(sql(f"update public.premiado_edicoes set numero_loteria=null,concurso=null,extracao_em=null where id='{ED}';"))
-    a, b = atras(como(f"select public.admin_premiado_digitar_resultado('{ED}',6200,current_date-10,'11111')"),
+    a, b = atras(digitar('11111', 'null'),
                  f"select public.premiado_guardar_resultado('{ED}',6201,current_date-9,'22222')")
     checked(a); checked(b)
     confere(f"(select numero_loteria='11111' and concurso=6200 and extracao_em=current_date-10 and resultado_digitado_por='{ADM}' from public.premiado_edicoes where id='{ED}')", 'rotina atrás de quem digita')
+
+    # A rotina guardou primeiro: quem digitava numa tela sem resultado confere antes
+    abrir()
+    checked(sql(f"update public.premiado_edicoes set numero_loteria=null,concurso=null,extracao_em=null where id='{ED}';"))
+    a, b = atras(f"select public.premiado_guardar_resultado('{ED}',6201,current_date-9,'22222')", digitar('11111', 'null'))
+    checked(a)
+    assert b.returncode and 'O resultado mudou' in b.stderr, b.stderr
+    confere(f"(select numero_loteria='22222' and concurso=6201 and resultado_digitado_por is null from public.premiado_edicoes where id='{ED}')", 'quem digita atrás da rotina')
+
+    # O bloqueio da conta que ganharia entrou primeiro: a confirmação espera por ele e recusa, e a tela nova traz o próximo
+    abrir()
+    a, b = atras(bloquear('user_peA'), confirmar('50001', '50000'))
+    checked(a)
+    assert b.returncode and 'O resultado mudou' in b.stderr, b.stderr
+    confere(f"(select status='aberta' and ganhador_id is null from public.premiado_edicoes where id='{ED}') and not exists(select 1 from public.notificacoes where usuario_id like 'user_pe%')", 'bloqueio antes da confirmação')
+    checked(sql(f"begin; {confirmar('40000', '50000')}; commit;"))
+    confere(f"(select status='confirmada' and ganhador_id='user_peB' from public.premiado_edicoes where id='{ED}')", 'o próximo depois do bloqueio')
+
+    # A confirmação entrou primeiro: o bloqueio vem depois e o sorteio fica como foi confirmado
+    abrir()
+    a, b = atras(confirmar('50001', '50000'), bloquear('user_peA'))
+    checked(a); checked(b)
+    confere(f"(select status='confirmada' and ganhador_id='user_peA' and numero_ganhador='50001' from public.premiado_edicoes where id='{ED}') "
+            "and exists(select 1 from public.contas_bloqueadas where usuario_id='user_peA')", 'bloqueio depois da confirmação')
+
+    # A conta que ganharia está sendo apagada
+    abrir()
+    a, b = atras("delete from public.perfis where id='user_peA'", confirmar('50001', '50000'))
+    checked(a)
+    assert b.returncode and 'O resultado mudou' in b.stderr, b.stderr
+    confere(f"(select status='aberta' and numero_ganhador is null from public.premiado_edicoes where id='{ED}')", 'conta apagada antes da confirmação')
 
     # 5 mil pessoas concorrendo: a confirmação cabe no prazo do banco (8 segundos para quem usa o site)
     abrir()
@@ -469,6 +511,7 @@ def verificar_sorteio(sql, checked):
             "and (select count(*) from public.notificacoes where usuario_id like 'user_pe%')=(select count(distinct usuario_id) from public.premiado_numeros)", 'todos avisados')
 
     checked(sql("""delete from public.notificacoes where usuario_id like 'user_pe%'; delete from public.premiado_numeros; delete from public.premiado_edicoes;
+      delete from public.contas_bloqueadas where usuario_id like 'user_pe%'; delete from public.contas_revogadas where usuario_id like 'user_pe%';
       delete from public.perfis where id like 'user_pe%';"""))
     ajuste('ligado', 'false')
     return demorou

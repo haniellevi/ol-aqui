@@ -28,7 +28,8 @@ test('lê os três resultados conferidos: 1º prêmio, só os 5 últimos dígito
     { concurso: 6114, data: '2026-11-01', numero: '56338' },
     { concurso: 6113, data: '2026-10-28', numero: '03296' },
   ]);
-  assert.equal(ler(caixa(6128, '23/12/2026', '000000')).numero, '00000', 'zeros na frente ficam');
+  assert.equal(ler(caixa(6128, '23/12/2026', '000007')).numero, '00007', 'zeros na frente ficam');
+  assert.equal(ler({ ...REAIS[0], listaDezenas: ['033701', '000000', '004321', '099999', '000001'] }).numero, '33701', 'um 2º prêmio 00000 é possível');
   const cinco = { ...REAIS[0], listaDezenas: ['33701', '61234', '04321', '99999', '00001'] };
   assert.equal(ler(cinco).numero, '33701', 'sem o zero na frente também serve');
 });
@@ -45,6 +46,10 @@ test('formato estranho devolve nulo, nunca um número adivinhado', () => {
     'lista pela metade': { ...boa, listaDezenas: ['033701'] },
     'outro prêmio estragado': { ...boa, listaDezenas: ['033701', '061234', '', '099999', '000001'] },
     'todos os prêmios iguais (resultado ainda não preenchido)': { ...boa, listaDezenas: Array(5).fill('000000') },
+    'dois prêmios zerados (preenchido pela metade)': { ...boa, listaDezenas: ['033701', '061234', '004321', '000000', '000000'] },
+    'prêmios zerados com e sem o zero na frente': { ...boa, listaDezenas: ['033701', '061234', '004321', '00000', '000000'] },
+    '1º prêmio zerado e os outros diferentes': { ...boa, listaDezenas: ['000000', '061234', '004321', '099999', '000001'] },
+    '1º prêmio zerado, com 5 números': { ...boa, listaDezenas: ['00000', '61234', '04321', '99999', '00001'] },
     'sem lista': { ...boa, listaDezenas: undefined },
     'lista em texto': { ...boa, listaDezenas: '033701' },
     'dia que não existe': { ...boa, dataApuracao: '31/02/2026' },

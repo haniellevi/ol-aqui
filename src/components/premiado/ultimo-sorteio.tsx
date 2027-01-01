@@ -25,7 +25,7 @@ export function UltimoSorteio({ ultimo }: { ultimo: NonNullable<ResumoPremiado["
             {nome ? "." : " ganhou."}
           </p>
         </div>
-      ) : <p className="text-base">Ninguém participou deste sorteio.</p>}
+      ) : <p className="text-base">Ninguém tinha número valendo neste sorteio.</p>}
       {vizinhos.length > 0 && (
         <details className="group">
           <summary className={resumoRecolhido}>
@@ -44,8 +44,8 @@ export function UltimoSorteio({ ultimo }: { ultimo: NonNullable<ResumoPremiado["
 /** Lista fechada sem resultado confirmado. `children`: os números da pessoa nela. */
 export function EsperandoResultado({ fechouEm, children }: { fechouEm: string; children?: ReactNode }) {
   return (
-    <section aria-label="Lista esperando o resultado" className="flex min-w-0 flex-col gap-1 rounded-card border border-borda bg-cartao p-3 md:p-4">
-      <p className="text-base">A lista que fechou em {diaDoMes(fechouEm)} está esperando o resultado da Loteria Federal.</p>
+    <section aria-label="Lista esperando a confirmação do resultado" className="flex min-w-0 flex-col gap-1 rounded-card border border-borda bg-cartao p-3 md:p-4">
+      <p className="text-base">A lista que fechou em {diaDoMes(fechouEm)} está esperando a confirmação do resultado.</p>
       {children}
     </section>
   );

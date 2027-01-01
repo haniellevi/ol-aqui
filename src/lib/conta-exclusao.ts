@@ -125,6 +125,8 @@ export async function apagarConta(id: string) {
   ok(await db.from("whatsapp_desafios").delete().eq("usuario_id", id));
   ok(await db.from("favoritos").delete().eq("usuario_id", id));
   ok(await db.from("notificacoes").delete().eq("usuario_id", id));
+  // Mercado Premiado: o sorteio fica, sem a conta. O banco tira a foto junto (premiado_foto_sai_com_a_conta).
+  ok(await db.from("premiado_edicoes").update({ ganhador_id: null }).eq("ganhador_id", id));
   ok(await db.from("lixeira_contas").delete().eq("usuario_id", id));
   ok(
     await db
@@ -198,6 +200,16 @@ export async function limparFilaArquivos(db: Db) {
     }
   }
   return removidos;
+}
+
+/** Apaga na hora um arquivo que o banco já pôs na fila. Se o Storage falhar, ele continua na fila para a próxima limpeza. */
+export async function apagarDaFila(url: string) {
+  const db = supabaseAdmin();
+  const livres = await db.rpc("urls_sem_uso", { p_urls: [url] });
+  ok(livres);
+  const urls = (livres.data as string[] | null) ?? [];
+  if (urls.length) await removerUrls(db, urls);
+  ok(await db.from("limpeza_arquivos").delete().eq("url", url));
 }
 
 /** Apaga os arquivos da pasta <id>/ do bucket. Com `soSemUso`, mantém os que ainda são usados. */

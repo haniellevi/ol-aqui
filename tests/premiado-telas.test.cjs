@@ -412,7 +412,7 @@ test('Meus números: depois de a lista fechar, os números dela continuam à vis
   const limpo = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   const esperaNaRegiao = { ...SEM_RESUMO, ligado: true, fechaEm: FECHA, esperando: '2027-01-01' };
   const html = await paginaNumeros(meus({ esperando: { fechouEm: '2027-01-01', numeros: ['00012', '54321'] } }), { resumoDaRegiao: esperaNaRegiao });
-  assert.equal(limpo(html).split('A lista que fechou em 1 de janeiro está esperando o resultado da Loteria Federal.').length, 2, 'uma vez só');
+  assert.equal(limpo(html).split('A lista que fechou em 1 de janeiro está esperando a confirmação do resultado.').length, 2, 'uma vez só');
   assert.match(limpo(html), /Seus números nela: 00012 54321/);
   assert.ok(html.indexOf('está esperando') < html.indexOf('Seus números aparecem aqui'));
   const muitos = await paginaNumeros(meus({ esperando: { fechouEm: '2027-01-01', numeros: seguidos(15).map((n) => n.numero) } }));
@@ -436,7 +436,7 @@ test('Meus números: último sorteio com ganhador, sem ganhador e ausente', asyn
   assert.match(await com({ vizinhos: ['12341'] }), /Ver o número mais próximo.*12341/s);
   const sem = await com({ numeroGanhador: null, nome: null, cidade: null });
   assert.match(sem, /12345/);
-  assert.match(sem, /Ninguém participou deste sorteio\./);
+  assert.match(sem, /Ninguém tinha número valendo neste sorteio\./);
   assert.match(await com({ nome: null, cidade: null }), /O número 12340 ganhou/); // conta apagada depois do sorteio
   assert.doesNotMatch(await com(null), /Último sorteio/);
 });

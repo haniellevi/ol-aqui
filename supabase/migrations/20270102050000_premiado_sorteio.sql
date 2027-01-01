@@ -4,12 +4,15 @@
 -- O caminho de um período: fecha na sexta à meia-noite; a rotina busca na Caixa a primeira extração depois dela (ou o
 -- administrador digita); o administrador vê a prévia e confirma; só então o site mostra e as pessoas são avisadas.
 --   * Antes de confirmar, o ganhador é sempre uma conta feita na hora: nada é gravado e nada sai para o público.
---   * Confirmar exige o número e o resultado que a tela mostrou. Se um dos dois mudou, recusa (40001).
---   * Depois de confirmar, só a entrega e a foto mudam. Nome, cidade, totais e números próximos são o retrato da hora.
+--   * Confirmar exige o número e o resultado (número, concurso e data) que a tela mostrou; digitar, o resultado que ela
+--     mostrava. Se algum mudou, recusa (40001).
+--   * Depois de confirmar, só a entrega e a foto mudam. Número, primeiro nome, cidade, totais e números próximos são o
+--     retrato da hora. O nome inteiro não é guardado: o painel lê na conta, enquanto ela existir.
 --
 -- Ordem na publicação: não depende de 20270102040000. Sobe ANTES do código, junto com 010000, 020000 e 030000. O site
 -- que está no ar não muda com ela: não usa nada daqui, e a rotina só chama a rota nova com um período esperando
 -- resultado, o que não existe enquanto o programa nunca foi ligado.
+-- O código precisa dela até para excluir conta: quem fica sem dados por guarda fiscal ou prova é solto do sorteio aqui.
 
 -- Espera curta: ver o começo de 20270102010000_premiado_base.sql. Rode o arquivo inteiro de uma vez.
 set local lock_timeout = '3s';
@@ -20,6 +23,32 @@ alter table public.premiado_edicoes
   add column resultado_digitado_por text,         -- nulo: o resultado veio da Caixa
   add column busca_em              timestamptz,   -- última busca do resultado na Caixa
   add column busca_falhou          boolean not null default false;
+
+-- A foto de quem ganhou não sobrevive à conta. Conta apagada solta o ganhador (on delete set null); conta que fica sem
+-- dados por guarda fiscal ou prova é solta por lib/conta-exclusao.ts. Nos dois casos a foto sai aqui.
+create function public.premiado_foto_sai_com_a_conta()
+returns trigger language plpgsql
+set search_path = public, extensions
+as $$
+begin
+  new.foto_ganhador_url := null;
+  new.foto_autorizada := false;
+  return new;
+end $$;
+create trigger premiado_foto_sai_com_a_conta before update of ganhador_id on public.premiado_edicoes
+  for each row when (old.ganhador_id is not null and new.ganhador_id is null) execute function public.premiado_foto_sai_com_a_conta();
+grant select (id, ganhador_id), update (ganhador_id) on public.premiado_edicoes to service_role;
+
+-- Como em 20261111011000, mais a foto de quem ganhou: enquanto um sorteio usa, o arquivo fica.
+create or replace function public.urls_sem_uso(p_urls text[])
+returns text[] language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(array_agg(distinct u), '{}') from unnest(p_urls) u
+   where u is not null
+     and not exists(select 1 from public.anuncios a where u = any(a.fotos))
+     and not exists(select 1 from public.vitrines_lojas v where u in (v.logo_url, v.capa_url, v.banner_url))
+     and not exists(select 1 from public.radar_propostas rp where rp.foto_url = u)
+     and not exists(select 1 from public.premiado_edicoes e where e.foto_ganhador_url = u)
+$$;
 
 -- ---------------------------------------------------------------------
 -- 1. Resultado da Loteria Federal
@@ -112,29 +141,33 @@ as $$
          (select count(*)::integer from concorrem)
 $$;
 
--- Avisa pelo sino. O ganhador, sempre e primeiro; os outros que concorriam, só com o programa ligado na região.
--- Aviso que falha não desfaz a confirmação: fica no registro do banco. Depois de 5 segundos para de avisar, porque o
--- banco corta em 8 o pedido de quem usa o site, e isso desfaria tudo.
+-- Avisa pelo sino. O ganhador, sempre e primeiro; os outros que concorriam, só com o programa ligado na região. Desligado,
+-- a tela dos números não mostra nada: o aviso do ganhador vai sem link.
+-- Aviso que falha não desfaz a confirmação: fica no registro do banco. Passados 5 segundos do pedido, contando a espera
+-- pela vez e a conta do sorteio, para de avisar: o banco corta o pedido de quem está logado em 8 segundos, e isso
+-- desfaria tudo. Os 8 segundos são o padrão do Supabase para o papel authenticated; não estão definidos neste repositório.
 create function public.premiado_avisar_resultado(p_edicao uuid, p_pessoas text[])
 returns void language plpgsql security definer
 set search_path = public, extensions
 set lock_timeout = '200ms'
 as $$
 declare
-  e       public.premiado_edicoes;
-  v_fim   timestamptz := clock_timestamp() + interval '5 seconds';
-  v_quem  text;
-  v_falta integer := 0;
+  e        public.premiado_edicoes;
+  v_fim    timestamptz := statement_timestamp() + interval '5 seconds';
+  v_ligado boolean;
+  v_quem   text;
+  v_falta  integer := 0;
 begin
   select * into e from public.premiado_edicoes x where x.id = p_edicao;
+  v_ligado := public.premiado_ligado(e.microrregiao_id);
   begin
     perform public.notificar(e.ganhador_id, 'premiado_ganhador', 'Você ganhou o Mercado Premiado!',
       format('Seu número %s foi o mais próximo do resultado. A equipe vai chamar você pelo WhatsApp confirmado na conta. Você não paga nada nem passa código para receber.', e.numero_ganhador),
-      '/minha-conta/numeros', 'premiado:ganhador:' || e.id::text);
+      case when v_ligado then '/minha-conta/numeros' end, 'premiado:ganhador:' || e.id::text);
   exception when others then
     raise warning 'Mercado Premiado: aviso do resultado ao ganhador falhou (%).', sqlstate;
   end;
-  if not public.premiado_ligado(e.microrregiao_id) then return; end if;
+  if not v_ligado then return; end if;
   foreach v_quem in array p_pessoas loop
     continue when v_quem = e.ganhador_id;
     if clock_timestamp() > v_fim then v_falta := v_falta + 1; continue; end if;
@@ -170,7 +203,7 @@ begin
 end $$;
 
 -- Tudo que a aba Sorteio mostra de um período fechado. Antes de confirmar, o ganhador é a conta deste instante; depois,
--- o que foi gravado. "anuncio": a situação hoje do anúncio que rendeu o número vencedor ('no_ar' | 'vendido' |
+-- o que foi gravado, com o nome inteiro lido na conta; sem a conta, o primeiro nome. "anuncio": a situação hoje do anúncio que rendeu o número vencedor ('no_ar' | 'vendido' |
 -- 'fora_do_ar' | 'bloqueado' | 'apagado'); nulo quando o número não veio de anúncio. Nunca sai telefone nem e-mail.
 -- "procurando": a busca automática ainda procura o resultado.
 create function public.admin_premiado_previa(p_edicao uuid)
@@ -197,6 +230,7 @@ begin
     e.vizinhos := a.vizinhos; e.total_numeros := a.total_numeros; e.total_pessoas := cardinality(a.pessoas);
   else
     select * into n from public.premiado_numeros x where x.edicao_id = e.id and x.numero = e.numero_ganhador;
+    e.ganhador_nome := coalesce((select nullif(btrim(x.nome), '') from public.perfis x where x.id = e.ganhador_id), e.ganhador_nome);
   end if;
 
   return jsonb_build_object(
@@ -219,8 +253,9 @@ begin
 end $$;
 
 -- Escreve ou corrige o resultado, só antes de confirmar. Troca até o que veio da Caixa, que já corrigiu publicação;
--- fica marcado quem digitou, com o antes e o depois no registro de atividades.
-create function public.admin_premiado_digitar_resultado(p_edicao uuid, p_concurso integer, p_data date, p_numero text)
+-- fica marcado quem digitou, com o antes e o depois no registro de atividades. p_resultado_visto é o que a tela mostrava,
+-- {numero, concurso, data}, ou nulo: quem abriu a tela antes de outro resultado chegar confere antes de trocar.
+create function public.admin_premiado_digitar_resultado(p_edicao uuid, p_concurso integer, p_data date, p_numero text, p_resultado_visto jsonb)
 returns void language plpgsql security definer
 set search_path = public, extensions
 set lock_timeout = '3s'
@@ -237,6 +272,10 @@ begin
   v_problema := public.premiado_problema_resultado(e.sabado - 1, p_concurso, p_data, p_numero);
   if v_problema is not null then raise exception '%', v_problema using errcode = '22023'; end if;
   if (e.concurso, e.extracao_em, e.numero_loteria::text) is not distinct from (p_concurso, p_data, p_numero) then return; end if;
+  if (case when e.numero_loteria is not null then jsonb_build_object('numero', e.numero_loteria, 'concurso', e.concurso, 'data', e.extracao_em) end)
+     is distinct from nullif(p_resultado_visto, 'null') then
+    raise exception 'O resultado mudou. Confira de novo.' using errcode = '40001';
+  end if;
 
   update public.premiado_edicoes x
      set concurso = p_concurso, extracao_em = p_data, numero_loteria = p_numero, resultado_digitado_por = public.usuario_id()
@@ -249,10 +288,10 @@ exception when lock_not_available then
   raise exception 'Este sorteio está sendo mudado agora. Tente de novo em instantes.' using errcode = '55P03';
 end $$;
 
--- Confirma o ganhador e publica. p_numero_visto e p_resultado_visto são os que a tela mostrou (número nulo: a tela
--- disse que ninguém concorria). Segura o período, refaz a conta e só grava se der o mesmo. Repetir não muda nem avisa
+-- Confirma o ganhador e publica. p_numero_visto e p_resultado_visto {numero, concurso, data} são os que a tela mostrou
+-- (número nulo: a tela disse que ninguém concorria). Segura o período, refaz a conta e só grava se der o mesmo. Repetir não muda nem avisa
 -- de novo: devolve o que já está gravado ('confirmada' | 'sem_ganhador').
-create function public.admin_premiado_confirmar(p_edicao uuid, p_numero_visto text, p_resultado_visto text)
+create function public.admin_premiado_confirmar(p_edicao uuid, p_numero_visto text, p_resultado_visto jsonb)
 returns text language plpgsql security definer
 set search_path = public, extensions
 set lock_timeout = '3s'
@@ -272,15 +311,20 @@ begin
 
   select * into a from public.premiado_apurar(e.id, e.numero_loteria);
   select * into n from public.premiado_numeros x where x.id = a.ganhador;
-  if e.numero_loteria::text is distinct from p_resultado_visto or n.numero::text is distinct from p_numero_visto then
+  if jsonb_build_object('numero', e.numero_loteria, 'concurso', e.concurso, 'data', e.extracao_em) is distinct from p_resultado_visto
+     or n.numero::text is distinct from p_numero_visto then
     raise exception 'O resultado mudou. Confira de novo.' using errcode = '40001';
   end if;
-  select * into p from public.perfis x where x.id = n.usuario_id;
+  -- Segura a conta até o fim: bloqueio ou exclusão que estava no meio termina antes, e a conta é conferida de novo.
+  select * into p from public.perfis x where x.id = n.usuario_id for key share;
+  if n.id is not null and (p.id is null or not public.premiado_participa(p.id)) then
+    raise exception 'O resultado mudou. Confira de novo.' using errcode = '40001';
+  end if;
 
   update public.premiado_edicoes x
      set status = case when n.id is null then 'sem_ganhador' else 'confirmada' end,
          numero_ganhador = n.numero, ganhador_id = p.id,
-         ganhador_nome = nullif(btrim(p.nome), ''), ganhador_cidade = nullif(btrim(p.cidade), ''),
+         ganhador_nome = nullif(split_part(btrim(p.nome), ' ', 1), ''), ganhador_cidade = nullif(btrim(p.cidade), ''),
          vizinhos = a.vizinhos, total_numeros = a.total_numeros, total_pessoas = cardinality(a.pessoas),
          confirmado_por = public.usuario_id(), confirmado_em = now()
    where x.id = e.id returning * into e;
@@ -296,15 +340,20 @@ exception when lock_not_available then
 end $$;
 
 -- Entrega do prêmio. Sem autorização da pessoa, a foto não é gravada e a que existir sai do site. Marcar de novo não
--- muda a data da entrega.
+-- muda a data da entrega. Devolve:
+--   foto_no_site: a foto gravada aparece agora no resultado que o site mostra;
+--   foto_retirada: o endereço da foto trocada ou retirada, já na fila de limpeza, para o site apagar o arquivo na hora.
+--     Só quando o arquivo é nosso, está na pasta do programa de uma conta (<conta>/premiado/) e mais nada o usa.
 create function public.admin_premiado_entrega(p_edicao uuid, p_entregue boolean, p_foto text, p_autorizada boolean)
-returns void language plpgsql security definer
+returns jsonb language plpgsql security definer
 set search_path = public, extensions
 set lock_timeout = '3s'
 as $$
 declare
   e            public.premiado_edicoes;
+  v_antiga     text;
   v_antes      jsonb;
+  v_site       jsonb;
   v_autorizada boolean := coalesce(p_autorizada, false);
   v_foto       text := case when v_autorizada then nullif(btrim(p_foto), '') end;
 begin
@@ -315,7 +364,11 @@ begin
   select * into e from public.premiado_edicoes x where x.id = p_edicao for update;
   if not found then raise exception 'Período não encontrado.' using errcode = 'P0002'; end if;
   if e.status <> 'confirmada' then raise exception 'A entrega só vale para sorteio com ganhador confirmado.' using errcode = '55000'; end if;
+  if v_foto is not null and e.ganhador_id is null then
+    raise exception 'A conta de quem ganhou foi apagada: a foto não pode mais aparecer no site.' using errcode = '55000';
+  end if;
 
+  v_antiga := e.foto_ganhador_url;
   v_antes := jsonb_build_object('entregue_em', e.entregue_em, 'foto_ganhador_url', e.foto_ganhador_url, 'foto_autorizada', e.foto_autorizada);
   update public.premiado_edicoes x
      set entregue_em = case when p_entregue then coalesce(x.entregue_em, now()) end, foto_ganhador_url = v_foto, foto_autorizada = v_autorizada
@@ -323,6 +376,16 @@ begin
   insert into public.logs_atividade (tabela, registro_id, acao, usuario_id, ip, user_agent, dados_antes, dados_depois)
   values ('premiado_edicoes', e.id::text, 'UPDATE', public.usuario_id(), public.ip_requisicao(), public.user_agent_requisicao(), v_antes,
           jsonb_build_object('entregue_em', e.entregue_em, 'foto_ganhador_url', e.foto_ganhador_url, 'foto_autorizada', e.foto_autorizada));
+
+  -- A conta vem do próprio endereço: depois de uma troca de ID, a foto continua na pasta do ID antigo.
+  if v_antiga is not distinct from v_foto
+     or not public.foto_do_olaki(v_antiga, substring(v_antiga from '/anuncios/([A-Za-z0-9_]+)/premiado/'), 'premiado') then
+    v_antiga := null;
+  end if;
+  v_site := public.premiado_resumo(e.microrregiao_id)->'ultimo';
+  return jsonb_build_object(
+    'foto_no_site', coalesce(v_foto is not null and (v_site->>'sabado')::date = e.sabado and v_site->>'foto_url' = v_foto, false),
+    'foto_retirada', case when v_antiga is not null then (public.limpeza_enfileirar(array[v_antiga]))[1] end);
 exception when lock_not_available then
   raise exception 'Este sorteio está sendo mudado agora. Tente de novo em instantes.' using errcode = '55P03';
 end $$;
@@ -331,7 +394,8 @@ end $$;
 -- 4. O que o site lê: as duas funções já existiam e ganham o que o sorteio trouxe
 -- ---------------------------------------------------------------------
 -- Como em 20270102010000, mais "vizinhos" no último sorteio e "esperando": a sexta da lista fechada mais nova que tem
--- números e ainda não foi confirmada. Nunca diz o resultado antes da confirmação.
+-- números e ainda não foi confirmada. Nunca diz o resultado antes da confirmação. Com a conta de quem ganhou na
+-- lixeira, a foto não aparece; restaurada a conta, volta.
 create or replace function public.premiado_resumo(p_regiao uuid)
 returns jsonb language plpgsql stable security definer
 set search_path = public, extensions
@@ -357,7 +421,8 @@ begin
   select jsonb_build_object('sabado', e.sabado, 'status', e.status, 'extracao_em', e.extracao_em,
            'numero_loteria', e.numero_loteria, 'numero_ganhador', e.numero_ganhador,
            'nome', nullif(split_part(btrim(e.ganhador_nome), ' ', 1), ''), 'cidade', e.ganhador_cidade,
-           'foto_url', case when e.foto_autorizada then e.foto_ganhador_url end, 'vizinhos', to_jsonb(e.vizinhos))
+           'foto_url', case when e.foto_autorizada and not exists (select 1 from public.lixeira_contas l where l.usuario_id = e.ganhador_id)
+             then e.foto_ganhador_url end, 'vizinhos', to_jsonb(e.vizinhos))
     into v_ultimo
     from public.premiado_edicoes e
    where e.microrregiao_id = p_regiao and e.status <> 'aberta'
@@ -462,12 +527,13 @@ revoke all on function
   public.premiado_guardar_resultado(uuid, integer, date, text), public.premiado_anotar_busca(uuid, boolean),
   public.premiado_apurar(uuid, text), public.premiado_avisar_resultado(uuid, text[]), public.premiado_disparar(),
   public.admin_premiado_sorteios(uuid), public.admin_premiado_previa(uuid),
-  public.admin_premiado_digitar_resultado(uuid, integer, date, text), public.admin_premiado_confirmar(uuid, text, text),
-  public.admin_premiado_entrega(uuid, boolean, text, boolean), public.premiado_resumo(uuid), public.premiado_meus_numeros()
+  public.admin_premiado_digitar_resultado(uuid, integer, date, text, jsonb), public.admin_premiado_confirmar(uuid, text, jsonb),
+  public.admin_premiado_entrega(uuid, boolean, text, boolean), public.premiado_resumo(uuid), public.premiado_meus_numeros(),
+  public.premiado_foto_sai_com_a_conta()
   from public, anon, authenticated;
 grant execute on function public.premiado_resumo(uuid) to anon, authenticated;
 grant execute on function public.premiado_meus_numeros(), public.admin_premiado_sorteios(uuid), public.admin_premiado_previa(uuid),
-  public.admin_premiado_digitar_resultado(uuid, integer, date, text), public.admin_premiado_confirmar(uuid, text, text),
+  public.admin_premiado_digitar_resultado(uuid, integer, date, text, jsonb), public.admin_premiado_confirmar(uuid, text, jsonb),
   public.admin_premiado_entrega(uuid, boolean, text, boolean) to authenticated;
 grant execute on function public.premiado_esperando_resultado(), public.premiado_guardar_resultado(uuid, integer, date, text),
   public.premiado_anotar_busca(uuid, boolean), public.premiado_disparar() to service_role;

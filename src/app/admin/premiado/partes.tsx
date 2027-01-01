@@ -27,8 +27,8 @@ export const dia = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "lo
 export const ultimoDia = (fecha: string) => new Date(Date.parse(fecha) - 60_000);
 export const fechamento = (sabado: string) => `${sabado}T00:00:00-03:00`;
 const diaCurto = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "America/Fortaleza" });
-/** "Até 18/12/2026": curto para caber no filtro do celular. */
-export const nomeDoPeriodo = (sabado: string) => `Até ${diaCurto.format(ultimoDia(fechamento(sabado)))}`;
+/** O último dia da lista, "18/12/2026": só a data cabe no filtro do celular, embaixo de "Lista até". */
+export const nomeDoPeriodo = (sabado: string) => diaCurto.format(ultimoDia(fechamento(sabado)));
 
 export function endereco({ aba, situacao, regiao, edicao, pagina, falhas }: Endereco) {
   const q = new URLSearchParams({ aba });

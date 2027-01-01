@@ -10,7 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Botao } from "@/components/ui/botao";
 import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
 import { perguntaDoBotao, quantosNumeros } from "@/lib/premiado/regras";
-import { confirmarSorteio, decidirIndicacao, digitarResultado, salvarEntrega, salvarPremio, type RetornoDecisao } from "./actions";
+import { confirmarSorteio, decidirIndicacao, digitarResultado, salvarEntrega, salvarPremio, type ResultadoVisto, type RetornoDecisao } from "./actions";
 
 export type Premio = { titulo: string | null; texto: string | null; foto: string | null; loja: string | null };
 
@@ -148,7 +148,7 @@ export function FormLigar({ regiao, ligado, excecao }: {
  * quem acabou de gravar continua vendo o que aconteceu. `atual`: já há resultado, e isto é uma correção.
  */
 export function FormResultado({ edicao, primeiroDia, hoje, aberto, atual }: {
-  edicao: string; primeiroDia: string; hoje: string; aberto: boolean; atual: { numero: string; concurso: number; data: string } | null;
+  edicao: string; primeiroDia: string; hoje: string; aberto: boolean; atual: ResultadoVisto | null;
 }) {
   const [estado, enviar, pendente] = useGestaoForm(digitarResultado);
   return (
@@ -160,6 +160,7 @@ export function FormResultado({ edicao, primeiroDia, hoje, aberto, atual }: {
         </summary>
         <form method="post" onSubmit={enviar} aria-label="Resultado da Loteria Federal" className="space-y-3 pt-1">
           <input type="hidden" name="edicao" value={edicao} />
+          <input type="hidden" name="visto" value={JSON.stringify(atual)} />
           <CampoGestao rotulo="Número do 1º prêmio" dica="Copie da página da Caixa. Ex.: 033701 ou 33701." name="numero" required inputMode="numeric" autoComplete="off" maxLength={8} defaultValue={atual?.numero} />
           <div className="grid gap-3 sm:grid-cols-2">
             <CampoGestao rotulo="Concurso" name="concurso" required inputMode="numeric" autoComplete="off" maxLength={9} defaultValue={atual?.concurso} />
@@ -179,7 +180,7 @@ export function FormResultado({ edicao, primeiroDia, hoje, aberto, atual }: {
  * Confirma o ganhador. O número e o resultado são guardados no clique, antes da pergunta: se a tela se atualizar com a
  * janela aberta, vale o que a pessoa leu, e o banco recusa se não for mais aquele. Continua montado depois, para o aviso ficar.
  */
-export function FormConfirmar({ edicao, numero, resultado, aberto }: { edicao: string; numero: string | null; resultado: string; aberto: boolean }) {
+export function FormConfirmar({ edicao, numero, resultado, aberto }: { edicao: string; numero: string | null; resultado: ResultadoVisto; aberto: boolean }) {
   const confirmar = useConfirmar();
   const [estado, enviar, pendente] = useActionState(confirmarSorteio, null);
   const caixa = useRef<HTMLDivElement>(null);
@@ -212,9 +213,12 @@ export function FormConfirmar({ edicao, numero, resultado, aberto }: { edicao: s
 
 const caixaDeMarcar = "flex min-h-toque cursor-pointer items-center gap-2 text-sm text-beringela";
 
-/** Entrega do prêmio e foto de quem ganhou. Sem a autorização marcada, o campo da foto nem aparece, e a foto guardada sai. */
-export function FormEntrega({ edicao, regiao, entregue, foto, autorizada }: {
-  edicao: string; regiao: string; entregue: boolean; foto: string | null; autorizada: boolean;
+/**
+ * Entrega do prêmio e foto de quem ganhou. Sem a autorização marcada, o campo da foto nem aparece, e a foto guardada sai.
+ * `temConta`: conta apagada não tem foto no site.
+ */
+export function FormEntrega({ edicao, temConta, entregue, foto, autorizada }: {
+  edicao: string; temConta: boolean; entregue: boolean; foto: string | null; autorizada: boolean;
 }) {
   const [estado, enviar, pendente] = useGestaoForm(salvarEntrega);
   const [autorizou, setAutorizou] = useState(autorizada);
@@ -226,11 +230,11 @@ export function FormEntrega({ edicao, regiao, entregue, foto, autorizada }: {
         <input type="checkbox" name="entregue" defaultChecked={entregue} className="size-5 shrink-0 accent-laranja-escuro" />
         Prêmio entregue
       </label>
-      <label className={caixaDeMarcar}>
+      {temConta && <label className={caixaDeMarcar}>
         <input type="checkbox" name="autorizada" checked={autorizou} onChange={(e) => setAutorizou(e.target.checked)} className="size-5 shrink-0 accent-laranja-escuro" />
         A pessoa autorizou mostrar a foto no site
-      </label>
-      {autorizou ? <ImagemGestao tipo="premio" id={regiao} campo="foto_ganhador_url" rotulo="Foto de quem ganhou" valor={foto} onEnvio={setEnviandoFoto} />
+      </label>}
+      {temConta && autorizou ? <ImagemGestao tipo="ganhador" id={edicao} campo="foto_ganhador_url" rotulo="Foto de quem ganhou" valor={foto} onEnvio={setEnviandoFoto} />
         : foto && <p className="text-sm text-texto-suave">Ao salvar, a foto sai do site.</p>}
       <Botao type="submit" tamanho="acao" larguraTotal disabled={autorizou && enviandoFoto} carregando={pendente} textoCarregando="Salvando...">Salvar entrega</Botao>
       <RetornoGestao estado={estado} />
