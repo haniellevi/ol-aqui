@@ -8,6 +8,7 @@ from radar_piloto_concorrencia import verificar_radar_piloto
 from item22_retirada_concorrencia import verificar_retirada_concorrente
 from autosservico_concorrencia import verificar_autosservico
 from item26_compliance_concorrencia import verificar_compliance_concorrente
+from premiado_concorrencia import verificar_premiado
 root = Path(__file__).resolve().parents[2]
 container = 'olaki-test-' + uuid.uuid4().hex[:10]
 def run(*args, **kwargs):
@@ -702,6 +703,12 @@ try:
       delete from public.perfis where id in ('user_prConcA','user_prConcB');
       update public.configuracoes set valor='false' where chave='premiado.ligado' and microrregiao_id is null;"""))
     print('PASS: Mercado Premiado: pedidos juntos não duplicam período, origem nem número', flush=True)
+    premiado_acoes = sql((root/'supabase/testes/941_premiado_acoes.sql').read_text())
+    checked(premiado_acoes)
+    assert premiado_acoes.stderr.count('WARNING:  Mercado Premiado') >= 6, 'falha do Premiado sem aviso no registro do banco'
+    print('PASS: Mercado Premiado: ações que dão e tiram números', flush=True)
+    verificar_premiado(sql, checked)
+    print('PASS: Mercado Premiado: aprovações, vendas e restaurações juntas contam certo e nunca falham', flush=True)
 
 finally:
     run('docker','stop',container)
