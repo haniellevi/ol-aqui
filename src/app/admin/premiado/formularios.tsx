@@ -1,0 +1,120 @@
+"use client";
+
+import { ChevronDown } from "lucide-react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { criarExcecao, salvarConfig } from "@/app/admin/configuracoes/actions";
+import { CampoBusca, type OpcaoBusca } from "@/components/admin/campo-busca";
+import { CampoGestao, RetornoGestao, useGestaoForm } from "@/components/admin/form-gestao";
+import { ImagemGestao } from "@/components/admin/imagem-gestao";
+import { Botao } from "@/components/ui/botao";
+import { confirmarAntes, useConfirmar } from "@/components/ui/confirmar";
+import { AVISO_PAGINA_PUBLICA, perguntaDoBotao } from "@/lib/premiado/regras";
+import { decidirIndicacao, salvarPremio } from "./actions";
+
+export type Premio = { titulo: string | null; texto: string | null; foto: string | null; loja: string | null };
+
+/** Prêmio do período aberto. Sem prêmio, já abre; depois de salvar continua como estava, com o aviso à vista. */
+export function FormPremio({ regiao, sabado, premio, lojas, avisoLojas }: {
+  regiao: string; sabado: string; premio: Premio; lojas: OpcaoBusca[]; avisoLojas?: string;
+}) {
+  const [estado, enviar, pendente] = useGestaoForm(salvarPremio);
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+  const [abertoNoInicio] = useState(!premio.titulo);
+  return (
+    <details open={abertoNoInicio} className="group/premio">
+      <summary className="flex min-h-toque cursor-pointer list-none items-center justify-between gap-2 rounded-campo text-sm font-semibold text-laranja-escuro hover:bg-selecao [&::-webkit-details-marker]:hidden">
+        {premio.titulo ? "Mudar o prêmio" : "Cadastrar o prêmio"}
+        <ChevronDown aria-hidden className="size-4 shrink-0 group-open/premio:rotate-180" />
+      </summary>
+      <form method="post" onSubmit={enviar} aria-label="Prêmio do período" className="space-y-3 pt-1">
+        <input type="hidden" name="regiao" value={regiao} />
+        <input type="hidden" name="sabado" value={sabado} />
+        <CampoGestao rotulo="Nome do prêmio" name="titulo" required maxLength={80} defaultValue={premio.titulo ?? ""} />
+        <CampoGestao rotulo="Detalhes (opcional)" dica="Ex.: modelo, cor, tamanho." name="texto" maxLength={300} defaultValue={premio.texto ?? ""} />
+        <div className="text-sm font-semibold">
+          Loja do prêmio (opcional)
+          <CampoBusca nome="loja" rotulo="Loja do prêmio" opcoes={lojas} valorInicial={premio.loja ?? ""} placeholder="Digite o nome da loja" />
+          {avisoLojas && <p className="mt-1 text-legenda font-normal text-texto-suave">{avisoLojas}</p>}
+        </div>
+        <ImagemGestao tipo="premio" id={regiao} campo="premio_foto_url" rotulo="Foto do prêmio (opcional)" valor={premio.foto} onEnvio={setEnviandoFoto} />
+        <Botao type="submit" tamanho="acao" larguraTotal disabled={enviandoFoto} carregando={pendente} textoCarregando="Salvando...">Salvar prêmio</Botao>
+        <RetornoGestao estado={estado} />
+      </form>
+    </details>
+  );
+}
+
+/** Aprovar ou recusar. Depois da decisão, os botões dão lugar ao que aconteceu. */
+export function FormDecisao({ id, nomes, podeAprovar }: { id: string; nomes: string; podeAprovar: boolean }) {
+  const confirmar = useConfirmar();
+  const [motivo, setMotivo] = useState("");
+  const [retorno, setRetorno] = useState<Awaited<ReturnType<typeof decidirIndicacao>> | null>(null);
+  const [decidindo, setDecidindo] = useState<"aprovar" | "recusar" | null>(null);
+  const [pendente, comecar] = useTransition();
+  const caixa = useRef<HTMLDivElement>(null);
+  const encerrada = retorno?.encerrada === true;
+  // O botão apertado some: o foco vai para o resultado, não para o começo da página.
+  useEffect(() => { if (encerrada) caixa.current?.focus(); }, [encerrada]);
+
+  async function decidir(aprovar: boolean) {
+    if (pendente) return;
+    if (!aprovar && !(await confirmar({
+      titulo: "Recusar esta indicação?", texto: "Os números dela deixam de valer. Não dá para desfazer.", acao: "Recusar", perigo: true,
+    }))) return;
+    setDecidindo(aprovar ? "aprovar" : "recusar");
+    comecar(async () => {
+      try {
+        setRetorno(await decidirIndicacao(id, aprovar, motivo));
+      } catch {
+        // A decisão pode ter sido gravada: não libera outra em cima.
+        setRetorno({ erro: "Não foi possível confirmar a decisão. Atualize a página e confira a lista.", encerrada: true });
+      }
+    });
+  }
+
+  return (
+    <div ref={caixa} tabIndex={-1} className="space-y-2 rounded-campo">
+      {!encerrada && <>
+        <CampoGestao rotulo="Motivo (opcional)" dica="Fica registrado no painel." name="motivo" maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        <div className="flex flex-wrap gap-2">
+          {podeAprovar && <Botao variante="secundario" tamanho="toque" className="flex-auto sm:flex-none" aria-label={`Aprovar: ${nomes}`}
+            disabled={pendente} carregando={pendente && decidindo === "aprovar"} textoCarregando="Aprovando..." onClick={() => decidir(true)}>Aprovar</Botao>}
+          <Botao variante="perigo" tamanho="toque" className="flex-auto sm:flex-none" aria-label={`Recusar: ${nomes}`}
+            disabled={pendente} carregando={pendente && decidindo === "recusar"} textoCarregando="Recusando..." onClick={() => decidir(false)}>Recusar</Botao>
+        </div>
+      </>}
+      <RetornoGestao estado={retorno} />
+    </div>
+  );
+}
+
+/**
+ * Liga e desliga o programa na região. É a exceção regional de "premiado.ligado", gravada pelas mesmas ações
+ * de Configurações: a que já existe muda de valor, a que não existe é criada.
+ */
+export function FormLigar({ regiao, ligado, pronta, excecao }: {
+  regiao: { id: string; nome: string }; ligado: boolean; pronta: boolean; excecao?: { id: string; versao: string };
+}) {
+  const confirmar = useConfirmar();
+  const avisoId = useId();
+  const [estado, enviar, pendente] = useGestaoForm(excecao ? salvarConfig : criarExcecao);
+  const travado = !ligado && !pronta;
+  return (
+    <form method="post" onSubmit={confirmarAntes(confirmar, perguntaDoBotao(regiao.nome, !ligado), enviar)} className="space-y-2">
+      {excecao ? <>
+        <input type="hidden" name="id" value={excecao.id} />
+        <input type="hidden" name="versao" value={excecao.versao} />
+      </> : <>
+        <input type="hidden" name="chave" value="premiado.ligado" />
+        <input type="hidden" name="microrregiao_id" value={regiao.id} />
+      </>}
+      <input type="hidden" name="valor" value={String(!ligado)} />
+      {!pronta && <p id={avisoId} className="text-sm text-texto-suave">{AVISO_PAGINA_PUBLICA}</p>}
+      <Botao type="submit" variante={ligado ? "perigo" : "primario"} tamanho="acao" larguraTotal disabled={travado}
+        aria-describedby={travado ? avisoId : undefined} carregando={pendente} textoCarregando={ligado ? "Desligando..." : "Ligando..."}>
+        {ligado ? "Desligar" : "Ligar"} em {regiao.nome}
+      </Botao>
+      <RetornoGestao estado={estado} />
+    </form>
+  );
+}

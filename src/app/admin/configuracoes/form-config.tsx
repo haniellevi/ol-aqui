@@ -10,7 +10,7 @@ import { classesCampo } from "@/components/ui/input";
 import { Campo } from "@/components/ui/campo";
 import { useCampoTelefone } from "@/components/ui/use-campo-telefone";
 import { CampoBusca } from "@/components/admin/campo-busca";
-import { CHAVES_COM_CONFIRMACAO, efeitoDaMudanca, emCentavos, valorGravadoLegivel, valorParaForm, type Opcao, type TipoValor } from "@/lib/admin/config";
+import { CHAVES_COM_CONFIRMACAO, DIAS_DA_SEMANA, efeitoDaMudanca, emCentavos, valorGravadoLegivel, valorParaForm, type Opcao, type TipoValor } from "@/lib/admin/config";
 import { criarExcecao, removerExcecao, salvarConfig } from "./actions";
 
 /** Até este tanto de opções, lista simples; acima, campo com filtro digitando. */
@@ -20,6 +20,7 @@ const AJUDA: Record<TipoValor, string> = {
   numero: "",
   centavos: "",
   lista_de_numeros: "Um prazo por linha, em horas inteiras. Ex.: 24.",
+  dias_da_semana: "",
   texto: "Deixe vazio para não usar.",
   lista: "Um item por linha.",
   mapa: "Um item por linha. Use categoria = valor.",
@@ -43,6 +44,22 @@ function CampoValor({ tipo, valor, chave, opcoes, rotulo }: { tipo: TipoValor; v
         <option value="true">Sim</option>
         <option value="false">Não</option>
       </NativeSelect>
+    );
+  }
+  if (tipo === "dias_da_semana") {
+    const marcados = texto.split("\n");
+    return (
+      <fieldset>
+        <legend className="sr-only">{rotulo}</legend>
+        <div className="grid grid-cols-2 gap-x-2 @3xs/painel:grid-cols-3">
+          {DIAS_DA_SEMANA.map((dia, n) => (
+            <label key={dia} className="flex min-h-toque min-w-0 items-center gap-2 text-sm text-beringela">
+              <input type="checkbox" name="valor" value={n} defaultChecked={marcados.includes(String(n))} className="size-5 shrink-0 accent-laranja-escuro" />
+              <span className="first-letter:uppercase">{dia}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
     );
   }
   if (opcoes && opcoes.length > LISTA_CURTA) {

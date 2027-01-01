@@ -58,6 +58,9 @@ export default async function HojePage() {
                 <p className="text-sm text-texto-suave">
                   {f.contagem} {f.contagem === 1 ? "ocorrência" : "ocorrências"} · última {quandoFoi(f.ultima_vez, agora)}
                 </p>
+                {f.tipo === "premiado_numero" && (
+                  <Botao href="/admin/premiado?aba=suspeitos#falhas" variante="secundario" tamanho="toque" className="max-w-full self-start px-2 text-sm">Ver quem ficou sem número</Botao>
+                )}
                 <BotaoResolverFalha tipo={f.tipo} dia={f.dia} situacao={f.situacao} />
               </li>
             ))}

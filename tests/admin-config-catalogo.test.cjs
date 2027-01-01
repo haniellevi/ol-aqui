@@ -314,7 +314,7 @@ const PREMIADO = {
 test('Mercado Premiado: fora do formulário genérico, mas a tela própria grava o valor e a exceção da região', async () => {
   assert.equal(novas.NOMES_GRUPO.premiado, 'Mercado Premiado');
   for (const [chave, valor] of Object.entries(PREMIADO)) {
-    const tipo = typeof valor === 'boolean' ? 'simnao' : Array.isArray(valor) ? 'lista_de_numeros' : 'numero';
+    const tipo = typeof valor === 'boolean' ? 'simnao' : Array.isArray(valor) ? 'dias_da_semana' : 'numero';
     assert.equal(novas.CATALOGO[chave], tipo, chave);
     assert.equal(configGenericaEditavel(chave), false, chave);
     assert.equal(configGenericaEditavel(chave, true), false, chave);
@@ -340,6 +340,7 @@ test('Mercado Premiado: a exceção regional é criada pela mesma ação e a ré
   const { criarExcecao } = carregar('src/app/admin/configuracoes/actions.ts', {
     '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: { from: () => q }, userId: 'admin' }), exigirSuperAdmin: async () => assert.fail('não precisa') },
     'next/cache': { revalidatePath() {} },
+    '@/lib/premiado/regras': { ...carregar('src/lib/premiado/regras.ts'), PAGINA_PUBLICA_PRONTA: true },
   });
   for (const [nome, valor] of [['premiado.ligado', 'true'], ['premiado.indicacoes_dia_alerta', '20']]) {
     const r = await criarExcecao(null, formulario({ chave: nome, microrregiao_id: 'regiao', valor }));
@@ -363,4 +364,38 @@ test('Mercado Premiado: quantidades são inteiros de 0 a 100; o limite por pesso
     }
     for (const bom of ['0', String(teto)]) assert.ok((await acoes(atual).salvarConfig(null, formulario({ valor: bom, versao: 'v1' }))).ok, `${chave} recusou ${bom}`);
   }
+});
+
+test('Mercado Premiado: enquanto a página pública não existe, o servidor recusa ligar, no geral e na região; desligar funciona', async () => {
+  for (const microrregiao_id of [null, 'regiao']) {
+    const a = acoes({ chave: 'premiado.ligado', valor: false, microrregiao_id, atualizado_em: 'v1' });
+    assert.match((await a.salvarConfig(null, formulario({ valor: 'true', versao: 'v1' }))).erro, /página do Mercado Premiado ainda não está pronta/);
+    assert.equal(a.alteracoes.length, 0);
+    const b = acoes({ chave: 'premiado.ligado', valor: true, microrregiao_id, atualizado_em: 'v1' });
+    assert.ok((await b.salvarConfig(null, formulario({ valor: 'false', versao: 'v1' }))).ok);
+  }
+  const q = { select: () => q, eq: () => q, is: () => q, single: async () => ({ data: { grupo: 'premiado', valor: false, publico: true }, error: null }), insert: async () => assert.fail('não grava') };
+  const { criarExcecao } = carregar('src/app/admin/configuracoes/actions.ts', {
+    '@/lib/admin/auth': { exigirAdmin: async () => ({ supabase: { from: () => q }, userId: 'admin' }) }, 'next/cache': { revalidatePath() {} },
+  });
+  assert.match((await criarExcecao(null, formulario({ chave: 'premiado.ligado', microrregiao_id: 'regiao', valor: 'true' }))).erro, /ainda não está pronta/);
+});
+
+test('Mercado Premiado: dias da semana são de 0 a 6, pelo menos um, sem repetir, e a mensagem não fala em horas', async () => {
+  const atual = { chave: 'premiado.dias_captura', valor: [1, 5], microrregiao_id: null, atualizado_em: 'v1' };
+  const varios = (...dias) => { const f = formulario({ versao: 'v1' }); for (const d of dias) f.append('valor', d); return f; };
+  for (const ruim of [['7'], ['-1'], ['1,5'], ['segunda'], ['1', '24'], [], ['']]) {
+    const a = acoes(atual);
+    const r = await a.salvarConfig(null, varios(...ruim));
+    assert.match(r.erro ?? '', /dia/, `aceitou ${ruim}`);
+    assert.doesNotMatch(r.erro, /hora|prazo/i);
+    assert.equal(a.alteracoes.length, 0);
+  }
+  const a = acoes(atual);
+  assert.ok((await a.salvarConfig(null, varios('6', '0', '3', '3'))).ok);
+  assert.deepEqual(a.alteracoes[0].valor, [0, 3, 6]);
+  const { nomesDosDias } = carregar('src/lib/admin/config.ts');
+  assert.equal(nomesDosDias([1, 5]), 'segunda e sexta');
+  assert.equal(nomesDosDias([0, 3, 6]), 'domingo, quarta e sábado');
+  assert.equal(nomesDosDias('estragado'), 'nenhum dia');
 });

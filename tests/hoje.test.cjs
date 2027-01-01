@@ -4,11 +4,14 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { carregar } = require('./carregar.cjs');
 
-function banco({ falha, vencidas = [], testes = [], lojas = [], atendimentos = 0, filaLojas = [], falhaFilaLojas = false } = {}) {
+function banco({ falha, vencidas = [], testes = [], lojas = [], atendimentos = 0, filaLojas = [], falhaFilaLojas = false, premiado = { total: 0, itens: [] }, falhasAbertas = [] } = {}) {
   const consultas = [];
   return {
     consultas,
-    rpc: async (nome) => nome === 'admin_fila_verificacao_loja'
+    rpc: async (nome, args) => nome === 'admin_falhas_abertas' ? { data: falhasAbertas, error: null }
+      : nome === 'admin_premiado_indicacoes'
+      ? (consultas.push({ rpc: nome, args }), premiado ? { data: premiado, error: null } : { data: null, error: { code: 'XX000', message: 'offline' } })
+      : nome === 'admin_fila_verificacao_loja'
       ? (falhaFilaLojas ? { data: null, error: { code: '42501', message: 'offline' } } : { data: filaLojas, error: null })
       : { data: [], error: null },
     from(tabela) {
@@ -132,4 +135,33 @@ test('Hoje filtra lojas sem anúncio na consulta, sem exigir contagem de colunas
   assert.deepEqual(r.tarefas.map(t => t.alvo), ['nova']);
   assert.equal(r.tarefas[0].acao.href, '/admin/lojas/nova');
   assert.equal(db.consultas.filter(q => q.tabela === 'vitrines_lojas').length, 2);
+});
+
+test('Hoje junta os suspeitos do Mercado Premiado que esperam decisão, de todas as regiões, numa tarefa que não se adia', async () => {
+  const db = banco({ premiado: { total: 47, itens: [] } });
+  const r = await tarefasDeHoje(db, agora);
+  const t = r.tarefas.find(t => t.tipo === 'premiado_suspeitos');
+  assert.ok(t);
+  assert.match(t.titulo, /^47 indicações esperam/);
+  assert.equal(t.adiavel, false);
+  assert.equal(t.acao.href, '/admin/premiado?aba=suspeitos');
+  assert.deepEqual(db.consultas.find(c => c.rpc).args, { p_regiao: null, p_estado: 'para_decidir', p_pagina: 1 });
+  const um = await tarefasDeHoje(banco({ premiado: { total: 1, itens: [] } }), agora);
+  assert.match(um.tarefas.find(t => t.tipo === 'premiado_suspeitos').titulo, /^1 indicação espera /);
+  assert.equal((await tarefasDeHoje(banco(), agora)).tarefas.length, 0);
+  const falhou = await tarefasDeHoje(banco({ premiado: null }), agora);
+  assert.ok(falhou.falhas.includes('Mercado Premiado'));
+  const { NOME_TIPO } = carregar('src/lib/admin/hoje.ts', { '@/lib/falhas': { registrarFalha: async () => {} } });
+  assert.ok(NOME_TIPO.premiado_suspeitos);
+});
+
+test('a falha dos números do Mercado Premiado leva à lista de quem ficou sem número; as outras não ganham link', async () => {
+  const falha = tipo => ({ tipo, dia: '2026-11-10', contagem: 2, primeira_vez: '2026-11-10T10:00:00Z', ultima_vez: '2026-11-10T12:00:00Z' });
+  const { default: Page } = carregar('src/app/admin/hoje/page.tsx', {
+    '@/lib/admin/equipe': { exigirTela: async () => ({ supabase: banco({ falhasAbertas: [falha('premiado_numero'), falha('funil')] }) }) },
+    '@/lib/falhas': { registrarFalha: async () => {}, TIPOS_SITUACAO: [] },
+    './botoes': { BotaoFeito: () => null, BotaoDesfazer: () => null, BotaoResolverFalha: () => null },
+  });
+  const html = renderToStaticMarkup(await Page());
+  assert.equal((html.match(/href="\/admin\/premiado\?aba=suspeitos#falhas"/g) ?? []).length, 1);
 });

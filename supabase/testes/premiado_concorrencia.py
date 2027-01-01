@@ -207,6 +207,11 @@ def verificar_indicacao(sql, checked):
     juntos(confirmar('user_pdA1', 11), f"update public.perfis set whatsapp='{sem9}',whatsapp_verificado_em=clock_timestamp() where id='user_pdA2'")
     confere("(select count(*) from public.premiado_telefones)=1 and (select count(*) from public.premiado_numeros where acao='indicado')<=2 "
             "and (select count(*) from public.premiado_indicacoes where estado='valendo')<=1", 'com e sem o 9 junto: no máximo uma')
+    # E o crédito não some: saiu inteiro para um dos dois, ou está na lista do painel esperando a aprovação
+    confere(f"case when exists (select 1 from public.premiado_indicacoes where estado='valendo') "
+            f"then {tem(R1, 'indicou')}=5 and (select count(*) from public.premiado_numeros where acao='indicado')=2 "
+            "else exists (select 1 from public.premiado_indicacoes where estado='em_analise' and motivo='falha_no_credito') end",
+            'com e sem o 9 junto: o crédito saiu ou espera no painel')
     zerar()
 
     # 3. Número passado adiante: uma conta solta enquanto a outra confirma

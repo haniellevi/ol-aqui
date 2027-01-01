@@ -78,12 +78,6 @@ as $$
   values (public.premiado_resumo_telefone(p_numero), clock_timestamp()) on conflict (resumo) do nothing
 $$;
 
--- Os que já estavam confirmados, com a data da confirmação (nunca antes de o perfil existir, pelo mesmo motivo).
-insert into public.premiado_telefones (resumo, visto_em)
-select public.premiado_resumo_telefone(p.whatsapp), min(greatest(p.whatsapp_verificado_em, p.criado_em))
-  from public.perfis p where p.whatsapp is not null and p.whatsapp_verificado_em is not null
- group by 1;
-
 -- ---------------------------------------------------------------------
 -- 3. Código de cada pessoa
 -- ---------------------------------------------------------------------
@@ -130,16 +124,23 @@ begin
    where c.usuario_id = p_usuario;
 end $$;
 
--- Falso: o código não existe, ou o programa está desligado na região de quem indica.
+-- Conta na pessoa e no período da região dela. Falso: o código não existe, ou o programa está desligado lá.
 create function public.premiado_contar_clique(p_codigo text)
 returns boolean language plpgsql security definer
 set search_path = public, extensions
 as $$
+declare
+  v_regiao  uuid;
+  v_periodo uuid;
 begin
   update public.premiado_codigos c set cliques = c.cliques + 1
     from public.perfis p
-   where c.codigo = upper(btrim(p_codigo)) and p.id = c.usuario_id and public.premiado_ligado(p.microrregiao_id);
-  return found;
+   where c.codigo = upper(btrim(p_codigo)) and p.id = c.usuario_id and public.premiado_ligado(p.microrregiao_id)
+  returning p.microrregiao_id into v_regiao;
+  if not found then return false; end if;
+  v_periodo := (public.premiado_edicao_atual(v_regiao)).id;
+  update public.premiado_edicoes e set cliques = e.cliques + 1 where e.id = v_periodo;
+  return true;
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -191,7 +192,8 @@ end $$;
 -- coisa (o WhatsApp, a ação), devolve o estado em que ela já estava. Indicação resolvida não muda. Com p_aprovada
 -- (decisão do painel), as suspeitas e a falta de ação não seguram; número de WhatsApp repetido recusa sempre.
 -- Espera até 150 ms por trava. As esperas possíveis são seis (o número, no gatilho e aqui, quem indicou, a indicação
--- e os dois períodos): somadas, menos que o 1 segundo em que o Postgres escolhe quem cancelar. Quem desiste é o Premiado.
+-- e os dois períodos), mais 50 ms em premiado_tentar_indicacao para anotar a falha. Somadas, 950 ms: menos que o
+-- 1 segundo em que o Postgres escolhe quem cancelar. Quem desiste é o Premiado.
 create function public.premiado_creditar_indicacao(p_id uuid, p_aprovada boolean default false)
 returns text language plpgsql security definer
 set search_path = public, extensions
@@ -280,6 +282,7 @@ begin
 exception when others then
   perform public.premiado_falhou(p_usuario, 'indicacao', v_id::text, sqlerrm, sqlstate);
   begin
+    perform set_config('lock_timeout', '50ms', true);   -- volta ao valor de antes no fim da função
     update public.premiado_indicacoes i
        set estado = 'em_analise', motivo = 'falha_no_credito', confirmado_em = coalesce(i.confirmado_em, now())
      where i.id = v_id and i.estado in ('aguardando_whatsapp', 'aguardando_acao');
@@ -364,6 +367,15 @@ create trigger zzz_premiado_whatsapp_mudou after update on public.perfis
     and (old.whatsapp, old.whatsapp_verificado_em) is distinct from (new.whatsapp, new.whatsapp_verificado_em))
   execute function public.premiado_ao_confirmar_whatsapp();
 
+-- Os que já estavam confirmados, com a data da confirmação (nunca antes de o perfil existir, pelo mesmo motivo da
+-- hora do relógio). Depois dos gatilhos de propósito: criar o gatilho espera as confirmações em andamento, e toda
+-- confirmação seguinte já passa por ele. Antes, a que entrasse entre a carga e o gatilho não seria registrada.
+insert into public.premiado_telefones as t (resumo, visto_em)
+select public.premiado_resumo_telefone(p.whatsapp), min(greatest(p.whatsapp_verificado_em, p.criado_em))
+  from public.perfis p where p.whatsapp is not null and p.whatsapp_verificado_em is not null
+ group by 1
+on conflict (resumo) do update set visto_em = least(t.visto_em, excluded.visto_em);
+
 -- A ação do amigo completa a indicação que esperava por ela, e a que tinha falhado.
 create function public.premiado_ao_agir()
 returns trigger language plpgsql security definer
@@ -394,33 +406,46 @@ create trigger zz_premiado_indicacao_favorito after insert on public.favoritos
 -- ---------------------------------------------------------------------
 -- 8. Painel
 -- ---------------------------------------------------------------------
--- As indicações de uma região (de qualquer um dos dois, ou dos números deles), da mais nova para a mais antiga.
--- Região ou estado nulo traz todos. Nunca sai IP, aparelho, telefone ou ID de conta; nome nulo é conta apagada.
+-- As indicações de uma região (de qualquer um dos dois, ou dos números deles), da mais nova para a mais antiga:
+-- {total, itens}, 30 por página. Região ou estado nulo traz todos; 'para_decidir' são as em análise que o painel
+-- ainda pode decidir. Nunca sai IP, aparelho, telefone ou ID de conta; nome nulo é conta apagada.
 -- "aberta": ainda dá para decidir. "fecha_em": até quando; nulo se ela ainda não tem números.
-create function public.admin_premiado_indicacoes(p_regiao uuid, p_estado text)
-returns setof jsonb language plpgsql stable security definer
+-- "numeros_indicador" e "numeros_indicado": quantos cada um tem por esta indicação, sem os cancelados.
+create function public.admin_premiado_indicacoes(p_regiao uuid, p_estado text, p_pagina integer default 1)
+returns jsonb language plpgsql stable security definer
 set search_path = public, extensions
 as $$
 begin
   if not public.e_admin() then raise exception 'Acesso restrito.' using errcode = '42501'; end if;
-  return query
-    select jsonb_build_object('id', i.id, 'estado', i.estado, 'motivo', i.motivo, 'suspeitas', i.suspeitas,
-             'indicador', quem.nome, 'indicado', amigo.nome, 'numeros', n.quantos, 'fecha_em', n.fecha_em,
-             'aberta', i.estado not in ('valendo', 'recusada') and coalesce(n.aberto, true),
-             'criado_em', i.criado_em, 'confirmado_em', i.confirmado_em,
-             'decidido_em', i.decidido_em, 'decidido_por', adm.nome)
-      from public.premiado_indicacoes i
-      left join public.perfis quem on quem.id = i.indicador_id
-      left join public.perfis amigo on amigo.id = i.indicado_id
-      left join public.perfis adm on adm.id = i.decidido_por
-      cross join lateral (
-        select count(*) as quantos, min(e.fecha_em) as fecha_em, bool_and(e.status = 'aberta' and e.fecha_em > now()) as aberto,
-               bool_or(e.microrregiao_id = p_regiao) as da_regiao
-          from public.premiado_numeros x join public.premiado_edicoes e on e.id = x.edicao_id
-         where x.origem = i.id::text and x.acao in ('indicou', 'indicado')) n
-     where (p_regiao is null or p_regiao in (quem.microrregiao_id, amigo.microrregiao_id) or n.da_regiao)
-       and (p_estado is null or i.estado = p_estado)
-     order by i.criado_em desc, i.id;
+  return (
+    with lista as (
+      select i.id, i.criado_em, i.estado,
+             i.estado not in ('valendo', 'recusada') and coalesce(n.aberto, true) as aberta,
+             jsonb_build_object('id', i.id, 'estado', i.estado, 'motivo', i.motivo, 'suspeitas', i.suspeitas,
+               'indicador', quem.nome, 'indicado', amigo.nome,
+               'numeros_indicador', n.do_indicador, 'numeros_indicado', n.do_indicado, 'fecha_em', n.fecha_em,
+               'aberta', i.estado not in ('valendo', 'recusada') and coalesce(n.aberto, true),
+               'criado_em', i.criado_em, 'confirmado_em', i.confirmado_em,
+               'decidido_em', i.decidido_em, 'decidido_por', adm.nome) as dados
+        from public.premiado_indicacoes i
+        left join public.perfis quem on quem.id = i.indicador_id
+        left join public.perfis amigo on amigo.id = i.indicado_id
+        left join public.perfis adm on adm.id = i.decidido_por
+        cross join lateral (
+          select count(*) filter (where x.acao = 'indicou' and x.estado <> 'cancelado') as do_indicador,
+                 count(*) filter (where x.acao = 'indicado' and x.estado <> 'cancelado') as do_indicado,
+                 min(e.fecha_em) as fecha_em, bool_and(e.status = 'aberta' and e.fecha_em > now()) as aberto,
+                 bool_or(e.microrregiao_id = p_regiao) as da_regiao
+            from public.premiado_numeros x join public.premiado_edicoes e on e.id = x.edicao_id
+           where x.origem = i.id::text and x.acao in ('indicou', 'indicado')) n
+       where p_regiao is null or p_regiao in (quem.microrregiao_id, amigo.microrregiao_id) or n.da_regiao),
+    filtradas as (
+      select * from lista l
+       where p_estado is null or l.estado = p_estado or (p_estado = 'para_decidir' and l.estado = 'em_analise' and l.aberta))
+    select jsonb_build_object('total', (select count(*) from filtradas), 'itens', coalesce((
+      select jsonb_agg(f.dados order by f.criado_em desc, f.id)
+        from (select * from filtradas order by criado_em desc, id
+               limit 30 offset (greatest(1, least(coalesce(p_pagina, 1), 100000)) - 1) * 30) f), '[]'::jsonb)));
 end $$;
 
 -- Aprova ou recusa uma indicação ainda não resolvida, com o período dos números aberto. A que não tem números
@@ -478,6 +503,111 @@ exception when lock_not_available then
   raise exception 'Outra ação destas pessoas está em andamento. Tente de novo em instantes.' using errcode = '55P03';
 end $$;
 
+-- Os números de um período da região (sem p_edicao, o atual). Só lê: período que ainda não nasceu vem com as datas,
+-- sem ID e zerado.
+--   numeros: entregues, sem os cancelados (em_analise está dentro). ocupados: todos, porque o cancelado não volta a
+--     sair; em 100 mil o período acaba.
+--   confirmados: amigos que confirmaram o WhatsApp no período e valem, pela região de quem indicou.
+create function public.admin_premiado_resumo(p_regiao uuid, p_edicao uuid default null)
+returns jsonb language plpgsql stable security definer
+set search_path = public, extensions
+as $$
+declare
+  e             public.premiado_edicoes;
+  c             record;
+  n             record;
+  v_confirmados integer;
+begin
+  if not public.e_admin() then raise exception 'Acesso restrito.' using errcode = '42501'; end if;
+  if not exists (select 1 from public.microrregioes m where m.id = p_regiao) then
+    raise exception 'Região não encontrada.' using errcode = 'P0002';
+  end if;
+  if p_edicao is not null then
+    select * into e from public.premiado_edicoes x where x.id = p_edicao and x.microrregiao_id = p_regiao;
+    if not found then raise exception 'Período não encontrado.' using errcode = 'P0002'; end if;
+  else
+    select * into c from public.premiado_calendario(now());
+    select * into e from public.premiado_edicoes x where x.microrregiao_id = p_regiao and x.sabado = c.sabado;
+    if not found then
+      e.sabado := c.sabado; e.abre_em := c.abre_em; e.fecha_em := c.fecha_em; e.status := 'aberta'; e.cliques := 0;
+    end if;
+  end if;
+
+  select count(*) as ocupados, count(*) filter (where x.estado <> 'cancelado') as numeros,
+         count(*) filter (where x.estado = 'em_analise') as em_analise,
+         count(distinct x.usuario_id) filter (where x.estado <> 'cancelado') as participantes
+    into n from public.premiado_numeros x where x.edicao_id = e.id;
+  select count(*) into v_confirmados
+    from public.premiado_indicacoes i
+    left join public.perfis quem on quem.id = i.indicador_id
+    left join public.perfis amigo on amigo.id = i.indicado_id
+   where i.estado = 'valendo' and i.confirmado_em >= e.abre_em and i.confirmado_em < e.fecha_em
+     and coalesce(quem.microrregiao_id, amigo.microrregiao_id) = p_regiao;
+
+  return jsonb_build_object(
+    'edicao', jsonb_build_object('id', e.id, 'sabado', e.sabado, 'abre_em', e.abre_em, 'fecha_em', e.fecha_em,
+      'status', e.status, 'aberta', e.status = 'aberta' and e.fecha_em > now(),
+      'premio_titulo', e.premio_titulo, 'premio_texto', e.premio_texto, 'premio_foto_url', e.premio_foto_url,
+      'loja', (select jsonb_build_object('id', v.id, 'nome', v.nome, 'slug', v.slug, 'ativa', v.status = 'ativa')
+                 from public.vitrines_lojas v where v.id = e.premio_loja_id)),
+    'participantes', n.participantes, 'numeros', n.numeros, 'em_analise', n.em_analise, 'ocupados', n.ocupados,
+    'cliques', e.cliques, 'confirmados', v_confirmados,
+    'por_participante', round(v_confirmados::numeric / nullif(n.participantes, 0), 2),
+    'por_acao', coalesce((select jsonb_agg(jsonb_build_object('acao', a.acao, 'numeros', a.numeros, 'pessoas', a.pessoas) order by a.numeros desc, a.acao)
+      from (select x.acao, count(*) as numeros, count(distinct x.usuario_id) as pessoas
+              from public.premiado_numeros x where x.edicao_id = e.id and x.estado <> 'cancelado' group by x.acao) a), '[]'::jsonb),
+    'periodos', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'sabado', x.sabado) order by x.sabado desc)
+      from public.premiado_edicoes x where x.microrregiao_id = p_regiao), '[]'::jsonb));
+end $$;
+
+-- Grava o prêmio do período aberto, que nasce aqui se ainda não existe. p_sabado é o período que a tela mostrava: se
+-- ele fechou enquanto a pessoa escrevia, nada muda, e o prêmio não cai no período seguinte. Devolve o ID do período.
+create function public.admin_premiado_salvar_premio(
+  p_regiao uuid, p_sabado date, p_titulo text, p_texto text, p_foto_url text, p_loja_id uuid)
+returns uuid language plpgsql security definer
+set search_path = public, extensions
+as $$
+declare
+  e        public.premiado_edicoes;
+  v_titulo text := nullif(btrim(p_titulo), '');
+  v_texto  text := nullif(btrim(p_texto), '');
+  v_foto   text := nullif(btrim(p_foto_url), '');
+  v_antes  jsonb;
+begin
+  if not public.e_admin() then raise exception 'Acesso restrito.' using errcode = '42501'; end if;
+  if not exists (select 1 from public.microrregioes m where m.id = p_regiao) then
+    raise exception 'Região não encontrada.' using errcode = 'P0002';
+  end if;
+  if v_titulo is null then raise exception 'Escreva o nome do prêmio.' using errcode = '22023'; end if;
+  if length(v_titulo) > 80 then raise exception 'O nome do prêmio pode ter até 80 letras.' using errcode = '22023'; end if;
+  if length(v_texto) > 300 then raise exception 'Os detalhes do prêmio podem ter até 300 letras.' using errcode = '22023'; end if;
+  if v_foto !~ '^https://[^[:space:]]+$' or length(v_foto) > 500 then
+    raise exception 'O link da foto precisa começar com https:// e ter até 500 letras.' using errcode = '22023';
+  end if;
+
+  e := public.premiado_edicao_atual(p_regiao, clock_timestamp());
+  select * into e from public.premiado_edicoes x where x.id = e.id for no key update;
+  if e.sabado is distinct from p_sabado or e.status <> 'aberta' or e.fecha_em <= clock_timestamp() then
+    raise exception 'Este período já fechou.' using errcode = '55000';
+  end if;
+  -- A loja que já estava escolhida pode ter saído do ar depois: não impede mudar o resto.
+  if p_loja_id is not null and p_loja_id is distinct from e.premio_loja_id
+     and not exists (select 1 from public.vitrines_lojas v where v.id = p_loja_id and v.status = 'ativa') then
+    raise exception 'Esta loja não está no ar. Escolha outra.' using errcode = '22023';
+  end if;
+
+  v_antes := jsonb_build_object('premio_titulo', e.premio_titulo, 'premio_texto', e.premio_texto,
+               'premio_foto_url', e.premio_foto_url, 'premio_loja_id', e.premio_loja_id);
+  update public.premiado_edicoes x
+     set premio_titulo = v_titulo, premio_texto = v_texto, premio_foto_url = v_foto, premio_loja_id = p_loja_id
+   where x.id = e.id returning * into e;
+  insert into public.logs_atividade (tabela, registro_id, acao, usuario_id, ip, user_agent, dados_antes, dados_depois)
+  values ('premiado_edicoes', e.id::text, 'UPDATE', public.usuario_id(), public.ip_requisicao(), public.user_agent_requisicao(), v_antes,
+          jsonb_build_object('premio_titulo', e.premio_titulo, 'premio_texto', e.premio_texto,
+            'premio_foto_url', e.premio_foto_url, 'premio_loja_id', e.premio_loja_id));
+  return e.id;
+end $$;
+
 -- ---------------------------------------------------------------------
 -- 9. Permissões
 -- ---------------------------------------------------------------------
@@ -487,9 +617,11 @@ revoke all on function
   public.premiado_mesma_internet(inet, inet), public.premiado_tem_acao_real(text), public.premiado_travar_indicacao(uuid),
   public.premiado_creditar_indicacao(uuid, boolean), public.premiado_tentar_indicacao(text),
   public.premiado_registrar_indicacao(text, text, text, inet), public.premiado_ao_confirmar_whatsapp(), public.premiado_ao_agir(),
-  public.admin_premiado_indicacoes(uuid, text), public.admin_premiado_decidir(uuid, boolean, text)
+  public.admin_premiado_indicacoes(uuid, text, integer), public.admin_premiado_decidir(uuid, boolean, text),
+  public.admin_premiado_resumo(uuid, uuid), public.admin_premiado_salvar_premio(uuid, date, text, text, text, uuid)
   from public, anon, authenticated;
-grant execute on function public.premiado_meu_codigo(), public.admin_premiado_indicacoes(uuid, text),
-  public.admin_premiado_decidir(uuid, boolean, text) to authenticated;
+grant execute on function public.premiado_meu_codigo(), public.admin_premiado_indicacoes(uuid, text, integer),
+  public.admin_premiado_decidir(uuid, boolean, text), public.admin_premiado_resumo(uuid, uuid),
+  public.admin_premiado_salvar_premio(uuid, date, text, text, text, uuid) to authenticated;
 grant execute on function public.premiado_marcar_origem(text, text, inet), public.premiado_contar_clique(text),
   public.premiado_registrar_indicacao(text, text, text, inet) to service_role;

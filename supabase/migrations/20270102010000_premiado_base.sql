@@ -38,7 +38,7 @@ insert into public.configuracoes (chave, valor, grupo, publico, descricao) value
   ('premiado.anuncio_dias_minimo', '7', 'premiado', true,
    'Apagou o anúncio antes destes dias: perde os números dele'),
   ('premiado.dias_captura', '[1, 5]', 'premiado', true,
-   'Dias da semana para pegar o número: 1 é segunda e 5 é sexta'),
+   'Dias da semana em que dá para pegar o número.'),
   ('premiado.limite_periodo', '0', 'premiado', true,
    'Máximo de números por pessoa no período. Zero = sem limite.'),
   ('premiado.exigir_acao_real', 'false', 'premiado', true,
@@ -60,6 +60,7 @@ create table public.premiado_edicoes (
   premio_texto      text,
   premio_foto_url   text,
   premio_loja_id    uuid references public.vitrines_lojas(id) on delete set null,
+  cliques           integer not null default 0, -- toques em links de indicação neste período
   status            text not null default 'aberta' check (status in ('aberta', 'confirmada', 'sem_ganhador')),
   concurso          integer,
   extracao_em       date,

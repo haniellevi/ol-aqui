@@ -7,7 +7,7 @@ import { TIPOS_SITUACAO } from "@/lib/falhas";
 // Tela "Hoje": as tarefas do dia, montadas na hora a partir do banco.
 // Os limites (dias, horas, quantas tarefas) vêm de Configurações (grupo "hoje").
 
-export type TipoTarefa = "moderacao" | "atendimento" | "verificacao" | "verificacao_loja" | "cobranca_vencida" | "teste_acabando" | "funil" | "radar_sem_proposta" | "loja_sem_anuncio";
+export type TipoTarefa = "moderacao" | "atendimento" | "verificacao" | "verificacao_loja" | "cobranca_vencida" | "teste_acabando" | "funil" | "radar_sem_proposta" | "loja_sem_anuncio" | "premiado_suspeitos";
 
 export type Tarefa = {
   tipo: TipoTarefa;
@@ -33,6 +33,7 @@ export const NOME_TIPO: Record<TipoTarefa, string> = {
   funil: "Funil",
   radar_sem_proposta: "Radar sem proposta",
   loja_sem_anuncio: "Loja sem anúncio",
+  premiado_suspeitos: "Mercado Premiado",
 };
 
 type Config = {
@@ -131,7 +132,7 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
   const vencidasDesde = new Date(agora.getTime() - cfg.vencidasDias * 86_400_000).toISOString().slice(0, 10);
   const LIM = 50;
 
-  const [feitasR, [anunciosFila, pedidosFila, denuncias], vencidasR, testesR, funilR, radarR, lojasR, atendimentosR, documentosR, lojasVerifR, falhasR, checagemR, limpezaR] = await Promise.all([
+  const [feitasR, [anunciosFila, pedidosFila, denuncias], vencidasR, testesR, funilR, radarR, lojasR, atendimentosR, documentosR, lojasVerifR, premiadoR, falhasR, checagemR, limpezaR] = await Promise.all([
     supabase.from("hoje_feitas").select("tipo, alvo_id").eq("dia", dia),
     filaModeracao(supabase),
     supabase.from("pagamentos").select("id, valor_centavos, vencimento, vitrine_id, vitrines_lojas(nome), asaas_criacoes!inner(ambiente)")
@@ -152,6 +153,7 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
     supabase.from("atendimentos_anuncio").select("id", { count: "exact", head: true }).eq("aguarda_equipe", true),
     supabase.rpc("admin_fila_verificacao_pf"),
     supabase.rpc("admin_fila_verificacao_loja"),
+    supabase.rpc("admin_premiado_indicacoes", { p_regiao: null, p_estado: "para_decidir", p_pagina: 1 }),
     supabase.rpc("admin_falhas_abertas"),
     supabase.rpc("admin_falhas_checagem"),
     supabase.rpc("admin_ultima_limpeza"),
@@ -162,7 +164,7 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
     ["Anúncios em análise", anunciosFila.error], ["Pedidos em análise", pedidosFila.error], ["Denúncias", denuncias.error],
     ["Cobranças", vencidasR.error], ["Testes grátis", testesR.error], ["Captação", funilR.error],
     ["Radar", radarR.error], ["Lojas", lojasR.error], ["Atendimentos", atendimentosR.error], ["Documentos", documentosR.error],
-    ["Lojas em verificação", lojasVerifR.error], ["Falhas", falhasR.error],
+    ["Lojas em verificação", lojasVerifR.error], ["Mercado Premiado", premiadoR.error], ["Falhas", falhasR.error],
   ] as const;
   const falhas = fontes.filter(([, error]) => error).map(([nome]) => nome);
   const feitas = new Set((feitasR.data ?? []).map((f) => `${f.tipo}:${f.alvo_id}`));
@@ -205,6 +207,14 @@ export async function tarefasDeHoje(supabase: SupabaseClient, agora = new Date()
       urgente: atrasadas > 0, adiavel: false,
     });
   }
+
+  const suspeitos = Number((premiadoR.data as { total?: number } | null)?.total) || 0;
+  if (suspeitos > 0) tarefas.push({
+    tipo: "premiado_suspeitos", alvo: dia, titulo: `${suspeitos} ${suspeitos === 1 ? "indicação espera" : "indicações esperam"} decisão`,
+    detalhe: "Aprove ou recuse antes de o período fechar. Depois, os números delas não valem.",
+    acao: { rotulo: "Ver indicações", href: "/admin/premiado?aba=suspeitos" },
+    adiavel: false,
+  });
 
   // 2. Cobranças vencidas
   for (const p of vencidasR.data ?? []) {

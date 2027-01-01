@@ -16,7 +16,7 @@ test('as sete entradas preservam o acesso de cada papel', () => {
 });
 
 test('páginas existentes e fichas continuam pertencendo à área correta', () => {
-  for (const p of ['/admin/planos', '/admin/destaques', '/admin/robo', '/admin/textos', '/admin/regioes/123', '/admin/categorias/123', '/admin/equipe', '/admin/compliance', '/admin/mensagens']) assert.equal(entradaAdminAtiva(p), '/admin/configuracoes');
+  for (const p of ['/admin/planos', '/admin/destaques', '/admin/robo', '/admin/textos', '/admin/regioes/123', '/admin/categorias/123', '/admin/equipe', '/admin/compliance', '/admin/mensagens', '/admin/premiado']) assert.equal(entradaAdminAtiva(p), '/admin/configuracoes');
   assert.equal(entradaAdminAtiva('/admin/relatorios'), '/admin');
   assert.equal(entradaAdminAtiva('/admin/visitas'), '/admin');
   assert.equal(entradaAdminAtiva('/admin/funil/123'), '/admin/lojas');
@@ -84,7 +84,7 @@ test('os atalhos principais de configurações levam a destinos únicos sem cons
   const links = [...principal.matchAll(/href="([^"]+)"/g)].map(m => m[1]).sort();
   assert.deepEqual(links, [
     '/admin/planos', '/admin/configuracoes?grupo=planos', '/admin/destaques', '/admin/regioes',
-    '/admin/categorias', '/admin/categorias/sugeridas', '/admin/textos', '/admin/mensagens',
+    '/admin/categorias', '/admin/categorias/sugeridas', '/admin/premiado', '/admin/textos', '/admin/mensagens',
     '/admin/robo', '/admin/configuracoes?grupo=ia', '/admin/equipe', '/admin/configuracoes?grupo=geral', '/admin/compliance',
   ].sort());
   const { NOMES_GRUPO } = carregar('src/lib/admin/config.ts');

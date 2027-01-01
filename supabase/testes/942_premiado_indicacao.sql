@@ -42,8 +42,27 @@ create or replace function pg_temp.decide(p_amigo text, p_aprovar boolean, p_mot
   select pg_temp.como('user_piAdmin',format('select admin_premiado_decidir(%L,%L,%L)',pg_temp.ind(p_amigo),p_aprovar,p_motivo)) $$;
 create or replace function pg_temp.recusa_decisao(p_amigo text, p_aprovar boolean, codigo text, trecho text) returns void language sql as $$
   select pg_temp.recusa(format('select pg_temp.decide(%L,%L)',p_amigo,p_aprovar),codigo,trecho) $$;
-create or replace function pg_temp.lista(p_regiao uuid default null, p_estado text default null) returns jsonb language sql as $$
-  select pg_temp.como('user_piAdmin',format('select coalesce(jsonb_agg(x),''[]'') from admin_premiado_indicacoes(%L,%L) x',p_regiao,p_estado))::jsonb $$;
+create or replace function pg_temp.pagina(p_regiao uuid, p_estado text, p_pagina integer default 1) returns jsonb language sql as $$
+  select pg_temp.como('user_piAdmin',format('select admin_premiado_indicacoes(%L,%L,%s)',p_regiao,p_estado,p_pagina))::jsonb $$;
+-- Todas as páginas juntas
+create or replace function pg_temp.lista(p_regiao uuid default null, p_estado text default null) returns jsonb language plpgsql as $$
+declare r jsonb := '[]'; p jsonb; n integer := 1;
+begin
+  loop
+    p := pg_temp.pagina(p_regiao,p_estado,n);
+    exit when jsonb_array_length(p->'itens')=0;
+    r := r||(p->'itens'); n := n+1;
+  end loop;
+  if jsonb_array_length(r)<>(p->>'total')::int then raise exception 'FALHOU: total % e % itens',p->>'total',jsonb_array_length(r); end if;
+  return r;
+end $$;
+create or replace function pg_temp.resumo(p_regiao uuid, p_edicao uuid default null) returns jsonb language sql as $$
+  select pg_temp.como('user_piAdmin',format('select admin_premiado_resumo(%L,%L)',p_regiao,p_edicao))::jsonb $$;
+create or replace function pg_temp.sabado() returns date language sql as $$ select sabado from premiado_calendario(now()) $$;
+create or replace function pg_temp.premio(p_regiao uuid, p_sabado date, p_titulo text, p_texto text default null, p_foto text default null, p_loja uuid default null) returns text language sql as $$
+  select pg_temp.como('user_piAdmin',format('select admin_premiado_salvar_premio(%L,%L,%L,%L,%L,%L)',p_regiao,p_sabado,p_titulo,p_texto,p_foto,p_loja)) $$;
+create or replace function pg_temp.recusa_premio(p_regiao uuid, p_sabado date, p_titulo text, p_foto text, p_loja uuid, codigo text, trecho text) returns void language sql as $$
+  select pg_temp.recusa(format('select pg_temp.premio(%L,%L,%L,null,%L,%L)',p_regiao,p_sabado,p_titulo,p_foto,p_loja),codigo,trecho) $$;
 
 select id as reg from microrregioes where slug='corrente-pi' \gset
 insert into microrregioes (slug,nome) values ('premiado-indica','Região de teste da indicação') returning id as outra \gset
@@ -74,6 +93,7 @@ select pg_temp.confere(:'ana' ~ '^[A-HJ-NP-Z2-9]{7}$' and :'ana'<>:'bia' and pg_
 select pg_temp.confere(pg_temp.codigo('user_piSemZap') is null and pg_temp.codigo('user_piEquipe') is null and pg_temp.codigo('user_piAdmin') is null,'quem não participa não recebe link: perderia os números dos amigos');
 select pg_temp.confere(premiado_contar_clique(:'ana') and premiado_contar_clique(lower(:'ana')) and not premiado_contar_clique('ZZZZZZZ') and not premiado_contar_clique(null),'clique conta, código estranho não');
 select pg_temp.confere((select cliques=2 from premiado_codigos where usuario_id='user_piAna') and (select cliques=0 from premiado_codigos where usuario_id='user_piBia'),'dois cliques no código certo');
+select pg_temp.confere((select cliques=2 from premiado_edicoes where microrregiao_id=:'reg' and sabado=pg_temp.sabado()) and (pg_temp.resumo(:'reg')->>'cliques')::int=2,'os toques contam no período da região de quem indicou');
 
 -- 3. Registro: cada resposta
 select pg_temp.conta('user_piX2'), pg_temp.conta('user_piVelha',null,now()-interval '25 hours'), pg_temp.conta('user_piQuase',null,now()-interval '23 hours 59 minutes') \g /dev/null
@@ -228,12 +248,81 @@ rollback to fechado;
 -- Lista: o que o painel precisa, sem IP, aparelho, telefone nem ID de conta
 select pg_temp.lista(:'reg','em_analise') as l \gset
 select pg_temp.confere(jsonb_array_length(:'l'::jsonb)=2 and (select bool_and(x->>'estado'='em_analise') from jsonb_array_elements(:'l'::jsonb) x),'só as em análise: '||:'l');
-select pg_temp.confere((select x->>'indicador'='Pessoa user_piEva' and x->>'indicado'='Pessoa user_piS3' and x->'suspeitas'='["mesma_internet"]' and (x->>'numeros')::int=7 and (x->>'aberta')::boolean and (x->>'fecha_em')::timestamptz>now()
-   and (select array_agg(k order by k)=array['aberta','confirmado_em','criado_em','decidido_em','decidido_por','estado','fecha_em','id','indicado','indicador','motivo','numeros','suspeitas'] from jsonb_object_keys(x) k)
+select pg_temp.confere((select x->>'indicador'='Pessoa user_piEva' and x->>'indicado'='Pessoa user_piS3' and x->'suspeitas'='["mesma_internet"]' and (x->>'numeros_indicador')::int=5 and (x->>'numeros_indicado')::int=2 and (x->>'aberta')::boolean and (x->>'fecha_em')::timestamptz>now()
+   and (select array_agg(k order by k)=array['aberta','confirmado_em','criado_em','decidido_em','decidido_por','estado','fecha_em','id','indicado','indicador','motivo','numeros_indicado','numeros_indicador','suspeitas'] from jsonb_object_keys(x) k)
   from jsonb_array_elements(:'l'::jsonb) x where x->>'id'=pg_temp.ind('user_piS3')::text),'campos da lista: '||:'l');
 select pg_temp.confere(pg_temp.lista()::text !~ '203\.0|aparelho-|2001:db8|5589999|[0-9a-f]{64}','nada de IP, aparelho, telefone ou resumo');
 select pg_temp.confere(jsonb_array_length(pg_temp.lista(:'outra'))=0 and jsonb_array_length(pg_temp.lista())=(select count(*) from premiado_indicacoes),'região e estado vazios trazem tudo');
 select pg_temp.confere((select bool_or(x->>'indicado' is null) from jsonb_array_elements(pg_temp.lista(:'reg')) x),'conta apagada continua na lista, sem nome');
+select pg_temp.confere((select (x->>'numeros_indicador')::int=0 and (x->>'numeros_indicado')::int=0 from jsonb_array_elements(pg_temp.lista(:'reg','recusada')) x where x->>'motivo'='Mesma pessoa'),'recusada: os números cancelados não contam');
+-- 'para_decidir' é em análise com o período aberto. Com o período fechado sai da fila e continua em 'em_analise'
+select pg_temp.confere((pg_temp.pagina(:'reg','para_decidir')->>'total')::int=2,'as duas esperam decisão');
+savepoint fila;
+update premiado_edicoes set sabado='2020-02-01',abre_em='2020-01-04 00:00-03',fecha_em='2020-02-01 00:00-03' where microrregiao_id=:'reg';
+select pg_temp.confere((pg_temp.pagina(:'reg','para_decidir')->>'total')::int=0 and (pg_temp.pagina(:'reg','em_analise')->>'total')::int=2,'período fechado: fora da fila, não da lista');
+rollback to fila;
+-- Páginas de 30, da mais nova para a mais antiga, sem repetir nem pular
+insert into premiado_indicacoes (estado,criado_em) select 'aguardando_whatsapp',now()-make_interval(days=>100+n) from generate_series(1,65) n;
+select pg_temp.confere(jsonb_array_length(pg_temp.pagina(null,null)->'itens')=30 and jsonb_array_length(pg_temp.pagina(null,null,2)->'itens')=30
+  and (pg_temp.pagina(null,null)->>'total')::int=(select count(*) from premiado_indicacoes),'30 por página, com o total');
+select pg_temp.confere((select count(distinct x->>'id')=(select count(*) from premiado_indicacoes) from jsonb_array_elements(pg_temp.lista()) x),'todas as páginas juntas: cada uma, uma vez');
+select pg_temp.confere((select bool_and(quando<=antes) from (select (x->>'criado_em')::timestamptz as quando,lag((x->>'criado_em')::timestamptz) over (order by o) as antes from jsonb_array_elements(pg_temp.lista()) with ordinality l(x,o)) y),'da mais nova para a mais antiga');
+select pg_temp.confere(pg_temp.pagina(null,null,0)=pg_temp.pagina(null,null,1) and pg_temp.pagina(null,null,999)->'itens'='[]','página inválida ou além do fim');
+rollback to fila;
+-- Quem indicou pode terminar sem número (limite do período): o painel mostra
+select pg_temp.ajuste('limite_periodo','2'), pg_temp.conta('user_piZ1') \g /dev/null
+select pg_temp.indica('user_piEva','user_piZ1'), pg_temp.confirma('user_piZ1','5589999943140') \g /dev/null
+select pg_temp.confere((select (x->>'numeros_indicador')::int=0 and (x->>'numeros_indicado')::int=2 from jsonb_array_elements(pg_temp.lista(:'reg')) x where x->>'id'=pg_temp.ind('user_piZ1')::text),'quem indicou ficou com zero');
+rollback to fila;
+
+-- 10b. Resumo do período
+select pg_temp.resumo(:'reg') as r \gset
+select pg_temp.confere((select array_agg(k order by k)=array['cliques','confirmados','edicao','em_analise','numeros','ocupados','participantes','periodos','por_acao','por_participante'] from jsonb_object_keys(:'r'::jsonb) k),'campos do resumo: '||:'r');
+select pg_temp.confere((:'r'::jsonb->>'numeros')::int=(select count(*) from premiado_numeros where estado<>'cancelado') and (:'r'::jsonb->>'em_analise')::int=(select count(*) from premiado_numeros where estado='em_analise')
+  and (:'r'::jsonb->>'ocupados')::int=(select count(*) from premiado_numeros) and (:'r'::jsonb->>'ocupados')::int>(:'r'::jsonb->>'numeros')::int,'cancelado não conta como entregue, mas ocupa o número');
+select pg_temp.confere((:'r'::jsonb->>'participantes')::int=(select count(distinct usuario_id) from premiado_numeros where estado<>'cancelado'),'pessoas participando');
+select pg_temp.confere((:'r'::jsonb->>'confirmados')::int=(select count(*) from premiado_indicacoes where estado='valendo') and (:'r'::jsonb->>'confirmados')::int>0,'amigos confirmados são os que valem');
+select pg_temp.confere((:'r'::jsonb->>'por_participante')::numeric=round((:'r'::jsonb->>'confirmados')::numeric/(:'r'::jsonb->>'participantes')::numeric,2),'amigos por participante');
+select pg_temp.confere((select sum((a->>'numeros')::int)=(:'r'::jsonb->>'numeros')::int and bool_or(a->>'acao'='indicou' and (a->>'pessoas')::int>0) from jsonb_array_elements(:'r'::jsonb->'por_acao') a),'por ação soma o total');
+select pg_temp.confere(:'r'::jsonb->'edicao'->>'sabado'=pg_temp.sabado()::text and (:'r'::jsonb->'edicao'->>'aberta')::boolean and :'r'::jsonb->'edicao'->>'id' is not null and jsonb_array_length(:'r'::jsonb->'periodos')=1,'o período atual');
+-- Região que ainda não tem período: mostra as datas, tudo zero, e não grava nada
+select pg_temp.resumo(:'outra') as r \gset
+select pg_temp.confere(:'r'::jsonb->'edicao'->>'id' is null and :'r'::jsonb->'edicao'->>'sabado'=pg_temp.sabado()::text and (:'r'::jsonb->'edicao'->>'aberta')::boolean and (:'r'::jsonb->>'numeros')::int=0 and (:'r'::jsonb->>'cliques')::int=0
+  and :'r'::jsonb->>'por_participante' is null and :'r'::jsonb->'por_acao'='[]' and :'r'::jsonb->'periodos'='[]','sem período criado: '||:'r');
+select pg_temp.confere((select count(*)=0 from premiado_edicoes where microrregiao_id=:'outra'),'consultar não cria período');
+-- Período anterior: só o que é dele
+insert into premiado_edicoes (microrregiao_id,sabado,abre_em,fecha_em,cliques) values (:'reg','2020-02-01','2020-01-04 00:00-03','2020-02-01 00:00-03',9) returning id as velho \gset
+insert into premiado_numeros (edicao_id,numero,usuario_id,acao,origem) values (:'velho','00042','user_piAna','captura','2020-01-06');
+select pg_temp.resumo(:'reg',:'velho') as r \gset
+select pg_temp.confere((:'r'::jsonb->>'numeros')::int=1 and (:'r'::jsonb->>'participantes')::int=1 and (:'r'::jsonb->>'cliques')::int=9 and (:'r'::jsonb->>'confirmados')::int=0 and (:'r'::jsonb->>'por_participante')::numeric=0
+  and not (:'r'::jsonb->'edicao'->>'aberta')::boolean and jsonb_array_length(:'r'::jsonb->'periodos')=2,'período anterior: '||:'r');
+select pg_temp.recusa(format('select pg_temp.resumo(%L,%L)',:'outra',:'velho'),'P0002','Período não encontrado'), pg_temp.recusa('select pg_temp.resumo(gen_random_uuid())','P0002','Região não encontrada') \g /dev/null
+rollback to fila;
+
+-- 10c. Prêmio: só o do período aberto, com registro; o período nasce se faltar
+insert into vitrines_lojas (dono_id,microrregiao_id,slug,nome,cidade,tipo,plano,plano_expira_em) select id,microrregiao_id,'pi-premio','Loja do prêmio','Corrente','loja','full',now()+interval '90 days' from perfis where id='user_piSol' returning id as loja_premio \gset
+select pg_temp.premio(:'outra',pg_temp.sabado(),'  Bicicleta  ',' Aro 29 ','https://fotos.test/bici.webp',:'loja_premio') as periodo \gset
+select pg_temp.confere(:'periodo'::uuid=(select id from premiado_edicoes where microrregiao_id=:'outra'),'cria o período e devolve o ID');
+select pg_temp.confere((select premio_titulo='Bicicleta' and premio_texto='Aro 29' and premio_foto_url='https://fotos.test/bici.webp' and premio_loja_id=:'loja_premio' and sabado=pg_temp.sabado() from premiado_edicoes where microrregiao_id=:'outra'),'prêmio gravado, sem espaços sobrando');
+select pg_temp.resumo(:'outra')->'edicao' as e \gset
+select pg_temp.confere(:'e'::jsonb->>'premio_titulo'='Bicicleta' and :'e'::jsonb->'loja'->>'nome'='Loja do prêmio' and (:'e'::jsonb->'loja'->>'ativa')::boolean,'o painel lê o prêmio de volta: '||:'e');
+select pg_temp.confere((select count(*)=1 and bool_and(usuario_id='user_piAdmin' and acao='UPDATE' and dados_antes->>'premio_titulo' is null and dados_depois->>'premio_titulo'='Bicicleta') from logs_atividade where tabela='premiado_edicoes'),'fica no registro de atividade');
+select pg_temp.premio(:'outra',pg_temp.sabado(),'Fogão') \g /dev/null
+select pg_temp.confere((select premio_titulo='Fogão' and premio_texto is null and premio_foto_url is null and premio_loja_id is null from premiado_edicoes where microrregiao_id=:'outra'),'trocar e esvaziar');
+select pg_temp.recusa_premio(:'outra',pg_temp.sabado(),t,null,null,'22023','Escreva o nome do prêmio') from unnest(array[null,'','   ']) t \g /dev/null
+select pg_temp.recusa_premio(:'outra',pg_temp.sabado(),repeat('a',81),null,null,'22023','80 letras'), pg_temp.recusa_premio(:'outra',pg_temp.sabado(),'Fogão','http://fotos.test/a.webp',null,'22023','https'),
+  pg_temp.recusa_premio(:'outra',pg_temp.sabado(),'Fogão',null,gen_random_uuid(),'22023','não está no ar'), pg_temp.recusa_premio(gen_random_uuid(),pg_temp.sabado(),'Fogão',null,null,'P0002','Região não encontrada') \g /dev/null
+-- A loja saiu do ar depois: dá para mudar o resto sem trocar a loja
+select pg_temp.premio(:'outra',pg_temp.sabado(),'Fogão',null,null,:'loja_premio') \g /dev/null
+update vitrines_lojas set status='suspensa' where id=:'loja_premio';
+select pg_temp.premio(:'outra',pg_temp.sabado(),'Fogão novo',null,null,:'loja_premio') \g /dev/null
+select pg_temp.confere((select premio_titulo='Fogão novo' from premiado_edicoes where microrregiao_id=:'outra') and not (pg_temp.resumo(:'outra')->'edicao'->'loja'->>'ativa')::boolean,'loja fora do ar: continua, com o aviso para o painel');
+-- Tela aberta antes da virada, outro período, ou sorteio já confirmado: nada muda
+select pg_temp.recusa_premio(:'outra',(pg_temp.sabado()-28)::date,'Geladeira',null,null,'55000','Este período já fechou.'), pg_temp.recusa_premio(:'outra',null,'Geladeira',null,null,'55000','Este período já fechou.') \g /dev/null
+update premiado_edicoes set status='confirmada' where microrregiao_id=:'outra';
+select pg_temp.recusa_premio(:'outra',pg_temp.sabado(),'Geladeira',null,null,'55000','Este período já fechou.') \g /dev/null
+select pg_temp.confere((select premio_titulo='Fogão novo' from premiado_edicoes where microrregiao_id=:'outra'),'o prêmio do período fechado não muda');
+rollback to fila;
 
 -- 11. Programa desligado na hora de confirmar: recusada, mesmo que religue depois
 select pg_temp.conta('user_piD1'), pg_temp.indica('user_piGil','user_piD1'), pg_temp.ajuste('ligado','false') \g /dev/null
@@ -351,13 +440,15 @@ select pg_temp.recusa(format('select %s',f),'42501','permission denied') from un
 select pg_temp.recusa(format('select * from %s',t),'42501','permission denied'), pg_temp.recusa(format('delete from %s',t),'42501','permission denied'), pg_temp.recusa(format('update %s set %s',t,c),'42501','permission denied')
   from (values ('premiado_codigos','cliques=0'),('premiado_indicacoes','motivo=null'),('premiado_telefones','usado_em=null')) x(t,c) \g /dev/null
 select pg_temp.recusa('select origem from premiado_numeros','42501','permission denied'), pg_temp.recusa('select motivo from premiado_numeros','42501','permission denied') \g /dev/null
-select pg_temp.recusa('select admin_premiado_decidir(gen_random_uuid(),true,null)','42501','Acesso restrito'), pg_temp.recusa('select * from admin_premiado_indicacoes(null,null)','42501','Acesso restrito') \g /dev/null
+select pg_temp.recusa('select admin_premiado_decidir(gen_random_uuid(),true,null)','42501','Acesso restrito'), pg_temp.recusa('select admin_premiado_indicacoes(null,null)','42501','Acesso restrito'),
+  pg_temp.recusa('select admin_premiado_resumo(null)','42501','Acesso restrito'), pg_temp.recusa('select admin_premiado_salvar_premio(null,null,null,null,null,null)','42501','Acesso restrito') \g /dev/null
 set local request.jwt.claim.sub='user_piEquipe';
-select pg_temp.recusa('select admin_premiado_decidir(gen_random_uuid(),true,null)','42501','Acesso restrito'), pg_temp.recusa('select * from admin_premiado_indicacoes(null,null)','42501','Acesso restrito') \g /dev/null
+select pg_temp.recusa('select admin_premiado_decidir(gen_random_uuid(),true,null)','42501','Acesso restrito'), pg_temp.recusa('select admin_premiado_indicacoes(null,null)','42501','Acesso restrito'),
+  pg_temp.recusa('select admin_premiado_resumo(null)','42501','Acesso restrito'), pg_temp.recusa('select admin_premiado_salvar_premio(null,null,null,null,null,null)','42501','Acesso restrito') \g /dev/null
 set local role anon;
 set local request.jwt.claim.role='anon';
 set local request.jwt.claim.sub='';
-select pg_temp.recusa(format('select %s',f),'42501','permission denied') from unnest(array['premiado_meu_codigo()','admin_premiado_decidir(gen_random_uuid(),true,null)','admin_premiado_indicacoes(null,null)',
+select pg_temp.recusa(format('select %s',f),'42501','permission denied') from unnest(array['premiado_meu_codigo()','admin_premiado_decidir(gen_random_uuid(),true,null)','admin_premiado_indicacoes(null,null)','admin_premiado_resumo(null)','admin_premiado_salvar_premio(null,null,null,null,null,null)',
   $q$premiado_contar_clique('ABCDEFG')$q$,$q$premiado_registrar_indicacao('user_piX2','ABCDEFG',null,null)$q$]) f \g /dev/null
 -- O servidor do site chama as três dele e não lê o registro de números de telefone
 set local role service_role;
@@ -388,7 +479,7 @@ select pg_temp.confere((select count(*)=4 and bool_and(estado='em_analise' and m
   and (select count(*)=0 from premiado_numeros where usuario_id like 'user\_piK_') and pg_temp.tem('user_piBia','indicou')=:bia_tinha,'nenhum dos dois recebe pela metade');
 select pg_temp.confere((select count(*)=:falhas+4 and count(*) filter (where acao='indicacao' and erro like '%falha de teste%' and codigo='P0001')=4 from premiado_falhas)
   and exists(select 1 from premiado_falhas where usuario_id='user_piK1' and origem=pg_temp.ind('user_piK1')::text),'a falha fica anotada');
-select pg_temp.confere((select x->>'motivo'='falha_no_credito' and (x->>'aberta')::boolean and (x->>'numeros')::int=0 from jsonb_array_elements(pg_temp.lista(:'reg','em_analise')) x where x->>'id'=pg_temp.ind('user_piK1')::text),'aparece na lista de análise do painel');
+select pg_temp.confere((select x->>'motivo'='falha_no_credito' and (x->>'aberta')::boolean and (x->>'numeros_indicador')::int=0 and (x->>'numeros_indicado')::int=0 from jsonb_array_elements(pg_temp.lista(:'reg','para_decidir')) x where x->>'id'=pg_temp.ind('user_piK1')::text),'aparece na lista de análise do painel');
 -- Falhou de novo na decisão: o painel recebe o erro e nada muda
 select pg_temp.recusa_decisao('user_piK1',true,'P0001','falha de teste') \g /dev/null
 select pg_temp.confere(pg_temp.situacao('user_piK1')='em_analise:falha_no_credito','continua esperando');

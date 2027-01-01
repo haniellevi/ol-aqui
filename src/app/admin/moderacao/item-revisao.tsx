@@ -4,12 +4,14 @@ import type { ReactNode } from "react";
 export const listaRevisao = "grid rounded-card border border-borda bg-cartao empty:hidden lg:grid-cols-2";
 
 // A linha inteira abre a revisão. Ações ficam fora do alvo de abertura.
-export function ItemRevisao({ tipo, titulo, foto, valor, resumo, children }: {
-  tipo: "anúncio" | "pedido" | "denúncia" | "proposta";
+export function ItemRevisao({ tipo, titulo, foto, valor, resumo, abrir = "Revisar", children }: {
+  tipo: "anúncio" | "pedido" | "denúncia" | "proposta" | "indicação";
   titulo: string;
   foto?: string | null;
   valor?: string;
   resumo: ReactNode;
+  /** Palavra do lado direito. Item já decidido não se revisa: "Ver". */
+  abrir?: string;
   children: ReactNode;
 }) {
   return (
@@ -26,7 +28,7 @@ export function ItemRevisao({ tipo, titulo, foto, valor, resumo, children }: {
             {resumo}
           </span>
           <span className="inline-flex shrink-0 items-center text-legenda font-semibold text-laranja-escuro">
-            Revisar<span className="sr-only"> {tipo}</span>
+            {abrir}<span className="sr-only"> {tipo}</span>
             <ChevronDown aria-hidden className="size-4 group-open/item:rotate-180" />
           </span>
         </summary>

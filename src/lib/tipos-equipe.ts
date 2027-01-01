@@ -210,6 +210,8 @@ export const NOME_TABELA: Record<string, string> = {
   compliance_acessos: "Compliance",
   perfis_verificacoes: "Verificação",
   vitrines_acoes_admin: "Ação do painel na loja",
+  premiado_edicoes: "Prêmio do Mercado Premiado",
+  premiado_indicacoes: "Indicação do Mercado Premiado",
 };
 
 export const NOME_ACAO: Record<LinhaHistorico["acao"], string> = { INSERT: "Criou", UPDATE: "Mudou", DELETE: "Apagou" };

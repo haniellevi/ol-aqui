@@ -6,6 +6,7 @@ import { exigirAdmin, exigirSuperAdmin } from "@/lib/admin/auth";
 import { CHAVES_DE_MODELO, CHAVES_DE_PLANO, CHAVES_SO_ADMIN_PRINCIPAL, INTEIROS_DA_CHAVE, maximoAkiLojista, OPCOES_FIXAS, TEXTOS_OBRIGATORIOS, tipoDaChave, valorDoForm } from "@/lib/admin/config";
 import { inteiro } from "@/lib/admin/formato";
 import { configSalvavel, permiteExcecaoRegional } from "@/lib/admin/config-visibilidade";
+import { AVISO_PAGINA_PUBLICA, PAGINA_PUBLICA_PRONTA } from "@/lib/premiado/regras";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EstadoForm } from "@/lib/admin/estado";
 
@@ -80,7 +81,8 @@ export async function removerExcecao(_: EstadoForm, form: FormData): Promise<Est
 }
 
 function valorDaConfig(chave: string, atual: unknown, form: FormData): unknown {
-  const texto = String(form.get("valor") ?? "");
+  // Os dias da semana chegam um por caixa marcada; os outros campos mandam um valor só.
+  const texto = form.getAll("valor").map(String).join("\n");
   if (chave !== "contato.whatsapp_suporte") return valorDoForm(tipoDaChave(chave, atual), texto);
   if (!texto.trim()) return null;
   const numero = telefoneComercialDigitado(texto);
@@ -90,6 +92,7 @@ function valorDaConfig(chave: string, atual: unknown, form: FormData): unknown {
 
 /** Recusa valores fora das opções permitidas (a tela usa lista de escolha, mas o servidor confere de novo). */
 async function valorForaDaLista(supabase: SupabaseClient, chave: string, valor: unknown): Promise<string | null> {
+  if (chave === "premiado.ligado" && valor === true && !PAGINA_PUBLICA_PRONTA) return AVISO_PAGINA_PUBLICA;
   const teto = maximoAkiLojista(chave);
   if (teto !== undefined) {
     // O mesmo teto que o banco aplica (aki_limite_configurado): acima dele o valor seria cortado sem aviso.

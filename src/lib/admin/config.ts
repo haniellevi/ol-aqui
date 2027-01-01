@@ -3,7 +3,7 @@ import { OPCOES_MODELOS_IA } from "@/lib/ia-modelos";
 import { centavosDe, paraReaisInput } from "@/lib/admin/formato";
 
 // Converte valores das configurações entre o banco (jsonb) e os campos do painel.
-export type TipoValor = "numero" | "centavos" | "lista_de_numeros" | "texto" | "lista" | "mapa" | "json" | "simnao";
+export type TipoValor = "numero" | "centavos" | "lista_de_numeros" | "dias_da_semana" | "texto" | "lista" | "mapa" | "json" | "simnao";
 
 /** Chaves com tipo fixo. Chave fora daqui usa tipoDe(valor atual). */
 export const CATALOGO: Record<string, TipoValor> = {
@@ -26,7 +26,7 @@ export const CATALOGO: Record<string, TipoValor> = {
   // Mercado Premiado: editado em /admin/premiado.
   "premiado.ligado": "simnao",
   "premiado.exigir_acao_real": "simnao",
-  "premiado.dias_captura": "lista_de_numeros",
+  "premiado.dias_captura": "dias_da_semana",
   "premiado.limite_periodo": "numero",
   "premiado.numeros_captura": "numero",
   "premiado.numeros_indicou": "numero",
@@ -136,6 +136,13 @@ export function valorDoForm(tipo: TipoValor, bruto: string): unknown {
         return Number(linha);
       });
     }
+    case "dias_da_semana": {
+      // Um dia por linha, de 0 (domingo) a 6 (sábado), como o banco conta.
+      const dias = t.split("\n").map((s) => s.trim()).filter(Boolean);
+      if (dias.length === 0) throw new Error("Escolha pelo menos um dia da semana.");
+      if (!dias.every((d) => /^[0-6]$/.test(d))) throw new Error("Escolha só dias da semana, de domingo a sábado.");
+      return Array.from(new Set(dias.map(Number))).sort();
+    }
     case "texto":
       return t === "" ? null : t;
     case "simnao":
@@ -184,6 +191,7 @@ export function valorParaForm(tipo: TipoValor, valor: unknown): string {
       // Valor estragado (objeto) ou vazio abre como lista dos seus itens, sem quebrar a tela.
       return (Array.isArray(valor) ? valor : valor && typeof valor === "object" ? Object.values(valor) : []).join("\n");
     case "lista_de_numeros":
+    case "dias_da_semana":
       // Valor estragado no banco (mapa, por exemplo) abre como lista dos seus números, sem quebrar a tela.
       return (Array.isArray(valor) ? valor : valor && typeof valor === "object" ? Object.values(valor) : []).join("\n");
     case "mapa":
@@ -193,6 +201,15 @@ export function valorParaForm(tipo: TipoValor, valor: unknown): string {
     default:
       return JSON.stringify(valor, null, 2);
   }
+}
+
+/** Dias da semana como o banco conta: 0 é domingo e 6 é sábado. */
+export const DIAS_DA_SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"] as const;
+
+/** [1, 5] → "segunda e sexta". O que não for dia é ignorado. */
+export function nomesDosDias(valor: unknown): string {
+  const nomes = Array.isArray(valor) ? valor.flatMap((d) => DIAS_DA_SEMANA[d as number] ?? []) : [];
+  return nomes.length ? new Intl.ListFormat("pt-BR").format(nomes) : "nenhum dia";
 }
 
 /** Para a janela de confirmação: o valor que o servidor gravaria, lido do mesmo jeito que ele lê. Null se ele recusaria. */
