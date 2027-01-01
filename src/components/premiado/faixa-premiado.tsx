@@ -8,7 +8,9 @@ import { LINK_NUMEROS, LINK_PREMIADO } from "@/lib/rotas";
 export function FaixaPremiado({ conta, resumo, agora }: { conta?: MeusNumeros | null; resumo?: ResumoPremiado | null; agora?: Date }) {
   let href = LINK_NUMEROS, texto: string;
   if (conta?.ligado && conta.fechaEm) {
-    texto = `${conta.total > 0 ? `${quantosNumeros(conta.total)} da sorte` : "Pegue seu número da sorte"} · ${quandoFecha(conta.fechaEm, agora)}`;
+    if (conta.situacao === "nao_participa") return null;
+    const convite = conta.situacao === "pode" ? "Pegue seu número da sorte" : "Ganhe números da sorte";
+    texto = `${conta.total > 0 ? `${quantosNumeros(conta.total)} da sorte` : convite} · ${quandoFecha(conta.fechaEm, agora)}`;
   } else if (resumo?.ligado && PAGINA_PUBLICA_PRONTA) {
     href = LINK_PREMIADO;
     texto = resumo.premio ? `Ganhe números e concorra a ${resumo.premio.titulo}` : "Participe do Mercado Premiado";

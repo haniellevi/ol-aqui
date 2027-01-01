@@ -75,7 +75,8 @@ function dados(rpc, { userId = 'user_a' } = {}) {
     'next/navigation': { unstable_rethrow() {} },
     '@clerk/nextjs/server': { auth: async () => ({ userId }) },
     '@/lib/falhas': { registrarFalha: async (tipo) => { falhas.push(tipo); } },
-    '@/lib/supabase/server': { createClient: async () => ({ rpc: (nome, args) => { chamadas.push([nome, args]); return resposta(rpc); } }) },
+    '@/lib/premiado/indicacao': { ESPERA_MAXIMA_MS: 3000 },
+    '@/lib/supabase/server': { createClient: async () => ({ rpc: (nome, args) => { chamadas.push([nome, args]); return typeof rpc === 'function' ? rpc() : resposta(rpc); } }) },
   });
   return { ...modulo, chamadas, falhas };
 }
@@ -87,6 +88,14 @@ test('meus números: lê a situação, esconde os cancelados e não soma os em a
   assert.deepEqual({ ...m, numeros: null }, { ligado: true, fechaEm: FECHA, situacao: 'ja_pegou', proximoDia: '2027-01-08', total: 2, numeros: null });
   assert.deepEqual(m.numeros.map((n) => [n.numero, n.acao, n.estado]), [['00012', 'anuncio', 'valendo'], ['12345', 'captura', 'valendo'], ['54321', 'indicou', 'em_analise']]);
   assert.deepEqual(d.falhas, []);
+});
+
+test('meus números: toda situação do banco é aceita, e só as conhecidas', async () => {
+  const sql = fs.readFileSync('supabase/migrations/20270102020000_premiado_acoes.sql', 'utf8');
+  const caso = sql.slice(sql.indexOf('v_situacao := case'), sql.indexOf("else 'pode' end;"));
+  const doSql = [...caso.matchAll(/(?:then|else) '([a-z_]+)'/g)].map((m) => m[1]).concat('pode');
+  assert.deepEqual([...new Set(doSql)].sort(), [...regras().SITUACOES_HOJE].sort());
+  for (const situacao_hoje of doSql) assert.equal((await dados({ data: doBanco({ situacao_hoje }), error: null }).meusNumeros()).situacao, situacao_hoje);
 });
 
 test('meus números: desligado é diferente de falha, e resposta estranha é falha', async () => {
@@ -149,6 +158,21 @@ test('números novos: inteiro ou null, e nunca anota falha (roda a cada minuto)'
   }
 });
 
+test('as três leituras desistem no prazo: banco parado vale como erro e não segura o Início', async (t) => {
+  const prazos = [];
+  t.mock.method(AbortSignal, 'timeout', (ms) => { prazos.push(ms); return AbortSignal.abort(); });
+  // Sem abortSignal, a consulta nunca responde.
+  const parado = () => Object.assign(new Promise(() => {}), { abortSignal: async (s) => ({ data: null, error: s.aborted ? { code: '20' } : null }) });
+  for (const [ler, esperado, falhas] of [
+    [(d) => d.meusNumeros(), null, ['leitura_banco']], [(d) => d.resumoPremiado(REGIAO), SEM_RESUMO, ['leitura_banco']], [(d) => d.numerosNovos(), null, []],
+  ]) {
+    const d = dados(parado);
+    assert.deepEqual(await Promise.race([ler(d), turno().then(turno).then(() => 'ficou esperando')]), esperado);
+    assert.deepEqual(d.falhas, falhas);
+  }
+  assert.deepEqual(prazos, [3000, 3000, 3000]);
+});
+
 test('a prévia somente leitura deixa passar o resumo, que o Início do visitante usa, e nenhuma escrita', async () => {
   const { criarFetchLeitura } = carregar('src/lib/supabase/leitura.ts');
   let pedidos = 0;
@@ -190,6 +214,7 @@ test('pegar número: os sete resultados do banco viram texto em português', asy
     if (texto === null) assert.deepEqual(r, { ok: true, numero: '12345' });
     else {
       assert.equal(r.ok, false);
+      assert.equal(r.erro, undefined, resultado); // resposta normal do banco, não é falha
       assert.match(r.aviso, texto);
       assert.doesNotMatch(r.aviso, /_|pix|dinheiro/i);
     }
@@ -206,11 +231,13 @@ test('pegar número: vários de uma vez ficam no plural', async () => {
 
 test('pegar número: sem sessão não chama o banco; erro e resposta estranha viram recado, nunca exceção', async () => {
   const fora = acoes({ userId: null });
-  assert.match((await fora.pegarNumero()).aviso, /Entre na conta/);
+  const semSessao = await fora.pegarNumero();
+  assert.match(semSessao.aviso, /Entre na conta/);
+  assert.equal(semSessao.erro, true);
   assert.deepEqual(fora.chamadas, []);
   for (const capturar of [{ data: null, error: { code: '55P03' } }, new TypeError('rede'), { data: [], error: null }, banco('novidade'), banco('pegou')]) {
     const a = acoes({ capturar });
-    assert.deepEqual(await a.pegarNumero(), { ok: false, aviso: 'Não conseguimos pegar seu número agora. Tente de novo.' });
+    assert.deepEqual(await a.pegarNumero(), { ok: false, erro: true, aviso: 'Não conseguimos pegar seu número agora. Tente de novo.' });
     assert.deepEqual(a.paginas, []);
   }
 });
@@ -275,14 +302,14 @@ test('só a indicação lê o código da pessoa: nenhuma tela chama premiado_meu
 // ---------------------------------------------------------------- Meus números
 
 const NAO_ACHOU = new Error('notFound');
-const CINCO_E_DOIS = { 'premiado.numeros_indicou': 5, 'premiado.numeros_indicado': 2 };
+const CINCO_E_DOIS = { 'premiado.numeros_indicou': 5, 'premiado.numeros_indicado': 2, 'premiado.exigir_acao_real': false };
 async function paginaNumeros(numeros, { resumoDaRegiao = SEM_RESUMO, config = CINCO_E_DOIS, pronta = false } = {}) {
   const { default: Pagina } = carregar('src/app/(conta)/minha-conta/numeros/page.tsx', {
     'next/navigation': { notFound: () => { throw NAO_ACHOU; } },
     '@/lib/premiado/regras': { ...regras(), PAGINA_PUBLICA_PRONTA: pronta },
     '@/lib/dados/premiado': { meusNumeros: async () => numeros, resumoPremiado: async (r) => { assert.equal(r, REGIAO); return resumoDaRegiao; } },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { microrregiao_id: REGIAO } }) },
-    '@/lib/dados/config': { lerConfigNumero: async (chave, r) => { assert.equal(r, REGIAO); return config[chave] ?? null; } },
+    '@/lib/dados/config': Object.fromEntries(['lerConfig', 'lerConfigNumero'].map((ler) => [ler, async (chave, r) => { assert.equal(r, REGIAO); return config[chave] ?? null; }])),
     [ACOES]: {},
   });
   return renderToStaticMarkup(await Pagina());
@@ -326,6 +353,7 @@ test('Meus números: cada situação de hoje tem seu texto, e a equipe não lê 
     ['fora_do_dia', /Volte .+ para pegar outro\./, /Pegar meu número|já pegou/],
     ['limite', /máximo de números desta lista/, /Pegar meu número|Volte/],
     ['sem_captura', /Você tem 1 número/, /Pegar meu número|Volte/],
+    ['sem_whatsapp', /Confirme seu WhatsApp para pegar número\./, /Pegar meu número|Volte|não participa/],
     ['nao_participa', /Esta conta não participa do sorteio/, /Pegar meu número|Volte|Indique/],
   ]) {
     const html = await paginaNumeros(meus({ situacao, numeros: [numero('12345', 'captura')] }));
@@ -353,11 +381,22 @@ test('Meus números: lista longa mostra os primeiros e diz quantos faltam', asyn
 
 test('Meus números: as quantidades da indicação vêm do painel; sem leitura ou com zero, sem citar número', async () => {
   assert.match(await paginaNumeros(meus()), /Você ganha 5 números e seu amigo ganha 2 quando ele confirmar o WhatsApp\./);
-  assert.match(await paginaNumeros(meus(), { config: { 'premiado.numeros_indicou': 1, 'premiado.numeros_indicado': 1 } }), /Você ganha 1 número e seu amigo ganha 1 quando/);
-  for (const config of [{}, { 'premiado.numeros_indicou': 5, 'premiado.numeros_indicado': 0 }]) {
+  assert.match(await paginaNumeros(meus(), { config: { ...CINCO_E_DOIS, 'premiado.numeros_indicou': 1, 'premiado.numeros_indicado': 1 } }), /Você ganha 1 número e seu amigo ganha 1 quando/);
+  for (const config of [{}, { ...CINCO_E_DOIS, 'premiado.numeros_indicado': 0 }]) {
     const html = await paginaNumeros(meus(), { config });
     assert.match(html, /Indique um amigo/);
     assert.doesNotMatch(html, /Você ganha|seu amigo ganha/);
+  }
+});
+
+test('Meus números: com "o amigo precisa usar o site" ligado, a indicação diz o que falta; sem essa leitura, não promete', async () => {
+  const exigir = async (valor) => visivel(await paginaNumeros(meus(), { config: { ...CINCO_E_DOIS, 'premiado.exigir_acao_real': valor } }));
+  assert.match(await exigir(true), /Você ganha 5 números e seu amigo ganha 2 quando ele confirmar o WhatsApp e anunciar, pedir no Radar ou favoritar um anúncio\./);
+  assert.match(await exigir(false), /quando ele confirmar o WhatsApp\./);
+  for (const valor of [null, 'x']) {
+    const texto = await exigir(valor);
+    assert.match(texto, /Mande seu link e convide um amigo/);
+    assert.doesNotMatch(texto, /Você ganha|seu amigo ganha|confirmar o WhatsApp/);
   }
 });
 
@@ -402,6 +441,14 @@ test('faixa de quem tem conta: total, singular, zero, fecha amanhã e fecha hoje
   assert.equal(visivel(faixa({ conta: meus() })), 'Pegue seu número da sorte · fecha em 5 dias');
   assert.match(visivel(faixa({ conta: doze, agora: new Date('2027-02-04T12:00:00-03:00') })), / · fecha amanhã$/);
   assert.match(visivel(faixa({ conta: doze, agora: new Date('2027-02-05T23:59:00-03:00') })), / · fecha hoje$/);
+});
+
+test('faixa de quem tem conta: só convida a pegar quando dá para pegar, e some para quem não participa', () => {
+  for (const situacao of ['ja_pegou', 'fora_do_dia', 'limite', 'sem_captura', 'sem_whatsapp']) {
+    assert.equal(visivel(faixa({ conta: meus({ situacao }) })), 'Ganhe números da sorte · fecha em 5 dias', situacao);
+    assert.equal(visivel(faixa({ conta: meus({ situacao, numeros: seguidos(2) }) })), '2 números da sorte · fecha em 5 dias', situacao);
+  }
+  for (const numeros of [[], seguidos(2)]) assert.equal(faixa({ conta: meus({ situacao: 'nao_participa', numeros }) }, true), '');
 });
 
 test('faixa: desligado, falha ou visitante sem a página pública = nada, nem espaço', () => {
@@ -587,9 +634,11 @@ test('sino: aceita resposta sem números novos ou com valor estranho, e conta de
     await p.desenhar();
     return ultima;
   };
-  for (const numerosNovos of [undefined, 'x', -1, 1.5, 0]) {
+  for (const numerosNovos of [undefined, 'x', -1, 1.5]) {
     assert.deepEqual(await ler({ naoLidas: 2, numerosNovos }), { total: 2, falhou: false, numerosNovos: null }, String(numerosNovos));
   }
+  // Zero confirmado é diferente de "não deu para saber".
+  assert.deepEqual((await ler({ naoLidas: 2, numerosNovos: 0 })).numerosNovos, { quantos: 0 });
   const primeira = (await ler({ naoLidas: 2, numerosNovos: 3 })).numerosNovos;
   const segunda = (await ler({ naoLidas: 2, numerosNovos: 3 })).numerosNovos;
   assert.deepEqual([primeira, segunda], [{ quantos: 3 }, { quantos: 3 }]);
@@ -598,19 +647,19 @@ test('sino: aceita resposta sem números novos ou com valor estranho, e conta de
 });
 
 function aviso(t, { marcar = async () => true } = {}) {
-  const estado = { caminho: '/', avisos: [], marcados: 0, fechados: [] };
+  const estado = { caminho: '/', avisos: [], marcados: 0, fechados: [], atualizou: 0 };
   let AvisoNumeros, novos = null;
   const p = palco(t, () => React.createElement(AvisoNumeros, { novos }));
   const gerente = { toasts: estado.avisos, add: (a) => { estado.avisos.push(a); return a.id; }, close: (id) => { estado.fechados.push(id); } };
   ({ AvisoNumeros } = carregar('src/components/premiado/aviso-numeros.tsx', {
     react: p.react,
     'next/link': { __esModule: true, default: 'Link' },
-    'next/navigation': { usePathname: () => estado.caminho },
+    'next/navigation': { usePathname: () => estado.caminho, useRouter: () => ({ refresh: () => { estado.atualizou++; } }) },
     '@/components/ui/botao': { classesBotao: () => '' },
     '@base-ui/react/toast': { Toast: { Provider: 'Provider', Portal: 'Portal', Viewport: 'Viewport', Root: 'Root', Title: 'Title', useToastManager: () => gerente } },
     [ACOES]: { marcarNumerosVistos: async () => { estado.marcados++; return marcar(); } },
   }));
-  return { ...estado, estado, async ler(quantos) { novos = quantos && { quantos }; await p.desenhar(); return p.desenhar(); } };
+  return { ...estado, estado, async ler(quantos) { novos = quantos === null ? null : { quantos }; await p.desenhar(); return p.desenhar(); } };
 }
 
 test('aviso ao ganhar: diz quantos, leva a Meus números, marca como visto e não repete', async (t) => {
@@ -620,6 +669,8 @@ test('aviso ao ganhar: diz quantos, leva a Meus números, marca como visto e nã
   const tela = await a.ler(1);
   assert.deepEqual(a.avisos.map((x) => x.title), ['Você ganhou 1 número da sorte']);
   assert.equal(a.estado.marcados, 1);
+  assert.equal(tela.achar('Viewport').props['aria-label'], 'Avisos de números da sorte');
+  assert.equal(a.estado.atualizou, 0); // fora de Meus números, a tela não muda
   const ver = tela.achar('Link').props;
   assert.equal(ver.href, '/minha-conta/numeros');
   ver.onClick();
@@ -651,11 +702,50 @@ test('aviso ao ganhar: não marca duas vezes enquanto a primeira não responde',
   assert.deepEqual([a.avisos.length, a.estado.marcados], [1, 1]);
 });
 
-test('aviso ao ganhar: dentro de Meus números só marca como visto', async (t) => {
+test('aviso ao ganhar: a marca foi guardada mas a resposta se perdeu; o zero confirmado libera o próximo aviso', async (t) => {
+  const a = aviso(t, { marcar: async () => false });
+  await a.ler(5);
+  await a.ler(null); // não deu para saber: continua lembrando dos 5
+  await a.ler(5);
+  assert.equal(a.avisos.length, 1);
+  const marcados = a.estado.marcados;
+  await a.ler(0);
+  assert.equal(a.estado.marcados, marcados); // nada novo, nada a marcar
+  await a.ler(3);
+  assert.deepEqual(a.avisos.map((x) => x.title), ['Você ganhou 5 números da sorte', 'Você ganhou 3 números da sorte']);
+});
+
+test('aviso ao ganhar: com Meus números aberta, atualiza a tela uma vez por ganho, sem aviso por cima', async (t) => {
   const a = aviso(t);
   a.estado.caminho = '/minha-conta/numeros';
   await a.ler(2);
-  assert.deepEqual([a.avisos.length, a.estado.marcados], [0, 1]);
+  assert.deepEqual([a.avisos.length, a.estado.marcados, a.estado.atualizou], [0, 1, 1]);
+  await a.ler(0);
+  assert.equal(a.estado.atualizou, 1);
+  await a.ler(1);
+  assert.deepEqual([a.estado.marcados, a.estado.atualizou], [2, 2]);
+});
+
+test('aviso ao ganhar: se não deu para marcar, Meus números não atualiza de novo pelos mesmos', async (t) => {
+  const a = aviso(t, { marcar: async () => false });
+  a.estado.caminho = '/minha-conta/numeros';
+  for (const quantos of [2, 2, 2]) await a.ler(quantos);
+  assert.deepEqual([a.avisos.length, a.estado.marcados, a.estado.atualizou], [0, 3, 1]);
+  await a.ler(3);
+  assert.equal(a.estado.atualizou, 2);
+});
+
+test('aviso ao ganhar: o número que a pessoa acabou de pegar não atualiza a tela outra vez, mas o do amigo sim', async (t) => {
+  const pegar = () => window.dispatchEvent(new CustomEvent('olaki:avisos', { detail: { pegos: 1 } }));
+  for (const [lidos, atualizou] of [[1, 0], [6, 1]]) {
+    const a = aviso(t);
+    a.estado.caminho = '/minha-conta/numeros';
+    await a.ler(0);
+    window.dispatchEvent(new Event('olaki:avisos')); // das outras telas, sem quantidade
+    pegar();
+    await a.ler(lidos);
+    assert.deepEqual([a.avisos.length, a.estado.marcados, a.estado.atualizou], [0, 1, atualizou], String(lidos));
+  }
 });
 
 test('o sino entrega os números novos ao aviso', () => {
@@ -678,8 +768,8 @@ const PECAS = {
 };
 const comPecas = (arquivo, mocks) => carregar(arquivo, { ...PECAS, ...mocks }, { opcionais: [...Object.keys(PECAS), 'qrcode'] });
 function ouvirSino() {
-  const sino = { vezes: 0 };
-  window.addEventListener('olaki:avisos', () => sino.vezes++);
+  const sino = { vezes: 0, pegos: [] };
+  window.addEventListener('olaki:avisos', (e) => { sino.vezes++; sino.pegos.push(e.detail?.pegos); });
   return sino;
 }
 
@@ -701,10 +791,11 @@ test('botão de pegar número: mostra o número, chama o sino e o recado fica qu
 });
 
 test('botão de pegar número: vários no plural; recado do banco e queda de rede aparecem, sem chamar o sino', async (t) => {
-  for (const [pegarNumero, texto, vezes] of [
-    [async () => ({ ok: true, numero: '12345, 00007' }), /Seus números são 12345, 00007\./, 1],
-    [async () => ({ ok: false, aviso: 'Hoje não é dia de pegar número.' }), /Hoje não é dia/, 0],
-    [async () => { throw new Error('rede'); }, /Tente de novo/, 0],
+  for (const [pegarNumero, texto, vezes, cor] of [
+    [async () => ({ ok: true, numero: '12345, 00007' }), /Seus números são 12345, 00007\./, 1, /text-verde-escuro/],
+    [async () => ({ ok: false, aviso: 'Hoje não é dia de pegar número.' }), /Hoje não é dia/, 0, /text-texto/],
+    [async () => ({ ok: false, erro: true, aviso: 'Não deu. Tente de novo.' }), /Tente de novo/, 0, /text-perigo/],
+    [async () => { throw new Error('rede'); }, /Tente de novo/, 0, /text-perigo/],
   ]) {
     let PegarNumero;
     const p = palco(t, () => React.createElement(PegarNumero, { situacao: 'pode', volta: 'na segunda', temOutro: false }));
@@ -712,8 +803,34 @@ test('botão de pegar número: vários no plural; recado do banco e queda de red
     const sino = ouvirSino();
     (await p.desenhar()).controle('Pegar meu número').onClick();
     await turno();
-    assert.match((await p.desenhar()).texto, texto);
+    const tela = await p.desenhar();
+    assert.match(tela.texto, texto);
+    assert.match(tela.achar('p', (x) => x.role === 'status').props.className, cor);
     assert.equal(sino.vezes, vezes);
+    if (vezes) assert.deepEqual(sino.pegos, [2]);
+  }
+});
+
+test('botão de pegar número: quando ele some, o foco do teclado vai para o recado, sem roubar de outro lugar', async (t) => {
+  for (const [perdido, esperado] of [[true, 1], [false, 0]]) {
+    let PegarNumero, situacao = 'pode', focos = 0;
+    const p = palco(t, () => React.createElement(PegarNumero, { situacao, volta: 'na segunda', temOutro: false }));
+    ({ PegarNumero } = comPecas('src/components/premiado/pegar-numero.tsx', { react: p.react, [ACOES]: { pegarNumero: async () => ({ ok: true, numero: '12345' }) } }));
+    document.body = {};
+    document.activeElement = {};
+    const antes = await p.desenhar();
+    const recado = antes.achar('p', (x) => x.role === 'status').props;
+    assert.equal(recado.tabIndex, -1);
+    recado.ref.current = { focus: () => { focos++; } };
+    antes.controle('Pegar meu número').onClick();
+    await turno();
+    await p.desenhar();
+    assert.equal(focos, 0); // o botão ainda está na tela
+    situacao = 'ja_pegou';
+    if (perdido) document.activeElement = document.body;
+    await p.desenhar();
+    await p.desenhar();
+    assert.equal(focos, esperado);
   }
 });
 
@@ -723,7 +840,7 @@ function indicar(t, respostas, { navegador = {}, qr = async () => 'data:image/pn
   const antes = Object.getOwnPropertyDescriptor(global, 'navigator');
   Object.defineProperty(global, 'navigator', { configurable: true, value: navegador });
   t.after(() => Object.defineProperty(global, 'navigator', antes));
-  const p = palco(t, () => React.createElement(LinkIndicacao, { indicou: 5, indicado: 2 }));
+  const p = palco(t, () => React.createElement(LinkIndicacao, { indicou: 5, indicado: 2, exigeAcao: false }));
   ({ LinkIndicacao } = comPecas('src/components/premiado/link-indicacao.tsx', { react: p.react, qrcode: { toDataURL: qr }, [ACOES]: { linkDeIndicacao: async () => { const r = respostas.shift(); if (r instanceof Error) throw r; return r; } } }));
   return p;
 }

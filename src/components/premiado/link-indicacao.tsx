@@ -11,8 +11,11 @@ import { quantosNumeros } from "@/lib/premiado/regras";
 
 type Estado = Awaited<ReturnType<typeof linkDeIndicacao>> | null;
 
-/** Convite de amigos. `indicou` e `indicado`: quantos números cada um ganha, do painel (nulo = não deu para ler). */
-export function LinkIndicacao({ indicou, indicado }: { indicou: number | null; indicado: number | null }) {
+/**
+ * Convite de amigos. `indicou` e `indicado`: quantos números cada um ganha; `exigeAcao`: o amigo também precisa usar
+ * o site. Tudo do painel; nulo = não deu para ler, e aí o texto não promete nada.
+ */
+export function LinkIndicacao({ indicou, indicado, exigeAcao }: { indicou: number | null; indicado: number | null; exigeAcao: boolean | null }) {
   const [link, setLink] = useState<Estado>(null);
   const [tentativa, setTentativa] = useState(0);
   // O link chega antes do toque: no iPhone, o compartilhar não abre se esperar o servidor depois dele.
@@ -29,8 +32,8 @@ export function LinkIndicacao({ indicou, indicado }: { indicou: number | null; i
       <div>
         <h2 id="titulo-indicar" className="text-lg font-semibold text-beringela">Indique um amigo</h2>
         <p className="text-sm text-texto-suave">
-          {indicou && indicado
-            ? `Você ganha ${quantosNumeros(indicou)} e seu amigo ganha ${indicado.toLocaleString("pt-BR")} quando ele confirmar o WhatsApp.`
+          {indicou && indicado && exigeAcao !== null
+            ? `Você ganha ${quantosNumeros(indicou)} e seu amigo ganha ${indicado.toLocaleString("pt-BR")} quando ele confirmar o WhatsApp${exigeAcao ? " e anunciar, pedir no Radar ou favoritar um anúncio" : ""}.`
             : "Mande seu link e convide um amigo para o Mercado Premiado."}
         </p>
       </div>

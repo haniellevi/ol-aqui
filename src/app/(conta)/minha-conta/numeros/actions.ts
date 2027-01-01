@@ -20,11 +20,11 @@ const RECADO: Record<string, string> = {
   esgotado: "Não dá para pegar mais números nesta lista. A próxima começa do zero depois que ela fechar.",
 };
 
-/** Pega o número do dia. Com mais de um por dia, eles vêm separados por vírgula. */
-export async function pegarNumero(): Promise<{ ok: true; numero: string } | { ok: false; aviso: string }> {
+/** Pega o número do dia. Com mais de um por dia, eles vêm separados por vírgula. `erro`: falhou de verdade. */
+export async function pegarNumero(): Promise<{ ok: true; numero: string } | { ok: false; aviso: string; erro?: true }> {
   try {
     const { userId } = await auth();
-    if (!userId) return { ok: false, aviso: "Sua sessão terminou. Entre na conta para continuar." };
+    if (!userId) return { ok: false, erro: true, aviso: "Sua sessão terminou. Entre na conta para continuar." };
     // A origem serve para comparar com a de quem a pessoa indicar. Sem ela, o número sai do mesmo jeito.
     const [{ data, error }] = await Promise.all([
       (await createClient()).rpc("premiado_capturar"),
@@ -34,7 +34,7 @@ export async function pegarNumero(): Promise<{ ok: true; numero: string } | { ok
     const numero = typeof r?.numero === "string" && r.numero ? r.numero : null;
     const resultado = typeof r?.resultado === "string" ? r.resultado : "";
     const comNumero = resultado === "pegou" || resultado === "ja_pegou";
-    if (error || (comNumero ? !numero : !Object.hasOwn(RECADO, resultado))) return { ok: false, aviso: TENTE };
+    if (error || (comNumero ? !numero : !Object.hasOwn(RECADO, resultado))) return { ok: false, erro: true, aviso: TENTE };
     // Desligado: a tela deixaria de existir e levaria o recado junto.
     if (resultado !== "desligado") {
       revalidatePath(LINK_NUMEROS);
@@ -44,7 +44,7 @@ export async function pegarNumero(): Promise<{ ok: true; numero: string } | { ok
     if (resultado === "pegou") return { ok: true, numero };
     return { ok: false, aviso: `Você já pegou ${numero.includes(",") ? "os números" : "o número"} de hoje: ${numero}.` };
   } catch {
-    return { ok: false, aviso: TENTE };
+    return { ok: false, erro: true, aviso: TENTE };
   }
 }
 

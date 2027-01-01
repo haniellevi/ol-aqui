@@ -409,8 +409,8 @@ Página para ver as peças: `/admin/pecas`.
 - **Radar no Início:** botão de pedido e ícone de informação. Na lateral do computador, incluir a chamada do painel para explicar o Radar. O ícone abre a explicação no próprio Início.
 - **`BarraContato`:** fixa no rodapé da página do anúncio, **um** botão "Chamar no WhatsApp" de 48 px. Uma chamada de WhatsApp por tela.
 - **`BarraInferior`:** Início · Buscar · [+ Anunciar] · Radar · Conta. Ícone com nome em 12 px. Some a partir de 768 px.
-- **`FaixaPremiado`:** só no Início, entre a busca e o título. Altura de 44 px, com o texto em uma linha (duas se não couber); cresce se a letra for ampliada, fundo `selecao`, texto beringela, ícone com palavras, inteira tocável e **sem laranja** (o botão principal da tela é outro). Com conta: quantos números e quando a lista fecha. Visitante: o prêmio do período. Desligado ou com falha de leitura, não aparece nem deixa espaço.
-- **`AvisoNumeros`:** aviso rápido (Toast do Base UI) ao lado do sino: "Você ganhou 5 números da sorte" com o link "Ver". Acima da barra de baixo no celular e no rodapé no computador. Aparece uma vez por ganho, em qualquer tela menos em Meus números, onde o número já está à vista.
+- **`FaixaPremiado`:** só no Início, entre a busca e o título. Altura de 44 px, com o texto em uma linha (duas se não couber); cresce se a letra for ampliada, fundo `selecao`, texto beringela, ícone com palavras, inteira tocável e **sem laranja** (o botão principal da tela é outro). Com conta: quantos números e quando a lista fecha. Visitante: o prêmio do período. Desligado, com falha de leitura ou em conta que não participa, não aparece nem deixa espaço.
+- **`AvisoNumeros`:** aviso rápido (Toast do Base UI) ao lado do sino: "Você ganhou 5 números da sorte" com o link "Ver". Acima da barra de baixo no celular e no rodapé no computador. Aparece uma vez por ganho, em qualquer tela menos em Meus números: lá a própria tela se atualiza e mostra o número.
 - **Tela vazia:** `Vazio` com uma frase e uma saída ("Pedir no Radar", "Anunciar").
 - **Carregando:** esqueleto no formato final da tela.
 

@@ -58,7 +58,9 @@ insert into perfis (id,microrregiao_id,nome,whatsapp,whatsapp_verificado_em,cida
  select 'user_pa'||n,:'reg','Pessoa '||n||' de teste','55899999410'||lpad(o::text,2,'0'),now(),'Corrente',n='Admin'
    from unnest(array['A','B','C','D','E','F','G','H','I','J','K','L','M','N','P','Equipe','Ajuda','Admin','Cap','Q','R','S','T','U']) with ordinality x(n,o);
 insert into perfis (id,microrregiao_id,nome,whatsapp,whatsapp_verificado_em,cidade) values ('user_paSemZap',:'reg','Conta sem WhatsApp','5589999941099',null,'Corrente');
-insert into equipe (usuario_id,papel,ativo) values ('user_paEquipe','moderador',true);
+insert into perfis (id,microrregiao_id,nome,cidade,e_admin)
+ select 'user_pa'||n||'SemZap',:'reg',n||' sem WhatsApp','Corrente',n='Admin' from unnest(array['Equipe','ExEquipe','Admin']) n;
+insert into equipe (usuario_id,papel,ativo) values ('user_paEquipe','moderador',true),('user_paEquipeSemZap','moderador',true),('user_paExEquipeSemZap','moderador',false);
 insert into vitrines_lojas (dono_id,microrregiao_id,slug,nome,cidade,whatsapp,tipo,plano,plano_expira_em)
  select p.id,:'reg','pa-'||lower(substr(p.id,8)),'Vitrine '||substr(p.id,8)||' premiado','Corrente',p.whatsapp,case when p.id='user_paL' then 'loja' else 'pf' end,'full',now()+interval '90 days'
    from perfis p where p.id like 'user\_pa%' and p.whatsapp_verificado_em is not null;
@@ -498,6 +500,25 @@ select pg_temp.confere(exists(select 1 from jsonb_array_elements(premiado_meus_n
 -- Quem não participa não pode pegar
 set local request.jwt.claim.sub='user_paEquipe';
 select pg_temp.confere(m->'pode_pegar_hoje'='false' and m->>'situacao_hoje'='nao_participa','equipe não pode pegar, e não lê "volte na sexta"') from premiado_meus_numeros() m;
+-- Sem WhatsApp confirmado é convite, não recusa: só a equipe continua lendo que não participa
+set local request.jwt.claim.sub='user_paSemZap';
+select pg_temp.confere(m->>'situacao_hoje'='sem_whatsapp' and m->'pode_pegar_hoje'='false' and m->'ja_pegou_hoje'='false' and m->>'fecha_em' is not null,'sem WhatsApp, fora do dia: '||m::text) from premiado_meus_numeros() m;
+reset role; select pg_temp.ajuste('numeros_captura','0'); update perfis set whatsapp=null where id='user_paSemZap'; set local role authenticated;
+select pg_temp.confere(premiado_meus_numeros()->>'situacao_hoje'='sem_whatsapp','sem WhatsApp, sem captura');
+reset role; select pg_temp.ajuste('numeros_captura','1'); set local role authenticated;
+set local request.jwt.claim.sub='user_paEquipeSemZap';
+select pg_temp.confere(premiado_meus_numeros()->>'situacao_hoje'='nao_participa','equipe sem WhatsApp');
+set local request.jwt.claim.sub='user_paAdminSemZap';
+select pg_temp.confere(premiado_meus_numeros()->>'situacao_hoje'='nao_participa','administrador sem WhatsApp');
+set local request.jwt.claim.sub='user_paExEquipeSemZap';
+select pg_temp.confere(premiado_meus_numeros()->>'situacao_hoje'='sem_whatsapp','quem saiu da equipe, sem WhatsApp');
+-- Bloqueada ou na lixeira, a conta nem chega a ser lida
+set local request.jwt.claim.sub='user_paSemZap';
+reset role; insert into contas_bloqueadas (usuario_id) values ('user_paSemZap'); set local role authenticated;
+select pg_temp.confere(m->>'situacao_hoje' is null and m->>'fecha_em' is null,'bloqueada sem WhatsApp: '||m::text) from premiado_meus_numeros() m;
+reset role; delete from contas_bloqueadas where usuario_id='user_paSemZap';
+insert into lixeira_contas (usuario_id,apagar_apos,origem) values ('user_paSemZap',now()+interval '30 days','usuario'); set local role authenticated;
+select pg_temp.confere(m->>'situacao_hoje' is null and m->>'fecha_em' is null,'na lixeira sem WhatsApp: '||m::text) from premiado_meus_numeros() m;
 -- Desligado: nem com número novo guardado há aviso
 set local request.jwt.claim.sub='user_paN';
 select pg_temp.confere(premiado_numeros_novos()>0,'ligado: os números do anúncio são novos');

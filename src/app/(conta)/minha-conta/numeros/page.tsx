@@ -9,7 +9,7 @@ import { UltimoSorteio } from "@/components/premiado/ultimo-sorteio";
 import { Badge } from "@/components/ui/badge";
 import { Botao } from "@/components/ui/botao";
 import { Vazio } from "@/components/ui/vazio";
-import { lerConfigNumero } from "@/lib/dados/config";
+import { lerConfig, lerConfigNumero } from "@/lib/dados/config";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { meusNumeros, resumoPremiado, type NumeroDaSorte } from "@/lib/dados/premiado";
 import { NOME_ACAO, PAGINA_PUBLICA_PRONTA, quantosNumeros, ultimoDiaDaLista, voltaEm, type AcaoPremiada } from "@/lib/premiado/regras";
@@ -35,10 +35,11 @@ export default async function PaginaNumeros() {
 
   const participa = meus.situacao !== "nao_participa";
   const regiao = conta?.perfil.microrregiao_id ?? null;
-  const [resumo, indicou, indicado] = await Promise.all([
+  const [resumo, indicou, indicado, exigeAcao] = await Promise.all([
     regiao ? resumoPremiado(regiao) : null,
     participa ? lerConfigNumero("premiado.numeros_indicou", regiao) : null,
     participa ? lerConfigNumero("premiado.numeros_indicado", regiao) : null,
+    participa ? lerConfig<unknown>("premiado.exigir_acao_real", regiao) : null,
   ]);
   const grupos = (Object.keys(NOME_ACAO) as AcaoPremiada[])
     .map((acao) => ({ acao, numeros: meus.numeros.filter((n) => n.acao === acao) }))
@@ -57,7 +58,7 @@ export default async function PaginaNumeros() {
             volta={meus.proximoDia ? voltaEm(meus.proximoDia) : null}
             temOutro={meus.numeros.some((n) => n.acao === "captura")}
           />
-          <LinkIndicacao indicou={indicou} indicado={indicado} />
+          <LinkIndicacao indicou={indicou} indicado={indicado} exigeAcao={typeof exigeAcao === "boolean" ? exigeAcao : null} />
         </>
       ) : (
         <Aviso>Esta conta não participa do sorteio. Contas da equipe e contas bloqueadas não recebem números.</Aviso>

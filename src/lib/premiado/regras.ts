@@ -32,7 +32,7 @@ export function maisProximo(numeros: string[], resultado: string): string | null
 }
 
 /** Por que dá ou não para pegar o número agora (premiado_meus_numeros, campo situacao_hoje). */
-export const SITUACOES_HOJE = ["pode", "ja_pegou", "fora_do_dia", "limite", "sem_captura", "nao_participa"] as const;
+export const SITUACOES_HOJE = ["pode", "ja_pegou", "fora_do_dia", "limite", "sem_captura", "sem_whatsapp", "nao_participa"] as const;
 export type SituacaoHoje = (typeof SITUACOES_HOJE)[number];
 
 const DIA_MS = 86_400_000;

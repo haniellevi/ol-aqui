@@ -426,8 +426,9 @@ as $$ select * from public.premiado_capturar_em(public.usuario_id(), now()) $$;
 -- Os números da pessoa no período aberto, em qualquer região. Só lê: período que ainda não existe vem
 -- com edicao_id nulo. proximo_dia é sempre depois de hoje.
 -- situacao_hoje diz por que dá ou não para pegar o número agora, na ordem de premiado_capturar_em:
--- 'nao_participa' | 'sem_captura' (quantidade zero ou nenhum dia marcado) | 'fora_do_dia' | 'ja_pegou' | 'limite' | 'pode'.
--- Só 'nao_participa' sobe para o começo: quem é da equipe lê isso mesmo quando não há captura.
+-- 'sem_whatsapp' | 'nao_participa' | 'sem_captura' (quantidade zero ou nenhum dia marcado) | 'fora_do_dia' | 'ja_pegou' |
+-- 'limite' | 'pode'. As duas primeiras sobem para o começo: valem mesmo quando não há captura. 'sem_whatsapp' é convite
+-- para confirmar, por isso nunca vale para a equipe. Conta bloqueada ou na lixeira não chega aqui: usuario_id() é nulo.
 create function public.premiado_meus_numeros()
 returns jsonb language plpgsql stable security definer
 set search_path = public, extensions
@@ -451,6 +452,9 @@ begin
   -- Os sete dias seguintes passam por todos os dias da semana: nulo é nenhum dia marcado.
   v_proximo := (select min(v_hoje + g) from generate_series(1, 7) g where public.premiado_dia_de_captura(v_hoje + g, v_regiao));
   v_situacao := case
+    when exists (select 1 from public.perfis p
+                  where p.id = v_eu and (p.whatsapp is null or p.whatsapp_verificado_em is null) and not p.e_admin
+                    and not exists (select 1 from public.equipe q where q.usuario_id = p.id and q.ativo)) then 'sem_whatsapp'
     when not public.premiado_participa(v_eu) then 'nao_participa'
     when v_proximo is null or public.premiado_config_inteiro('premiado.numeros_captura', v_regiao) = 0 then 'sem_captura'
     when not public.premiado_dia_de_captura(v_hoje, v_regiao) then 'fora_do_dia'

@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { auth } from "@clerk/nextjs/server";
 import { seguro } from "@/lib/dados/seguro";
+import { ESPERA_MAXIMA_MS } from "@/lib/premiado/indicacao";
 import { NOME_ACAO, SITUACOES_HOJE, type AcaoPremiada, type SituacaoHoje } from "@/lib/premiado/regras";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,8 +30,6 @@ export type MeusNumeros = {
   total: number;
   numeros: NumeroDaSorte[];
 };
-
-const ESPERA_SINO_MS = 3000;
 
 type Objeto = Record<string, unknown>;
 const objeto = (v: unknown): Objeto | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Objeto) : null);
@@ -60,7 +59,7 @@ function lerUltimo(v: unknown): ResumoPremiado["ultimo"] {
 
 /** Prêmio, fechamento e último sorteio de uma região. Falha de leitura = como se estivesse desligado. */
 export const resumoPremiado = cache((regiaoId: string): Promise<ResumoPremiado> => seguro(async () => {
-  const { data, error } = await (await createClient()).rpc("premiado_resumo", { p_regiao: regiaoId });
+  const { data, error } = await (await createClient()).rpc("premiado_resumo", { p_regiao: regiaoId }).abortSignal(AbortSignal.timeout(ESPERA_MAXIMA_MS));
   const r = objeto(data);
   if (error || !r || typeof r.ligado !== "boolean") throw new Error("Resumo do Mercado Premiado indisponível.");
   if (!r.ligado) return SEM_RESUMO;
@@ -73,7 +72,7 @@ export const meusNumeros = cache(async (): Promise<MeusNumeros | null> => {
   const { userId } = await auth();
   if (!userId) return null;
   return seguro(async () => {
-    const { data, error } = await (await createClient()).rpc("premiado_meus_numeros");
+    const { data, error } = await (await createClient()).rpc("premiado_meus_numeros").abortSignal(AbortSignal.timeout(ESPERA_MAXIMA_MS));
     const r = objeto(data);
     if (error || !r) throw new Error("Números indisponíveis.");
     if (r.fecha_em === null) return { ligado: false, fechaEm: null, situacao: null, proximoDia: null, total: 0, numeros: [] };
@@ -95,11 +94,11 @@ export const meusNumeros = cache(async (): Promise<MeusNumeros | null> => {
 
 /**
  * Quantos números a pessoa ganhou e ainda não viu. Nulo = não deu para saber. O sino chama a cada minuto em cada
- * aba: por isso espera pouco e não anota falha no painel.
+ * aba: por isso não anota falha no painel.
  */
 export async function numerosNovos(): Promise<number | null> {
   try {
-    const { data, error } = await (await createClient()).rpc("premiado_numeros_novos").abortSignal(AbortSignal.timeout(ESPERA_SINO_MS));
+    const { data, error } = await (await createClient()).rpc("premiado_numeros_novos").abortSignal(AbortSignal.timeout(ESPERA_MAXIMA_MS));
     return !error && Number.isSafeInteger(data) && data >= 0 ? data : null;
   } catch {
     return null;
