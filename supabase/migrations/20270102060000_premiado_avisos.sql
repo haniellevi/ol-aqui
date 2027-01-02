@@ -52,11 +52,11 @@ begin
   if public.premiado_endereco_aceito(p_endpoint) is not true then
     raise exception 'Este aparelho não pode receber o lembrete.' using errcode = '22023';
   end if;
+  -- Dois toques juntos: o segundo espera aqui. E quem esperou a própria conta ser apagada já não participa.
+  perform 1 from public.perfis p where p.id = v_eu for no key update;
   if not public.premiado_participa(v_eu) then
     raise exception 'Esta conta não participa do Mercado Premiado.' using errcode = '42501';
   end if;
-  -- Dois toques juntos: o segundo espera aqui.
-  perform 1 from public.perfis p where p.id = v_eu for no key update;
   -- ultimo_envio fica: trocar de conta não faz o mesmo celular tocar duas vezes no dia.
   insert into public.premiado_aparelhos as a (usuario_id, endpoint) values (v_eu, p_endpoint)
   on conflict (endpoint) do update set usuario_id = excluded.usuario_id, falhas = 0, criado_em = now();

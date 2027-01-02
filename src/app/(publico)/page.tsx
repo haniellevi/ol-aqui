@@ -14,7 +14,6 @@ import { escolherCidade } from "./cidades/actions";
 import { regiaoAtual } from "@/lib/dados/regiao";
 import { meusNumeros, resumoPremiado } from "@/lib/dados/premiado";
 import { seguro } from "@/lib/dados/seguro";
-import { PAGINA_PUBLICA_PRONTA } from "@/lib/premiado/regras";
 import { EntradaAssistente } from "@/components/assistente/entrada";
 import { CampoBusca } from "@/components/busca/campo-busca";
 import { lugarDaRegiao } from "@/components/busca/parametros";
@@ -76,7 +75,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<P
     // Mercado Premiado: com conta, os números da pessoa; visitante, o resumo da região que ele está vendo.
     sessao.then(async ({ userId: dono }) => {
       if (dono) return { conta: await meusNumeros() };
-      const r = PAGINA_PUBLICA_PRONTA ? await regiaoPendente : null;
+      const r = await regiaoPendente;
       return r ? { resumo: await resumoPremiado(r.id) } : {};
     }),
   ]);

@@ -2,7 +2,7 @@
 \set QUIET on
 -- Mercado Premiado, dados da pessoa: o que sai em "Baixar meus dados", o que sobra de uma conta apagada e a faxina das falhas.
 -- O que não pode acontecer: o arquivo contar quem é o amigo, a conta apagada continuar ligada a um número ou a um sorteio,
--- e a conta que só perde os dados (tem pagamento) guardar mais do que a que é apagada inteira.
+-- e a conta que só perde os dados (tem pagamento ou conteúdo congelado) guardar mais do que a que é apagada inteira.
 begin;
 create or replace function pg_temp.confere(ok boolean, caso text) returns void language plpgsql as $$
 begin if ok is distinct from true then raise exception 'FALHOU: %',caso; end if; end $$;
@@ -132,7 +132,12 @@ insert into contas_bloqueadas (usuario_id) values ('user_pzEu');
 select pg_temp.confere(conta_premiado('user_pzEu')=:'eu'::jsonb,'ligado, na lixeira e bloqueada: o mesmo arquivo');
 rollback to ligado;
 
--- 3. Conta apagada. Os três caminhos deixam o mesmo: perfil apagado, perfil que só perde os dados e só a chave do banco.
+-- 3. Conta apagada. Os três caminhos do site deixam o mesmo: perfil apagado, e perfil que só perde os dados por pagamento ou
+--    por conteúdo congelado. E a chave do banco, sozinha, chega ao mesmo lugar.
+-- Como lib/conta-exclusao.ts deixa o perfil que não pode sair
+create or replace function pg_temp.tira_dados() returns void language sql as $$
+  update perfis set nome='Conta excluída',whatsapp=null,whatsapp_verificado_em=null,whatsapp_origem='clerk',avatar_url=null,cidade=null,bairro=null,criado_ip=null,
+    selo_negociador_certificado=false,e_admin=false where id='user_pzEu' $$;
 savepoint inteira;
 -- a) o perfil sai, como lib/conta-exclusao.ts faz
 set local role service_role;
@@ -147,20 +152,58 @@ insert into pagamentos (vitrine_id,microrregiao_id,tipo,plano_codigo,valor_centa
 set local role service_role;
 select revogar_conta_definitivamente('user_pzEu'), premiado_apagar_conta('user_pzEu') \g /dev/null
 select pg_temp.recusa($q$delete from perfis where id='user_pzEu'$q$,'23503','pagamentos_vitrine_id_fkey');
-update perfis set nome='Conta excluída',whatsapp=null,whatsapp_verificado_em=null,whatsapp_origem='clerk',avatar_url=null,cidade=null,bairro=null,criado_ip=null,
-  selo_negociador_certificado=false,e_admin=false where id='user_pzEu';
+select pg_temp.tira_dados() \g /dev/null
 select premiado_apagar_conta('user_pzEu') \g /dev/null
 reset role;
 select pg_temp.confere(exists(select 1 from perfis where id='user_pzEu'),'perfil ficou, sem dados');
 select pg_temp.retrato() as anonimizada \gset
 select pg_temp.confere(conta_premiado('user_pzEu')=:'nunca'::jsonb,'nada mais é achado por ela: '||conta_premiado('user_pzEu')::text);
 rollback to inteira;
--- c) só a chave estrangeira, sem a função: a única diferença é o ID na lista de falhas, que não tem chave
+-- c) há conteúdo congelado, que é prova: o banco recusa apagar com outro código, e o perfil fica sem dados
+insert into anuncios (id,vitrine_id,categoria_id,titulo,cidade,preco_centavos,atributos,fotos,status)
+select pg_temp.id(90),:'loja',id,'Sofá congelado','Corrente',10000,'{"estado":"novo"}',array['https://abc.supabase.co/storage/v1/object/public/anuncios/user_pzEu/x/1.webp'],'rascunho' from categorias where slug='sofas-e-poltronas';
+update anuncios set status='congelado' where id=pg_temp.id(90);
+set local role service_role;
+select revogar_conta_definitivamente('user_pzEu'), premiado_apagar_conta('user_pzEu') \g /dev/null
+select pg_temp.recusa($q$delete from perfis where id='user_pzEu'$q$,'55000','congelado');
+select pg_temp.tira_dados() \g /dev/null
+reset role;
+select pg_temp.confere((select nome='Conta excluída' from perfis where id='user_pzEu') and (select status='congelado' from anuncios where id=pg_temp.id(90)),'perfil e prova ficaram, sem os dados da pessoa');
+select pg_temp.retrato() as congelada \gset
+select pg_temp.confere(conta_premiado('user_pzEu')=:'nunca'::jsonb,'congelado: nada mais é achado por ela: '||conta_premiado('user_pzEu')::text);
+rollback to inteira;
+-- d) só a chave estrangeira, sem a função: a única diferença é o ID na lista de falhas, que não tem chave
 delete from perfis where id='user_pzEu';
 select pg_temp.retrato() as chave \gset
 rollback to inteira;
-select pg_temp.confere(:'apagada'::jsonb=:'anonimizada'::jsonb,'apagada e anonimizada deixam o mesmo');
+select pg_temp.confere(:'apagada'::jsonb=:'anonimizada'::jsonb,'apagada e anonimizada por pagamento deixam o mesmo');
+select pg_temp.confere(:'apagada'::jsonb=:'congelada'::jsonb,'apagada e anonimizada por conteúdo congelado deixam o mesmo');
 select pg_temp.confere(:'apagada'::jsonb-'falhas'=:'chave'::jsonb-'falhas','a função faz o que a chave estrangeira faria');
+-- e) Volta de versão: o site antigo apaga a conta sem chamar premiado_apagar_conta. Com a versão nova de volta, o comando de
+--    docs/auditoria/mercado-premiado-2027-01.md (o mesmo texto: tests/premiado-dados-pessoa.test.cjs confere) deixa igual
+create or replace function pg_temp.sobrou() returns bigint language sql as $f$
+  select (select count(*) from public.premiado_numeros where usuario_id in (select usuario_id from public.contas_revogadas))
+       + (select count(*) from public.premiado_codigos where usuario_id in (select usuario_id from public.contas_revogadas)) $f$;
+insert into contas_revogadas (usuario_id) values ('user_pzEu'),('user_pzJaSaiu');
+select pg_temp.tira_dados() \g /dev/null
+select pg_temp.confere(pg_temp.sobrou()>0,'o site antigo deixou números e código');
+-- limpeza: começo
+do $$
+declare
+  r       record;
+  v_fotos text[];
+begin
+  for r in select c.usuario_id from public.contas_revogadas c order by c.usuario_id loop
+    select array_agg(e.foto_ganhador_url) into v_fotos from public.premiado_edicoes e where e.ganhador_id = r.usuario_id;
+    perform public.premiado_apagar_conta(r.usuario_id);
+    perform public.limpeza_enfileirar(v_fotos);
+  end loop;
+end $$;
+-- limpeza: fim
+select pg_temp.confere(pg_temp.sobrou()=0,'não sobrou nada depois da limpeza');
+select pg_temp.confere(pg_temp.retrato()=:'apagada'::jsonb,'a limpeza deixa o mesmo que a exclusão pelo site novo, e não mexe em quem tem conta');
+select pg_temp.confere((select count(*)=2 from limpeza_arquivos where url in (pg_temp.foto('user_pzEu',1),pg_temp.foto('user_pzEu',2))),'as fotos de quem ganhou vão para a fila de apagar');
+rollback to inteira;
 -- O que sobra: nenhum vínculo com ela, as linhas dos outros intactas, o sorteio só com primeiro nome, cidade e número
 select pg_temp.confere(position(t in :'apagada')=0,'sobrou: '||t) from unnest(array['user_pzEu','EUABC23','segredo-eu','Própria','aparelho-proprio','203.0.113.7']) t;
 select pg_temp.confere(jsonb_array_length(:'apagada'::jsonb->'numeros')=9 and (select count(*)=6 from jsonb_array_elements(:'apagada'::jsonb->'numeros') n where n->'usuario_id'='null'),'os números ficam, sem dono');

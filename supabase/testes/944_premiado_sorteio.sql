@@ -86,13 +86,14 @@ select pg_temp.recusa(format('select pg_temp.como(%L,%L)','user_psA',format(c,pg
   from unnest(array['select admin_premiado_previa(%L)','select admin_premiado_confirmar(%L,null,null)','select admin_premiado_digitar_resultado(%L,1,current_date,''12345'',null)','select admin_premiado_entrega(%L,true,null,false)']) c;
 select pg_temp.recusa('select pg_temp.como(''user_psEquipe'',''select admin_premiado_sorteios()'')','42501','Acesso restrito');
 
--- 2. Períodos esperando resultado: fechado, sem resultado, até 45 dias, com número entregue ou programa ligado
+-- 2. Períodos esperando resultado: fechado, sem resultado, até 45 dias, com pelo menos um número entregue, mesmo que cancelado
+--    depois (o 6). O 5 nunca deu número: não pede resultado, nem com o programa ligado
 select pg_temp.periodo(1,10), pg_temp.periodo(2,45), pg_temp.periodo(3,46), pg_temp.periodo(4,-3), pg_temp.periodo(5,20), pg_temp.periodo(6,25) \g /dev/null
 select pg_temp.da(1,'user_psA','10000'), pg_temp.da(2,'user_psA','10000'), pg_temp.da(3,'user_psA','10000'), pg_temp.da(4,'user_psA','10000'), pg_temp.da(6,'user_psA','10000','captura','so-cancelado','cancelado') \g /dev/null
 create or replace function pg_temp.esperando() returns text language sql as $$ select coalesce(string_agg(right(edicao_id::text,1)||':'||(pg_temp.hoje()-sexta),',' order by sexta desc),'') from premiado_esperando_resultado() $$;
-select pg_temp.confere(pg_temp.esperando()='1:11,2:46','desligado, só quem tem número: '||pg_temp.esperando());
+select pg_temp.confere(pg_temp.esperando()='1:11,6:26,2:46','desligado, só quem teve número: '||pg_temp.esperando());
 select pg_temp.ajuste('ligado','true') \g /dev/null
-select pg_temp.confere(pg_temp.esperando()='1:11,5:21,6:26,2:46','ligado, também os vazios: '||pg_temp.esperando());
+select pg_temp.confere(pg_temp.esperando()='1:11,6:26,2:46','ligado, a mesma lista: '||pg_temp.esperando());
 select pg_temp.ajuste('ligado','false') \g /dev/null
 
 -- 3. Guardar o resultado da Caixa: a dúvida nunca grava
@@ -118,7 +119,7 @@ select pg_temp.linha(1) as antes \gset
 select pg_temp.confere(pg_temp.guarda(1,6115,:'hoje','99999') is false,'nunca por cima de outro resultado');
 select premiado_anotar_busca(pg_temp.ed(1),true) \g /dev/null
 select pg_temp.confere(pg_temp.linha(1)=:'antes'::jsonb,'nem a busca seguinte muda o que está guardado');
-select pg_temp.confere(pg_temp.esperando()='2:46','com resultado não é mais procurado');
+select pg_temp.confere(pg_temp.esperando()='6:26,2:46','com resultado não é mais procurado');
 
 -- 4. Nada aparece para o público antes de confirmar
 select pg_temp.ajuste('ligado','true') \g /dev/null
@@ -167,6 +168,11 @@ update premiado_edicoes set numero_loteria='00000' where id=pg_temp.ed(2);
 select pg_temp.confere(p#>>'{ganhador,numero}'='00000' and not p->'vizinhos' ? '99999','a conta não dá a volta do 99999 para o 00000: '||p::text) from pg_temp.previa(2) p;
 update premiado_edicoes set numero_loteria='99990' where id=pg_temp.ed(2);
 select pg_temp.confere(p#>>'{ganhador,numero}'='99999' and p#>>'{vizinhos,1}'='10000','nem do 00000 para o 99999: '||p::text) from pg_temp.previa(2) p;
+-- WhatsApp confirmado depois de a lista fechar: só um aviso na prévia, o ganhador é o mesmo
+select pg_temp.confere(p#>'{ganhador,whatsapp_depois}'='true' and p#>>'{ganhador,numero}'='20010','confirmou o WhatsApp depois de fechar: '||p::text) from pg_temp.previa(1) p;
+update perfis set whatsapp_verificado_em=(select fecha_em from premiado_edicoes where id=pg_temp.ed(1)) where id='user_psC';
+select pg_temp.confere(p#>'{ganhador,whatsapp_depois}'='false' and p#>>'{ganhador,numero}'='20010','confirmou até a lista fechar: '||p::text) from pg_temp.previa(1) p;
+update perfis set whatsapp_verificado_em=now() where id='user_psC';
 -- Número vencedor que veio de anúncio: a situação do anúncio hoje
 insert into vitrines_lojas (dono_id,microrregiao_id,slug,nome,cidade,whatsapp) select 'user_psC',pg_temp.regiao(),'ps-loja-teste','Loja do sorteio teste','Corrente','5589999944003';
 insert into anuncios (id,vitrine_id,categoria_id,titulo,cidade,preco_centavos,atributos,fotos,status)
@@ -187,15 +193,16 @@ update premiado_numeros set origem=pg_temp.ed(71)::text where edicao_id=pg_temp.
 select pg_temp.confere(pg_temp.previa(1)#>>'{ganhador,anuncio}'='apagado','anúncio que nem existe mais');
 update premiado_numeros set acao='captura', origem='volta' where edicao_id=pg_temp.ed(1) and numero='20010';
 select pg_temp.recusa('select pg_temp.previa(4)','55000','ainda não fechou'), pg_temp.recusa('select pg_temp.previa(99)','P0002','Período não encontrado') \g /dev/null
-select pg_temp.confere(p->>'situacao'='esperando' and p->'resultado'='null' and p->'ganhador'='null' and p->'vizinhos'='null' and (p->'procurando')::boolean and p->>'busca_em' is null,'sem resultado não há ganhador: '||p::text) from pg_temp.previa(5) p;
+select pg_temp.confere(p->>'situacao'='esperando' and p->'resultado'='null' and p->'ganhador'='null' and p->'vizinhos'='null' and (p->'procurando')::boolean and p->>'busca_em' is null,'sem resultado não há ganhador: '||p::text) from pg_temp.previa(6) p;
+select pg_temp.confere(not (pg_temp.previa(5)->'procurando')::boolean,'lista sem nenhum número não é procurada');
 select pg_temp.confere(not (pg_temp.previa(3)->'procurando')::boolean and (pg_temp.previa(3)->>'total_numeros')::int=1,'depois de 45 dias a busca automática para, e a prévia diz');
 
 -- 7. Lista da aba e da tela Hoje
 create or replace function pg_temp.lista(p_regiao uuid default null) returns text language sql as $$
   select string_agg(right(i->>'id',1)||':'||(i->>'situacao'),',' order by o) from jsonb_array_elements(pg_temp.como('user_psAdmin',format('select admin_premiado_sorteios(%L)',p_regiao))::jsonb) with ordinality x(i,o) $$;
-select pg_temp.confere(pg_temp.lista(pg_temp.regiao())='1:pronto,5:esperando,6:esperando,2:pronto,3:esperando','fechados, do mais novo para o mais antigo: '||pg_temp.lista(pg_temp.regiao()));
+select pg_temp.confere(pg_temp.lista(pg_temp.regiao())='1:pronto,6:esperando,2:pronto,3:esperando','fechados que tiveram número, do mais novo para o mais antigo: '||pg_temp.lista(pg_temp.regiao()));
 select pg_temp.ajuste('ligado','false') \g /dev/null
-select pg_temp.confere(pg_temp.lista()='1:pronto,2:pronto,3:esperando','desligado, períodos vazios não pedem nada: '||pg_temp.lista());
+select pg_temp.confere(pg_temp.lista()='1:pronto,6:esperando,2:pronto,3:esperando','desligado, a mesma lista: '||pg_temp.lista());
 select pg_temp.ajuste('ligado','true') \g /dev/null
 
 -- 8. Tela velha nunca confirma outro ganhador
@@ -244,13 +251,17 @@ insert into contas_bloqueadas (usuario_id) values ('user_psC');
 update perfis set nome='Nome Trocado' where id='user_psC';
 select pg_temp.confere(pg_temp.linha(1)=:'antes'::jsonb and pg_temp.avisos('premiado_ganhador',1)='user_psC' and pg_temp.avisos('premiado_saiu',1)='user_psB' and pg_temp.registros(1)=:registros+1,'nada mudou e ninguém foi avisado de novo');
 select pg_temp.confere(p->>'situacao'='confirmada' and p#>>'{ganhador,numero}'='20010' and p#>>'{ganhador,nome}'='Nome Trocado' and p#>>'{ganhador,cidade}'='Corrente' and p#>>'{ganhador,id}'='user_psC' and p->'vizinhos'='["20010","19990","10000"]'
-  and (p->>'total_pessoas')::int=3 and p->>'confirmado_por'='Administradora de teste','prévia de confirmado vem do gravado, com o nome inteiro lido da conta: '||p::text) from pg_temp.previa(1) p;
+  and (p->>'total_pessoas')::int=3 and p->>'confirmado_por'='Administradora de teste' and p#>'{ganhador,whatsapp_depois}'='false','prévia de confirmado vem do gravado, com o nome inteiro lido da conta e sem o aviso do WhatsApp: '||p::text) from pg_temp.previa(1) p;
 delete from contas_bloqueadas where usuario_id='user_psC';
 
 -- 11. O público: primeiro nome, cidade, números e vizinhos; o período mais antigo sem confirmar continua esperando
 select pg_temp.confere(r->'ultimo'=jsonb_build_object('sabado',:'sabado'::date,'status','confirmada','extracao_em',:'hoje'::date,'numero_loteria','20000','numero_ganhador','20010','nome','Caio','cidade','Corrente',
   'foto_url',null,'vizinhos',array['20010','19990','10000']),'último sorteio: '||r::text) from premiado_resumo(pg_temp.regiao()) r;
-select pg_temp.confere(premiado_resumo(pg_temp.regiao())->>'esperando'=(pg_temp.hoje()-46)::text,'esperando: o mais novo com número e sem confirmação');
+select pg_temp.confere(premiado_resumo(pg_temp.regiao())->>'esperando'=(pg_temp.hoje()-26)::text,'esperando: o mais novo que teve número, mesmo cancelado, e sem confirmação');
+savepoint sem_numero;
+delete from premiado_numeros where edicao_id=pg_temp.ed(6);
+select pg_temp.confere(premiado_resumo(pg_temp.regiao())->>'esperando'=(pg_temp.hoje()-46)::text,'a lista que nunca teve número não aparece');
+rollback to sem_numero;
 select pg_temp.confere(pg_temp.como('user_psC','select premiado_meus_numeros()->''esperando''')::jsonb=jsonb_build_object('fechou_em',pg_temp.hoje()-46,'numeros',array['99999']),'meus números da outra lista');
 update perfis set whatsapp_verificado_em=null where id='user_psC';
 select pg_temp.confere(pg_temp.como('user_psC','select premiado_meus_numeros()->''esperando''')='null','quem não concorre não espera');
@@ -351,8 +362,12 @@ begin
     on conflict (name) do update set decrypted_secret=excluded.decrypted_secret;
   return premiado_disparar();
 end $$;
-select pg_temp.confere(not exists(select 1 from premiado_esperando_resultado()),'ninguém esperando');
+select pg_temp.confere(pg_temp.esperando()='6:26','só a lista de número cancelado ainda espera');
+delete from premiado_numeros where edicao_id=pg_temp.ed(6);
+select pg_temp.ajuste('ligado','true') \g /dev/null
+select pg_temp.confere(not exists(select 1 from premiado_esperando_resultado()),'ninguém esperando: lista sem número não conta, nem ligado');
 select pg_temp.confere(pg_temp.dispara('https://site.example.test/api/interno/loja-ia',repeat('m',32)) is null,'ninguém esperando, nenhum pedido');
+select pg_temp.ajuste('ligado','false') \g /dev/null
 select pg_temp.periodo(8,7), pg_temp.da(8,'user_psA','10000') \g /dev/null
 select pg_temp.confere(pg_temp.dispara('https://site.example.test/api/interno/loja-ia',repeat('m',31)) is null,'segredo curto não dispara');
 select pg_temp.confere(pg_temp.dispara(e,repeat('m',32)) is null,'endereço recusado: '||e) from unnest(array['http://site.example.test/api/interno/loja-ia','https://site.example.test/api/interno/outra','https://a@b.test/api/interno/loja-ia','']) e;

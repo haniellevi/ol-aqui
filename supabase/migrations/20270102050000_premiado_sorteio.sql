@@ -64,8 +64,8 @@ as $$
     when p_numero is null or p_numero !~ '^[0-9]{5}$' then 'O resultado precisa ter 5 números.' end
 $$;
 
--- O que a rotina ainda procura: lista fechada há até 45 dias, sem resultado. Desligar o programa depois de fechar não
--- apaga o sorteio de quem já tem número.
+-- O que a rotina ainda procura: lista fechada há até 45 dias, sem resultado, que deu pelo menos um número, mesmo que
+-- cancelado depois. Desligar o programa depois de fechar não apaga o sorteio de quem já tem número.
 create function public.premiado_esperando_resultado()
 returns table(edicao_id uuid, sexta date) language sql stable security definer
 set search_path = public, extensions
@@ -73,8 +73,7 @@ as $$
   select e.id, e.sabado - 1 from public.premiado_edicoes e
    where e.status = 'aberta' and e.fecha_em <= now() and e.numero_loteria is null
      and e.sabado >= (now() at time zone 'America/Fortaleza')::date - 45
-     and (exists (select 1 from public.premiado_numeros n where n.edicao_id = e.id and n.estado <> 'cancelado')
-          or public.premiado_ligado(e.microrregiao_id))
+     and exists (select 1 from public.premiado_numeros n where n.edicao_id = e.id)
    order by e.sabado, e.id
 $$;
 
@@ -181,8 +180,8 @@ end $$;
 -- ---------------------------------------------------------------------
 -- 3. Painel
 -- ---------------------------------------------------------------------
--- Os períodos fechados, do mais novo para o mais antigo. Região nula traz todas (tela Hoje). O que fechou sem nenhum
--- número e com o programa desligado não entra: não há o que sortear.
+-- Os períodos fechados, do mais novo para o mais antigo. Região nula traz todas (tela Hoje). O que fechou sem dar nenhum
+-- número não entra: não há o que sortear. Com todos cancelados entra, e termina sem ganhador.
 --   situacao: 'esperando' o resultado | 'pronto' para confirmar | 'confirmada' | 'sem_ganhador'
 create function public.admin_premiado_sorteios(p_regiao uuid default null)
 returns jsonb language plpgsql stable security definer
@@ -196,13 +195,15 @@ begin
              order by e.sabado desc, m.nome, e.id)
       from public.premiado_edicoes e join public.microrregioes m on m.id = e.microrregiao_id
      where e.fecha_em <= now() and (p_regiao is null or e.microrregiao_id = p_regiao)
-       and (e.status <> 'aberta' or e.numero_loteria is not null or public.premiado_ligado(e.microrregiao_id)
-            or exists (select 1 from public.premiado_numeros n where n.edicao_id = e.id and n.estado <> 'cancelado'))), '[]'::jsonb);
+       and exists (select 1 from public.premiado_numeros n where n.edicao_id = e.id)), '[]'::jsonb);
 end $$;
 
 -- Tudo que a aba Sorteio mostra de um período fechado. Antes de confirmar, o ganhador é a conta deste instante; depois,
--- o que foi gravado, com o nome inteiro lido na conta; sem a conta, o primeiro nome. "anuncio": a situação hoje do anúncio que rendeu o número vencedor ('no_ar' | 'vendido' |
--- 'fora_do_ar' | 'bloqueado' | 'apagado'); nulo quando o número não veio de anúncio. Nunca sai telefone nem e-mail.
+-- o que foi gravado, com o nome inteiro lido na conta; sem a conta, o primeiro nome. Nunca sai telefone nem e-mail.
+-- "anuncio": a situação hoje do anúncio que rendeu o número vencedor ('no_ar' | 'vendido' | 'fora_do_ar' | 'bloqueado' |
+-- 'apagado'); nulo quando o número não veio de anúncio.
+-- "whatsapp_depois": quem ganha confirmou o WhatsApp depois de a lista fechar. Só para a equipe conferir antes de
+-- confirmar: não muda quem ganha. Depois de confirmado, sempre falso.
 -- "procurando": a busca automática ainda procura o resultado.
 create function public.admin_premiado_previa(p_edicao uuid)
 returns jsonb language plpgsql stable security definer
@@ -244,7 +245,8 @@ begin
       'anuncio', case when n.acao in ('anuncio', 'vendido') then coalesce((
         select case x.status when 'ativo' then 'no_ar' when 'vendido' then 'vendido' when 'congelado' then 'bloqueado'
                  when 'excluido' then 'apagado' else 'fora_do_ar' end
-          from public.anuncios x where x.id::text = n.origem), 'apagado') end) end,
+          from public.anuncios x where x.id::text = n.origem), 'apagado') end,
+      'whatsapp_depois', coalesce(p.whatsapp_verificado_em > e.fecha_em, false)) end,
     'vizinhos', to_jsonb(e.vizinhos), 'total_numeros', e.total_numeros, 'total_pessoas', e.total_pessoas,
     'confirmado_em', e.confirmado_em, 'confirmado_por', (select x.nome from public.perfis x where x.id = e.confirmado_por),
     'entregue_em', e.entregue_em, 'foto_url', e.foto_ganhador_url, 'foto_autorizada', e.foto_autorizada);
@@ -391,8 +393,8 @@ end $$;
 -- ---------------------------------------------------------------------
 -- 4. O que o site lê: as duas funções já existiam e ganham o que o sorteio trouxe
 -- ---------------------------------------------------------------------
--- Como em 20270102010000, mais "vizinhos" no último sorteio e "esperando": a sexta da lista fechada mais nova que tem
--- números e ainda não foi confirmada. Nunca diz o resultado antes da confirmação. Com a conta de quem ganhou na
+-- Como em 20270102010000, mais "vizinhos" no último sorteio e "esperando": a sexta da lista fechada mais nova que deu algum
+-- número, mesmo que cancelado, e ainda não foi confirmada. Nunca diz o resultado antes da confirmação. Com a conta de quem ganhou na
 -- lixeira, a foto não aparece; restaurada a conta, volta.
 create or replace function public.premiado_resumo(p_regiao uuid)
 returns jsonb language plpgsql stable security definer
@@ -429,7 +431,7 @@ begin
   select max(e.sabado) - 1 into v_esperando
     from public.premiado_edicoes e
    where e.microrregiao_id = p_regiao and e.status = 'aberta' and e.fecha_em <= now()
-     and exists (select 1 from public.premiado_numeros n where n.edicao_id = e.id and n.estado <> 'cancelado');
+     and exists (select 1 from public.premiado_numeros n where n.edicao_id = e.id);
 
   return jsonb_build_object('ligado', true, 'fecha_em', c.fecha_em, 'premio', v_premio, 'ultimo', v_ultimo, 'esperando', v_esperando);
 end $$;

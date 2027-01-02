@@ -163,6 +163,10 @@ begin
   loop
     select c.codigo into v_codigo from public.premiado_codigos c where c.usuario_id = p_usuario;
     if found then return v_codigo; end if;
+    if v_acaso is null then   -- vai criar: se a conta estava sendo apagada, espera e confere de novo
+      perform public.premiado_travar_pessoa(p_usuario);
+      if not public.premiado_participa(p_usuario) then return null; end if;
+    end if;
     v_acaso := gen_random_bytes(7);
     -- Código já usado ou duas abas juntas: não insere, e a volta seguinte lê ou tenta outro.
     insert into public.premiado_codigos (usuario_id, codigo)
@@ -411,6 +415,9 @@ begin
   for v_pessoa in select x from unnest(array[amigo.id, quem.id]) x order by x loop
     if public.premiado_travar_pessoa(v_pessoa) is null then return 'invalida'; end if;   -- conta apagada agora há pouco
   end loop;
+  -- Na conta apagada o perfil pode ficar (pagamento ou prova), e o que foi lido antes da trava já não vale.
+  if not exists (select 1 from public.premiado_codigos x where x.codigo = c.codigo and x.usuario_id = quem.id)
+     or exists (select 1 from public.contas_revogadas r where r.usuario_id in (amigo.id, quem.id)) then return 'invalida'; end if;
   insert into public.premiado_indicacoes (indicador_id, indicado_id, suspeitas, estado)
   values (quem.id, amigo.id, v_suspeitas, 'aguardando_whatsapp') on conflict (indicado_id) do nothing;
   if not found then return 'ja_tinha'; end if;

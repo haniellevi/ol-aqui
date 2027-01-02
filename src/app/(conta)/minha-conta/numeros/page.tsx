@@ -14,7 +14,7 @@ import { lerConfig, lerConfigNumero } from "@/lib/dados/config";
 import { meuPerfilEVitrine } from "@/lib/dados/conta";
 import { meusNumeros, resumoPremiado, type NumeroDaSorte } from "@/lib/dados/premiado";
 import { chavesPush } from "@/lib/premiado/push";
-import { NOME_ACAO, PAGINA_PUBLICA_PRONTA, quantosNumeros, ultimoDiaDaLista, voltaEm, type AcaoPremiada } from "@/lib/premiado/regras";
+import { NOME_ACAO, quantosNumeros, ultimoDiaDaLista, voltaEm, type AcaoPremiada } from "@/lib/premiado/regras";
 import { LINK_NUMEROS, LINK_PREMIADO, linkPedirRadar } from "@/lib/rotas";
 
 export const metadata: Metadata = { title: "Meus números" };
@@ -100,7 +100,7 @@ export default async function PaginaNumeros() {
 
       {!meus.esperando && resumo?.esperando && <EsperandoResultado fechouEm={resumo.esperando} />}
       {resumo?.ultimo && <UltimoSorteio ultimo={resumo.ultimo} />}
-      {PAGINA_PUBLICA_PRONTA && <Botao href={LINK_PREMIADO} variante="texto" tamanho="toque">Regras e regulamento</Botao>}
+      <Botao href={LINK_PREMIADO} variante="texto" tamanho="toque">Regras e regulamento</Botao>
     </PaginaConta>
   );
 }

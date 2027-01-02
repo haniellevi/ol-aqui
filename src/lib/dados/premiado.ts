@@ -13,7 +13,7 @@ export type ResumoPremiado = {
   ligado: boolean;
   fechaEm: string | null;
   premio: { titulo: string; texto: string | null; foto: string | null; loja: { nome: string; slug: string } | null } | null;
-  /** numeroGanhador nulo: ninguém participou. vizinhos: os números mais próximos do resultado. */
+  /** numeroGanhador nulo: ninguém concorria. vizinhos: os números mais próximos do resultado. */
   ultimo: {
     numeroLoteria: string; numeroGanhador: string | null; nome: string | null; cidade: string | null;
     foto: string | null; extracaoEm: string; vizinhos: string[];

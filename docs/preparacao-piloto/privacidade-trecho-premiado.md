@@ -12,7 +12,8 @@ Acrescentar à lista:
 
 - **Mercado Premiado:** os números da sorte que você ganhou, a ação que deu cada um (pegar o número do dia, indicar, publicar, criar loja, pedir no Radar, vender), a data e se o número vale, está em análise ou foi cancelado.
 - **Indicação de amigos:** o código do seu link, quantas vezes o link foi aberto, quem você indicou, quem indicou você e a situação de cada indicação.
-- **Aparelho e internet, para conferir indicações:** um código sorteado que identifica o navegador e o endereço IP de quem compartilha o link. Eles são comparados com os do amigo que se cadastra. Guardamos só o último aparelho e o último IP de quem compartilha. Do amigo, guardamos só o resultado da comparação.
+- **Aparelho e internet, para conferir indicações:** quando você abre Meus números ou pega um número, guardamos um código sorteado que identifica o navegador e o endereço IP, mesmo que você não compartilhe o link. Fica só o último de cada um. Isso vale para quem participa: WhatsApp confirmado e Mercado Premiado aberto na região.
+- **Quando um amigo se cadastra pelo seu link:** comparamos o navegador e o IP dele com os seus guardados e com o IP de quando você criou sua conta. Dessa comparação, guardamos só o resultado: mesmo aparelho, mesma internet ou nenhum dos dois. Se depois o amigo abrir Meus números ou pegar um número, o navegador e o IP dele também ficam guardados, como os de qualquer participante.
 - **WhatsApp já usado:** um código feito a partir do número confirmado (não o número), a data da confirmação e a data em que ele rendeu uma indicação. Quando o Mercado Premiado é ligado, isso é feito também para os números que já estavam confirmados no site.
 - **Lembrete no celular ou computador:** se você ligar, o endereço de notificação que o navegador cria para aquele aparelho. São até 5 aparelhos por pessoa.
 - **Quem ganhou:** primeiro nome, cidade, número, se o prêmio foi entregue e, só com autorização, a foto.
@@ -24,7 +25,7 @@ Acrescentar:
 
 - **Mercado Premiado:** dar os números, fazer o sorteio, avisar e entregar o prêmio.
 - **Indicações falsas:** comparar o aparelho, a internet e o WhatsApp para achar a mesma pessoa com duas contas. Aparelho ou internet iguais não recusam a indicação: ela vai para uma pessoa da equipe conferir. Já um WhatsApp que rendeu indicação em outra conta não rende de novo.
-- **Lembrete:** avisar nos dias de pegar número. Você liga em Meus números e desliga lá ou em Minha conta > Notificações.
+- **Lembrete:** avisar nos dias de pegar número. No sino do site, ele já vem ligado para quem participa. No celular ou computador, só chega se você ligar em Meus números. Em Minha conta > Notificações você desliga os dois de uma vez; o do aparelho também desliga em Meus números.
 
 ## Item 4. O que fica público
 
@@ -53,6 +54,7 @@ Depois do parágrafo sobre excluir a conta:
 
 - No Mercado Premiado, ao excluir a conta, apagamos o código do link, com o aparelho e o IP guardados, e os aparelhos com lembrete. Os números e as indicações continuam na lista, sem ligação com você, e deixam de concorrer. Se você já ganhou um sorteio, o primeiro nome, a cidade e o número continuam publicados; a foto sai.
 - O código feito a partir do seu WhatsApp **fica guardado** depois de excluir a conta, sem nome e sem ligação com ela. Ele impede que a mesma pessoa apague e refaça a conta para ganhar números de indicação outra vez.
+- O registro interno do que a equipe faz **também fica guardado**, sem prazo para apagar. Se você ganhou um sorteio, ele continua com o código interno da sua conta, o número sorteado e o endereço da foto que foi retirada (a foto em si é apagada). Esse registro não aparece no site. Na tela de Compliance, só administradores consultam, e cada consulta fica anotada. Fora dela, só quem administra o banco de dados do site.
 
 ## Item 7. Seus direitos
 
@@ -66,15 +68,17 @@ Acrescentar depois dos cookies necessários:
 
 - O Mercado Premiado usa dois cookies. Nenhum deles serve para propaganda:
   - `mdr_indicacao`: guarda o código de quem indicou você, por até 30 dias. Sai antes, quando o cadastro termina.
-  - `mdr_aparelho`: um código sorteado que identifica o navegador, por até 1 ano. Serve só para achar indicação feita no mesmo aparelho.
+  - `mdr_aparelho`: um código sorteado que identifica o navegador, por até 1 ano. É criado quando alguém com conta abre Meus números ou pega um número, mesmo sem compartilhar o link. Não é criado só por abrir o link de um amigo. Serve só para achar indicação feita no mesmo aparelho.
 
 ## Onde conferir cada fato no código
 
 | Assunto | Arquivo |
 |---|---|
-| Cookies, aparelho e IP | `src/lib/premiado/indicacao.ts` |
+| Cookies, aparelho e IP | `src/lib/premiado/indicacao.ts`, `src/app/(conta)/minha-conta/numeros/actions.ts`, `premiado_marcar_origem` e `premiado_registrar_indicacao` na `20270102030000` |
 | Números | `supabase/migrations/20270102010000_premiado_base.sql` |
 | Indicações e WhatsApp já usado | `supabase/migrations/20270102030000_premiado_indicacao.sql` |
 | Ganhador e foto | `supabase/migrations/20270102050000_premiado_sorteio.sql` |
 | Lembrete | `supabase/migrations/20270102060000_premiado_avisos.sql`, `src/lib/premiado/push.ts` |
+| Registro interno: o que guarda | `admin_premiado_confirmar` e `admin_premiado_entrega` na `20270102050000` |
+| Registro interno: quem lê | `supabase/migrations/20261108050000_equipe_compliance.sql` (`compliance_dados`) |
 | Baixar, excluir e 90 dias | `supabase/migrations/20270102070000_premiado_dados_pessoa.sql` |

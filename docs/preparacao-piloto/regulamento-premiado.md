@@ -11,10 +11,7 @@
 
 ### Para o Raniel decidir
 
-- Quando o primeiro anúncio da lista vale 0 no painel, os outros também não rendem. A tabela da página já esconde a linha nesse caso.
-- Duas frases ficaram de fora porque não estão nas regras aprovadas: "Participar é de graça, sem comprar nada nem contratar plano" e "Os números não podem ser vendidos nem passados para outra conta". Se quiser, entram nos itens 2 e 3.
-- As regras aprovadas não falam do anúncio bloqueado pela equipe. O sistema tira os números que ele ganhou por ser publicado, com a lista aberta, mesmo que seja antigo ou vendido, e mantém o número ganho por marcar como vendido. O texto (item 3) e a Ajuda já dizem isso. O painel não tem botão para desbloquear um anúncio: na prática, esses números não voltam. Confirmar se é isso mesmo.
-- O limite de números por pessoa nasce desligado. O texto já serve para os dois casos.
+A lista única está em `docs/auditoria/mercado-premiado-2027-01.md`, "Para o Raniel decidir antes de ligar". As duas frases que ficaram de fora (item 6 de lá) entram nos itens 2 e 3 deste texto, se ele quiser.
 
 ## Texto para publicar
 

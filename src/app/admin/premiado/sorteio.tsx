@@ -22,7 +22,7 @@ type Previa = {
   id: string; regiao_id: string; sabado: string; sexta: string; situacao: "esperando" | "pronto" | "confirmada" | "sem_ganhador";
   procurando: boolean; busca_em: string | null; busca_falhou: boolean;
   resultado: { numero: string; concurso: number; data: string; digitado: boolean; digitado_por: string | null } | null;
-  ganhador: { id: string | null; numero: string; nome: string | null; cidade: string | null; acao: string | null; anuncio: string | null } | null;
+  ganhador: { id: string | null; numero: string; nome: string | null; cidade: string | null; acao: string | null; anuncio: string | null; whatsapp_depois: boolean } | null;
   vizinhos: string[] | null; total_numeros: number | null; total_pessoas: number | null;
   confirmado_em: string | null; confirmado_por: string | null; entregue_em: string | null; foto_url: string | null; foto_autorizada: boolean;
 };
@@ -56,7 +56,7 @@ export async function AbaSorteio({ supabase, regioes, regiao, ligado, edicao }: 
   if (error || !lista) return <>{filtro}<Falha href={aqui}>Não foi possível consultar os sorteios.</Falha></>;
   if (!escolhida) return <>
     {filtro}
-    <Vazio titulo="Nenhuma lista fechou ainda" texto="O sorteio aparece aqui quando o período fechar.">
+    <Vazio titulo="Nenhum sorteio ainda" texto="O sorteio aparece aqui quando fechar uma lista que deu algum número.">
       <LinkArea href={endereco({ aba: "periodo", regiao: regiao.id })} className={estiloBotaoSec}>Ver o período atual</LinkArea>
     </Vazio>
   </>;
@@ -118,11 +118,13 @@ const AVISO_ANUNCIO: Record<string, string> = {
   apagado: "O anúncio que deu este número foi apagado. Abra a ficha da pessoa e confira antes de confirmar.",
   bloqueado: "O anúncio que deu este número foi bloqueado. Abra a ficha da pessoa e confira antes de confirmar.",
 };
+const AVISO_WHATSAPP = "Esta pessoa confirmou o WhatsApp depois que a lista fechou. Abra a ficha dela e confira antes de confirmar.";
 
 function Ganhador({ p, resultado, fechado, siteDesligado }: { p: Previa; resultado: NonNullable<Previa["resultado"]>; fechado: boolean; siteDesligado: string | null }) {
   const g = p.ganhador;
   const vizinhos = p.vizinhos ?? [];
-  const aviso = !fechado && g?.anuncio ? AVISO_ANUNCIO[g.anuncio] : undefined;
+  // Só avisam: não mudam quem ganha nem impedem de confirmar.
+  const avisos = fechado || !g ? [] : [g.anuncio && AVISO_ANUNCIO[g.anuncio], g.whatsapp_depois && AVISO_WHATSAPP].filter((a): a is string => !!a);
   const quem = p.confirmado_por ? ` por ${p.confirmado_por}` : "";
   return (
     <Cartao aria-labelledby="ganhador" className="space-y-2">
@@ -149,7 +151,7 @@ function Ganhador({ p, resultado, fechado, siteDesligado }: { p: Previa; resulta
         </div>}
       </> : <p className="text-sm text-beringela">{fechado ? "Ninguém concorria neste período." : "Ninguém concorre neste período. Encerre para mostrar o resultado sem ganhador."}</p>}
       {siteDesligado && <p className="text-sm text-texto-suave">{`O Mercado Premiado está desligado em ${siteDesligado}: o site só mostra o resultado quando ele for ligado.`}</p>}
-      {aviso && <Alert variant="warning" role="status">{aviso}</Alert>}
+      {avisos.map((a) => <Alert key={a} variant="warning" role="status">{a}</Alert>)}
       <FormConfirmar key={p.id} edicao={p.id} numero={g?.numero ?? null} resultado={visto(resultado)} aberto={!fechado} />
     </Cartao>
   );

@@ -473,7 +473,7 @@ const SORTEIO = (id, sabado, situacao, regiao_id = REGIAO) => ({ id, regiao_id, 
 const PREVIA = {
   id: EDICAO, regiao_id: REGIAO, sabado: '2026-12-19', sexta: '2026-12-18', situacao: 'pronto', procurando: false, busca_em: '2026-12-20T01:00:00Z', busca_falhou: false,
   resultado: { numero: '33701', concurso: 6128, data: '2026-12-23', digitado: false, digitado_por: null },
-  ganhador: { id: 'user_g1', numero: '33700', nome: 'Antônia Ferreira', cidade: 'Corrente', acao: 'anuncio', anuncio: 'no_ar' },
+  ganhador: { id: 'user_g1', numero: '33700', nome: 'Antônia Ferreira', cidade: 'Corrente', acao: 'anuncio', anuncio: 'no_ar', whatsapp_depois: false },
   vizinhos: ['33700', '33703', '33698', '33710', '33690', '33650', '33760', '33600', '33850', '33500'], total_numeros: 1540, total_pessoas: 120,
   confirmado_em: null, confirmado_por: null, entregue_em: null, foto_url: null, foto_autorizada: false,
 };
@@ -501,9 +501,10 @@ test('Sorteio: só períodos fechados, abre no que espera confirmação, e o end
   await assert.rejects(sorteio({ code: 'P0002', message: 'x' }, { busca: { edicao: VELHA } }), volta);
 });
 
-test('Sorteio: sem período fechado é lista vazia com saída; falha de leitura nunca parece vazio nem "sem ganhador"', async () => {
+test('Sorteio: sem lista fechada que tenha dado número é lista vazia com saída; falha de leitura nunca parece vazio nem "sem ganhador"', async () => {
   const vazio = await sorteio({}, { lista: [] });
-  assert.match(vazio.html, /Nenhuma lista fechou ainda/);
+  assert.match(vazio.html, /Nenhum sorteio ainda/);
+  assert.match(vazio.html, /quando fechar uma lista que deu algum número/, 'lista que fechou sem número não aparece');
   assert.match(vazio.html, /href="\/admin\/premiado\?aba=periodo&amp;regiao=/);
   assert.ok(!vazio.pedidos.some((p) => p.nome === 'admin_premiado_previa'));
   for (const falha of ['admin_premiado_sorteios', 'admin_premiado_previa']) {
@@ -559,6 +560,19 @@ test('Sorteio pronto: anúncio do número vencedor apagado ou bloqueado avisa an
     assert.ok(html.search(texto) > 0 && html.search(texto) < html.indexOf('Confirmar ganhador'), anuncio);
   }
   for (const [anuncio, acao] of [['no_ar', 'anuncio'], ['vendido', 'vendido'], ['fora_do_ar', 'anuncio'], [null, 'captura']]) assert.doesNotMatch(await com(anuncio, acao), /foi apagado|foi bloqueado/);
+});
+
+test('Sorteio pronto: WhatsApp de quem ganha confirmado depois de a lista fechar só avisa, antes do botão', async () => {
+  const AVISO = /confirmou o WhatsApp depois que a lista fechou/;
+  const com = async (ganhador, mais = {}) => (await sorteio({ ganhador: { ...PREVIA.ganhador, ...ganhador }, ...mais })).html;
+  const html = await com({ whatsapp_depois: true });
+  assert.ok(html.search(AVISO) > 0 && html.search(AVISO) < html.indexOf('Confirmar ganhador'));
+  assert.match(html, /<button(?![^>]* disabled="")[^>]*>(?:<span[^>]*>)?Confirmar ganhador/, 'não impede de confirmar');
+  const dois = await com({ whatsapp_depois: true, anuncio: 'apagado' });
+  assert.match(dois, AVISO);
+  assert.match(dois, /foi apagado/, 'um aviso não esconde o outro');
+  assert.doesNotMatch(await com({}), AVISO);
+  assert.doesNotMatch(await com({ whatsapp_depois: true }, { situacao: 'confirmada', confirmado_em: '2026-12-24T12:00:00Z', confirmado_por: 'Raniel' }), AVISO);
 });
 
 test('Sorteio sem ninguém concorrendo: diz isso e só encerra sem ganhador', async () => {

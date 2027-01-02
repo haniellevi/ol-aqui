@@ -82,9 +82,6 @@ export const ASSUNTO_PREMIADO = "premiado";
 // Painel (/admin/premiado)
 // ---------------------------------------------------------------------------
 
-/** A página pública /mercado-premiado existe: os convites e os links do site podem levar a ela. */
-export const PAGINA_PUBLICA_PRONTA: boolean = true;
-
 /** Lista fechada há tantos dias e ainda sem resultado: a equipe deve digitar. A Loteria Federal corre duas vezes por semana. */
 export const DIAS_SEM_RESULTADO = 3;
 

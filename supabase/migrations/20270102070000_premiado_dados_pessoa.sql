@@ -3,7 +3,10 @@
 --
 -- Ordem na publicação: sobe ANTES do código, por último, depois de 010000, 020000, 030000, 050000 e 060000. A 20270102040000
 -- sobe depois dele. Sem esta, o código novo não consegue excluir conta (premiado_apagar_conta) nem montar o arquivo de
--- "Baixar meus dados" (conta_premiado). O site que está no ar não usa nada daqui: pode ficar se o site voltar.
+-- "Baixar meus dados" (conta_premiado). O site que está no ar não usa nada daqui.
+-- VOLTA DO SITE: pode ficar, mas o site antigo exclui conta sem chamar premiado_apagar_conta. Se o programa já tiver sido
+-- ligado, quando a versão nova voltar rode a limpeza das contas excluídas nesse meio-tempo. O comando está em
+-- docs/auditoria/mercado-premiado-2027-01.md, "Se o site precisar voltar".
 -- Só funções: não muda tabela nenhuma e não espera trava.
 -- Funções recriadas (partiram da definição no ar; o create or replace mantém os grants):
 --   public.admin_trocar_id_usuario(text, text, boolean)   -- de 20261227050000

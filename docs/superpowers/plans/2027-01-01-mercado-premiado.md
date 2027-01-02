@@ -259,11 +259,11 @@ Abas, nesta ordem: **Período** (região, fechamento, prêmio, loja, foto, os n�
 > **Parte 1 pronta em 01/01/2027**, no ramo local `mercado-premiado`, revisada e com todos os testes passando. Nada publicado. Para as próximas partes:
 >
 > - **Tarefa 6:** o código do link só sai por `codigoParaCompartilhar`, e é nulo para quem não confirmou o WhatsApp. `numero` da captura pode trazer vários, separados por vírgula.
-> - **Tarefa 7 (feita):** `PAGINA_PUBLICA_PRONTA` (`src/lib/premiado/regras.ts`) virou `true`. A trava `SORTEIO_PRONTO`, que impedia ligar sem sorteio, saiu na Tarefa 8. A página abre bem com o programa desligado, porque robôs chegam lá.
+> - **Tarefa 7 (feita):** a trava `PAGINA_PUBLICA_PRONTA`, que escondia os links da página pública, saiu do código. A trava `SORTEIO_PRONTO`, que impedia ligar sem sorteio, saiu na Tarefa 8. A página abre bem com o programa desligado, porque robôs chegam lá.
 > - **Tarefa 8 (feita):** sorteio pronto e sem trava no código: o programa nasce desligado e quem liga é o administrador. `premiado_participa` é conferida na prévia e de novo na confirmação. A rotina busca o resultado a cada 30 minutos, só com lista esperando.
 > - **Tarefa 10 (feita, migração `20270102070000`):** limpar `premiado_falhas` (90 dias e conta apagada) e `premiado_codigos` de conta anonimizada. Incluir `premiado_falhas.usuario_id`, `premiado_edicoes.confirmado_por` e `premiado_edicoes.resultado_digitado_por` na troca de ID do Clerk. A política precisa citar os dois cookies, a comparação de aparelho e internet e o resumo do WhatsApp.
 > - **Publicação:** cópia do banco terminada, as seis migrações (`20270102010000` a `20270102030000`, `20270102050000`, `20270102060000` e `20270102070000`) na ordem, depois o site e, **só com o site novo no ar**, a `20270102040000` (dúvidas e regulamento): antes disso, a Ajuda antiga mostraria o assunto com links para uma página que não existe. O site novo funciona sem ela. Para voltar o site à versão anterior, ocultar antes o assunto "Mercado Premiado" em `/admin/textos`, aba Ajuda. Até o site novo entrar, e em qualquer volta de versão, não abrir `/admin/configuracoes?grupo=premiado`: o painel antigo liga o programa sem as telas dele. A `20270102050000` não muda o site que está no ar: a rotina só chama a rota nova com lista esperando resultado. Ligar em hora calma.
-> - **Decisões do Raniel antes de ligar:** limite contra anúncios repetidos (publicar, vender ou pausar e repetir rende sem teto); números de anúncio recusado pela equipe depois de denúncia; loja apagada e recomeçada no mesmo período rende 1 por anúncio, não 5.
+> - **Decisões do Raniel antes de ligar:** lista única em `docs/auditoria/mercado-premiado-2027-01.md`.
 
 ## Parte 2 · Telas do usuário
 

@@ -2,7 +2,7 @@
 
 Data: 01/01/2027. Origem: entrevista (grill-me) com o Raniel, que autorizou o registro ("Sim, pode registrar").
 Substitui as regras de [Sorte da Região](PONTOS-INDICACAO-SORTEIO.md) (13/11/2026). A pesquisa daquele documento continua lá, para quando o Raniel cuidar dessa parte.
-Nada foi programado ainda. Construção: [plano](../superpowers/plans/2027-01-01-mercado-premiado.md).
+Construção: [plano](../superpowers/plans/2027-01-01-mercado-premiado.md).
 
 ## 1. Decisões do Raniel
 
@@ -47,10 +47,10 @@ Todas as quantidades mudam no painel.
 - Vale o **1º prêmio da primeira extração da Loteria Federal depois do fechamento**, seja no sábado, no domingo ou em outro dia.
 - Ganha o número **mais próximo**, para cima ou para baixo. Empate: vence o **maior**. 99999 e 00000 não são vizinhos.
 - A Caixa publica 6 dígitos com zero na frente (ex.: `033701`). Valem os 5 últimos (`33701`).
-- Ninguém participou: o período termina "sem ganhador".
+- Uma lista que fechou sem dar nenhum número não tem sorteio e não aparece no painel. Se ela deu números, mas ninguém concorre na hora de confirmar (números cancelados, em análise ou de quem não participa mais), termina "sem ganhador".
 - Depois do resultado, a página mostra os 10 números mais próximos, sem nomes, para qualquer um conferir.
 
-**Ajuste feito em 01/01/2027, a confirmar com o Raniel.** O resumo aprovado dizia "fecha no sábado, sorteio no domingo". Os resultados da Caixa mostram que o dia varia: 24/10 e 19/12/2026 foram sábado; 01/11, 08/11 e 13/12 foram domingo; 16/11 foi segunda. Fechando no sábado à noite, alguém poderia saber o resultado e ainda ganhar número. Fechar na sexta acaba com isso e mantém a sexta como o último dia de pegar número.
+**Ajuste feito e confirmado pelo Raniel em 01/01/2027.** O resumo aprovado dizia "fecha no sábado, sorteio no domingo". Os resultados da Caixa mostram que o dia varia: 24/10 e 19/12/2026 foram sábado; 01/11, 08/11 e 13/12 foram domingo; 16/11 foi segunda. Fechando no sábado à noite, alguém poderia saber o resultado e ainda ganhar número. Fechar na sexta acaba com isso e mantém a sexta como o último dia de pegar número.
 
 ## 4. Telas
 

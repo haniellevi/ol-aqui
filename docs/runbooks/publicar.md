@@ -59,7 +59,7 @@ Se não combinarem, nenhum lembrete chega no celular. Apague o arquivo depois de
 - Guarde as duas no cofre do dono e cadastre as duas como segredos do site na Cloudflare. Nunca no repositório, no chat ou num registro.
 - **Não troque as chaves depois.** Trocar desliga o lembrete no celular de todo mundo, e cada pessoa precisa ligar de novo. Só troque se a chave privada vazar.
 - O banco precisa das migrações do Mercado Premiado antes do código, nesta ordem: `20270102010000`, `20270102020000`, `20270102030000`, `20270102050000`, `20270102060000` e `20270102070000`. A `20270102060000` cria a rotina das 9h às 11h. Sem a `20270102070000`, baixar os dados e apagar a conta dão erro no site novo.
-- A `20270102040000` (dúvidas e regulamento) só sobe **depois** do site novo no ar. O passo a passo está em `docs/auditoria/mercado-premiado-2027-01.md`.
+- A `20270102040000` (dúvidas e regulamento) só sobe **depois** do site novo no ar. O passo a passo, e o que fazer se o site precisar voltar, está em `docs/auditoria/mercado-premiado-2027-01.md`.
 
 ## Ambiente de desenvolvimento local
 

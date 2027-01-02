@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, Ticket } from "lucide-react";
 import type { MeusNumeros, ResumoPremiado } from "@/lib/dados/premiado";
-import { PAGINA_PUBLICA_PRONTA, quandoFecha, quantosNumeros } from "@/lib/premiado/regras";
+import { quandoFecha, quantosNumeros } from "@/lib/premiado/regras";
 import { LINK_NUMEROS, LINK_PREMIADO } from "@/lib/rotas";
 
 /** Faixa do Início (DESIGN.md, seção 9). Com conta, passe `conta`; visitante, `resumo`. Sem o que mostrar, nada. */
@@ -11,7 +11,7 @@ export function FaixaPremiado({ conta, resumo, agora }: { conta?: MeusNumeros | 
     if (conta.situacao === "nao_participa") return null;
     const convite = conta.situacao === "pode" ? "Pegue seu número da sorte" : "Ganhe números da sorte";
     texto = `${conta.total > 0 ? `${quantosNumeros(conta.total)} da sorte` : convite} · ${quandoFecha(conta.fechaEm, agora)}`;
-  } else if (resumo?.ligado && PAGINA_PUBLICA_PRONTA) {
+  } else if (resumo?.ligado) {
     href = LINK_PREMIADO;
     texto = resumo.premio ? `Ganhe números e concorra a ${resumo.premio.titulo}` : "Participe do Mercado Premiado";
   } else return null;

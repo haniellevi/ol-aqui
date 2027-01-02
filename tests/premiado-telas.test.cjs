@@ -302,10 +302,9 @@ test('só a indicação lê o código da pessoa: nenhuma tela chama premiado_meu
 // ---------------------------------------------------------------- Meus números
 
 const CINCO_E_DOIS = { 'premiado.numeros_indicou': 5, 'premiado.numeros_indicado': 2, 'premiado.exigir_acao_real': false };
-async function paginaNumeros(numeros, { resumoDaRegiao = SEM_RESUMO, config = CINCO_E_DOIS, pronta = false, chavePush = null } = {}) {
+async function paginaNumeros(numeros, { resumoDaRegiao = SEM_RESUMO, config = CINCO_E_DOIS, chavePush = null } = {}) {
   const { default: Pagina } = carregar('src/app/(conta)/minha-conta/numeros/page.tsx', {
     'next/navigation': { redirect: (para) => { throw Error(`NEXT_REDIRECT:${para}`); } },
-    '@/lib/premiado/regras': { ...regras(), PAGINA_PUBLICA_PRONTA: pronta },
     '@/lib/dados/premiado': { meusNumeros: async () => numeros, resumoPremiado: async (r) => { assert.equal(r, REGIAO); return resumoDaRegiao; } },
     '@/lib/dados/conta': { meuPerfilEVitrine: async () => ({ perfil: { microrregiao_id: REGIAO } }) },
     '@/lib/dados/config': Object.fromEntries(['lerConfig', 'lerConfigNumero'].map((ler) => [ler, async (chave, r) => { assert.equal(r, REGIAO); return config[chave] ?? null; }])),
@@ -444,15 +443,14 @@ test('Meus números: último sorteio com ganhador, sem ganhador e ausente', asyn
   assert.doesNotMatch(await com(null), /Último sorteio/);
 });
 
-test('Meus números: regras e regulamento só aparecem com a página pública pronta', async () => {
-  assert.doesNotMatch(await paginaNumeros(meus()), /mercado-premiado|regulamento/i);
-  assert.match(await paginaNumeros(meus(), { pronta: true }), /href="\/mercado-premiado"[^>]*>.*regulamento/i);
+test('Meus números: leva às regras e ao regulamento', async () => {
+  assert.match(await paginaNumeros(meus()), /href="\/mercado-premiado"[^>]*>.*regulamento/i);
 });
 
 // ---------------------------------------------------------------- faixa
 
-const faixa = (props, pronta = false) => renderToStaticMarkup(React.createElement(
-  carregar('src/components/premiado/faixa-premiado.tsx', { '@/lib/premiado/regras': { ...regras(), PAGINA_PUBLICA_PRONTA: pronta } }).FaixaPremiado,
+const faixa = (props) => renderToStaticMarkup(React.createElement(
+  carregar('src/components/premiado/faixa-premiado.tsx').FaixaPremiado,
   { agora: new Date('2027-01-31T12:00:00-03:00'), ...props },
 ));
 const visivel = (html) => html.replace(/<[^>]+>/g, '');
@@ -475,24 +473,23 @@ test('faixa de quem tem conta: só convida a pegar quando dá para pegar, e some
     assert.equal(visivel(faixa({ conta: meus({ situacao }) })), 'Ganhe números da sorte · fecha em 5 dias', situacao);
     assert.equal(visivel(faixa({ conta: meus({ situacao, numeros: seguidos(2) }) })), '2 números da sorte · fecha em 5 dias', situacao);
   }
-  for (const numeros of [[], seguidos(2)]) assert.equal(faixa({ conta: meus({ situacao: 'nao_participa', numeros }) }, true), '');
+  for (const numeros of [[], seguidos(2)]) assert.equal(faixa({ conta: meus({ situacao: 'nao_participa', numeros }) }), '');
 });
 
-test('faixa: desligado, falha ou visitante sem a página pública = nada, nem espaço', () => {
-  for (const props of [{ conta: null }, { conta: DESLIGADO }, { resumo: SEM_RESUMO }, {}]) assert.equal(faixa(props, true), '');
-  assert.equal(faixa({ resumo: { ...SEM_RESUMO, ligado: true, fechaEm: FECHA } }), '');
+test('faixa: desligado ou falha = nada, nem espaço', () => {
+  for (const props of [{ conta: null }, { conta: DESLIGADO }, { resumo: SEM_RESUMO }, {}]) assert.equal(faixa(props), '');
 });
 
 test('faixa do visitante: fala do prêmio e leva à página do programa', () => {
   const r = { ligado: true, fechaEm: FECHA, premio: { titulo: 'uma bicicleta', texto: null, foto: null, loja: null }, ultimo: null };
-  const html = faixa({ resumo: r }, true);
+  const html = faixa({ resumo: r });
   assert.equal(visivel(html), 'Ganhe números e concorra a uma bicicleta');
   assert.match(html, /href="\/mercado-premiado"/);
-  assert.equal(visivel(faixa({ resumo: { ...r, premio: null } }, true)), 'Participe do Mercado Premiado');
+  assert.equal(visivel(faixa({ resumo: { ...r, premio: null } })), 'Participe do Mercado Premiado');
 });
 
 const REGIAO_ATUAL = { id: REGIAO, cidadeSede: 'Corrente', nome: 'Extremo Sul' };
-async function inicio({ userId = null, numeros = null, resumoDaRegiao = SEM_RESUMO, pronta = false, regiao = REGIAO_ATUAL } = {}) {
+async function inicio({ userId = null, numeros = null, resumoDaRegiao = SEM_RESUMO, regiao = REGIAO_ATUAL } = {}) {
   const lidos = [];
   const vazio = () => null;
   const { default: Inicio } = carregar('src/app/(publico)/page.tsx', {
@@ -500,7 +497,6 @@ async function inicio({ userId = null, numeros = null, resumoDaRegiao = SEM_RESU
     'next/cache': { unstable_cache: (f) => f }, 'next/navigation': { unstable_rethrow() {} }, 'next/headers': {},
     './inicio.module.css': { default: {} },
     '@clerk/nextjs/server': { auth: async () => ({ userId }) },
-    '@/lib/premiado/regras': { ...regras(), PAGINA_PUBLICA_PRONTA: pronta },
     '@/lib/dados/premiado': { meusNumeros: async () => { lidos.push('meus'); return numeros; }, resumoPremiado: async (r) => { lidos.push(r); return resumoDaRegiao; } },
     '@/lib/dados/favoritos': { favoritosEntre: async () => new Set() },
     '@/lib/dados/anuncios': { buscarAnuncios: async () => ({ anuncios: [] }) },
@@ -529,16 +525,14 @@ test('Início: com conta, a faixa fica entre a busca e o título e usa só os n�
   assert.deepEqual(lidos, ['meus']);
 });
 
-test('Início: desligado ou com falha não mostra faixa; visitante só lê o resumo com a página pública pronta', async () => {
-  for (const numeros of [null, DESLIGADO]) assert.doesNotMatch((await inicio({ userId: 'user_a', numeros, pronta: true })).html, /da sorte|minha-conta\/numeros|mercado-premiado/);
+test('Início: desligado ou com falha não mostra faixa; visitante lê o resumo da região dele', async () => {
+  for (const numeros of [null, DESLIGADO]) assert.doesNotMatch((await inicio({ userId: 'user_a', numeros })).html, /da sorte|minha-conta\/numeros|mercado-premiado/);
   const resumoDaRegiao = { ligado: true, fechaEm: FECHA, premio: null, ultimo: null };
-  const fechado = await inicio({ resumoDaRegiao });
-  assert.deepEqual(fechado.lidos, []);
-  assert.doesNotMatch(fechado.html, /Premiado/);
-  const aberto = await inicio({ resumoDaRegiao, pronta: true });
+  assert.doesNotMatch((await inicio()).html, /Premiado/);
+  const aberto = await inicio({ resumoDaRegiao });
   assert.deepEqual(aberto.lidos, [REGIAO]);
   assert.match(aberto.html, /href="\/mercado-premiado"/);
-  assert.deepEqual((await inicio({ resumoDaRegiao, pronta: true, regiao: null })).lidos, []);
+  assert.deepEqual((await inicio({ resumoDaRegiao, regiao: null })).lidos, []);
 });
 
 // ---------------------------------------------------------------- Minha conta

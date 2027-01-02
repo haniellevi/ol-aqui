@@ -324,6 +324,32 @@ def verificar_indicacao(sql, checked):
     assert respostas(r[1:]) == ['invalida'], r[1].stdout
     zerar()
 
+    # 12. A conta está sendo apagada pelo site, e o perfil fica (pagamento ou prova): quem já tinha lido que ela podia
+    #     espera a vez e confere de novo. Nenhuma indicação nem código novo fica ligado a ela, e nada vira erro
+    def apagando(pessoa, revoga=True):
+        return ((f"select public.revogar_conta_definitivamente('{pessoa}'); " if revoga else '') +
+                f"select public.premiado_apagar_conta('{pessoa}'); update public.perfis set nome='Conta excluída',whatsapp=null,whatsapp_verificado_em=null where id='{pessoa}'")
+
+    def sem_vinculo(pessoa, caso):
+        confere(f"not exists (select 1 from public.premiado_indicacoes where '{pessoa}' in (indicador_id, indicado_id)) "
+                f"and not exists (select 1 from public.premiado_codigos where usuario_id='{pessoa}')", caso)
+        checked(sql(f"delete from public.contas_revogadas where usuario_id='{pessoa}';"))
+        zerar()
+    for revoga in (True, False):      # sem revogar: o código que sumiu já basta
+        conta('user_pdA8', 32)
+        checked(sql(com_codigo('user_pdA8')))
+        conta('user_pdA1')
+        r = juntos(apagando('user_pdA8', revoga), f"select pg_sleep(0.1); {registrar('user_pdA8', 'user_pdA1')}")
+        assert respostas(r[1:]) == ['invalida'], r[1].stdout
+        sem_vinculo('user_pdA8', 'quem indicou está sendo apagado')
+    conta('user_pdA8', 33)
+    r = juntos(apagando('user_pdA8'), f"select pg_sleep(0.1); {registrar(R1, 'user_pdA8')}")
+    assert respostas(r[1:]) == ['invalida'], r[1].stdout
+    sem_vinculo('user_pdA8', 'o amigo está sendo apagado')
+    conta('user_pdA8', 34)
+    juntos(apagando('user_pdA8'), "select pg_sleep(0.1); select public.premiado_marcar_origem('user_pdA8','aparelho-8','203.0.113.80')")
+    sem_vinculo('user_pdA8', 'código novo de quem está sendo apagado')
+
     checked(sql("""delete from public.premiado_edicoes; delete from public.perfis where id like 'user_pd%';
       delete from public.microrregioes where slug='premiado-corrida';"""))
     ajuste('ligado', 'false')
@@ -547,6 +573,17 @@ def verificar_lembrete(sql, checked):
       select 'user_plcA','https://web.push.apple.com/corrida'||g,now()-make_interval(days=>10-g) from generate_series(1,4) g;"""))
     juntos(salvar(5), salvar(6))
     confere("(select string_agg(right(endpoint,1),'' order by endpoint)='23456' from public.premiado_aparelhos)", 'dois aparelhos ligados juntos')
+
+    # A conta está sendo apagada pelo site enquanto a pessoa liga o lembrete: o aparelho não fica guardado
+    checked(sql("""insert into public.perfis(id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em)
+      select 'user_plcC',id,'Pessoa Lembrada','Corrente','5589999945903',now() from public.microrregioes where slug='corrente-pi';"""))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        apaga = pool.submit(sql, """begin; select public.revogar_conta_definitivamente('user_plcC'); select public.premiado_apagar_conta('user_plcC'); select pg_sleep(0.3); commit;""")
+        liga = pool.submit(sql, f"begin; select pg_sleep(0.1); {salvar(8).replace('user_plcA', 'user_plcC')}; commit;").result()
+        checked(apaga.result())
+    assert liga.returncode != 0 and 'não participa do Mercado Premiado' in liga.stderr, liga.stderr
+    confere("not exists (select 1 from public.premiado_aparelhos where usuario_id='user_plcC')", 'aparelho de conta apagada')
+    checked(sql("delete from public.perfis where id='user_plcC'; delete from public.contas_revogadas where usuario_id='user_plcC';"))
 
     # Duas rotinas juntas: cada aparelho sai uma vez só
     checked(sql(f"insert into public.premiado_aparelhos(usuario_id,endpoint) values ('user_plcB','{endereco(7)}');"))

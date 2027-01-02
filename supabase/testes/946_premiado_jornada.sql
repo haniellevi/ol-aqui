@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 \set QUIET on
 -- Mercado Premiado, a jornada inteira, com as funções de verdade e o papel certo em cada passo (visitante, pessoa, equipe,
--- chave de serviço): A liga o link, B entra por ele, confirma o WhatsApp e anuncia; a lista fecha, sai o resultado, a
+-- chave de serviço): A pega o número do dia e o link, B entra por ele, confirma o WhatsApp e anuncia; a lista fecha, sai o resultado, a
 -- equipe confirma, A vê o ganhador; B baixa os dados e apaga a conta. Tudo numa transação só, em que now() não anda: por
 -- isso as contas nascem com clock_timestamp(), e "a lista fechou" é o período empurrado para trás.
 begin;
@@ -41,23 +41,29 @@ update configuracoes set valor='"https://abc.supabase.co"' where chave='fotos.or
 select pg_temp.confere(pg_temp.visitante(format('select premiado_resumo(%L)',:'reg'))::jsonb->>'ligado'='false','desligado para o visitante');
 select pg_temp.equipe(format('select admin_premiado_salvar_premio(%L,%L,''Cesta da jornada'',''Um prêmio de teste'',null,null)',:'reg',(select sabado from premiado_calendario(now())))) as edicao \gset
 select pg_temp.confere(pg_temp.equipe('update configuracoes set valor=''true'' where chave=''premiado.ligado'' and microrregiao_id is null returning 1')='1','a equipe ligou');
+-- Hoje vira dia de pegar número, em qualquer dia da semana em que o teste rode
+select pg_temp.confere(pg_temp.equipe('update configuracoes set valor=''[0,1,2,3,4,5,6]'' where chave=''premiado.dias_captura'' and microrregiao_id is null returning 1')='1','a equipe escolheu os dias');
 select pg_temp.confere(r->>'ligado'='true' and r#>>'{premio,titulo}'='Cesta da jornada' and r->'ultimo'='null','o visitante vê o prêmio: '||r::text) from (select pg_temp.visitante(format('select premiado_resumo(%L)',:'reg'))::jsonb r) x;
 
--- 2. A entra, confirma o WhatsApp e pega o link
-select pg_temp.entra('user_pjA','Aurora Jornada'), pg_temp.confirma_zap('user_pjA','5589999946001') \g /dev/null
+-- 2. A entra. Sem o WhatsApp não pega número; confirmado, toca no botão e ganha 1, uma vez só no dia. Depois pega o link
+select pg_temp.entra('user_pjA','Aurora Jornada') \g /dev/null
+select pg_temp.confere(pg_temp.pessoa('user_pjA','select resultado from premiado_capturar()')='sem_whatsapp','sem o WhatsApp confirmado não pega');
+select pg_temp.confirma_zap('user_pjA','5589999946001') \g /dev/null
+select pg_temp.confere(pg_temp.pessoa('user_pjA','select resultado||'':''||(numero ~ ''^[0-9]{5}$'') from premiado_capturar()')='pegou:true','A pegou o número do dia');
+select pg_temp.confere(pg_temp.pessoa('user_pjA','select resultado from premiado_capturar()')='ja_pegou' and pg_temp.ve('user_pjA')='captura:1','outro toque no mesmo dia não dá outro');
 select pg_temp.site('select premiado_marcar_origem(''user_pjA'',''aparelho-de-a'',''198.51.100.10'')::text') \g /dev/null
 select pg_temp.pessoa('user_pjA','select premiado_meu_codigo()') as codigo \gset
-select pg_temp.confere(:'codigo' ~ '^[A-HJ-NP-Z2-9]{7}$' and pg_temp.ve('user_pjA')='','A tem link e ainda não tem número');
+select pg_temp.confere(:'codigo' ~ '^[A-HJ-NP-Z2-9]{7}$' and pg_temp.ve('user_pjA')='captura:1','A tem link e o número do dia');
 
 -- 3. B toca no link como visitante, entra e a indicação fica esperando o WhatsApp
 select pg_temp.confere(pg_temp.site(format('select premiado_contar_clique(%L)',:'codigo'))='true','o toque no link conta');
 select pg_temp.entra('user_pjB','Benedito Jornada') \g /dev/null
 select pg_temp.confere(pg_temp.site(format('select premiado_registrar_indicacao(''user_pjB'',%L,''aparelho-de-b'',''203.0.113.20'')',:'codigo'))='registrada','indicação registrada');
-select pg_temp.confere(pg_temp.ve('user_pjA')='' and pg_temp.ve('user_pjB')='','sem o WhatsApp ninguém ganha');
+select pg_temp.confere(pg_temp.ve('user_pjA')='captura:1' and pg_temp.ve('user_pjB')='','sem o WhatsApp ninguém ganha pela indicação');
 
--- 4. B confirma o WhatsApp: A tem 5 e B tem 2
+-- 4. B confirma o WhatsApp: A ganha 5 e B ganha 2
 select pg_temp.confirma_zap('user_pjB','5589999946002') \g /dev/null
-select pg_temp.confere(pg_temp.ve('user_pjA')='indicou:5' and pg_temp.ve('user_pjB')='indicado:2','A 5 e B 2: '||pg_temp.ve('user_pjA')||' / '||pg_temp.ve('user_pjB'));
+select pg_temp.confere(pg_temp.ve('user_pjA')='captura:1,indicou:5' and pg_temp.ve('user_pjB')='indicado:2','A 5 e B 2: '||pg_temp.ve('user_pjA')||' / '||pg_temp.ve('user_pjB'));
 select pg_temp.confere(jsonb_array_length(pg_temp.pessoa('user_pjB','select jsonb_agg(x) from premiado_numeros_novos() x')::jsonb)>0,'B é avisado dos números novos');
 
 -- 5. B anuncia e ganha 5
@@ -79,7 +85,7 @@ select pg_temp.confere(r->'ultimo'='null' and position(:'sorteado' in r::text)=0
 -- 7. A equipe vê a prévia e confirma; quem não é da equipe não consegue
 select pg_temp.recusa(format('select pg_temp.pessoa(''user_pjB'',%L)',format('select admin_premiado_previa(%L)',:'edicao')),'42501','Acesso restrito');
 select pg_temp.equipe(format('select admin_premiado_previa(%L)',:'edicao')) as previa \gset
-select pg_temp.confere(:'previa'::jsonb#>>'{ganhador,id}'='user_pjB' and :'previa'::jsonb#>>'{ganhador,numero}'=:'sorteado' and (:'previa'::jsonb->>'total_numeros')::int=12 and (:'previa'::jsonb->>'total_pessoas')::int=2,'prévia: '||:'previa');
+select pg_temp.confere(:'previa'::jsonb#>>'{ganhador,id}'='user_pjB' and :'previa'::jsonb#>>'{ganhador,numero}'=:'sorteado' and (:'previa'::jsonb->>'total_numeros')::int=13 and (:'previa'::jsonb->>'total_pessoas')::int=2,'prévia: '||:'previa');
 select pg_temp.confere(pg_temp.equipe(format('select admin_premiado_confirmar(%L,%L,jsonb_build_object(''numero'',%L,''concurso'',6200,''data'',(now() at time zone ''America/Fortaleza'')::date-3))',:'edicao',:'sorteado',:'sorteado'))='confirmada','confirmado');
 select pg_temp.confere(pg_temp.equipe(format('select admin_premiado_entrega(%L,true,''https://abc.supabase.co/storage/v1/object/public/anuncios/user_pjB/premiado/admin-946.webp'',true)',:'edicao'))::jsonb->>'foto_no_site'='true','entregue, com foto autorizada');
 
@@ -99,7 +105,7 @@ select pg_temp.confere(position(t in :'dados')=0,'o arquivo de B mostra '||t) fr
 -- 10. B apaga a conta, como lib/conta-exclusao.ts faz. Ficam os números sem dono e o sorteio publicado
 select pg_temp.site('select revogar_conta_definitivamente(''user_pjB'')::text'), pg_temp.site('select premiado_apagar_conta(''user_pjB'')::text'), pg_temp.site('delete from perfis where id=''user_pjB'' returning id') \g /dev/null
 select pg_temp.confere(not exists(select 1 from perfis where id='user_pjB') and not exists(select 1 from anuncios where id=:'anuncio'),'perfil e anúncio saíram');
-select pg_temp.confere(count(*)=12 and count(*) filter (where usuario_id is null)=7 and count(*) filter (where usuario_id='user_pjA')=5,'os 12 números ficam, 7 sem dono') from premiado_numeros where edicao_id=:'edicao';
+select pg_temp.confere(count(*)=13 and count(*) filter (where usuario_id is null)=7 and count(*) filter (where usuario_id='user_pjA')=6,'os 13 números ficam, 7 sem dono') from premiado_numeros where edicao_id=:'edicao';
 select pg_temp.confere(u->>'numero_ganhador'=:'sorteado' and u->>'nome'='Benedito' and u->>'cidade'='Corrente' and u->'foto_url'='null','o sorteio fica com primeiro nome, cidade e número, sem foto: '||u::text)
   from (select pg_temp.visitante(format('select premiado_resumo(%L)',:'reg'))::jsonb->'ultimo' as u) x;
 select pg_temp.confere(indicador_id='user_pjA' and indicado_id is null and estado='valendo','a indicação de A continua valendo, sem dizer de quem') from premiado_indicacoes where indicador_id='user_pjA';

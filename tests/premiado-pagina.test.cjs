@@ -292,14 +292,13 @@ test('página ligada: lista fechada esperando o resultado tem um cartão curto, 
 
 // ---------------------------------------------------------------- links do site
 
-test('o sorteio existe: a trava saiu do código, e os passos não prometem mais do que a lista atual', async () => {
+test('o sorteio e a página existem: as travas de obra saíram do código, e os passos não prometem mais do que a lista atual', async () => {
   const regras = carregar('src/lib/premiado/regras.ts');
-  assert.ok(!('SORTEIO_PRONTO' in regras) && !('AVISO_SORTEIO' in regras));
+  for (const trava of ['SORTEIO_PRONTO', 'AVISO_SORTEIO', 'PAGINA_PUBLICA_PRONTA']) assert.ok(!(trava in regras), trava);
   assert.match(visivel((await pagina()).html), /Eles valem para o sorteio desta lista\./);
 });
 
-test('a página pública está pronta, e o rodapé só leva a ela com o programa ligado', () => {
-  assert.equal(carregar('src/lib/premiado/regras.ts').PAGINA_PUBLICA_PRONTA, true);
+test('o rodapé só leva à página pública com o programa ligado', () => {
   const { RodapeInicio } = carregar('src/components/paginas/rodape-inicio.tsx');
   const rodape = (props) => renderToStaticMarkup(React.createElement(RodapeInicio, props));
   assert.match(rodape({ premiado: true }), /<a[^>]*href="\/mercado-premiado"[^>]*>Mercado Premiado<\/a>/);

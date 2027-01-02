@@ -134,3 +134,10 @@ test('limpeza diária: a função é a que está no ar, só com as falhas do Pre
   const [antes, depois] = ['20261227030000_falhas_sistema.sql', '20270102070000_premiado_dados_pessoa.sql'].map((f) => definicao(f, 'falhas_limpar_diario_cron', 'end $$;'));
   assert.deepEqual(acrescimos(antes, depois), ["delete from public.premiado_falhas where criado_em < now() - interval '90 days';"]);
 });
+
+test('volta de versão: o comando de limpeza do documento é o mesmo que o 947 roda no banco', () => {
+  const ler = (arquivo) => fs.readFileSync(path.join(__dirname, '..', arquivo), 'utf8');
+  const sql = ler('supabase/testes/947_premiado_dados_pessoa.sql').match(/-- limpeza: começo\n([\s\S]+?)-- limpeza: fim/)[1].trim();
+  assert.match(sql, /premiado_apagar_conta/);
+  assert.ok(ler('docs/auditoria/mercado-premiado-2027-01.md').includes('```sql\n' + sql + '\n```'), 'o documento tem outro comando');
+});
