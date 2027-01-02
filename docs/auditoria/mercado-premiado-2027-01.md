@@ -35,9 +35,9 @@ Cada passo só com o "sim" do Raniel. Parar no primeiro que não conferir.
 1. **FEITO em 01/01/2027, no computador: juntar o conserto do link depois do login** (ramo `conserto-caminho-seguro`, commit `fb3f9a23`; junção `91b89c7d`).
    - Conferido: depois de juntar, tudo foi rodado outra vez (tipos, lint, conferidores, testes do site e do banco). Os totais deste documento já são desses testes.
    - **Não juntar** o ramo `conserto-had-hung`: esse conserto já está aqui (commit `da9654c1`).
-2. **Cópia do banco.** Conferir: a cópia terminou e abre.
-3. **Anotar a versão do site que está no ar.** É para ela que se volta.
-4. **Seis atualizações do banco, nesta ordem, numa hora calma:** `20270102010000`, `20270102020000`, `20270102030000`, `20270102050000`, `20270102060000`, `20270102070000`.
+2. **FEITO em 02/01/2027, 8h27: cópia do banco** (`2027-01-02-antes-do-mercado-premiado`, devolvida num banco de teste: 110 tabelas idênticas). Conferir: a cópia terminou e abre.
+3. **FEITO: a versão do site que está no ar** é o Worker `73351276`, commit `3be472b2` (registro da publicação de 29/12/2026). É para ela que se volta. Confirmar na Cloudflare na hora de publicar.
+4. **FEITO em 02/01/2027, entre 9h14 e 9h16: seis atualizações do banco** (ensaiadas antes na cópia; 176 mudanças, rotinas e gatilhos idênticos aos do ensaio, programa desligado, as duas rotinas novas rodaram sem erro). A ordem foi: `20270102010000`, `20270102020000`, `20270102030000`, `20270102050000`, `20270102060000`, `20270102070000`.
    - Conferir depois de cada uma: terminou sem erro. Se uma parar por espera, não muda nada: rodar de novo.
    - Conferir no fim: o site que está no ar abre, e dá para entrar e publicar um anúncio. No agendador (`cron.job`), existem `olaki-premiado` e `olaki-premiado-lembrete`.
    - Não se assustar: a tela Hoje pode mostrar "Rotina diária que não rodou" até a manhã seguinte, porque o lembrete só roda às 9h. Some sozinho por volta das 9h35. Se continuar depois disso, a rotina não rodou: conferir.
