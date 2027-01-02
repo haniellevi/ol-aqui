@@ -14,7 +14,7 @@ Ramo `mercado-premiado`. **Só no computador: nada publicado, nada enviado, banc
 
 ## O que passou
 
-- Testes do site: 1.939 passam, nenhum falha.
+- Testes do site: 1.961 passam, nenhum falha, já com o conserto do link depois do login.
 - Testes do banco: 146 passam, em Postgres local com dados fictícios. Entre eles, a jornada inteira: entrar pelo link, confirmar o WhatsApp, pegar número, fechar a lista, sortear, entregar, baixar os dados e excluir a conta.
 - Tipos, lint e conferidores de visual e de classes sem erro.
 - Telas desenhadas com dados de exemplo e medidas em 360 px, com o programa ligado e desligado.
@@ -32,8 +32,8 @@ Ramo `mercado-premiado`. **Só no computador: nada publicado, nada enviado, banc
 
 Cada passo só com o "sim" do Raniel. Parar no primeiro que não conferir.
 
-1. **Juntar o conserto do link depois do login** (ramo `conserto-caminho-seguro`, commit `fb3f9a23`). Obrigatório: ele não está neste ramo, e o Raniel pediu para ir na próxima publicação.
-   - Conferir: depois de juntar, rodar tudo outra vez (tipos, lint, conferidores, testes do site e do banco). Os totais deste documento são de antes da junção.
+1. **FEITO em 01/01/2027, no computador: juntar o conserto do link depois do login** (ramo `conserto-caminho-seguro`, commit `fb3f9a23`; junção `91b89c7d`).
+   - Conferido: depois de juntar, tudo foi rodado outra vez (tipos, lint, conferidores, testes do site e do banco). Os totais deste documento já são desses testes.
    - **Não juntar** o ramo `conserto-had-hung`: esse conserto já está aqui (commit `da9654c1`).
 2. **Cópia do banco.** Conferir: a cópia terminou e abre.
 3. **Anotar a versão do site que está no ar.** É para ela que se volta.
