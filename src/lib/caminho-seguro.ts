@@ -10,7 +10,8 @@ export function caminhoInterno(valor: string | null | undefined): string | null 
   if (/[\\\s\u0000-\u001f\u007f]/.test(t)) return null;
   try {
     const u = new URL(t, BASE);
-    if (u.origin !== BASE) return null;
+    // Confere de novo depois de normalizar: o caminho pronto também não pode começar com "//".
+    if (u.origin !== BASE || u.pathname.startsWith("//")) return null;
     return u.pathname + u.search + u.hash;
   } catch {
     return null;
