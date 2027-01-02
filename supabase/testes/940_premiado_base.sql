@@ -60,6 +60,9 @@ select pg_temp.confere(not premiado_participa('user_prEquipe'),'equipe ativa nã
 select pg_temp.confere(not premiado_participa('user_prAdmin'),'administrador não participa');
 select pg_temp.confere(not premiado_participa('user_prBloq'),'conta bloqueada não participa');
 select pg_temp.confere(not premiado_participa('user_prLixo'),'conta na lixeira não participa');
+insert into contas_revogadas (usuario_id) values ('user_prA');
+select pg_temp.confere(not premiado_participa('user_prA') and premiado_dar_numeros('user_prA','captura','revogada',1)='{}','conta revogada não participa nem recebe');
+delete from contas_revogadas where usuario_id='user_prA';
 select pg_temp.confere(premiado_participa('user_prNinguem') = false and premiado_participa(null) = false,'conta que não existe não participa');
 select pg_temp.confere(premiado_dar_numeros('user_prSemZap','captura','t1',1) = '{}','sem WhatsApp não recebe');
 select pg_temp.confere(premiado_dar_numeros('user_prEquipe','captura','t1',1) = '{}','equipe não recebe');

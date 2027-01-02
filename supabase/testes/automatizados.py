@@ -749,13 +749,17 @@ try:
     assert 'WARNING:  Mercado Premiado: aviso do resultado' in sorteio.stderr, 'aviso que falhou sem registro no banco'
     print('PASS: Mercado Premiado: resultado da Loteria Federal, prévia, confirmação e entrega', flush=True)
     demorou = verificar_sorteio(sql, checked)
-    print(f'PASS: Mercado Premiado: confirmação junto com outro toque, correção, busca, bloqueio e exclusão da conta não troca o ganhador (5 mil avisos em {demorou:.1f} s)', flush=True)
+    print(f'PASS: Mercado Premiado: confirmação junto com outro toque, correção, bloqueio e exclusão da conta não troca o ganhador; digitar junto com a busca, vale o que gravou primeiro (5 mil avisos em {demorou:.1f} s)', flush=True)
     avisos = sql((root/'supabase/testes/945_premiado_avisos.sql').read_text())
     checked(avisos)
     assert avisos.stderr.count('WARNING:  Mercado Premiado') >= 4, 'lembrete que falhou sem aviso no registro do banco'
     print('PASS: Mercado Premiado: lembrete só no dia e na hora, para quem pode pegar, com aparelhos de endereço conferido', flush=True)
     verificar_lembrete(sql, checked)
     print('PASS: Mercado Premiado: duas rotinas do lembrete juntas avisam uma vez só', flush=True)
+    checked(sql((root/'supabase/testes/946_premiado_jornada.sql').read_text()))
+    print('PASS: Mercado Premiado: jornada inteira, do link ao ganhador, baixar os dados e apagar a conta', flush=True)
+    checked(sql((root/'supabase/testes/947_premiado_dados_pessoa.sql').read_text()))
+    print('PASS: Mercado Premiado: baixar meus dados sem contar do amigo, conta apagada sem vínculo e falhas por 90 dias', flush=True)
 
 finally:
     run('docker','stop',container)

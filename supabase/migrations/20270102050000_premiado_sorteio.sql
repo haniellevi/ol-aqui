@@ -9,10 +9,9 @@
 --   * Depois de confirmar, só a entrega e a foto mudam. Número, primeiro nome, cidade, totais e números próximos são o
 --     retrato da hora. O nome inteiro não é guardado: o painel lê na conta, enquanto ela existir.
 --
--- Ordem na publicação: não depende de 20270102040000. Sobe ANTES do código, junto com 010000, 020000 e 030000. O site
+-- Ordem na publicação: não depende de 20270102040000. Sobe ANTES do código, com 010000, 020000, 030000, 060000 e 070000. O site
 -- que está no ar não muda com ela: não usa nada daqui, e a rotina só chama a rota nova com um período esperando
 -- resultado, o que não existe enquanto o programa nunca foi ligado.
--- O código precisa dela até para excluir conta: quem fica sem dados por guarda fiscal ou prova é solto do sorteio aqui.
 
 -- Espera curta: ver o começo de 20270102010000_premiado_base.sql. Rode o arquivo inteiro de uma vez.
 set local lock_timeout = '3s';
@@ -24,8 +23,8 @@ alter table public.premiado_edicoes
   add column busca_em              timestamptz,   -- última busca do resultado na Caixa
   add column busca_falhou          boolean not null default false;
 
--- A foto de quem ganhou não sobrevive à conta. Conta apagada solta o ganhador (on delete set null); conta que fica sem
--- dados por guarda fiscal ou prova é solta por lib/conta-exclusao.ts. Nos dois casos a foto sai aqui.
+-- A foto de quem ganhou não sobrevive à conta. Ao excluir, premiado_apagar_conta (20270102070000) solta o ganhador; se o
+-- perfil sair por outro caminho, a chave solta (on delete set null). Nos dois casos a foto sai aqui.
 create function public.premiado_foto_sai_com_a_conta()
 returns trigger language plpgsql
 set search_path = public, extensions
@@ -37,7 +36,6 @@ begin
 end $$;
 create trigger premiado_foto_sai_com_a_conta before update of ganhador_id on public.premiado_edicoes
   for each row when (old.ganhador_id is not null and new.ganhador_id is null) execute function public.premiado_foto_sai_com_a_conta();
-grant select (id, ganhador_id), update (ganhador_id) on public.premiado_edicoes to service_role;
 
 -- Como em 20261111011000, mais a foto de quem ganhou: enquanto um sorteio usa, o arquivo fica.
 create or replace function public.urls_sem_uso(p_urls text[])

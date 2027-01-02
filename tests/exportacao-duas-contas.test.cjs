@@ -59,6 +59,7 @@ function criarBanco(tabelas, usuario) {
     meu_perfil: () => ({ data: tabelas.perfis.filter((p) => p.id === usuario), error: null }),
     meus_contatos_vitrine: () => ({ data: tabelas.vitrines_lojas.find((v) => v.dono_id === usuario) ?? null, error: null }),
     meus_pedidos_verificacao_loja: () => ({ data: [], error: null }),
+    conta_premiado: () => ({ data: { numeros: [] }, error: null }),   // tests/premiado-dados-pessoa.test.cjs
   };
   const bancoDe = (sessao) => ({
     rpc(nome) {

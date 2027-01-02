@@ -431,7 +431,7 @@ begin
   begin
     perform public.premiado_registrar_telefone(new.whatsapp);
   exception when others then
-    perform public.premiado_falhou(new.id, 'telefone', new.id, sqlerrm, sqlstate);
+    perform public.premiado_falhou(new.id, 'telefone', 'whatsapp', sqlerrm, sqlstate);   -- o ID só em usuario_id
   end;
   perform public.premiado_tentar_indicacao(new.id);
   return null;

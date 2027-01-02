@@ -42,7 +42,8 @@
 | `supabase/migrations/20270102040000_premiado_regulamento_ajuda.sql` | Tipo de documento `premiado` e dúvidas frequentes |
 | `supabase/migrations/20270102050000_premiado_sorteio.sql` | Ganhador, prévia, confirmação, rotina da Caixa |
 | `supabase/migrations/20270102060000_premiado_avisos.sql` | Aparelhos inscritos, lembrete, rotina de envio |
-| `supabase/testes/940` a `945_premiado_*.sql` | Um teste por migração |
+| `supabase/migrations/20270102070000_premiado_dados_pessoa.sql` | Dados da pessoa: baixar, apagar a conta, trocar o ID do Clerk, limpar falhas |
+| `supabase/testes/940` a `947_premiado_*.sql` | Um teste por migração, e a jornada completa (946) |
 | `src/lib/premiado/regras.ts` | Tipos, nomes das ações, datas, "mais próximo" (puro, usado no navegador) |
 | `src/lib/premiado/loteria.ts` | Ler e validar o resultado da Caixa |
 | `src/lib/premiado/push.ts` | Assinatura VAPID e envio |
@@ -260,8 +261,8 @@ Abas, nesta ordem: **Período** (região, fechamento, prêmio, loja, foto, os n�
 > - **Tarefa 6:** o código do link só sai por `codigoParaCompartilhar`, e é nulo para quem não confirmou o WhatsApp. `numero` da captura pode trazer vários, separados por vírgula.
 > - **Tarefa 7 (feita):** `PAGINA_PUBLICA_PRONTA` (`src/lib/premiado/regras.ts`) virou `true`. A trava `SORTEIO_PRONTO`, que impedia ligar sem sorteio, saiu na Tarefa 8. A página abre bem com o programa desligado, porque robôs chegam lá.
 > - **Tarefa 8 (feita):** sorteio pronto e sem trava no código: o programa nasce desligado e quem liga é o administrador. `premiado_participa` é conferida na prévia e de novo na confirmação. A rotina busca o resultado a cada 30 minutos, só com lista esperando.
-> - **Tarefa 10:** limpar `premiado_falhas` (90 dias e conta apagada) e `premiado_codigos` de conta anonimizada. Incluir `premiado_falhas.usuario_id`, `premiado_edicoes.confirmado_por` e `premiado_edicoes.resultado_digitado_por` na troca de ID do Clerk. A política precisa citar os dois cookies, a comparação de aparelho e internet e o resumo do WhatsApp.
-> - **Publicação:** cópia do banco terminada, as quatro migrações (`20270102010000` a `20270102030000` e a `20270102050000`, do sorteio) na ordem, depois o site e, **só com o site novo no ar**, a `20270102040000` (dúvidas e regulamento): antes disso, a Ajuda antiga mostraria o assunto com links para uma página que não existe. O site novo funciona sem ela. Para voltar o site à versão anterior, ocultar antes o assunto "Mercado Premiado" em `/admin/textos`, aba Ajuda. Até o site novo entrar, e em qualquer volta de versão, não abrir `/admin/configuracoes?grupo=premiado`: o painel antigo liga o programa sem as telas dele. A `20270102050000` não muda o site que está no ar: a rotina só chama a rota nova com lista esperando resultado. Ligar em hora calma.
+> - **Tarefa 10 (feita, migração `20270102070000`):** limpar `premiado_falhas` (90 dias e conta apagada) e `premiado_codigos` de conta anonimizada. Incluir `premiado_falhas.usuario_id`, `premiado_edicoes.confirmado_por` e `premiado_edicoes.resultado_digitado_por` na troca de ID do Clerk. A política precisa citar os dois cookies, a comparação de aparelho e internet e o resumo do WhatsApp.
+> - **Publicação:** cópia do banco terminada, as seis migrações (`20270102010000` a `20270102030000`, `20270102050000`, `20270102060000` e `20270102070000`) na ordem, depois o site e, **só com o site novo no ar**, a `20270102040000` (dúvidas e regulamento): antes disso, a Ajuda antiga mostraria o assunto com links para uma página que não existe. O site novo funciona sem ela. Para voltar o site à versão anterior, ocultar antes o assunto "Mercado Premiado" em `/admin/textos`, aba Ajuda. Até o site novo entrar, e em qualquer volta de versão, não abrir `/admin/configuracoes?grupo=premiado`: o painel antigo liga o programa sem as telas dele. A `20270102050000` não muda o site que está no ar: a rotina só chama a rota nova com lista esperando resultado. Ligar em hora calma.
 > - **Decisões do Raniel antes de ligar:** limite contra anúncios repetidos (publicar, vender ou pausar e repetir rende sem teto); números de anúncio recusado pela equipe depois de denúncia; loja apagada e recomeçada no mesmo período rende 1 por anúncio, não 5.
 
 ## Parte 2 · Telas do usuário
@@ -328,10 +329,10 @@ export async function primeiraExtracaoDepois(fechamento: string /* data da sexta
 ```sql
 premiado_esperando_resultado() returns table(edicao_id uuid, sexta date)                     -- service_role
 premiado_guardar_resultado(p_edicao uuid, p_concurso int, p_data date, p_numero text) returns boolean -- service_role; não sobrescreve
-admin_premiado_digitar_resultado(p_edicao uuid, p_concurso int, p_data date, p_numero text) returns void -- e_admin; só antes de confirmar
+admin_premiado_digitar_resultado(p_edicao uuid, p_concurso int, p_data date, p_numero text, p_resultado_visto jsonb) returns void -- e_admin; só antes de confirmar, e só se o resultado ainda é o que a pessoa viu
 admin_premiado_previa(p_edicao uuid) returns jsonb       -- e_admin: {numero_loteria, ganhador:{numero,nome,cidade}, vizinhos:[10], total_numeros, total_pessoas}
-admin_premiado_confirmar(p_edicao uuid, p_numero_visto text) returns text  -- 'confirmada' | 'sem_ganhador'
-admin_premiado_entrega(p_edicao uuid, p_entregue boolean, p_foto text, p_autorizada boolean) returns void
+admin_premiado_confirmar(p_edicao uuid, p_numero_visto text, p_resultado_visto jsonb) returns text  -- 'confirmada' | 'sem_ganhador'
+admin_premiado_entrega(p_edicao uuid, p_entregue boolean, p_foto text, p_autorizada boolean) returns jsonb
 ```
 
 Regras fixadas:

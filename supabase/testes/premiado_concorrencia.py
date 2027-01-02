@@ -391,7 +391,8 @@ def verificar_ligar(sql, checked):
 
 
 def verificar_sorteio(sql, checked):
-    """Sorteio: confirmar ao mesmo tempo que outro toque, uma correção, a busca, um bloqueio e a exclusão da conta que ganharia.
+    """Sorteio: confirmar ao mesmo tempo que outro toque, uma correção, um bloqueio e a exclusão da conta que ganharia; e
+    digitar ao mesmo tempo que a busca da rotina, nas duas ordens.
     Devolve os segundos para confirmar com 5 mil avisos. O corte dos avisos em 5 segundos é conferido no 944."""
     juntos, confere, ajuste = ferramentas(sql, checked)
     ADM, ED = 'user_peAdmin', '94490000-0000-4000-a000-000000000001'
@@ -456,7 +457,7 @@ def verificar_sorteio(sql, checked):
     assert b.returncode and 'não muda mais' in b.stderr, b.stderr
     confere(f"(select status='confirmada' and numero_loteria='50000' and numero_ganhador='50001' from public.premiado_edicoes where id='{ED}')", 'confirmação antes da correção')
 
-    # A rotina e quem digita ao mesmo tempo: fica o que foi digitado, nunca uma mistura
+    # Quem digita gravou primeiro: a rotina que chega atrás não muda nada. Fica um resultado inteiro, nunca uma mistura
     abrir()
     checked(sql(f"update public.premiado_edicoes set numero_loteria=null,concurso=null,extracao_em=null where id='{ED}';"))
     a, b = atras(digitar('11111', 'null'),
@@ -464,7 +465,7 @@ def verificar_sorteio(sql, checked):
     checked(a); checked(b)
     confere(f"(select numero_loteria='11111' and concurso=6200 and extracao_em=current_date-10 and resultado_digitado_por='{ADM}' from public.premiado_edicoes where id='{ED}')", 'rotina atrás de quem digita')
 
-    # A rotina guardou primeiro: quem digitava numa tela sem resultado confere antes
+    # A rotina gravou primeiro: quem digitava numa tela sem resultado é recusado e confere antes de corrigir
     abrir()
     checked(sql(f"update public.premiado_edicoes set numero_loteria=null,concurso=null,extracao_em=null where id='{ED}';"))
     a, b = atras(f"select public.premiado_guardar_resultado('{ED}',6201,current_date-9,'22222')", digitar('11111', 'null'))

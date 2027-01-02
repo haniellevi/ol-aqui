@@ -1014,17 +1014,17 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebK
 const ENDERECO = 'https://web.push.apple.com/teste';
 
 /** Um navegador de mentira. `passos` guarda a ordem do que foi pedido a ele e ao servidor. */
-function lembrete(t, { ua = ANDROID, toques = 5, suporte = true, instalado = false, permissao = 'default', resposta = 'granted', inscrito = null, servidor = {}, falhaInscrever = false, demora = null } = {}) {
+function lembrete(t, { ua = ANDROID, toques = 5, suporte = true, instalado = false, permissao = 'default', resposta = 'granted', inscrito = null, servidor = {}, falhaInscrever = false, demora = null, pronto = true, saida = null } = {}) {
   let LigarLembrete;
   const passos = [];
-  const fazerInscricao = (chave) => ({ endpoint: ENDERECO, options: { applicationServerKey: new Uint8Array(chave).buffer }, unsubscribe: async () => { passos.push('sai do navegador'); atual = null; return true; } });
+  const fazerInscricao = (chave) => ({ endpoint: ENDERECO, options: { applicationServerKey: new Uint8Array(chave).buffer }, unsubscribe: async () => { passos.push('sai do navegador'); await saida; atual = null; return true; } });
   let atual = inscrito && fazerInscricao(inscrito);
   const registro = { pushManager: {
     getSubscription: async () => atual,
     subscribe: async (o) => { passos.push('inscreve'); assert.equal(o.userVisibleOnly, true); if (falhaInscrever) throw new Error('serviço fora'); await demora; atual = fazerInscricao(o.applicationServerKey); return atual; },
   } };
   const navegador = { userAgent: ua, maxTouchPoints: toques, standalone: instalado };
-  if (suporte) navegador.serviceWorker = { getRegistration: async () => (inscrito ? registro : undefined), register: async (arquivo) => { passos.push(`instala ${arquivo}`); return registro; }, ready: Promise.resolve(registro) };
+  if (suporte) navegador.serviceWorker = { getRegistration: async () => (inscrito ? registro : undefined), register: async (arquivo) => { passos.push(`instala ${arquivo}`); return registro; }, ready: pronto ? Promise.resolve(registro) : new Promise(() => {}) };
   const antes = Object.getOwnPropertyDescriptor(global, 'navigator');
   Object.defineProperty(global, 'navigator', { configurable: true, value: navegador });
   const p = palco(t, () => React.createElement(LigarLembrete, { chave: CHAVE.toString('base64url') }));
@@ -1119,6 +1119,127 @@ test('lembrete: ligar desiste em 15 segundos, devolve o botão, e a resposta atr
   assert.ok(!l.passos.includes('guarda')); // o servidor não manda nada para este aparelho: "desligado" é verdade
   await l.tocar('Ligar lembrete'); // tentar de novo aproveita a que chegou tarde
   assert.match((await l.desenhar()).texto, /Lembrete ligado neste aparelho\./);
+});
+
+/** Uma resposta que só chega quando o teste manda. */
+function tardia() {
+  let chegar;
+  const espera = new Promise((r) => { chegar = r; });
+  return { espera, chegar: async (valor) => { chegar(valor); for (let i = 0; i < 6; i++) await turno(); } };
+}
+/** Passa o tempo dos relógios do teste e deixa o que dependia deles acontecer. */
+async function passar(t, ms) { t.mock.timers.tick(ms); for (let i = 0; i < 6; i++) await turno(); }
+const NAO_LIGOU = /Não conseguimos ligar o lembrete\. Tente de novo\./;
+const NAO_DESLIGOU = /Não conseguimos desligar o lembrete\. Tente de novo\./;
+
+test('lembrete: se o navegador nunca fica pronto, ligar para em 15 segundos com o erro e o botão de volta', async (t) => {
+  const l = lembrete(t, { pronto: false });
+  await l.abrir();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await l.tocar('Ligar lembrete');
+  await passar(t, 14_500);
+  assert.ok((await l.desenhar()).achar('Botao').props.carregando);
+  await passar(t, 1_000);
+  const tela = await l.desenhar();
+  assert.match(tela.texto, NAO_LIGOU);
+  assert.ok(tela.controle('Ligar lembrete') && !tela.achar('Botao').props.carregando);
+  assert.deepEqual(l.passos, ['pergunta', 'instala /sw.js']); // nem inscreveu, nem guardou
+});
+
+test('lembrete: se o servidor não responde ao ligar, para em 15 segundos, desfaz no navegador e, se ele guardar depois, tira', async (t) => {
+  const guarda = tardia();
+  const l = lembrete(t, { servidor: { guarda: guarda.espera } });
+  await l.abrir();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await l.tocar('Ligar lembrete');
+  await passar(t, 14_500);
+  assert.ok((await l.desenhar()).achar('Botao').props.carregando);
+  await passar(t, 1_000);
+  const conferirErro = (tela) => {
+    assert.match(tela.texto, NAO_LIGOU);
+    assert.ok(tela.controle('Ligar lembrete') && !tela.achar('Botao').props.carregando);
+  };
+  conferirErro(await l.desenhar());
+  assert.equal(l.inscricao(), null, 'o navegador não recebe mais nada');
+  assert.ok(!l.passos.includes('tira'));
+  await guarda.chegar(true);
+  assert.deepEqual(l.passos.slice(-2), ['sai do navegador', 'tira'], 'o que ficou guardado tarde sai do servidor');
+  conferirErro(await l.desenhar());
+});
+
+test('lembrete: a resposta atrasada de uma tentativa não desfaz a seguinte, que deu certo', async (t) => {
+  const guarda = tardia();
+  const servidor = { guarda: guarda.espera };
+  const l = lembrete(t, { servidor });
+  await l.abrir();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await l.tocar('Ligar lembrete');
+  await passar(t, 15_500);
+  servidor.guarda = true;
+  await l.tocar('Ligar lembrete');
+  assert.match((await l.desenhar()).texto, /Lembrete ligado neste aparelho\./);
+  await guarda.chegar(true);
+  assert.ok(!l.passos.includes('tira') && l.inscricao());
+  assert.ok((await l.desenhar()).controle('Desligar'));
+});
+
+test('lembrete: se nem o navegador desfaz, o botão volta assim mesmo', async (t) => {
+  const l = lembrete(t, { servidor: { guarda: false }, saida: new Promise(() => {}) });
+  await l.abrir();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  assert.ok((await l.tocar('Ligar lembrete')).achar('Botao').props.carregando);
+  await passar(t, 3_000);
+  const tela = await l.desenhar();
+  assert.match(tela.texto, NAO_LIGOU);
+  assert.ok(!tela.achar('Botao').props.carregando);
+});
+
+test('lembrete: se o servidor não responde ao desligar, para em 15 segundos e continua ligado; se tirar depois, a tela diz', async (t) => {
+  const tira = tardia();
+  const l = lembrete(t, { permissao: 'granted', inscrito: CHAVE, servidor: { tira: tira.espera } });
+  await l.abrir();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await l.tocar('Desligar');
+  await passar(t, 14_500);
+  assert.ok((await l.desenhar()).achar('Botao').props.carregando);
+  await passar(t, 1_000);
+  let tela = await l.desenhar();
+  assert.match(tela.texto, NAO_DESLIGOU);
+  assert.ok(tela.controle('Desligar') && !tela.achar('Botao').props.carregando, 'pode ainda receber: a tela não diz desligado');
+  await l.tocar('Desligar'); // pode tentar de novo
+  await tira.chegar(true);
+  tela = await l.desenhar();
+  assert.match(tela.texto, /Lembrete desligado neste aparelho\./);
+  assert.ok(tela.controle('Ligar lembrete') && !tela.achar('Botao').props.carregando);
+  assert.equal(l.inscricao(), null);
+});
+
+test('lembrete: desligar que chega tarde, sem outro toque, também corrige a tela; recusa tardia não muda nada', async (t) => {
+  for (const [valor, botao, texto] of [[true, 'Ligar lembrete', /Lembrete desligado neste aparelho\./], [false, 'Desligar', NAO_DESLIGOU]]) {
+    const tira = tardia();
+    const l = lembrete(t, { permissao: 'granted', inscrito: CHAVE, servidor: { tira: tira.espera } });
+    await l.abrir();
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    await l.tocar('Desligar');
+    await passar(t, 15_500);
+    assert.match((await l.desenhar()).texto, NAO_DESLIGOU);
+    await tira.chegar(valor);
+    const tela = await l.desenhar();
+    assert.match(tela.texto, texto);
+    assert.ok(tela.controle(botao));
+    t.mock.timers.reset();
+  }
+});
+
+test('lembrete: fora do servidor já está desligado, mesmo que o navegador não responda', async (t) => {
+  const l = lembrete(t, { permissao: 'granted', inscrito: CHAVE, saida: new Promise(() => {}) });
+  await l.abrir();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await l.tocar('Desligar');
+  await passar(t, 3_000);
+  const tela = await l.desenhar();
+  assert.match(tela.texto, /Lembrete desligado neste aparelho\./);
+  assert.ok(tela.controle('Ligar lembrete') && !tela.achar('Botao').props.carregando);
 });
 
 test('lembrete: iPhone e iPad fora da Tela de Início veem os passos, recolhidos', async (t) => {

@@ -207,6 +207,7 @@ as $$
        and not p.e_admin
        and not exists (select 1 from public.equipe q where q.usuario_id = p.id and q.ativo)
        and not exists (select 1 from public.contas_bloqueadas b where b.usuario_id = p.id)
+       and not exists (select 1 from public.contas_revogadas r where r.usuario_id = p.id)   -- apagada no Clerk, com o perfil ainda aqui
        and not exists (select 1 from public.lixeira_contas l where l.usuario_id = p.id))
 $$;
 

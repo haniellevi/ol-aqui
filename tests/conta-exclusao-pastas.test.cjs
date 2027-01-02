@@ -109,7 +109,7 @@ function bancoAnotado(op = {}) {
       const q = {
         then(res) {
           passos.push(p);
-          if (tabela === 'perfis' && p.acao === 'delete') return res({ error: { code: '55000', message: 'Conteúdo congelado exige revisão' } });
+          if (tabela === 'perfis' && p.acao === 'delete' && !op.perfilSai) return res({ error: { code: '55000', message: 'Conteúdo congelado exige revisão' } });
           return res({ data: [], error: null });
         },
       };
@@ -117,7 +117,7 @@ function bancoAnotado(op = {}) {
       for (const filtro of ['eq', 'in', 'neq', 'is', 'or', 'not']) q[filtro] = (...f) => { (p.filtros ??= []).push([filtro, ...f]); return q; };
       return q;
     },
-    rpc: async (nome, args) => { passos.push({ rpc: nome }); return { data: nome === 'urls_sem_uso' ? args.p_urls.filter((u) => u !== op.emUso) : null, error: null }; },
+    rpc: async (nome, args) => { passos.push(nome === 'premiado_apagar_conta' ? { rpc: nome, args } : { rpc: nome }); return nome === op.rpcErro ? { data: null, error: { message: 'fora do ar' } } : { data: nome === 'urls_sem_uso' ? args.p_urls.filter((u) => u !== op.emUso) : null, error: null }; },
     storage: { from: () => ({
       list: async () => { passos.push({ storage: 'list' }); return { data: [], error: null }; },
       getPublicUrl: (c) => ({ data: { publicUrl: `https://x/storage/v1/object/public/anuncios/${c}` } }),
@@ -127,19 +127,27 @@ function bancoAnotado(op = {}) {
   return { db, passos };
 }
 
-test('apagarConta: conta que fica sem dados também solta o sorteio ganho, antes de conferir os arquivos', async () => {
-  const { db, passos } = bancoAnotado();
-  await modulo(db).apagarConta('user_novo1');
-  const solta = passos.findIndex((p) => p.tabela === 'premiado_edicoes');
-  assert.deepEqual(passos[solta], { tabela: 'premiado_edicoes', acao: 'update', valores: { ganhador_id: null }, filtros: [['eq', 'ganhador_id', 'user_novo1']] });
-  assert.ok(solta < passos.findIndex((p) => p.storage === 'list'), 'a foto sai do banco antes de o arquivo ser conferido');
+test('apagarConta: o Mercado Premiado é solto por uma função só, nos dois caminhos, antes de apagar o perfil e de conferir os arquivos', async () => {
+  for (const fica of [true, false]) {
+    const { db, passos } = bancoAnotado({ perfilSai: !fica });
+    await modulo(db).apagarConta('user_novo1');
+    const onde = (acha) => passos.findIndex(acha);
+    const solta = onde((p) => p.rpc === 'premiado_apagar_conta');
+    assert.deepEqual(passos[solta]?.args, { p_usuario: 'user_novo1' }, 'só a conta que está saindo');
+    assert.equal(passos.filter((p) => p.rpc === 'premiado_apagar_conta').length, 1);
+    assert.ok(onde((p) => p.rpc === 'revogar_conta_definitivamente') < solta, 'a conta já revogada não ganha número enquanto sai');
+    assert.ok(solta < onde((p) => p.tabela === 'perfis' && p.acao === 'delete'), 'antes de tentar apagar o perfil');
+    assert.ok(solta < onde((p) => p.storage === 'list'), 'a foto de quem ganhou sai do banco antes de o arquivo ser conferido');
+    assert.equal(passos.some((p) => p.tabela?.startsWith('premiado_')), false, 'nenhuma tabela do Premiado é mexida por fora da função');
+    assert.equal(passos.some((p) => p.tabela === 'perfis' && p.acao === 'update'), fica, 'só a conta que fica é anonimizada');
+  }
 });
 
-test('apagarConta: os aparelhos que recebem o lembrete saem junto', async () => {
-  const { db, passos } = bancoAnotado();
-  await modulo(db).apagarConta('user_novo1');
-  const [passo] = passos.filter((p) => p.tabela === 'premiado_aparelhos');
-  assert.deepEqual([passo?.acao, passo?.filtros], ['delete', [['eq', 'usuario_id', 'user_novo1']]]);
+test('apagarConta: se o Mercado Premiado não soltar a conta, o perfil não é apagado e a limpeza tenta de novo', async () => {
+  const { db, passos } = bancoAnotado({ rpcErro: 'premiado_apagar_conta' });
+  await assert.rejects(modulo(db).apagarConta('user_novo1'), /fora do ar/);
+  assert.equal(passos.some((p) => p.tabela === 'perfis' && p.acao), false);
+  assert.ok(passos.some((p) => p.tabela === 'limpeza_arquivos' && p.acao === 'upsert'), 'a pasta já está na fila');
 });
 
 test('apagarDaFila: apaga o arquivo na hora e só então o tira da fila; em uso fica; se o armazenamento falhar, a fila guarda', async () => {

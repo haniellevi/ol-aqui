@@ -159,8 +159,10 @@ function preparar({ quem = VISITANTE, resumo = LIGADO, config = {}, ajuda = DUVI
   const modulo = carregar('src/app/(publico)/mercado-premiado/page.tsx', {
     'next/navigation': { unstable_rethrow() {} }, '@/lib/falhas': { registrarFalha: async () => {} },
     '@clerk/nextjs/server': { auth: async () => ({ userId: quem.userId }) },
-    '@/lib/supabase/server': { createClient: async () => ({ from: (t) => { assert.equal(t, 'microrregioes'); lidos.push('nome'); return { select: () => ({ eq: (c, v) => ({ maybeSingle: async () => ({ data: { nome: `Região ${v.slice(-1)}` }, error: null }) }) }) }; } }) },
-    '@/lib/dados/conta': { meuPerfilEVitrine: async (exige) => { assert.equal(exige, true); lidos.push('perfil'); if (quem.perfil instanceof Error) throw quem.perfil; return quem.perfil ? { perfil: quem.perfil } : null; } },
+    '@/lib/supabase/server': { createClient: async () => ({
+      rpc: async (nome) => { assert.equal(nome, 'meu_perfil'); lidos.push('perfil'); if (quem.perfil instanceof Error) return { data: null, error: quem.perfil }; return { data: quem.perfil ? [quem.perfil] : [], error: null }; },
+      from: (t) => { assert.equal(t, 'microrregioes', 'loja e plano não entram: se eles falham, quem tem conta vê a página do mesmo jeito'); lidos.push('nome'); return { select: () => ({ eq: (c, v) => ({ maybeSingle: async () => ({ data: { nome: `Região ${v.slice(-1)}` }, error: null }) }) }) }; },
+    }) },
     '@/lib/dados/regiao': { regiaoAtual: async () => { lidos.push('regiao'); if (regiao instanceof Error) throw regiao; return regiao; } },
     '@/lib/dados/premiado': { lerResumoPremiado: async (r) => { lidos.push(r); return resumo; } },
     '@/lib/dados/paginas': { configsPublicas: async (chaves, r) => { assert.equal(await r, quem.perfil?.microrregiao_id ?? regiao?.id ?? null); return config === null ? new Map() : ajustes(config); }, ajudaCompleta: async () => ajuda },
@@ -468,4 +470,9 @@ test('rascunho do regulamento: o que falta fica marcado, e quantidades e regras 
   assert.match(publicavel, /O WhatsApp do amigo não pode ter sido usado antes em outra conta, e cada número vale para uma indicação só\./);
   const migracao = fs.readFileSync('supabase/migrations/20270102040000_premiado_regulamento_ajuda.sql', 'utf8');
   for (const t of [publicavel, migracao]) assert.match(t, /Se a equipe bloquear o anúncio por descumprir as regras do site, os números que ele ganhou por ser publicado também saem enquanto a lista estiver aberta, mesmo que ele já tenha sido vendido\. O número ganho por marcar como vendido continua valendo\./);
+  // Apagar cedo tira só os números de publicar: o de "vendido" o sistema não tira.
+  assert.match(publicavel, /com a lista aberta e sem ter vendido, perde os números que ele ganhou por ser publicado\./);
+  assert.match(migracao, /com a lista aberta e sem ter vendido, saem os números que ele ganhou por ser publicado\./);
+  for (const t of [publicavel, migracao]) assert.doesNotMatch(t, /números dele\b|números daquele anúncio/);
+  assert.doesNotMatch(topo, /lembrete[^.]*ainda não existe|Se a equipe liberar/i, 'nada de aviso vencido nem de botão que o painel não tem');
 });

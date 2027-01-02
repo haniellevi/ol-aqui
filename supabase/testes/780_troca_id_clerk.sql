@@ -89,6 +89,39 @@ insert into storage.objects(bucket_id, name, owner_id) values
   ('outro', 'user_antigoteste/fica.webp', null);
 insert into contas_revogadas(usuario_id) values ('user_antigoteste');
 
+-- Mercado Premiado: a pessoa com tudo (código, números, indicações dos dois lados, sorteio ganho com foto, aparelho, falha)
+-- e, como equipe, quem confirmou e digitou um sorteio.
+insert into premiado_codigos(usuario_id, codigo) values ('user_antigoteste', 'TRCA234'), ('user_antigotesteoutro', 'TRCB234');
+insert into premiado_aparelhos(usuario_id, endpoint) values
+  ('user_antigoteste', 'https://fcm.googleapis.com/fcm/send/780a'), ('user_antigotesteoutro', 'https://fcm.googleapis.com/fcm/send/780b');
+insert into premiado_edicoes(id, microrregiao_id, sabado, abre_em, fecha_em, status, numero_ganhador, ganhador_id, ganhador_nome, foto_ganhador_url, foto_autorizada, confirmado_por, resultado_digitado_por) values
+  ('78000000-0000-4000-a000-000000000101', :'regiao', '2027-02-06', '2027-01-02 00:00-03', '2027-02-06 00:00-03', 'confirmada', '00001', 'user_antigoteste', 'Dono',
+     'https://x.supabase.co/storage/v1/object/public/anuncios/user_antigoteste/premiado/admin-1.webp', true, 'user_antigotesteoutro', 'user_antigotesteoutro'),
+  ('78000000-0000-4000-a000-000000000102', :'regiao', '2027-03-06', '2027-02-06 00:00-03', '2027-03-06 00:00-03', 'confirmada', '00002', 'user_antigotesteoutro', 'Parecido',
+     'https://x.supabase.co/storage/v1/object/public/anuncios/user_antigotesteoutro/premiado/admin-2.webp', true, 'user_antigoteste', 'user_antigoteste');
+insert into premiado_indicacoes(id, indicador_id, indicado_id, estado, decidido_por) values
+  ('78000000-0000-4000-a000-000000000201', 'user_antigoteste', 'user_antigotesteoutro', 'valendo', 'user_antigoteste'),
+  ('78000000-0000-4000-a000-000000000202', 'user_antigotesteoutro', 'user_antigoteste', 'valendo', null);
+insert into premiado_numeros(edicao_id, numero, usuario_id, acao, origem) values
+  ('78000000-0000-4000-a000-000000000101', '00001', 'user_antigoteste', 'captura', '2027-01-11'),
+  ('78000000-0000-4000-a000-000000000101', '00003', 'user_antigoteste', 'indicou', '78000000-0000-4000-a000-000000000201'),
+  ('78000000-0000-4000-a000-000000000101', '00002', 'user_antigotesteoutro', 'captura', '2027-01-11');
+insert into premiado_falhas(usuario_id, acao, origem, erro, codigo) values
+  ('user_antigoteste', 'anuncio', '78000000-0000-4000-a000-000000000001', 'falha 780', 'P0001'), ('user_antigotesteoutro', 'anuncio', 'q780', 'falha 780', 'P0001');
+insert into storage.objects(bucket_id, name) values ('anuncios', 'user_antigoteste/premiado/admin-1.webp');
+-- O que a pessoa tem no Premiado, com o ID trocado por "EU": tem de ser igual antes, depois e de volta
+create function pg_temp.premiado(p_id text) returns jsonb language sql as $$
+  select regexp_replace(jsonb_build_object(
+    'codigos', (select jsonb_agg(to_jsonb(x) order by x.codigo) from premiado_codigos x),
+    'aparelhos', (select jsonb_agg(to_jsonb(x) order by x.endpoint) from premiado_aparelhos x),
+    'edicoes', (select jsonb_agg(to_jsonb(x) order by x.sabado) from premiado_edicoes x),
+    'indicacoes', (select jsonb_agg(to_jsonb(x) order by x.id) from premiado_indicacoes x),
+    'numeros', (select jsonb_agg(to_jsonb(x) order by x.numero, x.acao) from premiado_numeros x),
+    'falhas', (select jsonb_agg(to_jsonb(x) order by x.id) from premiado_falhas x where x.erro = 'falha 780'))::text,
+    '(?<![A-Za-z0-9_])' || p_id || '(?![A-Za-z0-9])', 'EU', 'g')::jsonb $$;
+select pg_temp.premiado('user_antigoteste') as premiado \gset
+select pg_temp.confere((select count(*) from regexp_matches(:'premiado', 'EU', 'g')) >= 12 and position('user_antigoteste"' in :'premiado') = 0, 'antes: o retrato do Premiado tem a pessoa');
+
 insert into whatsapp_fila(usuario_id, numero, texto, chave, estado, enviada_em) values
   ('user_antigoteste', '5589999780001', 'Aviso enviado', 'verificacao_equipe_chamada:pedido:user_antigoteste', 'enviada', now()),
   ('user_antigoteste', '5589999780001', 'Lembrete pendente', 'atraso:pedido:2026-11-13:user_antigoteste', 'pendente', null),
@@ -183,6 +216,7 @@ select pg_temp.confere((select array_agg(bucket_id || ':' || name order by bucke
     'anuncios:user_antigotesteoutro/78000000-0000-4000-a000-000000000002/1.webp',
     'anuncios:user_novoteste/78000000-0000-4000-a000-000000000001/1.webp',
     'anuncios:user_novoteste/loja/logo.webp',
+    'anuncios:user_novoteste/premiado/admin-1.webp',
     'outro:user_antigoteste/fica.webp',
     'verificacoes:user_novoteste/doc.jpg'] from storage.objects), 'Storage: pastas dos buckets anuncios e verificacoes mudaram, o resto não');
 select pg_temp.confere((select owner_id = 'user_novoteste' from storage.objects where name = 'user_novoteste/loja/logo.webp'), 'dono do objeto');
@@ -199,6 +233,11 @@ select pg_temp.confere((select usuario_id = 'user_novoteste' from whatsapp_fila
 select pg_temp.confere((select usuario_id = 'user_antigotesteoutro' from whatsapp_fila
   where chave = 'verificacao_equipe_chamada:pedido:user_antigotesteoutro'), 'chave do outro destinatário preservada');
 
+select pg_temp.confere(pg_temp.premiado('user_novoteste') = :'premiado'::jsonb, 'Premiado: tudo igual, só o ID mudou: ' || pg_temp.premiado('user_novoteste')::text);
+select pg_temp.confere((:'resumo'::jsonb) ?& array['premiado_falhas.usuario_id', 'premiado_edicoes.confirmado_por', 'premiado_edicoes.resultado_digitado_por', 'premiado_edicoes.foto_ganhador_url'],
+  'Premiado: o resumo conta as colunas sem chave e a foto: ' || :'resumo');
+select pg_temp.confere((select foto_ganhador_url like '%/anuncios/user_novoteste/premiado/admin-1.webp' and foto_autorizada and ganhador_id = 'user_novoteste'
+  from premiado_edicoes where sabado = '2027-02-06' and id = '78000000-0000-4000-a000-000000000101'), 'Premiado: a foto de quem ganhou continua no site, na pasta nova');
 select pg_temp.confere(pg_temp.sobras('user_antigoteste') = '{}'::jsonb, 'nada sobrou com o ID antigo: ' || pg_temp.sobras('user_antigoteste')::text);
 select pg_temp.confere(exists (select 1 from admin_gestao_eventos where acao = 'troca_id_clerk' and alvo = 'user_novoteste'
     and detalhes->>'id_antigo' = 'user_antigoteste' and detalhes->>'id_novo' = 'user_novoteste'), 'registro da troca gravado com os dois IDs');
@@ -224,7 +263,8 @@ select pg_temp.confere(exists (select 1 from perfis where id = 'user_antigoteste
 select pg_temp.confere((select dono_id = 'user_antigoteste' and logo_url like '%/anuncios/user_antigoteste/loja/logo.webp' from vitrines_lojas where id = :'loja'), 'desfazer: loja e logo');
 select pg_temp.confere((select fotos[2] like '%/anuncios/user_antigoteste/78000000%/2.webp' from anuncios where id = '78000000-0000-4000-a000-000000000001'), 'desfazer: fotos');
 select pg_temp.confere((select dados_antes = '{"id":"user_antigoteste","quem":"user_antigoteste"}'::jsonb from logs_atividade where acao = 'UPDATE' and tabela = 'perfis' and registro_id = 'user_antigoteste'), 'desfazer: jsonb de histórico');
-select pg_temp.confere((select count(*) = 4 from storage.objects where name like 'user\_antigoteste/%'), 'desfazer: Storage');
+select pg_temp.confere((select count(*) = 5 from storage.objects where name like 'user\_antigoteste/%'), 'desfazer: Storage');
+select pg_temp.confere(pg_temp.premiado('user_antigoteste') = :'premiado'::jsonb, 'desfazer: Premiado igual ao começo');
 select pg_temp.confere((select usuario_id = 'user_antigoteste' and estado = 'enviada'
   from whatsapp_fila where chave = 'verificacao_equipe_chamada:pedido:user_antigoteste'), 'desfazer: chave do aviso restaurada');
 select pg_temp.confere(pg_temp.sobras('user_novoteste') = '{}'::jsonb, 'desfazer: nada sobrou com o ID novo: ' || pg_temp.sobras('user_novoteste')::text);
@@ -237,7 +277,9 @@ select pg_temp.confere((select count(*) = 0 from pg_trigger where not tgisintern
 set local role service_role;
 select public.admin_trocar_id_usuario('user_antigoteste', 'user_ensaio780') \gset
 reset role;
-select pg_temp.confere((select count(*) = 4 from storage.objects where name like 'user\_antigoteste/%'), 'padrão não mexe no Storage');
+select pg_temp.confere((select count(*) = 5 from storage.objects where name like 'user\_antigoteste/%'), 'padrão não mexe no Storage');
+select pg_temp.confere((select ganhador_id = 'user_ensaio780' and foto_ganhador_url like '%/anuncios/user_antigoteste/premiado/admin-1.webp' from premiado_edicoes where id = '78000000-0000-4000-a000-000000000101')
+  and (select bool_and(confirmado_por = 'user_ensaio780' and resultado_digitado_por = 'user_ensaio780') from premiado_edicoes where id = '78000000-0000-4000-a000-000000000102'), 'padrão: o Premiado troca de dono e a foto fica na pasta antiga');
 select pg_temp.confere((select dono_id = 'user_ensaio780' from vitrines_lojas where id = :'loja'), 'padrão troca o resto');
 select pg_temp.confere((select logo_url like '%/anuncios/user_antigoteste/%' from vitrines_lojas where id = :'loja'), 'padrão mantém o endereço do logo');
 select pg_temp.confere((select bool_and(x like '%/anuncios/user_antigoteste/%') from anuncios a, unnest(a.fotos) x where a.id = '78000000-0000-4000-a000-000000000001'), 'padrão mantém os endereços das fotos do anúncio');

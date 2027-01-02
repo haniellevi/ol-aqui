@@ -8,7 +8,8 @@ import { Botao } from "@/components/ui/botao";
 
 type Estado = "conferindo" | "desligado" | "ligado" | "bloqueado" | "iphone" | "sem-suporte";
 
-const PRAZO_LIGAR_MS = 15_000;
+const PRAZO_MS = 15_000;
+const PRAZO_DESFAZER_MS = 2_000;
 const LIGADO = "Lembrete ligado neste aparelho.";
 const BLOQUEADO = "Os avisos deste site estão bloqueados neste aparelho. Libere nas configurações do navegador e volte aqui.";
 const TEXTO: Partial<Record<Estado, string>> = { desligado: "Receba um lembrete nos dias de pegar número.", ligado: LIGADO, bloqueado: BLOQUEADO };
@@ -39,6 +40,20 @@ function podeIrParaATelaDeInicio(): boolean {
   return versao !== null && Number(versao[1]) * 100 + Number(versao[2]) >= 1604;
 }
 
+/** Um relógio para várias esperas: passou de `ms`, a espera da vez desiste. */
+function comPrazo(ms: number) {
+  let relogio: ReturnType<typeof setTimeout> | undefined;
+  const acabou = new Promise<never>((_, desistir) => { relogio = setTimeout(() => desistir(new Error("demorou")), ms); });
+  return { dentro: <T,>(espera: Promise<T>) => Promise.race([espera, acabou]), parar: () => clearTimeout(relogio) };
+}
+
+/** Desfaz a inscrição no navegador, sem prender a tela se ele não responder. */
+async function desfazer(inscricao: PushSubscription) {
+  const prazo = comPrazo(PRAZO_DESFAZER_MS);
+  await prazo.dentro(inscricao.unsubscribe()).catch(() => false);
+  prazo.parar();
+}
+
 async function inscricaoAtual(): Promise<PushSubscription | null> {
   const registro = await navigator.serviceWorker.getRegistration("/");
   return (await registro?.pushManager.getSubscription()) ?? null;
@@ -60,6 +75,8 @@ export function LigarLembrete({ chave }: { chave: string }) {
   const [recado, setRecado] = useState<{ texto: string; erro?: true } | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const linha = useRef<HTMLParagraphElement>(null);
+  // Cada toque é uma tentativa. Resposta atrasada só vale se ninguém tocou de novo.
+  const tentativa = useRef(0);
 
   useEffect(() => {
     let ativo = true;
@@ -89,8 +106,9 @@ export function LigarLembrete({ chave }: { chave: string }) {
   async function ligar() {
     // Nada de espera antes desta linha: no iPhone, a pergunta só abre no próprio toque.
     const pergunta = Notification.requestPermission();
+    const vez = ++tentativa.current;
     setRecado(null);
-    let relogio: ReturnType<typeof setTimeout> | undefined;
+    let prazo: ReturnType<typeof comPrazo> | undefined;
     try {
       const resposta = await pergunta;
       if (resposta === "denied") {
@@ -100,21 +118,23 @@ export function LigarLembrete({ chave }: { chave: string }) {
       }
       if (resposta !== "granted") return; // fechou a pergunta sem responder
       setOcupado(true);
-      // Sem internet, o navegador pode nunca responder. Passou do prazo, para aqui: o que chegar depois não foi guardado
-      // no servidor, então não recebe nada, e a próxima tentativa aproveita.
-      const prazo = new Promise<never>((_, desistir) => { relogio = setTimeout(() => desistir(new Error("demorou")), PRAZO_LIGAR_MS); });
-      const noPrazo = <T,>(espera: Promise<T>) => Promise.race([espera, prazo]);
-      await noPrazo(navigator.serviceWorker.register("/sw.js"));
-      const { pushManager } = await noPrazo(navigator.serviceWorker.ready);
-      let inscricao = await noPrazo(pushManager.getSubscription());
+      // Sem internet, o navegador ou o servidor podem nunca responder. O prazo é um só, do começo ao fim.
+      prazo = comPrazo(PRAZO_MS);
+      await prazo.dentro(navigator.serviceWorker.register("/sw.js"));
+      const { pushManager } = await prazo.dentro(navigator.serviceWorker.ready);
+      let inscricao = await prazo.dentro(pushManager.getSubscription());
       if (inscricao && !mesmaChave(inscricao, chave)) {
-        await noPrazo(inscricao.unsubscribe());
+        await prazo.dentro(inscricao.unsubscribe());
         inscricao = null;
       }
-      inscricao ??= await noPrazo(pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytesDaChave(chave) }));
-      clearTimeout(relogio);
-      if (!await ligarLembrete(inscricao.endpoint).catch(() => false)) {
-        await inscricao.unsubscribe();
+      inscricao ??= await prazo.dentro(pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytesDaChave(chave) }));
+      const { endpoint } = inscricao;
+      const pedido = ligarLembrete(endpoint).catch(() => false);
+      let desistiu = false;
+      if (!await prazo.dentro(pedido).catch(() => { desistiu = true; return false; })) {
+        // O servidor pode guardar depois do prazo: a tela já disse que não ligou, então o aparelho sai de lá também.
+        if (desistiu) void pedido.then((guardou) => guardou && vez === tentativa.current && desligarLembrete(endpoint)).catch(() => false);
+        await desfazer(inscricao);
         throw new Error("não guardou");
       }
       setEstado("ligado");
@@ -122,26 +142,42 @@ export function LigarLembrete({ chave }: { chave: string }) {
     } catch {
       setRecado({ texto: "Não conseguimos ligar o lembrete. Tente de novo.", erro: true });
     } finally {
-      clearTimeout(relogio);
+      prazo?.parar();
       setOcupado(false);
     }
   }
 
   async function desligar() {
+    const vez = ++tentativa.current;
     setRecado(null);
     setOcupado(true);
-    try {
-      const inscricao = await inscricaoAtual();
-      if (inscricao) {
-        if (!await desligarLembrete(inscricao.endpoint)) throw new Error("não tirou");
-        // Fora do servidor, nada mais chega: se o navegador não desfizer, não faz diferença.
-        await inscricao.unsubscribe().catch(() => false);
-      }
+    const prazo = comPrazo(PRAZO_MS);
+    const desligou = () => {
       setEstado("desligado");
       setRecado({ texto: "Lembrete desligado neste aparelho." });
+    };
+    try {
+      const inscricao = await prazo.dentro(inscricaoAtual());
+      if (inscricao) {
+        const pedido = desligarLembrete(inscricao.endpoint);
+        const tirou = await prazo.dentro(pedido).catch((erro) => {
+          // Passou do prazo: a tela continua em "ligado", porque ainda pode chegar aviso. Se o servidor tirar depois, ela diz.
+          void pedido.then(async (tarde) => {
+            if (!tarde || vez !== tentativa.current) return;
+            await desfazer(inscricao);
+            if (vez === tentativa.current) desligou();
+          }).catch(() => undefined);
+          throw erro;
+        });
+        if (!tirou) throw new Error("não tirou");
+        // Fora do servidor, nada mais chega: se o navegador não desfizer, não faz diferença.
+        await desfazer(inscricao);
+      }
+      desligou();
     } catch {
       setRecado({ texto: "Não conseguimos desligar o lembrete. Tente de novo.", erro: true });
     } finally {
+      prazo.parar();
       setOcupado(false);
     }
   }

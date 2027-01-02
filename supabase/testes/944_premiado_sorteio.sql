@@ -210,6 +210,11 @@ insert into contas_bloqueadas (usuario_id) values ('user_psC');
 select pg_temp.recusa('select pg_temp.confirma(1,''20010'',''20000'')','40001','O resultado mudou');
 select pg_temp.confere(pg_temp.previa(1)#>>'{ganhador,numero}'='19990','a prévia nova mostra o próximo');
 delete from contas_bloqueadas where usuario_id='user_psC';
+-- A conta foi apagada no Clerk (revogada) e o perfil ainda está aqui: nem na prévia, nem na confirmação
+insert into contas_revogadas (usuario_id) values ('user_psC');
+select pg_temp.recusa('select pg_temp.confirma(1,''20010'',''20000'')','40001','O resultado mudou');
+select pg_temp.confere(pg_temp.previa(1)#>>'{ganhador,numero}'='19990','conta revogada não aparece na prévia');
+delete from contas_revogadas where usuario_id='user_psC';
 select pg_temp.recusa('select pg_temp.confirma(4,null,null)','55000','ainda não fechou'), pg_temp.recusa('select pg_temp.confirma(5,null,null)','55000','ainda não saiu'),
   pg_temp.recusa('select pg_temp.confirma(99,null,null)','P0002','Período não encontrado') \g /dev/null
 select pg_temp.confere(pg_temp.linha(1)=:'antes'::jsonb and pg_temp.avisos('premiado_ganhador',1)||pg_temp.avisos('premiado_saiu',1)='','recusa não grava nem avisa');
@@ -304,13 +309,13 @@ update premiado_edicoes set status='aberta' where id=pg_temp.ed(1);
 select pg_temp.recusa(format('select pg_temp.como(''user_psAdmin'',%L)',format('select admin_premiado_decidir(%L,%L,null)',pg_temp.ed(80),s)),'55000','já fechou') from unnest(array[true,false]) s;
 update premiado_edicoes set status='confirmada' where id=pg_temp.ed(1);
 
--- 15. A foto e o nome inteiro não sobrevivem à conta: nem apagada, nem anonimizada (lib/conta-exclusao solta o ganhador)
+-- 15. A foto e o nome inteiro não sobrevivem à conta: nem apagada, nem anonimizada (premiado_apagar_conta solta o ganhador)
 select pg_temp.ajuste('ligado','true') \g /dev/null
 select pg_temp.entrega(1,true,pg_temp.foto('user_psC',4),true) \g /dev/null
 select pg_temp.confere(pg_temp.foto_no_site()=pg_temp.foto('user_psC',4),'foto antes de a conta sair');
 savepoint antes_da_conta_sair;
 set local role service_role;
-update premiado_edicoes set ganhador_id=null where ganhador_id='user_psC';
+select premiado_apagar_conta('user_psC') \g /dev/null
 set local role postgres;
 select pg_temp.linha(1) as anonimizada \gset
 rollback to antes_da_conta_sair;

@@ -33,6 +33,10 @@ export async function apagarConta(id: string) {
     ok(await db.from("limpeza_arquivos").upsert({ pasta }, { onConflict: "pasta", ignoreDuplicates: true }));
   }
 
+  // Mercado Premiado: código e aparelhos saem; números e sorteios ficam, sem dono e sem a foto. Antes de tentar apagar o
+  // perfil, para o perfil apagado e o que só perde os dados deixarem o mesmo.
+  ok(await db.rpc("premiado_apagar_conta", { p_usuario: id }));
+
   const apagou = await db.from("perfis").delete().eq("id", id);
   if (!apagou.error) {
     // O banco já confirmou a cascata. Se o Storage falhar, a pasta continua na fila.
@@ -125,10 +129,6 @@ export async function apagarConta(id: string) {
   ok(await db.from("whatsapp_desafios").delete().eq("usuario_id", id));
   ok(await db.from("favoritos").delete().eq("usuario_id", id));
   ok(await db.from("notificacoes").delete().eq("usuario_id", id));
-  // Mercado Premiado: os aparelhos que recebem o lembrete saem.
-  ok(await db.from("premiado_aparelhos").delete().eq("usuario_id", id));
-  // O sorteio fica, sem a conta. O banco tira a foto junto (premiado_foto_sai_com_a_conta).
-  ok(await db.from("premiado_edicoes").update({ ganhador_id: null }).eq("ganhador_id", id));
   ok(await db.from("lixeira_contas").delete().eq("usuario_id", id));
   ok(
     await db

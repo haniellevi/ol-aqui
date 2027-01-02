@@ -7,7 +7,7 @@
 --     site envia. Um aparelho é marcado antes do envio e não é tentado de novo no mesmo dia.
 --   * O endereço do aparelho é um segredo de quem o ligou: ninguém lê a tabela direto.
 --
--- Ordem na publicação: sobe ANTES do código, com 010000, 020000, 030000 e 050000. A 20270102040000 sobe depois dele e
+-- Ordem na publicação: sobe ANTES do código, com 010000, 020000, 030000, 050000 e 070000. A 20270102040000 sobe depois dele e
 -- põe o aviso novo em Preferências. Com o programa desligado, nada aqui avisa ninguém.
 -- Função recriada: public.premiado_capturar(), de 20270102020000 (o create or replace mantém os grants).
 
@@ -39,8 +39,6 @@ create table public.premiado_aparelhos (
 create index premiado_aparelhos_usuario on public.premiado_aparelhos (usuario_id);
 alter table public.premiado_aparelhos enable row level security;
 revoke all on public.premiado_aparelhos from public, anon, authenticated, service_role;
--- Excluir a conta (lib/conta-exclusao.ts) apaga os aparelhos dela.
-grant select (usuario_id), delete on public.premiado_aparelhos to service_role;
 
 -- Liga o lembrete neste aparelho para a conta que está aberta nele, mesmo que antes fosse de outra (celular
 -- compartilhado). Até 5 por pessoa: o novo entra e sai o mais antigo. Ligar aqui também liga o aviso em Preferências.
@@ -143,9 +141,11 @@ begin
   update public.notificacoes a set lida_em = now()
    where a.tipo = 'premiado_lembrete' and a.chave = v_chave and a.lida_em is null
      and exists (select 1 from public.premiado_numeros n where n.usuario_id = a.usuario_id and n.acao = 'captura' and n.origem = v_dia);
+  -- Assim, e não com "not exists": a chave do dia é nova para o banco, que escolhia comparar todos com todos (11 s com
+  -- 20 mil pessoas). Aqui é sempre uma busca no índice por pessoa.
   for r in
     select q.usuario_id, q.ultimo_dia from public.premiado_quem_lembrar(p_quando) q
-     where not exists (select 1 from public.notificacoes a where a.usuario_id = q.usuario_id and a.chave = v_chave)
+     where (select a.id from public.notificacoes a where a.usuario_id = q.usuario_id and a.chave = v_chave) is null
   loop
     begin
       if public.notificar(r.usuario_id, 'premiado_lembrete', 'Hoje é dia de pegar seu número',

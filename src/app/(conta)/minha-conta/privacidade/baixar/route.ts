@@ -86,7 +86,7 @@ export async function GET() {
     const leitor = supabaseAdmin();
     const proprios = (tabela: string, colunas: string, dono = "usuario_id", ordem = "id") =>
       lerPaginas((inicio, fim) => db.from(tabela).select(colunas).eq(dono, userId).order(ordem).range(inicio, fim).returns<Record<string, unknown>[]>());
-    const [perfil, vitrine, contatos, favoritos, pedidos, conversas, mensagens, aceites, notificacoes, preferencias, avaliacoes, verificacoes, atendimentos, mensagensAtendimento, indicacoes, seloLoja] = await Promise.all([
+    const [perfil, vitrine, contatos, favoritos, pedidos, conversas, mensagens, aceites, notificacoes, preferencias, avaliacoes, verificacoes, atendimentos, mensagensAtendimento, indicacoes, seloLoja, premiado] = await Promise.all([
       // Conta normal: as funções do banco (usuario_id). Conta na lixeira ou suspensa: leitura filtrada pelo id.
       semAcesso ? leitor.from("perfis").select("*").eq("id", userId).maybeSingle() : db.rpc("meu_perfil"),
       db.from("vitrines_lojas").select(COLUNAS_VITRINE).eq("dono_id", userId).maybeSingle<{ id: string }>(),
@@ -114,9 +114,12 @@ export async function GET() {
       semAcesso
         ? pedidosDoSeloDaConta(leitor, userId).then((data) => ({ data, error: null }))
         : db.rpc("meus_pedidos_verificacao_loja"),
+      // Mercado Premiado: a função do banco filtra pelo userId e não diz quem é o amigo nem o endereço do aparelho.
+      leitor.rpc("conta_premiado", { p_perfil: userId }),
     ]);
     const linhaPerfil = Array.isArray(perfil.data) ? perfil.data[0] : perfil.data;
     if (perfil.error || vitrine.error || contatos.error || seloLoja.error || !Array.isArray(seloLoja.data) || linhaPerfil?.id !== userId) throw new Error("Falha na exportação");
+    if (premiado.error || !premiado.data || typeof premiado.data !== "object" || Array.isArray(premiado.data)) throw new Error("Falha na exportação");
 
     const daVitrine = (tabela: string, colunas: string) => vitrine.data
       ? lerPaginas((inicio, fim) => db.from(tabela).select(colunas).eq("vitrine_id", vitrine.data!.id).order("id").range(inicio, fim))
@@ -232,6 +235,7 @@ export async function GET() {
       verificacoes,
       verificacoes_da_loja: seloLoja.data,
       documentos_vendedor_pf: documentosPf,
+      mercado_premiado: premiado.data,
       aceites_dos_termos: aceites,
     };
 

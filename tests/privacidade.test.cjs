@@ -61,7 +61,7 @@ function exportacao(op = {}) {
     '@clerk/nextjs/server': { auth: async () => ({ userId: op.semLogin ? null : usuario }) },
     '@/lib/supabase/server': { createClient: async () => db },
     // Conversas e a leitura da conta na lixeira usam a chave de serviço: aqui, sem dados.
-    '@/lib/supabase/admin': { supabaseAdmin: () => ({ from: () => {
+    '@/lib/supabase/admin': { supabaseAdmin: () => ({ rpc: async (nome) => { assert.equal(nome, 'conta_premiado'); return { data: { numeros: [] }, error: null }; }, from: () => {
       const vazio = { select: () => vazio, eq: () => vazio, in: () => vazio, not: () => vazio, order: () => vazio, range: () => vazio, returns: () => vazio,
         maybeSingle: async () => ({ data: null, error: null }), then: (ok, falha) => Promise.resolve({ data: [], error: null }).then(ok, falha) };
       return vazio;
@@ -137,6 +137,10 @@ function webhook(op = {}) {
       if (nome === 'verificacao_loja_apagar_conta') {
         chamadas.push({ tabela: 'verificacoes_loja', acao: 'delete', usuario: args.p_usuario });
         return { error: op.falha === 'verificacoes_loja' ? { message: 'falha parcial' } : null };
+      }
+      if (nome === 'premiado_apagar_conta') {
+        chamadas.push({ tabela: 'premiado', acao: 'soltar', usuario: args.p_usuario });
+        return { error: op.falha === 'premiado' ? { message: 'falha parcial' } : null };
       }
       // Registro de falha do painel (src/lib/falhas.ts): não é parte da exclusão, só aceita a chamada.
       if (nome === 'registrar_falha') return { error: null };
@@ -215,7 +219,7 @@ test('exclusão: retenção financeira remove conteúdo operacional e identidade
 });
 test('exclusão: falha parcial ou do Storage não confirma sucesso ao provedor', async (t) => {
   t.mock.method(console, 'error', () => {});
-  for (const op of [{ storageErro: true }, { excluirErro: erroFinanceiro, falha: 'robo_conversas' }, { excluirErro: erroFinanceiro, falha: 'verificacoes_loja' }]) assert.equal((await webhook(op).post()).status, 500);
+  for (const op of [{ storageErro: true }, { excluirErro: erroFinanceiro, falha: 'robo_conversas' }, { excluirErro: erroFinanceiro, falha: 'verificacoes_loja' }, { falha: 'premiado' }]) assert.equal((await webhook(op).post()).status, 500);
 });
 
 test('exclusão: conteúdo congelado não trava a conta; a prova fica e o resto sai', async () => {

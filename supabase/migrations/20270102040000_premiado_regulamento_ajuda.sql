@@ -1,6 +1,6 @@
 -- Mercado Premiado, regulamento e dúvidas. Regras em docs/gestao/MERCADO-PREMIADO.md.
--- ORDEM DE SUBIDA: esta migração entra DEPOIS do código novo no ar. As 20270102010000 a 20270102030000 e a
--- 20270102050000 (sorteio) e 20270102060000 (lembrete) entram antes dele.
+-- ORDEM DE SUBIDA: esta migração entra DEPOIS do código novo no ar. As 20270102010000 a 20270102030000, a 20270102050000
+-- (sorteio), a 20270102060000 (lembrete) e a 20270102070000 (dados da pessoa) entram antes dele, nesta ordem.
 -- O site antigo mostraria o assunto na Ajuda, com links para uma página que não existe. O código novo funciona sem ela:
 -- a página fica sem dúvidas e o regulamento aparece como ainda não publicado.
 -- VOLTA DO SITE: antes de voltar à versão anterior, ocultar o assunto "Mercado Premiado" em /admin/textos, aba Ajuda,
@@ -67,7 +67,7 @@ Número em análise não concorre. Se a lista fechar sem uma decisão, ele fica 
 - ele entrou sem abrir o seu link;
 - a indicação está em análise.$t$),
   (80, 'Apaguei um anúncio. Perco os números?',
-   $t$Perde se você apagar cedo demais. Quando há um tempo mínimo, ele está na [tabela do Mercado Premiado](/mercado-premiado#tabela). Se você apagar antes disso, com a lista aberta e sem ter vendido, os números daquele anúncio saem. Marcar o anúncio como vendido não é motivo para perder os números.
+   $t$Perde se você apagar cedo demais. Quando há um tempo mínimo, ele está na [tabela do Mercado Premiado](/mercado-premiado#tabela). Se você apagar antes disso, com a lista aberta e sem ter vendido, saem os números que ele ganhou por ser publicado. Marcar o anúncio como vendido não é motivo para perder os números.
 
 Se a equipe bloquear o anúncio por descumprir as regras do site, os números que ele ganhou por ser publicado também saem enquanto a lista estiver aberta, mesmo que ele já tenha sido vendido. O número ganho por marcar como vendido continua valendo.$t$),
   (90, 'Os números passam para o próximo mês?',

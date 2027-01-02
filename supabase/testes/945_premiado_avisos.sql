@@ -215,11 +215,11 @@ select pg_temp.confere((select falhas=0 from premiado_aparelhos where id=:'v1'),
 select premiado_lembretes_resultado(array[:'b1']::uuid[],'{}',array[:'v1']::uuid[]) from generate_series(1,5) \g /dev/null
 select pg_temp.confere(pg_temp.aparelhos()='A:v2,A:v5,A:v6,B:b1','cinco seguidas apagam: '||pg_temp.aparelhos());
 
--- Excluir a conta: o servidor apaga os aparelhos dela, mas não lê endereço nenhum
+-- Excluir a conta: a função apaga os aparelhos dela, e o servidor não lê endereço nenhum
 set local role service_role;
 select pg_temp.recusa('select endpoint from premiado_aparelhos','42501','permission denied');
 savepoint excluir;
-delete from premiado_aparelhos where usuario_id='user_plA';
+select premiado_apagar_conta('user_plA') \g /dev/null
 reset role;
 select pg_temp.confere(pg_temp.aparelhos()='B:b1','conta excluída leva os aparelhos dela');
 rollback to excluir;

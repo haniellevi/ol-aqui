@@ -22,10 +22,11 @@ function fabricaBanco(tabelas, erros = {}) {
   }
   return {
     lidas,
-    // Só a função do selo: devolve os pedidos da conta sem os bytes, como a função do banco.
+    // A função do selo devolve os pedidos da conta sem os bytes, como a do banco. A do Premiado tem teste próprio.
     rpc(nome, args) {
       lidas.push({ nome: `rpc:${nome}`, filtros: [['eq', 'perfil_id', args?.p_perfil]], faixa: null });
       if (erros[nome]) return Promise.resolve({ data: null, error: { message: 'falha fictícia' } });
+      if (nome === 'conta_premiado') return Promise.resolve({ data: { numeros: [] }, error: null });
       if (nome !== 'conta_pedidos_selo') return Promise.resolve({ data: null, error: { message: 'função desconhecida' } });
       const linhas = (tabelas.verificacoes_loja ?? []).filter((l) => l.perfil_id === args.p_perfil)
         .map((l) => ({ id: l.id, titular: l.titular, status: l.status, motivo: l.motivo, criado_em: l.criado_em,
