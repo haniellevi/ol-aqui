@@ -68,13 +68,13 @@ Acrescentar depois dos cookies necessários:
 
 - O Mercado Premiado usa dois cookies. Nenhum deles serve para propaganda:
   - `mdr_indicacao`: guarda o código de quem indicou você, por até 30 dias. Sai antes, quando o cadastro termina.
-  - `mdr_aparelho`: um código sorteado que identifica o navegador, por até 1 ano. É criado quando alguém com conta abre Meus números ou pega um número, mesmo sem compartilhar o link. Não é criado só por abrir o link de um amigo. Serve só para achar indicação feita no mesmo aparelho.
+  - `mdr_aparelho`: um código sorteado que identifica o navegador, por até 1 ano. É criado em dois casos: quando alguém, com ou sem conta, abre um link de convite que vale e o Mercado Premiado está aberto na região de quem convidou; e quando alguém com conta abre Meus números ou pega um número, mesmo sem compartilhar o link. Serve só para achar indicação feita no mesmo aparelho.
 
 ## Onde conferir cada fato no código
 
 | Assunto | Arquivo |
 |---|---|
-| Cookies, aparelho e IP | `src/lib/premiado/indicacao.ts`, `src/app/(conta)/minha-conta/numeros/actions.ts`, `premiado_marcar_origem` e `premiado_registrar_indicacao` na `20270102030000` |
+| Cookies, aparelho e IP | `src/app/i/[codigo]/route.ts`, `src/lib/premiado/indicacao.ts`, `src/app/(conta)/minha-conta/numeros/actions.ts`, `premiado_marcar_origem` e `premiado_registrar_indicacao` na `20270102030000` |
 | Números | `supabase/migrations/20270102010000_premiado_base.sql` |
 | Indicações e WhatsApp já usado | `supabase/migrations/20270102030000_premiado_indicacao.sql` |
 | Ganhador e foto | `supabase/migrations/20270102050000_premiado_sorteio.sql` |

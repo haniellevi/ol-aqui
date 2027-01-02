@@ -75,7 +75,7 @@ update public.configuracoes set valor = valor - 'premiado_lembrete' where chave 
 
 **Quando a versão nova voltar ao ar, antes de ligar o programa:**
 
-1. Limpar as contas excluídas nesse meio-tempo. O site antigo exclui a conta sem tirar os dados do Premiado: código do link, aparelhos, e números e sorteios ainda ligados a ela. O comando abaixo faz o mesmo que a exclusão do site novo, só nas contas já excluídas. Pode rodar mais de uma vez. Foi testado no banco local com dados fictícios (`supabase/testes/947_premiado_dados_pessoa.sql`).
+1. Limpar as contas excluídas nesse meio-tempo. O site antigo exclui a conta sem tirar os dados do Premiado: código do link, aparelhos, e números e sorteios ainda ligados a ela. O comando abaixo faz o mesmo que a exclusão do site novo, só nas contas já excluídas. Conta só bloqueada, ou ainda na Lixeira, não muda: ela pode voltar. Pode rodar mais de uma vez. Foi testado no banco local com dados fictícios (`supabase/testes/947_premiado_dados_pessoa.sql`).
 
 ```sql
 do $$
@@ -83,7 +83,10 @@ declare
   r       record;
   v_fotos text[];
 begin
-  for r in select c.usuario_id from public.contas_revogadas c order by c.usuario_id loop
+  -- Excluída é a revogada que não está bloqueada: bloquear também põe a conta em contas_revogadas
+  for r in select c.usuario_id from public.contas_revogadas c
+            where not exists (select 1 from public.contas_bloqueadas b where b.usuario_id = c.usuario_id)
+            order by c.usuario_id loop
     select array_agg(e.foto_ganhador_url) into v_fotos from public.premiado_edicoes e where e.ganhador_id = r.usuario_id;
     perform public.premiado_apagar_conta(r.usuario_id);
     perform public.limpeza_enfileirar(v_fotos);

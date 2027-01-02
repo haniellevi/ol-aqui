@@ -415,9 +415,11 @@ begin
   for v_pessoa in select x from unnest(array[amigo.id, quem.id]) x order by x loop
     if public.premiado_travar_pessoa(v_pessoa) is null then return 'invalida'; end if;   -- conta apagada agora há pouco
   end loop;
-  -- Na conta apagada o perfil pode ficar (pagamento ou prova), e o que foi lido antes da trava já não vale.
+  -- Na conta apagada o perfil pode ficar (pagamento ou prova), e o que foi lido antes da trava já não vale. Apagada é a
+  -- revogada que não está bloqueada: bloquear também revoga, e com quem indicou só bloqueado o amigo ganha os dele.
   if not exists (select 1 from public.premiado_codigos x where x.codigo = c.codigo and x.usuario_id = quem.id)
-     or exists (select 1 from public.contas_revogadas r where r.usuario_id in (amigo.id, quem.id)) then return 'invalida'; end if;
+     or exists (select 1 from public.contas_revogadas r where r.usuario_id in (amigo.id, quem.id)
+                 and not exists (select 1 from public.contas_bloqueadas b where b.usuario_id = r.usuario_id)) then return 'invalida'; end if;
   insert into public.premiado_indicacoes (indicador_id, indicado_id, suspeitas, estado)
   values (quem.id, amigo.id, v_suspeitas, 'aguardando_whatsapp') on conflict (indicado_id) do nothing;
   if not found then return 'ja_tinha'; end if;

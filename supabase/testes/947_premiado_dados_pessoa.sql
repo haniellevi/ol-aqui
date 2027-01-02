@@ -180,29 +180,62 @@ select pg_temp.confere(:'apagada'::jsonb=:'anonimizada'::jsonb,'apagada e anonim
 select pg_temp.confere(:'apagada'::jsonb=:'congelada'::jsonb,'apagada e anonimizada por conteúdo congelado deixam o mesmo');
 select pg_temp.confere(:'apagada'::jsonb-'falhas'=:'chave'::jsonb-'falhas','a função faz o que a chave estrangeira faria');
 -- e) Volta de versão: o site antigo apaga a conta sem chamar premiado_apagar_conta. Com a versão nova de volta, o comando de
---    docs/auditoria/mercado-premiado-2027-01.md (o mesmo texto: tests/premiado-dados-pessoa.test.cjs confere) deixa igual
-create or replace function pg_temp.sobrou() returns bigint language sql as $f$
-  select (select count(*) from public.premiado_numeros where usuario_id in (select usuario_id from public.contas_revogadas))
-       + (select count(*) from public.premiado_codigos where usuario_id in (select usuario_id from public.contas_revogadas)) $f$;
-insert into contas_revogadas (usuario_id) values ('user_pzEu'),('user_pzJaSaiu');
-select pg_temp.tira_dados() \g /dev/null
-select pg_temp.confere(pg_temp.sobrou()>0,'o site antigo deixou números e código');
+--    docs/auditoria/mercado-premiado-2027-01.md (o mesmo texto: tests/premiado-dados-pessoa.test.cjs confere) deixa igual.
+--    Bloquear também põe a conta em contas_revogadas: quem está só bloqueado não pode perder nada; quem foi bloqueado e
+--    depois excluído, sim (excluir tira o bloqueio).
+insert into perfis (id,microrregiao_id,nome,cidade,whatsapp,whatsapp_verificado_em) values
+ ('user_pzBloq',:'reg','Bloqueada de teste','Corrente','5589999947011',now()),('user_pzBloqFim',:'reg','Bloqueada e excluída','Corrente','5589999947012',now());
+insert into premiado_codigos (usuario_id,codigo,cliques,aparelho,ip) values ('user_pzBloq','BLQA234',2,'aparelho-bloq','203.0.113.11'),('user_pzBloqFim','BLQF234',2,'aparelho-bloqfim','203.0.113.12');
+insert into premiado_aparelhos (usuario_id,endpoint) values ('user_pzBloq','https://fcm.googleapis.com/fcm/send/segredo-bloq'),('user_pzBloqFim','https://fcm.googleapis.com/fcm/send/segredo-bloqfim');
+insert into premiado_edicoes (id,microrregiao_id,sabado,abre_em,fecha_em,status,concurso,extracao_em,numero_loteria,numero_ganhador,ganhador_id,ganhador_nome,ganhador_cidade,
+   total_numeros,total_pessoas,vizinhos,foto_ganhador_url,foto_autorizada,confirmado_por,confirmado_em) values
+ (pg_temp.id(4),:'reg','2027-05-01','2027-04-03 00:00-03','2027-05-01 00:00-03','confirmada',6104,'2027-05-01','50000','50001','user_pzBloq','Bloqueada','Corrente',1,1,array['50001'],pg_temp.foto('user_pzBloq',4),true,'user_pzEquipe','2027-05-02 10:00-03'),
+ (pg_temp.id(5),:'reg','2027-06-05','2027-05-01 00:00-03','2027-06-05 00:00-03','confirmada',6105,'2027-06-05','60000','60001','user_pzBloqFim','Bloqueada','Corrente',1,1,array['60001'],pg_temp.foto('user_pzBloqFim',5),true,'user_pzEquipe','2027-06-06 10:00-03');
+insert into premiado_indicacoes (id,indicador_id,indicado_id,estado,confirmado_em) values (pg_temp.id(15),'user_pzBloq','user_pzNunca','valendo',now()),(pg_temp.id(16),'user_pzBloqFim','user_pzEquipe','valendo',now());
+insert into premiado_numeros (edicao_id,numero,usuario_id,acao,origem,ordem,estado) values
+ (pg_temp.id(4),'50001','user_pzBloq','captura','2027-04-05',1,'valendo'),(pg_temp.id(4),'50002','user_pzBloq','indicou',pg_temp.id(15)::text,1,'valendo'),
+ (pg_temp.id(5),'60001','user_pzBloqFim','captura','2027-05-03',1,'valendo');
+insert into premiado_falhas (usuario_id,acao,origem,erro,codigo) values ('user_pzBloq','anuncio','z','erro','P0001'),('user_pzBloqFim','anuncio','w','erro','P0001');
+-- As linhas ligadas a uma pessoa
+create or replace function pg_temp.dela(p_id text) returns jsonb language sql as $f$
+  select jsonb_object_agg(k,(select coalesce(jsonb_agg(l),'[]') from jsonb_array_elements(r->k) l
+      where p_id in (l->>'usuario_id',l->>'ganhador_id',l->>'indicador_id',l->>'indicado_id')))
+    from (select pg_temp.retrato() r) x, jsonb_object_keys(r) k where k<>'telefones' $f$;
+select pg_temp.painel('select admin_bloquear_usuario(''user_pzBloq'',true,''teste'')::text'), pg_temp.painel('select admin_bloquear_usuario(''user_pzBloqFim'',true,''teste'')::text') \g /dev/null
+select revogar_conta_definitivamente('user_pzEu'), revogar_conta_definitivamente('user_pzJaSaiu'), revogar_conta_definitivamente('user_pzBloqFim'), pg_temp.tira_dados() \g /dev/null
+select pg_temp.confere((select array_agg(usuario_id order by usuario_id) @> array['user_pzBloq','user_pzBloqFim','user_pzEu','user_pzJaSaiu'] from contas_revogadas)
+  and (select array_agg(usuario_id)=array['user_pzBloq'] from contas_bloqueadas),'as quatro estão revogadas, e só uma está bloqueada');
+select pg_temp.dela('user_pzBloq') as bloqueada \gset
+select pg_temp.confere((select bool_and(jsonb_array_length(v)>0) from jsonb_each(:'bloqueada'::jsonb) e(k,v)),'a bloqueada tem de tudo: '||:'bloqueada');
+-- A referência: as mesmas contas, excluídas pelo site novo
+savepoint referencia;
+select premiado_apagar_conta('user_pzEu'), premiado_apagar_conta('user_pzJaSaiu'), premiado_apagar_conta('user_pzBloqFim') \g /dev/null
+select pg_temp.retrato() as referencia \gset
+rollback to referencia;
+select pg_temp.confere(pg_temp.retrato()<>:'referencia'::jsonb,'o site antigo deixou dados para trás');
 -- limpeza: começo
 do $$
 declare
   r       record;
   v_fotos text[];
 begin
-  for r in select c.usuario_id from public.contas_revogadas c order by c.usuario_id loop
+  -- Excluída é a revogada que não está bloqueada: bloquear também põe a conta em contas_revogadas
+  for r in select c.usuario_id from public.contas_revogadas c
+            where not exists (select 1 from public.contas_bloqueadas b where b.usuario_id = c.usuario_id)
+            order by c.usuario_id loop
     select array_agg(e.foto_ganhador_url) into v_fotos from public.premiado_edicoes e where e.ganhador_id = r.usuario_id;
     perform public.premiado_apagar_conta(r.usuario_id);
     perform public.limpeza_enfileirar(v_fotos);
   end loop;
 end $$;
 -- limpeza: fim
-select pg_temp.confere(pg_temp.sobrou()=0,'não sobrou nada depois da limpeza');
-select pg_temp.confere(pg_temp.retrato()=:'apagada'::jsonb,'a limpeza deixa o mesmo que a exclusão pelo site novo, e não mexe em quem tem conta');
-select pg_temp.confere((select count(*)=2 from limpeza_arquivos where url in (pg_temp.foto('user_pzEu',1),pg_temp.foto('user_pzEu',2))),'as fotos de quem ganhou vão para a fila de apagar');
+select pg_temp.confere(pg_temp.dela('user_pzBloq')=:'bloqueada'::jsonb,'quem está só bloqueado não perde nada');
+select pg_temp.confere((select bool_and(v='[]') from jsonb_each(pg_temp.dela('user_pzEu')) e(k,v)) and (select bool_and(v='[]') from jsonb_each(pg_temp.dela('user_pzBloqFim')) e(k,v)),'não sobrou nada das excluídas, nem da que foi bloqueada antes');
+select pg_temp.confere(pg_temp.retrato()=:'referencia'::jsonb,'a limpeza deixa o mesmo que a exclusão pelo site novo');
+select pg_temp.confere((select array_agg(url order by url)=array[pg_temp.foto('user_pzBloqFim',5),pg_temp.foto('user_pzEu',1),pg_temp.foto('user_pzEu',2)] from limpeza_arquivos where url like '%/premiado/%'),'vão para a fila só as fotos das excluídas');
+-- Desbloquear devolve a conta como estava
+select pg_temp.painel('select admin_bloquear_usuario(''user_pzBloq'',false,''teste'')::text') \g /dev/null
+select pg_temp.confere(premiado_participa('user_pzBloq') and pg_temp.dela('user_pzBloq')=:'bloqueada'::jsonb,'desbloqueada, volta a participar com tudo o que tinha');
 rollback to inteira;
 -- O que sobra: nenhum vínculo com ela, as linhas dos outros intactas, o sorteio só com primeiro nome, cidade e número
 select pg_temp.confere(position(t in :'apagada')=0,'sobrou: '||t) from unnest(array['user_pzEu','EUABC23','segredo-eu','Própria','aparelho-proprio','203.0.113.7']) t;

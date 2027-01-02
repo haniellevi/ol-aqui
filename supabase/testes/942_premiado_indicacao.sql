@@ -473,6 +473,27 @@ select pg_temp.indica('user_piQ1','user_piQ2') \g /dev/null
 delete from perfis where id='user_piQ1';
 select pg_temp.confirma('user_piQ2','5589999943150') \g /dev/null
 select pg_temp.confere(pg_temp.situacao('user_piQ2')='valendo' and pg_temp.tem('user_piQ2','indicado')=2 and not premiado_contar_clique(:'q1') and premiado_registrar_indicacao('user_piO2',:'q1',null,null)='invalida','quem indicou apagou a conta');
+-- Quem indicou está só bloqueado: o bloqueio também põe a conta em contas_revogadas, mas ela não foi excluída. A indicação
+-- entra, o amigo ganha os dele e quem indicou não ganha. Código novo não sai. Desbloqueada, volta a render
+select pg_temp.conta('user_piB1','5589999943991'), pg_temp.conta('user_piB2'), pg_temp.conta('user_piB3','5589999943993'), pg_temp.conta('user_piB4'), pg_temp.conta('user_piB5','5589999943995'), pg_temp.conta('user_piB6') \g /dev/null
+select pg_temp.codigo('user_piB1') as b1 \gset
+create or replace function pg_temp.bloqueia(p_id text, p_sim boolean) returns void language sql as $$
+  select pg_temp.como('user_piAdmin',format('select admin_bloquear_usuario(%L,%L,''teste'')::text',p_id,p_sim)) $$;
+select pg_temp.bloqueia('user_piB1',true), pg_temp.bloqueia('user_piB5',true) \g /dev/null
+select pg_temp.confere(exists(select 1 from contas_revogadas where usuario_id='user_piB1') and exists(select 1 from contas_bloqueadas where usuario_id='user_piB1'),'bloquear grava nas duas listas');
+select pg_temp.confere(premiado_codigo_de('user_piB1') is null and premiado_codigo_de('user_piB5') is null and not exists(select 1 from premiado_codigos where usuario_id='user_piB5'),'bloqueada não recebe código');
+select pg_temp.confere(premiado_registrar_indicacao('user_piB2',:'b1',null,null)='registrada' and pg_temp.situacao('user_piB2')='aguardando_whatsapp','quem indicou está bloqueado: registra');
+select pg_temp.confirma('user_piB2','5589999943992') \g /dev/null
+select pg_temp.confere(pg_temp.situacao('user_piB2')='valendo' and pg_temp.tem('user_piB2','indicado')=2 and pg_temp.tem('user_piB1','indicou')=0,'quem indicou está bloqueado: só o amigo ganha');
+select pg_temp.confere(premiado_registrar_indicacao('user_piB3',:'b1',null,null)='registrada' and pg_temp.situacao('user_piB3')='valendo' and pg_temp.tem('user_piB3','indicado')=2 and pg_temp.tem('user_piB1','indicou')=0,'bloqueado, com o amigo já confirmado: o mesmo');
+select pg_temp.confere(pg_temp.indica('user_piGil','user_piB5')='registrada' and pg_temp.situacao('user_piB5')='recusada:amigo_nao_participa','o amigo é que está bloqueado: registra e recusa');
+select pg_temp.bloqueia('user_piB1',false) \g /dev/null
+select pg_temp.confere(premiado_codigo_de('user_piB1')=:'b1' and premiado_registrar_indicacao('user_piB4',:'b1',null,null)='registrada','desbloqueada: o mesmo código e a indicação entra');
+select pg_temp.confirma('user_piB4','5589999943994') \g /dev/null
+select pg_temp.confere(pg_temp.tem('user_piB1','indicou')=5 and pg_temp.tem('user_piB4','indicado')=2,'desbloqueada: os dois ganham');
+-- Bloqueada e depois excluída, com o código ainda ali (o site antigo não o tira): não há indicação
+select pg_temp.bloqueia('user_piB1',true), revogar_conta_definitivamente('user_piB1') \g /dev/null
+select pg_temp.confere(premiado_registrar_indicacao('user_piB6',:'b1',null,null)='invalida' and pg_temp.situacao('user_piB6') is null,'bloqueada e depois excluída: não registra');
 
 -- 12. Exigência de ação real do amigo
 select pg_temp.ajuste('exigir_acao_real','true') \g /dev/null
